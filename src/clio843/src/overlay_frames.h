@@ -11,7 +11,7 @@ struct OverlayFrame {
 static struct {
  struct OverlayFrame *frames;
  unsigned built,shown,batch_count;
- u32 model,due,start,paint_ms,batch_ms,attempt_end,attempt_input;
+ u32 model,due,start,paint_ms,batch_ms,attempt_end,attempt_input,batch_qr;
  int follow,alloc_failed;
  int batch_page,batch_modal,batch_camera;
 } overlay;
@@ -98,7 +98,8 @@ static int overlay_eligible(void){
 }
 static int overlay_batch_current(void){
  return overlay_eligible()&&!renderer.moving&&overlay.attempt_input==overlay_input_serial&&
-  overlay.batch_page==sheet_page&&overlay.batch_modal==modal&&overlay.batch_camera==camera_visible;
+  overlay.batch_page==sheet_page&&overlay.batch_modal==modal&&overlay.batch_camera==camera_visible&&
+  overlay.batch_qr==qr_pill_serial;
 }
 static void overlay_cancel_batch(u32 now){
  overlay_invalidate();renderer.ui.next=now;renderer.model_pending=1;
@@ -208,7 +209,7 @@ static int overlay_batch_step(u32 now,int interrupted){
   if(!overlay_allocate())return 0;
   overlay_invalidate();
   overlay.start=now;
-  overlay.batch_page=sheet_page;overlay.batch_modal=modal;overlay.batch_camera=camera_visible;
+  overlay.batch_page=sheet_page;overlay.batch_modal=modal;overlay.batch_camera=camera_visible;overlay.batch_qr=qr_pill_serial;
   overlay.batch_ms=remaining;
   overlay.batch_count=(remaining+FRAME_UI_MS-1u)/FRAME_UI_MS;
  }

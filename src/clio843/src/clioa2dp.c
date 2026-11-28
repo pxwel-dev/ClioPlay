@@ -922,7 +922,7 @@ static int avrcp_duration_seconds(const u8*p,u16 n){
 static void nav_note_real_playback(int playing,u32 now){
  if(streq(meta_album,"CLIOPLAY-NAV")||nav_sender_fallback_meta())return;
  if(playing){real_media_was_playing=1;real_media_playing_at=now;nav_resume_music=0;}
- else if(!nav_ack_pending&&(!nav_last_activity_ms||(u32)(now-nav_last_activity_ms)>2500u)){real_media_was_playing=0;}
+ else if(!nav_ack_pending&&(!nav_last_activity_ms||(s32)(now-nav_last_activity_ms)>2500)){real_media_was_playing=0;}
 }
 static void nav_ack_service(u32 now){
  if(nav_ack_pending){
@@ -960,7 +960,7 @@ static void nav_ack_service(u32 now){
    }
   }
  }
- if(nav_resume_music&&!nav_ack_pending&&avrcp_state==2&&(u32)(now-nav_last_activity_ms)>=900u){
+ if(nav_resume_music&&!nav_ack_pending&&avrcp_state==2&&(s32)(now-nav_last_activity_ms)>=900){
   if(!av_started||!meta_playing){
    avrcp_passthrough(0x44);
    bt_log_append("NAV SMART MUSIC RESUME\n");

@@ -2,29 +2,29 @@
   "machine": "ARM7TDMI / ARMv4T",
   "abi": "ELF32 EABI5 soft-float; Linux OABI syscalls",
   "entry": "0x91034",
-  "bytes": 1317016,
-  "sha256": "e8231bdb483d637a9707279132915824c98e2f5ec503ed7f234aa38d088a17ca",
+  "bytes": 1315996,
+  "sha256": "1895315e41bc6781cf363019b747fccdeee86c2725a5591f6a2afab8974f8483",
   "sections": {
     ".text": {
       "address": "0x90e40",
-      "bytes": 653480
+      "bytes": 653048
     },
     ".rodata": {
       "address": "0x10108",
       "bytes": 462134
     },
     ".data": {
-      "address": "0x1406e8",
+      "address": "0x140538",
       "bytes": 1584
     },
     ".bss": {
-      "address": "0x140d20",
+      "address": "0x140b70",
       "bytes": 12456672
     }
   },
-  "version": "3.0.1",
+  "version": "3.0.2",
   "source": "clio843/src/clio040.c",
-  "source_tree_sha256": "20a4df7fd44b1157a260503a71e7c318637d1262891b6f66782b55d4d9248b62",
+  "source_tree_sha256": "35dee713f7c7e150d318ce3dbc0565e23791656439ac7bbd77b16634222329cc",
   "inputs": {
     "clio843/src/arm_runtime.h": "d29e9228583e93e3007b37d42554b916ebef5c9c00c91db71310cd89eaf28bb8",
     "clio843/src/atlas_catalog.h": "7c1c5599a121e702a0fe7ac89fc957e07086e27f20aaf1511971d197de3a39a0",
@@ -37,8 +37,8 @@
     "clio843/src/boot_theme.h": "fa46f1bda9c0f37306c90f34d497192953aa718b30fa688291bbc7a66ddab746",
     "clio843/src/boot_transition.h": "8ea391927a52cf8eaa9f010a70b8f8e012b768346ca9cd297110e40e6a850007",
     "clio843/src/camera_icons.h": "19a560ac05e8e769659da5d7ba3c138ca600bf057c21664e9da31a03d9f5ac2c",
-    "clio843/src/clio040.c": "a0122941df81bb56aca43cc8516b4b5698b937de4edad38511c513bbe04f02fc",
-    "clio843/src/clioa2dp.c": "92981a13a59faecb1100e36811d6a72108aab82073a23ba194287a7b5d53f854",
+    "clio843/src/clio040.c": "3e404b2906f5d66dc48c9dc6a9b35b490e660a8beb0953d4daf807493274f882",
+    "clio843/src/clioa2dp.c": "8419068eb653996693ae00b9f959dfceb7b7ed0d05fa92ae8d11629404012072",
     "clio843/src/cliospl.c": "523530da194e4a859de29b448926f347d70c6c6c243d08d9b048fb68e08e3d33",
     "clio843/src/coordinates.h": "303c229e4c186fab01b092a770a434fca622047b792515df940ddec1983109ef",
     "clio843/src/cswd.c": "707aa0a1fdcd8048d2fa252a14ce32176fae347d512e11869f2905a69380530c",
@@ -72,12 +72,12 @@
     "clio843/src/mobility_ml.h": "beb1d1932b992f275ae343cfad1fa2b3c507f29e80b50d2981d8d0666aa01429",
     "clio843/src/nav_roundabout.h": "470390303a8f18184a020710012ea0353d0425c26a1381bbaa4064ca2d7f39be",
     "clio843/src/nearby_pois.h": "10ef610b741b7f7a49810350875f827068c8115330549ff5da5e74690a0e8038",
-    "clio843/src/overlay_frames.h": "fa2bed7bba3b83f15b33bab9b7acd498965a7072453279c98175c538c8827a96",
+    "clio843/src/overlay_frames.h": "a4a6c892e9c0f1f98aaad6b3102d5dce5137ca8026fdcd466df367757e729a3e",
     "clio843/src/poi_icons.h": "4d9ae8f57e3fdf141dc21ad2e06ba9d90c7c5e4058b584fa47d614fdc265b4c8",
     "clio843/src/popups.h": "b16c75163580e2fbbe17a9359bc473d368a57c3c8c2347b5d5f56ce73295f61d",
     "clio843/src/qr_encode.h": "978a2d4bd23c9059d8814e201226e8433700dd4586196b8269fb6fae78aa3841",
-    "clio843/src/qr_sync.h": "6ae0987e95243a6be250e784e5043db1bff206b96b156d12235919a9a0f85230",
-    "clio843/src/release_version.h": "a9e8d18d31ddb2e4b6efd9dfbc5682254d041580731cb8398fdafa7d57b8d934",
+    "clio843/src/qr_sync.h": "4dcdb4aa8fb4be7a3ed439bbc6ad1fd10ae799c2990ff1ea7c5e405439a1e0de",
+    "clio843/src/release_version.h": "ed83a260ba4803df812a0cbf70f9160e312d705bcf96f38d1f7b553e7ec1159a",
     "clio843/src/road_layout.h": "a80fe8f1a22c65331ef0b2ded1473b080145a938f7cabbd655ce0f5f1c016935",
     "clio843/src/speed_estimates.h": "557ced1d687e781032ccc5356b6c1f360f67aa2b4084ea8f1105ef1b32abe283",
     "clio843/src/splash_icon.h": "1c0cb3bf3be97ce49cdf626bc0184b0736b49fee877a92f5bf2e5cb2d0ec17eb",
@@ -1049,7 +1049,7 @@
     "clio843/src/vendor/sheenbidi/Source/UBA/StatusStack.h": "348774283d029f4afa64b95ba9fe04240d754587b483a8bcc345e1d6e78c6261",
     "clio843/src/vstatd.c": "a359d214853cdd511fb79e905fafc52f5413b635bb3288b268d04c15724a666f",
     "tools/build_ui.py": "b5874193f7b1903d2da65043e329011c3df07a4b5fcfedd9e424814a905c5c05",
-    "VERSION": "06e3fe4a7a1884d20d81cc7065ca8cfd4c394ec602c4d180ddc39bbd4f7da521",
+    "VERSION": "3fc0bf8d7ddbfe77eb4074c0b03d6567d7874a25ea4144aadea6686fcd5f6feb",
     "tools/release_version.py": "60af5fa9cfbd5fac724ae4f97d2b360517e37c365a966e5cbe789eb437e5871f",
     "tools/text_engine.py": "27a244e41899759de3ba647490d7e8d1971b2bf003a9ae608bbc3fb748910360",
     "tools/build_translations.py": "f0970483186937bbbc3b86f4bab877a2a6fe244830e99ee9ac82c2f58858e6f0",

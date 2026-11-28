@@ -19,7 +19,7 @@
     "clio843/src/splash_icon.h": "1c0cb3bf3be97ce49cdf626bc0184b0736b49fee877a92f5bf2e5cb2d0ec17eb",
     "clio843/src/hud_status.h": "91f9d2cc57aeae72deebee57974292a8c3033631b4cd11b83d57fdececbaeaed",
     "clio843/src/last_fix.h": "eaf9a30204c7b146bf83ea6ea6f2f4a9c25486dcbf69bc366824888426668cca",
-    "clio843/src/clioa2dp.c": "92981a13a59faecb1100e36811d6a72108aab82073a23ba194287a7b5d53f854",
+    "clio843/src/clioa2dp.c": "8419068eb653996693ae00b9f959dfceb7b7ed0d05fa92ae8d11629404012072",
     "clio843/src/atlas_catalog.h": "7c1c5599a121e702a0fe7ac89fc957e07086e27f20aaf1511971d197de3a39a0",
     "clio843/src/camera_icons.h": "19a560ac05e8e769659da5d7ba3c138ca600bf057c21664e9da31a03d9f5ac2c",
     "clio843/src/qr_encode.h": "978a2d4bd23c9059d8814e201226e8433700dd4586196b8269fb6fae78aa3841",
@@ -27,10 +27,10 @@
     "clio843/src/traffic.h": "b1927acad9ddb72ba2ef205c23ef8743f278d533ceeac9e633dd608b31ddc20a",
     "clio843/src/map_raster.h": "ec120f66b752609590cd0d854d81932382255da7292db04a15997ad3bb3e545d",
     "clio843/src/global_regions.h": "00772a81c56fefdcf466ce0594c05a9d62983861a6f81be872fb7e474956d647",
-    "clio843/src/overlay_frames.h": "fa2bed7bba3b83f15b33bab9b7acd498965a7072453279c98175c538c8827a96",
+    "clio843/src/overlay_frames.h": "a4a6c892e9c0f1f98aaad6b3102d5dce5137ca8026fdcd466df367757e729a3e",
     "clio843/src/boot_transition.h": "8ea391927a52cf8eaa9f010a70b8f8e012b768346ca9cd297110e40e6a850007",
     "clio843/src/menu_sheet.h": "de39684b25842d612ed13d386e70de035124f7b7f1c069d9bcc6e87f840f191c",
-    "clio843/src/release_version.h": "a9e8d18d31ddb2e4b6efd9dfbc5682254d041580731cb8398fdafa7d57b8d934",
+    "clio843/src/release_version.h": "ed83a260ba4803df812a0cbf70f9160e312d705bcf96f38d1f7b553e7ec1159a",
     "clio843/src/vehicle_icon.h": "dfcb48775858684a323506e4cb6f61eba56ce3d8c7507a5ef86b58d917f24b4a",
     "clio843/src/poi_icons.h": "4d9ae8f57e3fdf141dc21ad2e06ba9d90c7c5e4058b584fa47d614fdc265b4c8",
     "clio843/src/cliospl.c": "523530da194e4a859de29b448926f347d70c6c6c243d08d9b048fb68e08e3d33",
@@ -49,9 +49,9 @@
     "clio843/src/global_cameras.h": "3fc1b2aab42a5c72905f4be5a72e0f022a1190d7ca8a910903bb8dadb32ecb52",
     "clio843/src/urban_speed_defaults.h": "a719a3d065f16bc39727b01d7ed73f412beeb4d8703b5bde73a8c6ff1c35ac10",
     "clio843/src/cswd.c": "707aa0a1fdcd8048d2fa252a14ce32176fae347d512e11869f2905a69380530c",
-    "clio843/src/clio040.c": "a0122941df81bb56aca43cc8516b4b5698b937de4edad38511c513bbe04f02fc",
+    "clio843/src/clio040.c": "3e404b2906f5d66dc48c9dc6a9b35b490e660a8beb0953d4daf807493274f882",
     "clio843/src/road_layout.h": "a80fe8f1a22c65331ef0b2ded1473b080145a938f7cabbd655ce0f5f1c016935",
-    "clio843/src/qr_sync.h": "6ae0987e95243a6be250e784e5043db1bff206b96b156d12235919a9a0f85230",
+    "clio843/src/qr_sync.h": "4dcdb4aa8fb4be7a3ed439bbc6ad1fd10ae799c2990ff1ea7c5e405439a1e0de",
     "clio843/src/arm_runtime.h": "d29e9228583e93e3007b37d42554b916ebef5c9c00c91db71310cd89eaf28bb8",
     "clio843/src/trip_plan.h": "8725d4932d941c06547afb5bba5c432f1a64ae6170bb5448c410d49a85dc4662",
     "clio843/src/vstatd.c": "a359d214853cdd511fb79e905fafc52f5413b635bb3288b268d04c15724a666f",
@@ -517,9 +517,9 @@
     "clio843/src/vendor/sheenbidi/Headers/SheenBidi/SheenBidi.h": "44a644a72edf2300838d32c3e32aa14a7cb66b584fb9da643b8311aa21991cbe"
   },
   "executables": {
-    "clio040": "e8231bdb483d637a9707279132915824c98e2f5ec503ed7f234aa38d088a17ca",
-    "cliospl": "7e16b55361d1c4958d22e0b13758c3371b31a6e76c9d5e624d73fb15fa3c62a8",
-    "clioa2dp": "d7ad51bc5a6e1f9433bdd00bfaad2c92ae24860e600a8a4fc297d9da5c3ed24d"
+    "clio040": "1895315e41bc6781cf363019b747fccdeee86c2725a5591f6a2afab8974f8483",
+    "cliospl": "d53aef57a622d94aad147ad64a107885a27050bcea95829980e8c2142eb3b35d",
+    "clioa2dp": "7a81f8e41b101137332bb0018cc42d637b5ceab2ed5d39358145d359b307781e"
   },
   "generator_inputs": {
     "tools/render_previews.py": "8f945638e28c59fdf1751c771ae5af26458752c5cccae00e8dc02232a2c3c8ed",
@@ -9157,7 +9157,7 @@
       "routing_provenance": "Real Manchester 3-stop itinerary (Northern Quarter -> Shell Deansgate -> Manchester Piccadilly -> MediaCityUK) calculated against the UK CPR2 routing graph by production route_start() and trip_plan_service_until(): Z8 driving approaching a real turn with perspective-scaled white on-carriageway turn chevron (draw_route_turn_chevron) and Option B next-stop HUD, Z5 overview with active Leg 0 in magenta (C_ROUTE) and future Legs 1-2 in lavender (C_ROUTE_FUTURE), and Menu -> Trip showing both Next and Total journey ETAs and per-stop arrival times."
     },
     "v300-qr-sync-and-connect.gif": {
-      "sha256": "4e3e6510b4745ed9fec0561b026f60e4892aedc1a1ab8f8ffd8bccbf2ca20a9b",
+      "sha256": "b1932d39b92c08ce43ac918c7b912f968919208907ac64a4c2e6bae276544d61",
       "frames": 40,
       "duration_ms": 11100,
       "reserved_pointer_colours": [
@@ -9185,39 +9185,39 @@
       "source_frames": [
         {
           "frame": "night/preview-v300-qr-sync-0000.png",
-          "rgb565_sha256": "9acfecf953897c2622c771df0cee0c2b5d0dfc067a9b698f88f9d44211fdc6dd"
+          "rgb565_sha256": "7d599b23a6beaaaec0cc4b17938f4779bcc8b6256b3cd7c5846227de72645362"
         },
         {
           "frame": "night/preview-v300-qr-sync-2100.png",
-          "rgb565_sha256": "13c8c76387902a3cf64bf4aebdd948bf1c026df6370754c8c40608cc27c99b8c"
+          "rgb565_sha256": "fcc2958486a61121ab48b84f6027a4832612b773eabcf435d3274c93a6ec610f"
         },
         {
           "frame": "night/preview-v300-qr-sync-2150.png",
-          "rgb565_sha256": "13c8c76387902a3cf64bf4aebdd948bf1c026df6370754c8c40608cc27c99b8c"
+          "rgb565_sha256": "fcc2958486a61121ab48b84f6027a4832612b773eabcf435d3274c93a6ec610f"
         },
         {
           "frame": "night/preview-v300-qr-sync-2200.png",
-          "rgb565_sha256": "13c8c76387902a3cf64bf4aebdd948bf1c026df6370754c8c40608cc27c99b8c"
+          "rgb565_sha256": "fcc2958486a61121ab48b84f6027a4832612b773eabcf435d3274c93a6ec610f"
         },
         {
           "frame": "night/preview-v300-qr-sync-2250.png",
-          "rgb565_sha256": "13c8c76387902a3cf64bf4aebdd948bf1c026df6370754c8c40608cc27c99b8c"
+          "rgb565_sha256": "fcc2958486a61121ab48b84f6027a4832612b773eabcf435d3274c93a6ec610f"
         },
         {
           "frame": "night/preview-v300-qr-sync-2300.png",
-          "rgb565_sha256": "13c8c76387902a3cf64bf4aebdd948bf1c026df6370754c8c40608cc27c99b8c"
+          "rgb565_sha256": "fcc2958486a61121ab48b84f6027a4832612b773eabcf435d3274c93a6ec610f"
         },
         {
           "frame": "night/preview-v300-qr-sync-2350.png",
-          "rgb565_sha256": "13c8c76387902a3cf64bf4aebdd948bf1c026df6370754c8c40608cc27c99b8c"
+          "rgb565_sha256": "fcc2958486a61121ab48b84f6027a4832612b773eabcf435d3274c93a6ec610f"
         },
         {
           "frame": "night/preview-v300-qr-sync-2400.png",
-          "rgb565_sha256": "13c8c76387902a3cf64bf4aebdd948bf1c026df6370754c8c40608cc27c99b8c"
+          "rgb565_sha256": "fcc2958486a61121ab48b84f6027a4832612b773eabcf435d3274c93a6ec610f"
         },
         {
           "frame": "night/preview-v300-qr-sync-2450.png",
-          "rgb565_sha256": "13c8c76387902a3cf64bf4aebdd948bf1c026df6370754c8c40608cc27c99b8c"
+          "rgb565_sha256": "fcc2958486a61121ab48b84f6027a4832612b773eabcf435d3274c93a6ec610f"
         },
         {
           "frame": "night/preview-v300-qr-sync-4100.png",
@@ -9257,31 +9257,31 @@
         },
         {
           "frame": "night/preview-v300-qr-sync-5350.png",
-          "rgb565_sha256": "d2423f5ce06374d11214e2c1c672313705b477cb910630ecc674197e9b4b25e4"
+          "rgb565_sha256": "03e4bf1e78d94dee350579c08c5b4278097914bc3bdfa41da8bd145bf63c7b15"
         },
         {
           "frame": "night/preview-v300-qr-sync-5400.png",
-          "rgb565_sha256": "208dacf3e438a72176ff9c180df1bfda6ee26681396ab63b8e941b3e9d0315c6"
+          "rgb565_sha256": "c34775262540e3e63310c1019b31563573048f22df6a610a8830a31fc7f233f8"
         },
         {
           "frame": "night/preview-v300-qr-sync-5450.png",
-          "rgb565_sha256": "6beaf9e74d4b235e037ef233686e576e59b4c00e1302fcc0719f0fe4b2eec0bf"
+          "rgb565_sha256": "b12880c24957438f9dcdef75fbeda2d31378deecf1aa3d3b29bc68b88c9c3346"
         },
         {
           "frame": "night/preview-v300-qr-sync-5500.png",
-          "rgb565_sha256": "a03d8f548f5ea34fd30183e0208e7eab8648ca68070d2f01535ae7cdecce4fb4"
+          "rgb565_sha256": "5daa4aa6731b952f0181de7c3b92113c853101a7d536e73cd00dd90c164b6512"
         },
         {
           "frame": "night/preview-v300-qr-sync-5550.png",
-          "rgb565_sha256": "799cc15330bebaf1b78701d9f841b5aacced6e31a0f24733bd342715dde6d7cf"
+          "rgb565_sha256": "ca7c31b16b533444ec2bc26a2e4e81d6295fd975effc5c7a855dbab9eedc7a3f"
         },
         {
           "frame": "night/preview-v300-qr-sync-5600.png",
-          "rgb565_sha256": "ecc15edf1861357f60f86f9a68f3bbf895bb92fe13445ae2ee7a824dd24cea29"
+          "rgb565_sha256": "9f186d8108cadbeed44253b6fcc1bdc0ba090eacf265e64c914348e92cd5b9d9"
         },
         {
           "frame": "night/preview-v300-qr-sync-5650.png",
-          "rgb565_sha256": "6012430e3604f306545f279e1d41cd5a4be70747c6967ef6640cdb0c0d9a9205"
+          "rgb565_sha256": "b527599a6d99a7955d737c4da05b26637ebb67e2d117f07e798d0ab64b9f2f75"
         },
         {
           "frame": "night/preview-v300-qr-sync-6800.png",

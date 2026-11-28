@@ -3,6 +3,15 @@
 This history records implemented changes for each release.
 Release dates are added when a version is published; older versions are not reconstructed from incomplete notes.
 
+## Version 3.0.2 - Optical QR Sync Bug-Fix Release
+
+Bug-fix release for **ClioPlay 3.0** and **ClioPlay Link** — **100% compatible with existing `2.1.8–3.0.1` maps (`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`)** and saved user data:
+
+- **Fixed Sync from Car QR pill closing right after Frame 0 (`qr_sync.h`, `clio040.c`, `overlay_frames.h`, `clioa2dp.c`):**
+  - Fixed an unsigned 32-bit timestamp underflow where `qr_pill_service(now)` used the main-loop timestamp captured before `poll_*()` and `phone_destination_apply()`, causing `(u32)(now - qr_pill_activity_ms)` to wrap to `0xFFFFFFFF` (`>= 35000`) and immediately dismiss the QR pill when `CLP3:Q:A:1` arrived.
+  - Switched all elapsed checks in `qr_pill_service()`, `qr_pill_animating()`, `qr_pill_draw()`, `trip_stage`, and `clioa2dp` to wrap-safe signed `(s32)` comparisons, passed fresh `s_now_ms()` to `qr_pill_service()`, captured `hud_now_ms()` after `qr_sync_build()` / `qr_pill_encode_frame()`, and tracked `qr_pill_serial` in `overlay_batch_current()` so parked HUD overlay batches yield immediately to new QR frames.
+  - Added stale-timestamp regression tests in `src/tests/qr-sync.c`.
+
 ## Version 3.0.1 - Optical QR Sync & ClioPlay Link Fixes
 
 Bug-fix release for **ClioPlay 3.0** and **ClioPlay Link** — **100% compatible with existing `2.1.8–3.0.0` maps (`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`)** and saved user data:

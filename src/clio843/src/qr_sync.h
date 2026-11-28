@@ -552,12 +552,12 @@ static void qr_pill_dismiss(void){
 }
 
 static int phone_qr_command(char sub, u32 arg){
- u32 now = hud_now_ms();
  if(sub == 'S'){
   qr_pill_sid++;
   if(!qr_pill_sid) qr_pill_sid = 1;
   qr_pill_total = qr_sync_build();
   if(!qr_pill_encode_frame(0)) return 0;
+  u32 now = hud_now_ms();
   qr_pill_active = 1;
   qr_pill_bt_ack = 0;
   qr_pill_started_ms = qr_pill_frame_ms = qr_pill_activity_ms = now;
@@ -566,16 +566,18 @@ static int phone_qr_command(char sub, u32 arg){
  }
  if(sub == 'A'){
   if(qr_pill_active != 1 || qr_pill_total <= 0) return 0;
-  qr_pill_bt_ack = 1;
-  qr_pill_activity_ms = now;
   int next = (int)(arg % (u32)qr_pill_total);
   if(!qr_pill_encode_frame(next)) return 0;
+  u32 now = hud_now_ms();
+  qr_pill_bt_ack = 1;
+  qr_pill_activity_ms = now;
   qr_pill_frame_ms = now;
   qr_pill_serial++;
   return 1;
  }
  if(sub == 'D'){
   if(!qr_pill_active) return 0;
+  u32 now = hud_now_ms();
   qr_pill_active = 2;
   qr_pill_done_ms = qr_pill_activity_ms = now;
   qr_pill_serial++;
@@ -587,20 +589,20 @@ static int phone_qr_command(char sub, u32 arg){
 static void qr_pill_service(u32 now){
  if(!qr_pill_active) return;
  if(qr_pill_active == 2){
-  if(now - qr_pill_done_ms >= 900u) qr_pill_dismiss();
+  if((s32)(now - qr_pill_done_ms) >= 900) qr_pill_dismiss();
   return;
  }
- if(now - qr_pill_activity_ms >= 35000u){
+ if((s32)(now - qr_pill_activity_ms) >= 35000){
   qr_pill_dismiss();
   return;
  }
  /* Hold Frame 0 completely still until ClioPlay Link confirms the first scan
   * via CLP3:Q:A:<idx>. Once BT-ACK scanning has started, step gently only if
   * a subsequent ACK drops for >= 2.2 s so a transient BT glitch never stalls. */
- if(qr_pill_bt_ack && qr_pill_total > 1 && now - qr_pill_frame_ms >= 2200u){
+ if(qr_pill_bt_ack && qr_pill_total > 1 && (s32)(now - qr_pill_frame_ms) >= 2200){
   int next = (qr_pill_idx + 1) % qr_pill_total;
   if(qr_pill_encode_frame(next)){
-   qr_pill_frame_ms = now;
+   qr_pill_frame_ms = hud_now_ms();
    qr_pill_serial++;
   }
  }
@@ -609,7 +611,7 @@ static void qr_pill_service(u32 now){
 static int qr_pill_animating(u32 now){
  if(!qr_pill_active) return 0;
  if(qr_pill_active == 2) return 1;
- if(now - qr_pill_started_ms < 240u) return 1;
+ if((s32)(now - qr_pill_started_ms) < 240) return 1;
  return 0;
 }
 
@@ -623,7 +625,8 @@ static struct HudBox qr_pill_box(int q){
 
 static void qr_pill_draw(u32 now){
  if(!qr_pill_active || screen != SCR_MAP || modal != MOD_NONE) return;
- int q = frame_ease(now - qr_pill_started_ms, 180);
+ s32 age = (s32)(now - qr_pill_started_ms);
+ int q = frame_ease(age > 0 ? (u32)age : 0u, 180);
  if(q <= 0) return;
  int alpha = (q * 16 + 128) / 256;
  if(alpha < 1) alpha = 1;

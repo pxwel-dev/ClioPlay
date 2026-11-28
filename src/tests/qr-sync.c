@@ -234,28 +234,35 @@ int main(void){
   printf("PILL_FRAME0=%s\n", qr_pill_frame_text);
  }
 
- /* 4. Verify CLP3:Q:D flashes Synced and auto-closes after 900 ms. */
+ /* 4. Verify CLP3:Q:D flashes Synced and auto-closes after 900 ms (and never closes early on stale loop timestamps). */
  assert(phone_qr_command('D', 0) == 1);
  assert(qr_pill_active == 2);
  u32 t0 = qr_pill_done_ms;
+ qr_pill_service(t0 - 5u);
+ assert(qr_pill_active == 2);
  qr_pill_service(t0 + 400u);
  assert(qr_pill_active == 2);
  qr_pill_service(t0 + 950u);
  assert(qr_pill_active == 0);
 
- /* 5. Verify Frame 0 holds STILL before first BT ACK, steps after BT ACK, and clears active Turn HUD. */
+ /* 5. Verify Frame 0 holds STILL before first BT ACK, survives stale loop timestamps, steps after BT ACK, and clears active Turn HUD. */
  assert(phone_qr_command('S', 0) == 1);
  assert(qr_pill_idx == 0 && qr_pill_bt_ack == 0);
  u32 s0 = qr_pill_started_ms;
+ /* Regression: stale main-loop timestamp (earlier than hud_now_ms() inside phone_qr_command) must NEVER underflow & dismiss! */
+ qr_pill_service(s0 - 5u);
+ assert(qr_pill_active == 1 && qr_pill_idx == 0);
  /* Must NEVER auto-advance before ClioPlay Link confirms Frame 0 via CLP3:Q:A! */
  qr_pill_service(s0 + 1600u);
  assert(qr_pill_active == 1 && qr_pill_idx == 0);
  qr_pill_service(s0 + 6000u);
  assert(qr_pill_active == 1 && qr_pill_idx == 0);
- /* Once ClioPlay Link confirms Frame 0 -> requests Frame 1, advance immediately and keep 2.2 s BT-drop fallback. */
+ /* Once ClioPlay Link confirms Frame 0 -> requests Frame 1, advance immediately and survive stale loop timestamps! */
  assert(phone_qr_command('A', 1) == 1);
  assert(qr_pill_bt_ack == 1 && qr_pill_idx == 1);
  u32 f1 = qr_pill_frame_ms;
+ qr_pill_service(f1 - 5u);
+ assert(qr_pill_active == 1 && qr_pill_idx == 1);
  qr_pill_service(f1 + 1500u);
  assert(qr_pill_idx == 1);
  qr_pill_service(f1 + 2250u);

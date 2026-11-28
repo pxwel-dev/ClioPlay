@@ -4333,7 +4333,7 @@ static void phone_destination_apply(void){
    if(phone_dest.ver>=3)phone_ack_write(phone_dest.seq,0,0);
    phone_destination_clear();return;
   }
-  if(!trip_stage.active||trip_stage.batch!=batch||trip_stage.total!=tot||now-trip_stage.updated_ms>8000u){
+  if(!trip_stage.active||trip_stage.batch!=batch||trip_stage.total!=tot||(s32)(now-trip_stage.updated_ms)>8000){
    trip_stage_clear();trip_stage.active=1;trip_stage.batch=(u8)batch;trip_stage.total=(u8)tot;
   }
   trip_stage.target[idx].lat=phone_dest.lat;trip_stage.target[idx].lon=phone_dest.lon;
@@ -4376,7 +4376,7 @@ static void trip_move_stop(int idx,int dir){if(!trip.active||idx<trip.active_idx
 static void trip_continue_after_stop(void){if(!trip.active||trip.active_idx+1>=trip.count)return;trip.active_idx++;trip.paused=0;arrival_ticks=0;save_trip();trip_schedule_route();}
 static void trip_service(void){
  u32 now=hud_now_ms();
- if(trip_stage.active&&now-trip_stage.updated_ms>10000u)trip_stage_clear();
+ if(trip_stage.active&&(s32)(now-trip_stage.updated_ms)>10000)trip_stage_clear();
  if(phone_undo_valid&&!time_before_u32(now,phone_undo_until))phone_undo_clear();
  trip_plan_sync();
  if(trip_need_route&&gps.fix&&!trip.paused){if(trip_route_defer>0)trip_route_defer--;else trip_request_route();}
@@ -5038,7 +5038,7 @@ static void run(void){
       if((tick%5)==0)bt_poll_status();
       poll_phone_destination();
       if((tick%10)==0)update_road_context();
-      phone_destination_apply();qr_pill_service(now);trip_service();arrival_modal_service();
+      phone_destination_apply();qr_pill_service(s_now_ms());trip_service();arrival_modal_service();
       if(bt_control_mode&&(screen!=SCR_MAP||modal!=MOD_NONE||freecam||!bt_controls_available()))bt_control_mode=0;
       prefs_service();ui_anim_tick=tick;if((tick%10)==0&&wdfd>=0)s_write(wdfd,"W",1);
       clock_service();region_service();camera_service();refresh_theme();mobility_service(now);
