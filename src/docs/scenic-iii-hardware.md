@@ -14,11 +14,16 @@ The contributor reported `hw_remote=0`, `hw_handsfree=0`, `hw_bluetooth=1`, a
 Linux 2.6.13 kernel and a Samsung S3C2443 CPU. The factory radio/audio module is
 separate from the navigation unit.
 
-Those observations establish the source of the protocol, not physical validation
-of this combined ClioPlay build. Console legends, detents, held/released buttons,
-source reconnects, simultaneous Bluetooth input and temperature still need a
-head-unit trial. Factory-radio audio output, volume/mute and coexistence also
-require vehicle testing; working input does not establish audio compatibility.
+The flags confirm that this console-controlled non-LIVE unit has Bluetooth
+hardware despite shipping without a Bluetooth remote. ClioPlay uses
+`hw_bluetooth` to enable Bluetooth music, playback controls and phone sync.
+Most, and possibly all, console-controlled non-LIVE units are expected to
+support those features.
+
+The hardware flags establish Bluetooth presence. Console legends, detents,
+button holds, reconnects and temperature still need a trial on the head unit.
+Factory-radio audio output, physical volume and mute, and coexistence with
+factory Bluetooth also need testing on individual vehicles.
 
 ## Startup and card paths
 

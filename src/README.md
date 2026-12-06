@@ -1,15 +1,14 @@
-# ClioPlay 4.0.2 user guide
+# ClioPlay user guide
 
-ClioPlay brings offline OpenStreetMap navigation and optional phone integration
-to the non-live Carminat TomTom. **MAP** opens a live map with trip and route
-controls, and **MENU** opens Settings directly. ClioPlay Link can send trips and
-scenic drives, sync saved places and settings, and supply live weather.
+ClioPlay uses offline OpenStreetMap data on the non-live Carminat TomTom.
+**MAP** opens route and trip controls, and **MENU** opens Settings.
+The optional ClioPlay Link app sends trips, syncs saved places and settings,
+and supplies weather over Bluetooth.
 
-Existing Global maps from 2.1.8–4.0.1 can be reused. Rebuild maps to add route
-avoidance metadata or generate the optional `guidance.cpg` sidecar for highway
-signboards and lane guidance. For installation, version history and development
-see the [project README](../README.md), [changelog](docs/changelog.md) and
-[build guide](BUILDING.md).
+Existing Global maps can be reused. Rebuild the maps if you want route
+avoidance metadata or the optional `guidance.cpg` file for highway signs and
+lane guidance. Check the changelog for version-specific compatibility.
+[Project README](../README.md) · [Changelog](docs/changelog.md) · [Build guide](BUILDING.md)
 
 ## Set up a card
 
@@ -61,10 +60,9 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
   briefly in the centre when you enter a named road or press **OK**. It shares
   its pill with any camera warning. The speed and turn pills flank it. When a
   follow-up turn or roundabout occurs within 250 m of the next manoeuvre, a
-  **Then …** pill docks above the turn pill — staying compact (`24 px`) for
-  normal turns and smoothly expanding (`43 px`) for roundabouts so the full
-  roundabout diagram with centred exit number and **Take exit N** label fits
-  clearly — and promotes automatically as you complete the current turn. Active
+  **Then …** pill sits above the turn pill. It stays at `24 px` for ordinary
+  turns and expands to `43 px` for roundabouts. The next instruction moves into
+  the main turn pill as you complete the current manoeuvre. Active
   and upcoming stops draw route-coloured endpoint rings on the map, with a
   route-coloured bullseye ring marking the final destination (or a
   route-coloured POI badge when heading directly to a mapped Fuel, Parking or
@@ -162,6 +160,12 @@ the installer requires no hardware-specific setup.
 ClioPlay uses valid incoming events/readings from whichever hardware is present.
 An absent source adds no UI notice or placeholder. The factory vehicle daemon
 uses its normal vehicle configuration to supply physical console events.
+
+A console-controlled non-live Scénic III was verified to have Bluetooth
+hardware (`hw_remote=0`, `hw_bluetooth=1`). Most, and possibly all, console-controlled
+non-live units are expected to support Bluetooth music, playback controls and
+ClioPlay Link sync. ClioPlay enables Bluetooth features based on
+`hw_bluetooth`. [Hardware evidence](docs/scenic-iii-hardware.md#hardware-evidence-and-validation)
 
 | Console control | Action |
 | --- | --- |
@@ -287,12 +291,12 @@ Auto zoom selects across **Z9–Z4**, giving closer views at low speeds while ke
 
 | Zoom | Default speed band | Zooms out (speeding up) | Zooms in (slowing down) | Forward view | Where it fits |
 | --- | --- | --- | --- | --- | --- |
-| **Z9** | `< 5 mph` (`< 8 km/h`) | `≥ 6 mph` (`≥ 10 km/h`) → Z8 | — | ~92 m | Parking and walking-pace manoeuvres |
+| **Z9** | `< 5 mph` (`< 8 km/h`) | `≥ 6 mph` (`≥ 10 km/h`) → Z8 | None | ~92 m | Parking and walking-pace manoeuvres |
 | **Z8** | `5 to < 12 mph` (`8–19 km/h`) | `≥ 14 mph` (`≥ 23 km/h`) → Z7 | `≤ 4 mph` (`≤ 6 km/h`) → Z9 | ~184 m | Car parks, queues and tight streets |
 | **Z7** | `12 to < 25 mph` (`19–40 km/h`) | `≥ 27 mph` (`≥ 43 km/h`) → Z6 | `≤ 10 mph` (`≤ 16 km/h`) → Z8 | ~367 m | Residential streets and town centres |
 | **Z6** | `25 to < 45 mph` (`40–72 km/h`) | `≥ 48 mph` (`≥ 77 km/h`) → Z5 | `≤ 23 mph` (`≤ 37 km/h`) → Z7 | ~735 m | Urban through roads and suburban driving |
 | **Z5** | `45 to < 65 mph` (`72–105 km/h`) | `≥ 68 mph` (`≥ 109 km/h`) → Z4 | `≤ 42 mph` (`≤ 68 km/h`) → Z6 | ~1.47 km | Faster A-roads and dual carriageways |
-| **Z4** | `≥ 65 mph` (`≥ 105 km/h`) | — | `≤ 62 mph` (`≤ 100 km/h`) → Z5 | ~2.94 km | Motorway lookahead |
+| **Z4** | `≥ 65 mph` (`≥ 105 km/h`) | None | `≤ 62 mph` (`≤ 100 km/h`) → Z5 | ~2.94 km | Motorway lookahead |
 
 At **Z6–Z9**, roads preserve all four fractional bits of Z6’s 12-bit tile coordinates for smooth close-up geometry, and display-only camera-coupled visual road matching aligns the driving camera, vehicle marker and active route origin cleanly to the cached Z6 road centreline (weighted by heading alignment, active-route corridor, road class and dual-carriageway hysteresis with smooth per-frame easing, while keeping raw GPS, routing, speed limits and ML history untouched). At **Z7–Z9**, road names from the installed map are placed beside visible clipped road segments where there is room on screen (keeping clear of the active route, car marker, Explore crosshair and HUD cards, and handing off cleanly with the temporary bottom street-name pill). Existing map packs support these improvements with no rebuild required.
 

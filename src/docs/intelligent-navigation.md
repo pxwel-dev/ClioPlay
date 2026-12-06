@@ -145,29 +145,28 @@ destination, a bounded `(previous origin, current origin, dwell bucket) ->
 destination` chain table boosts matching multi-leg routines (e.g., short
 `<= 15 min` errand vs full work day `> 5 h`).
 
-When the driver repeatedly stops at the same intermediate point on a familiar
-origin-to-destination trip (either via short `<= 45 min` unguided chained legs
-— automatically labelled from matching saved **Favourites**, mapped
-Fuel/Parking/Hospital POIs or **Recents** — or by adding the stop explicitly via
-**Add stop** across at least three trips within a 3-hour time-of-day window),
-starting that destination offers **Usual stop available · OK to review** in the
-status pill. Pressing **OK** opens the on-map preview showing the route to the
-proposed stop (`car → new stop`) alongside your current original route — when
-**Add stop** is selected, only the route to the new stop draws on top in the
-active route colour while the current original route stays purple underneath
-(toggling with **Left / Right** between **Current** and **Add stop**; **OK → OK**
-inserts the stop immediately, **Left → OK** declines it for the session, and
-**Back / MAP** dismisses without declining).
+ClioPlay learns a usual stop after at least three trips between the same
+origin and destination within a three-hour window at that time of day. The
+stop can come from short unguided legs of up to `45 min` or from **Add stop**.
+The app names unguided stops from a matching Favourite, Recent or mapped fuel,
+parking or hospital location.
+
+When you start a matching trip, the status bar offers **Usual stop available**.
+Press **OK** to compare the current route with the route to the stop. Switch
+between **Current** and **Add stop** with **Left / Right**. The selected route
+is drawn on top and the other route stays purple. Confirm with **OK**. Choose
+**Current** and confirm to decline for this session, or press **BACK / MAP**
+to dismiss the preview and leave the offer available.
 
 ### Preferred-route ("Usual route") recommendations
 
 On each completed session (guided or unguided), traversed directed arcs
 accumulate positive preference scores (`+10` per drive) while arcs voluntarily
 bypassed during forward off-route forks on a guided route (ignoring U-turns)
-accumulate negative avoidance scores. Off-route detours taken while a historical
-traffic warning is active — or bypassing arcs already known to be congested in
-the current two-hour time bucket — do not stage permanent avoidance scores,
-keeping temporary traffic detours separate from permanent road preferences.
+accumulate negative avoidance scores. ClioPlay treats detours during a
+historical traffic warning, or around a road already known to be congested in
+the current two-hour window, as temporary. Your long-term preferences stay
+the same.
 
 If no historical-traffic diversion is active, the bounded turn-state splice
 search looks for a time-competitive usual alternative in two cases:
@@ -233,18 +232,18 @@ alternatives.
      **Recent** (skipping any location `< 100 m` from another saved place or
      ambiguous between multiple Favourites), and
   3. automatically for *any* mapped **Parking** POI you park at across at least
-     three unguided drives — even with no Favourite or Recent nearby — so
-     routing later to any new destination `100–600 m` from that habitual car
-     park offers it as a fallback (skipped if the destination is itself a car
-     park, a place you already regularly park directly at `< 100 m`, or if you
-     are currently departing from that car park).
+     three unguided drives, including parking with no Favourite or Recent nearby.
+     The app can then offer that car park on later trips to destinations
+     `100–600 m` away. ClioPlay skips the suggestion when the destination is a
+     car park, you already park within `100 m` of it, or you are leaving that
+     same car park.
   When matched, starting a route (or accepting a destination prediction)
   displays **Usual parking available · OK to review**. Pressing **OK** opens
   the on-map preview comparing the learned parking spot (with a **P** marker)
-  against your current destination — selected on top in the active route colour
-  and deselected underneath in purple — with **Current** vs **Parking** in the
-  bottom capsule (**OK → OK** routes to the usual parking spot, **Left → OK**
-  declines it for the session, and **Back / MAP** dismisses without declining).
+  against your current destination. The selected route appears on top and the
+  other route stays purple. Choose **Current** or **Parking**. **OK** accepts
+  the choice, **Left → OK** declines it for the session, and **BACK / MAP**
+  dismisses the preview and leaves the offer available.
 
 ### Repeat hard-braking and unmapped slowdown alerts
 
@@ -254,11 +253,10 @@ committed on clean shutdown (capped at `6` warm / `5` cold sessions so fixed
 roadworks can recover). When a learned hotspot ahead (`40–350 m`) has
 triggered across at least three sessions (or two sessions in `<= 3 °C` cold
 weather), ClioPlay surfaces a non-intrusive amber **Frequent slowdown ahead**
-(or **Cold-weather slowdown ahead**) status cue at most once per arc per trip —
-both along an active route and during unguided driving (verified against the
-directed road arc’s heading and a tight forward bearing cone to ignore opposite
-carriageways and cross streets) — and applies a virtual penalty against
-repeat-hazard rat-runs during diversion ranking.
+(or **Cold-weather slowdown ahead**) at most once per road segment per trip.
+The alert works with or without guidance. It checks the approach heading so
+opposite carriageways and cross streets do not trigger it. Diversion ranking
+gives a lower priority to routes with repeat braking hotspots.
 
 Hotspots also self-correct dynamically rather than lingering forever: traversing
 a learned hazard road smoothly (with no sharp braking on that trip) steps its

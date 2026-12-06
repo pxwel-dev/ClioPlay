@@ -14,24 +14,24 @@ The examples make the decisions visible across the interface languages. They are
 
 | Language | Enabled examples | Blocked examples | Pending examples |
 |---|---|---|---|
-| English | United Kingdom (GB) | — | Australia (AU), Canada (CA), Republic of Ireland (IE), New Zealand (NZ), United States of America (US), South Africa (ZA) |
+| English | United Kingdom (GB) | None | Australia (AU), Canada (CA), Republic of Ireland (IE), New Zealand (NZ), United States of America (US), South Africa (ZA) |
 | Français | Belgium (BE), Luxembourg (LU) | Switzerland (CH), France (FR) | Canada (CA), Monaco (MC) |
-| Español | Spain (ES) | — | Argentina (AR), Chile (CL), Colombia (CO), Mexico (MX), Peru (PE), Uruguay (UY) |
+| Español | Spain (ES) | None | Argentina (AR), Chile (CL), Colombia (CO), Mexico (MX), Peru (PE), Uruguay (UY) |
 | Deutsch | Austria (AT), Belgium (BE), Luxembourg (LU) | Switzerland (CH), Germany (DE) | Liechtenstein (LI) |
 | Italiano | Italy (IT) | Switzerland (CH) | San Marino (SM), Vatican City (VA) |
-| Português | Portugal (PT) | — | Angola (AO), Brazil (BR), Cape Verde (CV), Guinea-Bissau (GW), Mozambique (MZ), São Tomé and Principe (ST), East Timor (TL) |
-| Nederlands | Belgium (BE), Kingdom of the Netherlands (NL) | — | Aruba (AW), Curaçao (CW), Suriname (SR), Sint Maarten (SX) |
-| Polski | Poland (PL) | — | — |
-| Türkçe | — | Republic of Cyprus (CY) | Turkey (TR) |
-| Ελληνικά | — | Republic of Cyprus (CY) | Greece (GR) |
-| Українська | — | — | Ukraine (UA) |
-| Русский | Russia (RU) | — | Belarus (BY), Kyrgyzstan (KG), Kazakhstan (KZ) |
-| العربية | — | — | United Arab Emirates (AE), Bahrain (BH), Djibouti (DJ), Algeria (DZ), Egypt (EG), Iraq (IQ), Jordan (JO), Comoros (KM), Kuwait (KW), Lebanon (LB), Libya (LY), Morocco (MA), Mauritania (MR), Oman (OM), Palestine (PS), Qatar (QA), Saudi Arabia (SA), Sudan (SD), Somalia (SO), Syria (SY), Tunisia (TN), Yemen (YE) |
-| 简体中文 | — | — | People's Republic of China (CN), Hong Kong (HK), Macau (MO), Singapore (SG), Taiwan (TW) |
-| 日本語 | — | — | Japan (JP) |
-| 한국어 | — | — | South Korea (KR) |
-| हिन्दी | — | — | India (IN) |
-| עברית | — | — | Israel (IL) |
+| Português | Portugal (PT) | None | Angola (AO), Brazil (BR), Cape Verde (CV), Guinea-Bissau (GW), Mozambique (MZ), São Tomé and Principe (ST), East Timor (TL) |
+| Nederlands | Belgium (BE), Kingdom of the Netherlands (NL) | None | Aruba (AW), Curaçao (CW), Suriname (SR), Sint Maarten (SX) |
+| Polski | Poland (PL) | None | None |
+| Türkçe | None | Republic of Cyprus (CY) | Turkey (TR) |
+| Ελληνικά | None | Republic of Cyprus (CY) | Greece (GR) |
+| Українська | None | None | Ukraine (UA) |
+| Русский | Russia (RU) | None | Belarus (BY), Kyrgyzstan (KG), Kazakhstan (KZ) |
+| العربية | None | None | United Arab Emirates (AE), Bahrain (BH), Djibouti (DJ), Algeria (DZ), Egypt (EG), Iraq (IQ), Jordan (JO), Comoros (KM), Kuwait (KW), Lebanon (LB), Libya (LY), Morocco (MA), Mauritania (MR), Oman (OM), Palestine (PS), Qatar (QA), Saudi Arabia (SA), Sudan (SD), Somalia (SO), Syria (SY), Tunisia (TN), Yemen (YE) |
+| 简体中文 | None | None | People's Republic of China (CN), Hong Kong (HK), Macau (MO), Singapore (SG), Taiwan (TW) |
+| 日本語 | None | None | Japan (JP) |
+| 한국어 | None | None | South Korea (KR) |
+| हिन्दी | None | None | India (IN) |
+| עברית | None | None | Israel (IL) |
 
 ## Enforcement and updates
 
