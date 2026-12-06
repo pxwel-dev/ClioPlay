@@ -1,0 +1,192 @@
+/* Native verification of ClioPlay v4.0 Shutdown-Initiated Trip Summary,
+ * Model 29 hardware-safe onoff/standby grace window, CS1 TLV 0x05 Last-Trip
+ * Receipt encoding, persistence, and on-demand Trip menu review. */
+#define HOST_TEST 1
+#define main clio040_host_main
+#include "../clio843/src/clio040.c"
+#undef main
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static void feed_drive_step(u32 t,s32 lat,s32 lon,int mph10){
+ gps.fix=1;gps.lat=lat;gps.lon=lon;gps.mph10=mph10;
+ gps.year=2026;gps.mon=6;gps.day=15;gps.hour=17;gps.min=40;gps.sec=(int)((t/1000u)%60u);
+ ts_track_gps(t);
+}
+
+int main(void){
+ mkdir(CLIO_HOST_ROOT "clio843",0777);
+ unlink(LASTTRIP_PATH);
+ ts_reset_live();ts_load();
+ assert(!ts_last.valid&&!ts_has_receipt());
+
+ /* 1. Driveway-only ignition cycle (< 300m & < 60s): MUST skip summary (0ms shutdown). */
+ u32 t=10000u;
+ feed_drive_step(t,5498000,-165000,0);
+ feed_drive_step(t+2000u,5498030,-165000,60); /* ~33m */
+ assert(!ts_live_meaningful());
+ assert(!ts_open(TS_SHUTDOWN,t+5000u));
+ assert(!ts_active);
+
+ /* 2. Real drive (~2.2 km, ~2 min, peak 52 mph) to named destination. */
+ memzero(&trip,sizeof(trip));
+ trip.active=1;trip.count=1;trip.active_idx=0;
+ trip.target[0]=(struct TripTarget){5500000,-165000,"Newcastle Quayside"};
+ s32 lat=5498030;
+ for(int step=1;step<=22;step++){
+  t+=5000u;
+  lat+=90; /* ~100 m per 5 s -> ~2.2 km total, ~45 mph */
+  feed_drive_step(t,lat,-165000,step==12?520:440);
+ }
+ assert(ts_live_meaningful());
+ assert(ts_live.cur.dist_m>=1800u&&ts_live.cur.dist_m<=2500u);
+ assert(ts_live.cur.max_mph10==520u);
+ assert(ts_live.cur.avg_mph10>=300u&&ts_live.cur.avg_mph10<=550u);
+ assert(strcmp(ts_live.cur.dest_name,"Newcastle Quayside")==0);
+
+ /* 3. Finalize + save + reload persistence + corrupt CRC rejection. */
+ ts_finalize_receipt(t+1000u,1);
+ assert(ts_last.valid&&ts_last.completed==1&&ts_last.has_coords&&ts_last.has_time);
+ struct TripReceipt saved=ts_last;
+ memzero(&ts_last,sizeof(ts_last));
+ ts_load();
+ assert(ts_last.valid&&ts_last.dist_m==saved.dist_m&&ts_last.dur_s==saved.dur_s);
+ assert(ts_last.max_mph10==520u&&strcmp(ts_last.dest_name,"Newcastle Quayside")==0);
+
+ /* Verify CS1 QR bundle contains TLV 0x05 with exact dist_m & dest_name! */
+ int frames=qr_sync_build();
+ assert(frames>=1&&qr_sync_len>31);
+ int pos=29,payload_end=qr_sync_len-2,found_tlv5=0;
+ while(pos+3<=payload_end){
+  u8 tag=qr_sync_buf[pos];
+  u16 blen=(u16)(qr_sync_buf[pos+1]|((u16)qr_sync_buf[pos+2]<<8));
+  pos+=3;
+  assert(pos+blen<=payload_end);
+  if(tag==0x05){
+   found_tlv5=1;
+   assert(blen>=38);
+   const u8*sec=qr_sync_buf+pos;
+   assert((sec[0]&7u)==7u); /* completed | has_coords | has_time */
+   u32 dm=(u32)sec[1]|((u32)sec[2]<<8)|((u32)sec[3]<<16)|((u32)sec[4]<<24);
+   u16 maxs=(u16)(sec[15]|((u16)sec[16]<<8));
+   u8 nlen=sec[37];
+   assert(dm==saved.dist_m&&maxs==520u&&nlen==18u);
+   assert(memcmp(sec+38,"Newcastle Quayside",18)==0);
+  }
+  pos+=blen;
+ }
+ assert(found_tlv5);
+
+ /* 4. Hard Shutdown (TS_SHUTDOWN) Model 29 hardware-safe state machine. */
+ u32 sd_t=t+2000u;
+ vehicle_can.user_valid=1;vehicle_can.user_state=0;
+ hud_capture_clock=1;hud_capture_ms=sd_t-500u;
+ rp_begin_session(RP_MODE_EXPLORE,hud_capture_ms);
+ enter_freecam_at(5499800,-166000,5);
+ menu_open(P_SETTINGS,0,hud_capture_ms);
+ hud_capture_ms=sd_t;
+ assert(rp_active&&freecam&&sheet_page==P_SETTINGS);
+ trip_draft_valid=trip_start_pending=1;
+ struct HudCard visible={0};
+ visible.box=hud_box(8,8,105,27);
+ for(int i=0;i<HC_COUNT;i++)hud_set_card(i,visible,sd_t-500u);
+ assert(ts_open(TS_SHUTDOWN,sd_t));
+ assert(ts_active&&ts_mode==TS_SHUTDOWN&&qr_pill_active==1);
+ assert(screen==SCR_MAP&&!rp_active&&!freecam&&freecam_anim_mode==FC_ANIM_FRAME_CAR);
+ assert(sheet_page==P_CLOSED&&!trip_draft_valid&&!trip_start_pending&&trip.active);
+ hud_prepare(6,sd_t,1);hud_driver_prepare(sd_t);
+ assert(ts_animation_active(sd_t)&&hud_pose(&hud_tween[HC_CLOCK],sd_t).a==256);
+ hud_prepare(6,sd_t+160u,1);hud_driver_prepare(sd_t+160u);
+ for(int i=0;i<HC_COUNT;i++)assert(hud_pose(&hud_tween[i],sd_t+160u).a>0&&hud_pose(&hud_tween[i],sd_t+160u).a<256);
+ hud_prepare(6,sd_t+320u,1);hud_driver_prepare(sd_t+320u);
+ for(int i=0;i<HC_COUNT;i++)assert(hud_pose(&hud_tween[i],sd_t+320u).a==0);
+ assert(!ts_animation_active(sd_t+320u));
+ /* Simulate kernel re-asserting onoff=1 every 200ms (with 0 in between) -> MUST NOT cancel or exit early! */
+ for(u32 dt=100u;dt<=5000u;dt+=100u){
+  int onoff=((dt%200u)==0)?1:0;
+  assert(ts_service(sd_t+dt,onoff)==0);
+  assert(ts_active&&ts_mode==TS_SHUTDOWN);
+ }
+ /* Render Day & Night cards (verify zero OOB/UBSan). */
+ apply_palette(0);fill(0,0,W,H,C_MAP_BG);ts_draw(sd_t+5000u);
+ apply_palette(1);fill(0,0,W,H,C_MAP_BG);ts_draw(sd_t+5000u);
+
+ /* Default shutdown window is 30s (still active at 25s). */
+ assert(ts_service(sd_t+25000u,1)==0&&ts_active&&!ts_scan_paused);
+
+ /* Active phone QR scan (CLP3:Q:A) pauses the 30s countdown indefinitely until sync completes! */
+ assert(phone_qr_command('A',1));
+ assert(qr_pill_bt_ack==1);
+ assert(ts_service(sd_t+25200u,1)==0&&ts_scan_paused==1);
+ /* Still open well past the original 30s deadline while scanning continues! */
+ assert(ts_service(sd_t+45000u,1)==0&&ts_active&&ts_scan_paused==1);
+ ts_draw(sd_t+45000u);
+
+ /* Completion (CLP3:Q:D) -> flashes Synced for exact 1s rule then returns EXIT! */
+ hud_capture_ms=sd_t+46000u;
+ assert(phone_qr_command('D',0));
+ assert(qr_pill_active==2);
+ ts_draw(sd_t+46000u);
+ assert(ts_service(sd_t+46000u,1)==0);
+ qr_pill_service(sd_t+46900u);
+ assert(ts_service(sd_t+46900u,1)==0&&qr_pill_active==2);
+ qr_pill_service(sd_t+47050u);
+ assert(ts_service(sd_t+47050u,1)==1); /* 1050ms >= 1000ms -> clean 1s shutdown! */
+ ts_close();
+
+ /* Unscanned 30s auto-shutdown expires cleanly right at 30s. */
+ u32 sd_auto=sd_t+50000u;
+ assert(ts_open(TS_SHUTDOWN,sd_auto));
+ assert(ts_service(sd_auto+29500u,1)==0&&ts_active);
+ assert(ts_service(sd_auto+30050u,1)==1);
+ ts_close();
+
+ /* 5. Ignition-back-on cancellation: onoff drops to 0 for >= 600ms -> cancels shutdown! */
+ u32 sd2=sd_auto+40000u;
+ assert(ts_open(TS_SHUTDOWN,sd2));
+ assert(ts_service(sd2+100u,0)==0&&ts_active);
+ assert(ts_service(sd2+500u,0)==0&&ts_active);
+ assert(ts_service(sd2+750u,0)==0&&!ts_active); /* 650ms >= 600ms -> cancelled! */
+
+ /* 6. Deliberate OK on "Shut down" exits immediately! */
+ assert(ts_open(TS_SHUTDOWN,sd2+1000u));
+ assert(ts_focus==0);
+ assert(ts_key(K_ENTER,sd2+1200u)&&ts_exit_now==1);
+ assert(ts_service(sd2+1200u,1)==1);
+ ts_close();
+
+ /* 7. Soft Standby (PAC03700 item 1: 1 -> 0): 20s auto-dismiss, cancels if user_state->1. */
+ u32 sb=sd2+5000u;
+ vehicle_can.user_state=0;
+ assert(ts_open(TS_STANDBY,sb)&&ts_active&&ts_mode==TS_STANDBY);
+ assert(ts_service(sb+10000u,0)==0&&ts_active);
+ vehicle_can.user_state=1; /* User switched radio back ON -> dismiss immediately */
+ assert(ts_service(sb+10200u,0)==0&&!ts_active);
+
+ /* A hard power request takes over an existing standby scan and its session. */
+ vehicle_can.user_state=0;
+ assert(ts_open(TS_STANDBY,sb+11000u));
+ u32 sid=qr_pill_sid;
+ assert(phone_qr_command('A',1));
+ assert(!ts_service(sb+11500u,0)&&ts_scan_paused);
+ assert(ts_begin_shutdown(sb+12000u));
+ assert(ts_mode==TS_SHUTDOWN&&ts_scan_paused&&qr_pill_sid==sid);
+ assert(ts_deadline_ms==sb+12000u+TS_SHUTDOWN_MS);
+ ts_close();
+
+ /* A restored ignition takes precedence over a completed scan. */
+ assert(ts_open(TS_SHUTDOWN,sb+12500u)&&phone_qr_command('D',0));
+ vehicle_can.user_state=1;
+ assert(!ts_service(sb+12600u,1)&&!ts_active);
+
+ /* 8. Settings -> System has 4 rows including Trip summary (row 22). */
+ assert(settings_groups[4].count==4&&settings_row(P_SET_SYSTEM,1)==22);
+
+ /* 9. Corrupt lasttrip.dat rejected safely. */
+ FILE*f=fopen(LASTTRIP_PATH,"r+b");assert(f);fseek(f,10,SEEK_SET);fputc(0xff,f);fclose(f);
+ ts_load();assert(!ts_last.valid);
+
+ puts("Trip summary: telemetry, persistence/CRC, CS1 TLV 0x05, Model 29 safe shutdown/standby & QR sync passed.");
+ return 0;
+}

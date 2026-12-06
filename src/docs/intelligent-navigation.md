@@ -1,13 +1,14 @@
 # Intelligent navigation
 
-ClioPlay can learn the driver's own journeys and typical road travel times.
-This is an optional, entirely offline feature. It is not a live traffic service,
-does not send GPS history anywhere, and does not require an active navigation
-route to learn. Use the normal navigation engine for actual guidance.
+ClioPlay can learn typical destinations, routes and road travel times from the
+driver's own journeys, including drives without navigation. The learning runs
+locally on the head unit. ClioPlay Link sends current weather and roads marked closed with
+**Tap-to-Block**. An explicit QR sync can export driving summaries
+when learning is enabled.
 
 ## Enable and use
 
-Open **MENU → Settings → Driving history**.
+Open **MENU → Driving history**.
 
 | Setting | Effect |
 | --- | --- |
@@ -80,8 +81,8 @@ artificially increase their statistical confidence.
 
 ### Route diversions and unguided traffic warnings
 
-During guidance, **Likely traffic ahead** means historical evidence suggests
-a delay, not that a real-time traffic incident was detected. When **Route
+During guidance, **Likely traffic ahead** means driving history suggests a
+delay for that road and time of day. When **Route
 diversions** and **Learn driving history** are enabled, unguided drives also
 check the current snapped corridor and a `~220 m` forward heading probe against
 the current two-hour time bucket, surfacing a one-shot amber **Likely traffic
@@ -100,28 +101,16 @@ green announcement followed by the standard blue review instruction, in both
 driving and BT CTRL contexts. It remains actionable until acceptance, rejection
 or expiry at the matched decision point.
 
-On the driving map, press **OK to review**, then OK on the initially selected
-Yes to accept. In **BT CTRL**, the invitation instead reads **BACK to review**:
-Back closes Bluetooth controls, then the hint changes to OK to review. OK
-still controls playback while BT CTRL is active; track, volume, Explore,
-console Info and existing modal controls keep their ordinary behaviour.
-Trip → Itinerary → **Diversion** remains another way to open the same
-confirmation. The confirmation opens **Take traffic diversion?** (showing the
-approximate saving and **Likely traffic ahead**) with **Yes** selected
-alongside **No** and a **View diversion** button below them (use **Up / Down**
-or the console knob to focus **View diversion**). Selecting **View diversion** (or **View route** on a usual-route confirmation)
-closes the popup and opens north-up Explore tightly framed and vertically
-centred around the proposed split, bypass and rejoin points across the full
-`480 × 272` viewport (up to Z9) so you can pan and zoom to review it;
-pressing **MAP** returns to the driving view and automatically re-opens the
-same **Take traffic diversion?** confirmation if the offer is still valid (or
-shows **Diversion unavailable** if it expired). No automatic zoom, countdown,
-sound or automatic route acceptance is used. The confirmation leaves the bottom
-HUD visible. Back closes a map-opened confirmation without rejecting it; No
-rejects only that bypassed section, and returns to the map (or Itinerary when
-opened there). The original route, warning and adjusted ETA remain; independent
-alternatives can still be offered. Yes emits **Diversion selected** and makes
-the new active route solid magenta.
+On the driving map, **OK to review** opens the on-map diversion preview.
+If **BT CTRL** is active, press **BACK** to leave playback controls first.
+You can also open the offer from the **Trip** drawer in **MAP**.
+
+The map rotates and frames the split and rejoin points. **Left / Right** changes
+which route is emphasised. Choose **Keep / Detour** for traffic,
+**Dismiss / Bypass** for a closure, or **Current / Usual** for a preferred
+route, then confirm with **OK**. **BACK** or **MAP** exits the comparison.
+Keeping the route dismisses the offer for that section. New independent offers
+remain eligible. Accepting makes the new active route solid magenta.
 
 The candidate is trimmed at matching legal turn states before presentation,
 so the badge and offer expiry refer to the actual departure point from the
@@ -131,13 +120,13 @@ route recalculation clears route-local decisions. Normal off-route rerouting
 remains available. Verify road signs and conditions: historical travel times
 cannot predict incidents, closures, weather or current traffic.
 
-## Extended local learning (Version 2.2.4)
+## Extended local learning
 
 When **Learn driving history** is enabled, ClioPlay also maintains a bounded,
 integer-only companion model (`clio843/mobility-ml.dat`, format `MML1`, ~26 KiB,
 FNV-1a checksummed atomic saves) alongside `mobility.dat`. Turning off **Learn
 driving history** suspends all of these behaviours, and **Clear driving history**
-deletes `mobility-ml.dat` completely. No data ever leaves the SD card.
+deletes `mobility-ml.dat`. The head unit stores the learned model on the SD card.
 
 ### Personal road-class and cold-weather ETA calibration
 
@@ -192,10 +181,7 @@ use dedicated wording across every surface:
 | --- | --- | --- |
 | Map styling | Bypassed congested section in **yellow**, alternative in **dashed teal** + `Save ~X min` badge | Active route stays **normal route colour** (no yellow), usual road in **dashed teal** |
 | Status pill | **Traffic diversion available · OK to review** | **Usual route available · OK to review** |
-| Itinerary footer | **Diversion** | **Usual route** |
-| Confirmation title | **Take traffic diversion?** | **Use usual route?** |
-| Confirmation details | `Save approximately X min` / **Likely traffic ahead** | **Based on your usual route** / **Based on driving history** (or `Save approximately X min` / **Based on your usual route** when saving ≥ 1 min) |
-| Preview button | **View diversion** | **View route** |
+| MAP preview options | **Keep / Detour** | **Current / Usual** |
 | Accepted / expired notice | **Diversion selected** / **Diversion unavailable** | **Usual route selected** / **Route unavailable** |
 
 ### ETA reliability and uncertainty bands
@@ -203,7 +189,7 @@ use dedicated wording across every surface:
 Alongside mean road travel times, ClioPlay tracks online integer Mean Absolute
 Deviation (MAD) per directed road and two-hour bucket. When the sub-additive
 spread across the remaining route is at least 3 minutes, both the **OK** HUD
-journey card and **Trip → Itinerary** display a realistic range (for example,
+journey card and the **Trip** drawer in **MAP** display a realistic range (for example,
 `~9-14 min`) instead of a single optimistic number. Congestion diversion ranking
 also factors in reliability so volatile bottlenecks lose tie-breaks to steadier
 alternatives.
@@ -229,12 +215,12 @@ alternatives.
 ### Learned Nearby-POI affinity and Usual Parking
 
 - **Preferred Nearby POIs:** learns both when you route to or add a **Fuel**,
-  **Parking** or **Hospital** POI from **Trip → Nearby** *and* automatically
+  **Parking** or **Hospital** POI from **Nearby** in the MAP hub or trip place picker *and* automatically
   when an unguided drive (or short chained stop) finishes right at a mapped
   **Fuel** (`≤ 55 m`), **Parking** (`≤ 75 m`) or **Hospital** (`≤ 100 m`) POI
   (deduplicated per trip so explicit picks never double-count). Once visited or
   chosen at least twice, that station or car park receives a gentle 600 m
-  effective ranking boost in **Trip → Nearby** and displays a crisp cyan star
+  effective ranking boost in **Nearby** and displays a crisp cyan star
   indicator beside its highlighted distance.
 - **Usual parking:** learns in three ways:
   1. when guided trips to a destination repeatedly finish `100–600 m` away across
@@ -368,6 +354,13 @@ days. Older observations gradually lose influence; unknown bins use the legal
 static travel-time cost. Learned history may add delay to, but never reduce,
 the static cost. Separate direction-specific geometry fingerprints prevent
 one direction's congestion from affecting the other.
+
+ClioPlay plans around roads marked closed with **Tap-to-Block**. It can use
+historical travel times and learned route preferences to compare the available
+routes. **MAP** opens route alternatives for manual comparison. If you send
+a road closure while following a route, ClioPlay can offer a bypass. The head
+unit keeps those closures for the current session, and driving history stays
+on the SD card until you clear it.
 
 The existing CH/QAD7 shortcuts are not edited or reweighted. The traffic
 adapter evaluates up to 30 minutes / 1024 geometry vertices ahead on the

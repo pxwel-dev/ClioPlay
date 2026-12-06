@@ -26,9 +26,9 @@ static void icon_checks(int night){
  }
  assert(soft_outer>40&&soft_arrow>40); // Both independent contours have coverage.
 }
-static int test_day=CLIO_DAY_START,test_night=CLIO_NIGHT_START;
+static int test_day=CLIO_DAY_START,test_night=CLIO_NIGHT_START,test_solar=0;
 static void run_case(int mode,long utc,const char*saved,int night,int valid_fix){
- char pref[160];snprintf(pref,sizeof(pref),"theme=%d\nbright=50\nhoff=1\nmoff=0\ndaystart=%d\nnightstart=%d\n",mode,test_day,test_night);put(SPLASH_PREF,pref);put(SPLASH_THEME,saved);put(SPLASH_BL_MAX,"255");put(SPLASH_BL_VAL,"");put(SPLASH_FB,"");
+ char pref[192];snprintf(pref,sizeof(pref),"theme=%d\nbright=50\nhoff=1\nmoff=0\ndaystart=%d\nnightstart=%d\nautosolar=%d\n",mode,test_day,test_night,test_solar);put(SPLASH_PREF,pref);put(SPLASH_THEME,saved);put(SPLASH_BL_MAX,"255");put(SPLASH_BL_VAL,"");put(SPLASH_FB,"");
  struct LastFixDisk fix={{'L','G','P','1'},5497548,-164050,0,0,0};fix.check=lastfix_check(fix.lat,fix.lon,fix.course);
  if(valid_fix){if(valid_fix<0)fix.check++;FILE*f=fopen(SPLASH_LASTGPS,"wb");assert(f&&fwrite(&fix,sizeof(fix),1,f)==1);fclose(f);}else unlink(SPLASH_LASTGPS);
  spl_theme=2;spl_bright=50;spl_test_utc=utc;
@@ -59,8 +59,18 @@ int main(int argc,char**argv){
  run_case(2,-1,"0",0,1);run_case(2,-1,"1",1,1);run_case(2,-1,"invalid",1,1);
  run_case(2,1793966400L,"1",0,0);run_case(2,1793966400L,"1",0,-1);
  run_case(8,1793966400L,"1",0,1);
+ // Astronomical Solar splash using Newcastle lastfix (54.975, -1.640) on Nov 6, 2026 (UTC+1):
+ // Dawn is ~08:11 local (07:11 UTC), Dusk is ~17:27 local (16:27 UTC).
+ test_solar=1;
+ run_case(2,1793923200L+7*3600+5*60,"0",1,1);
+ run_case(2,1793923200L+7*3600+20*60,"1",0,1);
+ run_case(2,1793923200L+16*3600+15*60,"1",0,1);
+ run_case(2,1793923200L+16*3600+35*60,"0",1,1);
+ // Without valid lastfix, Solar splash falls back cleanly to custom schedule.
+ run_case(2,1793923200L+6*3600,"1",0,0);
+ test_solar=0;
  put(SPLASH_PREF,"version=8\ntheme=2\nbright=50\nhoff=1\nmoff=0\n");spl_load_prefs();
- assert(spl_day_start==CLIO_DAY_START&&spl_night_start==CLIO_NIGHT_START&&spl_offset==60);
- puts("Native splash passed: soft Day/Night artwork, RAM handoff, antialiased icon, custom AUTO schedule and saved UTC offset, GPS-independent startup, Day/Night overrides, brightness, exact framebuffer write and unchanged saved theme.");
+ assert(spl_day_start==CLIO_DAY_START&&spl_night_start==CLIO_NIGHT_START&&spl_offset==60&&spl_auto_solar==1);
+ puts("Native splash passed: soft Day/Night artwork, RAM handoff, antialiased icon, Solar astronomical dawn/dusk + custom AUTO schedule and saved UTC offset, GPS-independent startup, Day/Night overrides, brightness, exact framebuffer write and unchanged saved theme.");
  return 0;
 }

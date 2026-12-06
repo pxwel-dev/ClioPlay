@@ -1,33 +1,16 @@
-# ClioPlay version 2.2.8
+# ClioPlay 4.0.0 user guide
 
-Version 2.2.8 is a software-only cartographic road overhaul plus close-zoom
-tracking and early-shutdown reliability release. It is **100% compatible with
-existing `2.1.8–2.2.7` maps (`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`)** and saved
-user data (no map rebuild is needed):
+ClioPlay brings offline OpenStreetMap navigation and optional phone integration
+to the non-live Carminat TomTom. **MAP** opens a live map with trip and route
+controls, and **MENU** opens Settings directly. ClioPlay Link can send trips and
+scenic drives, sync saved places and settings, and supply live weather and closures you mark
+with **Tap-to-Block**.
 
-- **Cartographic road rendering across all zooms (`Z0–Z9`):** Continuous
-  sub-pixel (`Q4`) carriageway widths scaling smoothly across overview and
-  close-up zooms, true-3D perspective tapering in driving view, zero-blob Day
-  and Night kerb casings, elevated motorway flyovers, and scaled cased route
-  overlays.
-- **Priority-ordered non-overlapping road expansion:** Main roads expand first
-  without encroaching on parallel neighbours, dual carriageways keep crisp
-  central reservations, and adjacent minor/service roads expand **outwards** on
-  their open side so every road stays wide and visually distinct while
-  junctions remain seamless.
-- **Accurate close-zoom (`Z7–Z9`) junction positioning:** Paired proportional
-  street widths with `Q4` track smoothing, bounded 1 Hz inter-fix
-  dead-reckoning and post-stop settling so stopping at junctions lands cleanly
-  at the real stop line.
-- **Reliable early ignition-off shutdown:** Cooperative `/tmp/clshutdown`
-  signalling and hardware-init locks across `ttn`, `btstart.sh`, `clio040` and
-  `clioa2dp` abort pending background Bluetooth and vehicle-daemon startup
-  cleanly if the car is turned off right after boot (e.g. during
-  `"Acquiring GPS"`).
-
-See the [changelog](docs/changelog.md) for all prior releases and
-[intelligent navigation](docs/intelligent-navigation.md) for local ML behaviour
-and privacy.
+Existing Global maps from 2.1.8–3.0.2 can be reused. Rebuild maps to add route
+avoidance metadata or generate the optional `guidance.cpg` sidecar for highway
+signboards and lane guidance. For installation, version history and development
+see the [project README](../README.md), [changelog](docs/changelog.md) and
+[build guide](BUILDING.md).
 
 ## Set up a card
 
@@ -87,15 +70,16 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
   route-coloured bullseye ring marking the final destination (or a
   route-coloured POI badge when heading directly to a mapped Fuel, Parking or
   Hospital POI). Exceeding a confirmed limit pulses the speed pill red.
-- **Menus:** each page title shares the top row with the clock and temporary
-  audio or connection notices. In Bluetooth control mode, Left and Right skip
-  tracks, and OK toggles playback. The selected control briefly highlights.
+- **Settings and MAP:** Settings opens as a glass sheet over the map. Trip
+  controls open from the MAP dock, where the active route or Explore map stays
+  visible. In Bluetooth control mode, Left and Right skip tracks, and OK toggles
+  playback.
 - **Bluetooth audio:** on units with `hw_bluetooth=0`, the Bluetooth menu, phone
   audio, phone destinations and related controls are unavailable. On equipped units,
   selecting another audio source suspends decoding while
   keeping the phone connection, controls and destination reception available.
   AVRCP 1.3 `RegisterNotification` delivers track, playback-status and ClioPlay
-  Send updates immediately when supported by the phone, with automatic fallback
+  Link updates immediately when supported by the phone, with automatic fallback
   to periodic polling otherwise.
   If a media stream stalls without suspending its transport, playback closes
   after queued audio has had time to drain and restarts when packets return.
@@ -108,7 +92,8 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
   unrestricted roads `INF`. Untagged urban streets can use local mapped consensus
   or an unambiguous country profile, always marked `?`. Sparse/conflicting context
   and unsupported restrictions remain `--`; unmapped local zones can still make
-  an estimate wrong. No weather or live variable-sign input is available. See
+  an estimate wrong. Speed limits use mapped evidence. Weather updates from
+  ClioPlay Link appear separately in the HUD and can affect ETA. See
   [speed evidence and optional corrections](navigation-builder/README.md).
   Routing travel-speed estimates are separate.
 - **Routing:** motorcar-specific access overrides broader vehicle/access tags;
@@ -152,13 +137,11 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
 - **Clock:** offline automatic timezone and DST from GPS, with a manual fallback.
   Settings → System → Clock: Enter toggles Auto/manual; Left/Right selects a manual offset
   in 15-minute steps. Rules span 2020–2060 and retain the last offset at boot.
-- **Auto theme:** a custom daily schedule using local time. In Settings → Display, choose
-  Auto under Theme, then set **Day starts** and **Night starts**. Defaults are
-  07:00 and 18:00. Scroll down to the schedule rows, use **OK** to select hours
-  or minutes, and **Left / Right** to adjust the highlighted part. The times are
-  saved and also apply to the boot splash. Day/Night overrides remain available.
-  The unit clock and saved UTC offset provide the schedule before GPS is ready.
-  With no valid clock, Auto retains the last theme, defaulting to Night.
+- **Auto theme:** in **Settings → Display**, choose **Solar** to use local civil
+  dawn and dusk, or **Custom** to set **Day starts** and **Night starts**.
+  **Headlight night** can select Night when supported vehicle data reports
+  headlights on. The boot splash uses the saved theme and clock information
+  while live GPS and vehicle data become available.
 - **Language:** 18 options in Settings → System, including Arabic, Simplified Chinese,
   Japanese, Korean, Hindi, Hebrew, Greek and Cyrillic languages. See
   [the complete language list](locales/README.md). Native destination and
@@ -185,11 +168,11 @@ uses its normal vehicle configuration to supply physical console events.
 | Top-left / top-right soft buttons | Same as remote soft-left / soft-right: zoom, delete, next or space according to the current page. |
 | BACK | Same as remote BACK, including BT CTRL on the driving map. |
 | INFO | Briefly show the current road name and, during guidance, the journey estimate. |
-| MENU | Open Menu. |
-| LIGHT | Cycle Day, Night and custom-schedule Auto. |
+| MENU | Open or close Settings. |
+| LIGHT | Cycle Day, Night and Auto. |
 | REPEAT | Toggle the live expandable GPS HUD in the clock pill on or off. |
-| DEST | Open Trip directly, unless a confirmation is awaiting a decision. |
-| MAP | The existing Auto/manual zoom, Explore and return-to-map behaviour. |
+| DEST | Open or close the MAP hub, unless an active dialog owns the controls. |
+| MAP | Restore Auto zoom after a temporary adjustment, open the MAP hub, or return to driving. |
 | Joystick | The existing arrow actions, including Explore panning. |
 | Knob rotation | Zoom the map; previous/next track in BT CTRL; scroll menus; select dialog choices; traverse keyboard and coordinate keypad keys. |
 | Knob press | OK/confirm; play/pause in BT CTRL. |
@@ -204,7 +187,7 @@ Default mappings work without a configuration file. For overrides, copy
 [the contributed example](card-template/cswmap.example.ini) to the card as
 `clio843/cswmap.ini` (or `cswmap.ini` in the card root, which takes precedence).
 The example contains the contributor’s conservative bindings; it disables LIGHT
-and REPEAT and maps DEST to Menu. Change `btn6=THEME`, `btn7=GPS`, `btn8=TRIP`
+and REPEAT and maps DEST to MENU. Change `btn6=THEME`, `btn7=GPS`, `btn8=TRIP`
 and `btn4=INFO` to keep the integrated defaults. Actions accept upper/lower case;
 `ROTNEXT`/`ROTPREV` or `knob+`/`knob-` select contextual knob movement.
 `GPS` toggles the live GPS HUD in the clock pill on or off (default on `btn7` /
@@ -257,9 +240,8 @@ coordinate-entry and dialog instructions:
 Turning the knob is an additional convenience: it zooms the map, selects tracks
 in BT CTRL, scrolls lists and traverses keyboard/keypad buttons and dialog choices.
 In Settings, turn it to select a row; joystick Left/Right changes the value and
-knob press performs OK. In Trip, use the joystick Left/Right for tabs or
-for the buttons on the Itinerary footer. Turning the knob moves between list
-rows and wraps at the ends. No long-press binding is required.
+knob press performs OK. In MAP, use Left/Right to move between route
+options and dock buttons. The knob or Up/Down moves through rows in open lists. No long-press binding is required.
 
 The [console action table](#physical-console-and-temperature-sources) also covers
 INFO, REPEAT, LIGHT and DEST shortcuts. Optional custom mappings can change these
@@ -269,8 +251,8 @@ bindings; the defaults provide complete remote-equivalent control.
 
 | Button | Driving map | Map browsing | BT CTRL on the driving map |
 | --- | --- | --- | --- |
-| **MAP** | Restore Auto zoom after a temporary manual adjustment; otherwise enter map browsing. | Return to the driving view and the configured zoom mode. | Leave BT CTRL; restore Auto zoom if temporarily adjusted, otherwise enter map browsing. |
-| **MENU** | Open Menu. | Open Menu. | Leave BT CTRL and open Menu. |
+| **MAP** | Restore Auto zoom after a temporary adjustment, or open the MAP hub. | Return to driving from Explore or a preview. | Leave BT CTRL and restore Auto zoom or open the MAP hub. |
+| **MENU** | Open Settings. | Fold open drawers and open Settings over the current map. | Open Settings. |
 | **BACK** | Enter BT CTRL when Bluetooth audio is selected and a phone is connected. | | Leave BT CTRL. |
 | **Centre / OK** | Press once to briefly show the current road name and (during guidance) ETA and remaining distance; press again within 4 seconds to toggle the live expandable **GPS** HUD on or off. | Open the route or add-stop prompt for the point under the crosshair. | Play or pause. |
 | **Up / Down** | Enter map browsing and pan. | Pan up or down. | |
@@ -279,7 +261,7 @@ bindings; the defaults provide complete remote-equivalent control.
 
 With Auto zoom enabled, the soft keys temporarily adjust the driving zoom and
 show **Manual zoom**. **MAP** restores Auto zoom without entering Explore; a
-subsequent **MAP** enters Explore. Arrow keys can enter Explore and pan directly,
+subsequent **MAP** opens the hub. Arrow keys can enter Explore and pan directly,
 including from temporary manual zoom. **OK** briefly shows the road name in
 the centre pill and, during guidance, the journey estimate in the status pill;
 pressing **OK** a second time within 4 seconds toggles the live expandable
@@ -293,9 +275,11 @@ that notice nor extend it. Leaving Explore shows **Auto zoom**, or **Manual zoom
 when Auto zoom is disabled in Settings → Navigation. These mode notices share the usual glass
 styling, transitions and temporary display time.
 
-Confirming a point selected in Explore returns directly to the driving map with
-the reverse rotation/tilt animation. The time/temperature pill remains visible;
-calculation uses the existing five-frame-per-second cap. Declining keeps Explore.
+In Explore, press **OK** to open the bottom point confirmation. Choose **Route
+here**, or choose between **Add as stop** and **Route as new** during an active
+trip. The route frames on the map while it calculates. Use **Start** or
+**Update** when offered to return to driving with guidance. **BACK** closes the
+point confirmation while preserving the Explore view.
 
 #### Auto zoom and close-up street names
 
@@ -315,69 +299,61 @@ At **Z6–Z9**, roads preserve all four fractional bits of Z6’s 12-bit tile co
 When the road match is lost, the display holds the previous offset for a short
 grace period and then eases back to the GPS-based position, even while parked.
 
-### Menu, Trip and Bluetooth
+### MAP, trips and Bluetooth
 
-- **Menu:** use **Up / Down** to choose Trip, Bluetooth or Settings. Press **OK**
-  to open it or **BACK** to return to driving. From a page, **MENU** or **BACK**
-  returns to Menu. **MAP** goes directly to the driving map.
-- **Trip:** always opens **Itinerary** first. Use **Left / Right** to cycle
-  **Itinerary → Recents → Favourites → Nearby**. Each tab remembers its selection.
-  **Up / Down** or knob rotation moves between rows and wraps at the ends.
-  On the Itinerary footer, **Left / Right** wraps between **Add stop**,
-  **Cancel route** and **Diversion** when offered. Move **Up / Down** to a
-  target to switch tabs again. **OK** opens the highlighted action. A trip holds up to **10 targets** (9 stops plus the final
-  destination), including stops already visited. Scroll to see targets beyond the
-  visible rows; visible rows stay vertically centred and connector lines join
-  only consecutive visible markers on the current page. **Add stop** is
-  disabled at capacity; remove an unvisited stop or start a new trip to free space.
-  The itinerary includes **Add stop** and **Cancel route**;
-  an empty itinerary offers **Coordinates**. **Nearby** scans installed map tiles
-  offline for **Fuel**, **Parking** and **Hospital** POIs around your current
-  position, sorted by distance. Add stop and Change destination let
-  you choose Recents, Favourites, Nearby or Coordinates, then review before confirmation.
-  **BACK** returns one level without applying a draft. Phone destinations arrive
-  automatically, with no receive option to open.
-  On desktop, `python3 tools/favourites_tool.py` inspects, exports and imports
-  `faves.dat` and `recent.dat` (`CLP2`) via CSV, JSON and GPX.
-- **Bluetooth:** **Pair new phone** stays at the top of the saved-phone list;
-  select it and press **OK** to start pairing. **Up / Down** or the knob
-  selects a device, **OK** opens its Connect/Disconnect and Forget actions, and
-  **Up / Down** selects the action. **OK** confirms; **BACK** returns to the list.
-- **GPS HUD (expandable clock pill):** toggle on or off from the driving map by
-  pressing **Centre / OK** (or pushing the console knob) twice within 4 seconds,
-  or with a single press of the console **REPEAT** button (`GPS` action); the
-  preference persists across restarts (`gpshud` in `prefs.ini`). When enabled,
-  the top clock/temperature pill adds live seconds (`HH:MM:SS`, always visible
-  even when collapsed) and smoothly expands downward on the driving map into a
-  non-blocking instrument card (`164 × 148 px`) with a recessed Day/Night
-  compass dial and heading needle, bold **Heading** with cardinal direction,
-  colour-coded horizontal **Accuracy** (preferring `$GPGST` error estimates,
-  otherwise HDOP × 5 m; green up to 5 m, amber up to 15 m, red beyond), rising
-  signal-quality bars with satellite count, and a recessed tray showing
-  **Altitude** above sea level and marine degrees/decimal-minutes **Lat** /
-  **Lon** (mirrored right-to-left in Arabic and Hebrew, following Metric/Imperial
-  units). Without a fix, values show `--` and **No fix**. All driving controls,
-  status notices and `BT CTRL` remain usable beside it. When a popup opens, the
-  card switches smoothly to a compact live GPS strip (`164 × 52 px`: mini
-  compass, heading, accuracy and satellite signal bars) so popups stay centred,
-  and folds to a `27 px` clock pill with seconds while browsing menus or
-  Explore, returning automatically on the driving map. Mirrors cleanly with
-  **Clock left** (`hudtopswap`).
+- **Without an active route**, press **MAP** to open **Recents**, **Favourites**,
+  **Nearby**, **Explore** and **More**. Under **More**, you can enter coordinates,
+  adjust avoid preferences or review **Last trip** when available. **Nearby**
+  searches the installed map tiles for fuel, parking and hospitals.
+- **With an active route**, press **MAP** to frame the route. Use **Left / Right**
+  to compare available alternatives and select **Trip** or **Options**.
+  **Trip** lists itinerary legs with their ETAs. Select a leg to frame it, then
+  choose an alternative if one is available. **Start** or **Update** applies
+  the itinerary together. An itinerary can contain up to 24 targets, including
+  the destination and silent via-points sent from ClioPlay Link.
+- The **Trip** drawer keeps **Add stop**, **New** and **Cancel** at the bottom.
+  **Add stop** opens the saved-place and Nearby choices. **More** provides
+  **Coordinates**. During guidance, Nearby ranks forward along-route results
+  when available. **Options** changes motorway, toll and ferry preferences and
+  recalculates the route.
+- **MENU** opens **Settings**. Open **Bluetooth** and select **Pair new phone**
+  to pair. The Connect QR opens ClioPlay Link. Use the saved-phone list to
+  connect, disconnect or forget a device.
+- From ClioPlay Link, start **Sync from car** to show the optical QR in driving
+  mode or MAP. Open sheets and drawers fold away before the code appears.
+  A powered-off session with enough driving to record a trip opens **Trip
+  Summary** with its own QR. Scanning pauses the shutdown countdown.
 
-All these pages are animated frosted-glass sheets over the live map. Menu,
-Settings, Bluetooth, Trip, coordinates and review use compact sheets between
-the persistent HUD pills. Only the naming keyboard expands into the lower HUD area. An unusually tall status notice
-shrinks the sheet in sync with the notice. The current page stays visible and
-its scrolling rows fade at the edges. The top clock and status pill keep their
-position and notice timers across page changes.
+On desktop, `python3 tools/favourites_tool.py` inspects, exports and imports
+`faves.dat` and `recent.dat` via CSV, JSON and GPX.
+
+### GPS panel
+
+Press **OK** twice within 4 seconds on the driving map, or press **REPEAT** on
+the console, to enable or disable GPS details. ClioPlay saves this preference as
+`gpshud` in `prefs.ini` and chooses the height automatically.
+
+| Layout | When it appears | What it shows |
+| --- | --- | --- |
+| Full, 148 px | Driving with enough space | Clock with seconds, temperature when available, compass, heading, estimated accuracy, satellite signal and count, altitude and coordinates |
+| Medium, 104 px | Lane guidance and a secondary manoeuvre need room on the GPS panel's side | Clock, temperature when available, compass, heading, accuracy and satellites |
+| Small, 52 px | A driving confirmation needs space | Clock, temperature when available, mini compass, heading, accuracy and satellites |
+| Collapsed, 27 px | Settings, MAP, Explore and phone QR sync | Normal clock with seconds, temperature and weather when available |
+
+The panel stays in its usual corner while it folds and restores the altitude and
+coordinates tray when space returns. You can place the clock above the speed
+pill with **Settings → HUD layout → Top pill order** to keep the full panel
+alongside lane guidance. GPS accuracy uses a recent GST estimate when available,
+with HDOP as a fallback.
 
 ### Intelligent navigation
 
-Optional offline learning uses completed Barcelona power-off driving sessions, even without an active route. Enable **Learn driving history** in Settings → Driving history. The empty Itinerary retains the original destination-entry layout. With no active trip and sufficient evidence, the map status pill displays a green Suggested destination and blue OK to review (BACK to review during BT CTRL). OK opens a default-Yes confirmation; No suppresses that destination for the recording session, Back leaves it eligible, and ignoring it never changes the route. On a later stationary startup, five completed visits across three distinct dates in the last 90 days can prompt Add to favourites? for the current place. No is the safe default. Yes opens the existing Favourite naming keyboard with an editable inferred name (or an empty field); only Save adds the Favourite and returns to the map. The prompt is shown at most once per place until driving history is cleared, and never starts navigation. The predictor reconciles the stored starting point with live GPS, combines day/time, recency and early trajectory evidence, and resolves destinations via named Favourites/Recents, nearby offline map names or coordinates. During guidance, a historical traffic warning may appear and a **Diversion** action is available in Trip if a beneficial legal local alternative is found. Shared geometry stays solid magenta, bypassed geometry is yellow/gold and the distinct proposed diversion is dashed aqua/teal. The glass status pill continuously displays a single line with the success-green Faster route available announcement and blue OK to review (BACK to review when BT CTRL is active). A centred, anti-aliased frosted-glass badge near the actual decision point shows the approximate saving when space permits. The invitation disappears at the decision point if ignored. Press OK twice from the driving map to accept; with BT CTRL active, press Back first. Normal zoom and Bluetooth controls are preserved. The confirmation opens on Yes, alongside No and a **View diversion** button.
-Selecting **View diversion** (or **View route** for a usual-route proposal) closes the popup and opens Explore tightly framed and vertically centred around
-the proposed bypass across the full `480 × 272` viewport (up to Z9) so you can pan and zoom to inspect it; pressing **MAP**
-returns to the driving view and re-opens the same confirmation (if still valid).
-Declining it keeps the original route, warning and adjusted ETA, and only suppresses alternative offers overlapping that section. Later independent diversions remain eligible. No live traffic or automatic route selection is used. Learning still relies only on completed power-off sessions, not arrival prompts. Destination suggestions and diversions can be enabled separately; **Clear driving history** removes the private learned data after confirmation. Raw GPS time is independent of the UI clock adjustment. See [intelligent navigation](docs/intelligent-navigation.md) for the complete behavior and limitations.
+**Settings → Driving history** controls local learning, destination suggestions
+and historical diversions. During guidance an available diversion opens an
+on-map comparison. Use **Left / Right** to compare routes and **OK** to confirm
+the highlighted choice. **MAP** or **BACK** returns from the comparison. Weather from ClioPlay Link can adjust
+ETA estimates. Routing also avoids roads you mark closed with **Tap-to-Block**. See the [intelligent navigation guide](docs/intelligent-navigation.md)
+for the inputs, privacy controls and storage details.
 
 ### Settings
 
@@ -387,11 +363,14 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | --- | --- | --- | --- |
 | Display | Brightness | Adjust in 10-point steps. | |
 | Display | Theme | Cycle Day, Night and Auto. | |
+| Display | Auto schedule / Headlight night | Choose Solar or Custom and enable the headlight override. | |
 | Display | Day starts / Night starts | Adjust the highlighted hour or minute. | Switch between editing hours and minutes. |
 | HUD layout | Top pill order | Toggle Status left / Clock left (status and time/temperature swap sides). | |
 | HUD layout | Bottom pill order | Toggle Speed left / Direction left. | |
 | Navigation | Units | Cycle Auto, Metric and Imperial. | |
 | Navigation | Auto zoom | Toggle on or off. | |
+| Navigation | Avoid motorways / tolls / ferries | Toggle avoidance. The MAP Options drawer exposes the same preferences. | |
+| Navigation | Lane guidance | Toggle signboards and lane arrows when compatible guidance data is installed. | |
 | Navigation | Camera alerts | Cycle Off, Visual, Phone audio and Overspeed audio (Off/Visual only if Bluetooth hardware is absent). | |
 | Driving history | Learn driving history | Toggle recording and learning. | Toggle. |
 | Driving history | Destination suggestions | Toggle learned suggestions. | Toggle. |
@@ -399,6 +378,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Driving history | Clear driving history | | Open deletion confirmation. |
 | System | Language | Cycle backwards or forwards. | Open the language chooser. |
 | System | Clock | Set a manual UTC offset in 15-minute steps. | Toggle automatic and manual time. |
+| System | Trip summary | Toggle the summary at power-off. | |
 | System | Debug log | Toggle on or off. | |
 
 The release version is shown at the bottom of Settings.
@@ -584,9 +564,9 @@ navigation and menus. Console input uses the independent reader described in the
 
 ### Decimal-degree destinations
 
-**Trip → Itinerary → Coordinates** opens a single keypad sheet with latitude
-and longitude fields. **Add stop** and **Change destination** expose the same
-Coordinates source. Arrow keys or console knob rotation select among 13 keys;
+Open **MAP → More → Coordinates** to enter latitude and longitude.
+While navigating, open **MAP → Trip → Add stop → More → Coordinates** to add
+a coordinate as a stop. Arrow keys or console knob rotation select among 13 keys;
 **OK** presses the highlighted key. The bottom-left column contains two half-width
 keys: **±** toggles the sign and **.** inserts the decimal separator. **0** is in
 the middle and **Next** is at bottom right.
@@ -595,7 +575,7 @@ The left soft key deletes the last character; the right soft key cycles between
 latitude and longitude, wrapping in both directions. Select **Next** to validate
 both fields and open optional naming. An invalid or empty field is selected and
 its warning shown above the keypad; nothing is saved. **BACK** returns to the
-previous page (Itinerary, source selector or Review when editing) without applying
+previous screen (MAP, or Review while editing) without applying
 the draft. Reopening a new coordinate entry starts with empty fields.
 
 On the name keyboard, the right soft key inserts a space and **Next** opens
@@ -611,8 +591,8 @@ five-decimal values. Exact geographic bounds are checked before rounding. Parsin
 uses bounded integer operations, without floating point or a geocoding service.
 An empty/space-only name becomes the coordinate pair. Saved names use the existing
 40-character Unicode limit. Recents and Favourites use CLP2 only; current saved places are retained.
-Trips use CTR4 only. Older trip and saved-place formats are ignored, not migrated
-or deleted on load. Subsequent saves replace the respective file. Current maps
+Trips use CTR5 with support for reading CTR4 itineraries. Older unsupported
+formats are left on disk. Current maps
 use CPM5, CPR2 version 5 and matching QAD7; the installer accepts version-2
 navigation/atlas manifests. Rebuild outdated navigation packs before use.
 Existing nearby-place deduplication applies to Recents. Coordinate entry does not

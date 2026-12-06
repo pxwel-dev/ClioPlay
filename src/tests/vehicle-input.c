@@ -69,7 +69,8 @@ static void console_ui(void){
  modal=MOD_NONE;pref.language=0;keyboard_open_fave_name(1,2);menu_open(P_NAME,0,hud_now_ms());pk_reset();pk_prepare();pk_focus=5;key_handle(K_ROTCW);assert(pk_focus==6);pk_focus=PK_LANGUAGE;key_handle(K_ROTCW);assert(pk_focus==PK_MODE);
  pk_focus=PK_LANGUAGE;key_handle(K_ENTER);key_handle(K_ROTCW);assert(kbd_pick==1);key_handle(K_BACK);
  screen=SCR_COORDINATES;coordinates.step=COORD_LAT;coordinates.focus=2;key_handle(K_ROTCW);assert(coordinates.focus==3);
- key_handle(K_CONSOLE_TRIP);assert(sheet_page==P_TRIP);
+ key_handle(K_CONSOLE_TRIP);assert(rp_active&&rp_mode==RP_MODE_IDLE&&sheet_page==P_CLOSED);
+ key_handle(K_CONSOLE_TRIP);assert(!rp_active&&screen==SCR_MAP);
  int old=pref.theme;key_handle(K_CONSOLE_THEME);assert(pref.theme==(old+1)%3);
  screen=SCR_MAP;freecam=0;route_status=R_READY;
  gps.fix=roadctx.valid=1;copystr(roadctx.street,sizeof(roadctx.street),"Quayside");
@@ -79,13 +80,13 @@ static void console_ui(void){
  hud_driver_prepare(hud_now_ms());
  assert(hud_tween[HC_ROAD_NAME].target.box.a&&streq(hud_tween[HC_ROAD_NAME].target.title,"Quayside"));
  gps.fix=roadctx.valid=0;
- /* GPS action toggles the live GPS HUD, stays non-blocking on menus, and defers to modals. */
+ /* GPS action toggles the live GPS HUD, collapses cleanly in Hub/Explore, and defers to modals. */
  pref.gps_hud=0;
  key_handle(K_CONSOLE_GPS);assert(pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_FULL);
  key_handle(K_CONSOLE_GPS);assert(!pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_OFF);
- key_handle(K_CONSOLE_TRIP);assert(sheet_page==P_TRIP);
- key_handle(K_CONSOLE_GPS);assert(sheet_page==P_TRIP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_MIN);
- key_handle(K_MAP);assert(screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL);
+ key_handle(K_CONSOLE_TRIP);assert(rp_active&&rp_mode==RP_MODE_IDLE);
+ key_handle(K_CONSOLE_GPS);assert(rp_active&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_MIN);
+ key_handle(K_MAP);assert(!rp_active&&screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL);
  key_handle(K_CONSOLE_GPS);assert(!pref.gps_hud);
  modal=MOD_RESUME_TRIP;key_handle(K_CONSOLE_GPS);assert(modal==MOD_RESUME_TRIP&&!pref.gps_hud);modal=MOD_NONE;
  modal=MOD_RESUME_TRIP;key_handle(K_CONSOLE_TRIP);assert(modal==MOD_RESUME_TRIP&&screen==SCR_MAP);modal=MOD_NONE;
@@ -93,19 +94,19 @@ static void console_ui(void){
  int fds[2];assert(pipe(fds)==0);fcntl(fds[0],F_SETFL,O_NONBLOCK);
  for(int i=0;i<INPUT_MAX;i++)infd[i]=-1;infd[0]=fds[0];input_lock=-1;
  int wheel[2];assert(pipe(wheel)==0);fcntl(wheel[0],F_SETFL,O_NONBLOCK);infd[1]=wheel[0];
- struct input_event16 rotary={0,0,EV_KEY,K_ROTCW,1};menu_open(P_HOME,0,hud_now_ms());
- assert(write(wheel[1],&rotary,sizeof(rotary))==sizeof(rotary));poll_keys();assert(menu_focus==1&&input_lock==-1);
- sheet_focus=menu_focus=0;
- struct input_event16 e={0,0,EV_KEY,K_MENU,1};assert(write(fds[1],&e,sizeof(e))==sizeof(e));poll_keys();assert(screen==SCR_MENU&&input_lock==0);
+ struct input_event16 rotary={0,0,EV_KEY,K_ROTCW,1};menu_open(P_SETTINGS,0,hud_now_ms());
+ assert(write(wheel[1],&rotary,sizeof(rotary))==sizeof(rotary));poll_keys();assert(sheet_focus==1&&input_lock==-1);
+ sheet_focus=0;menu_close(hud_now_ms());
+ struct input_event16 e={0,0,EV_KEY,K_MENU,1};assert(write(fds[1],&e,sizeof(e))==sizeof(e));poll_keys();assert(screen==SCR_SET&&sheet_page==P_SETTINGS&&input_lock==0);
  reset_console();csw_init();assert(csw.fd>=0&&!csw_live());
  /* An idle automatically opened FIFO must not steal evdev knob input. */
- assert(write(wheel[1],&rotary,sizeof(rotary))==sizeof(rotary));poll_csw();poll_keys();assert(menu_focus==1&&!csw_live());
+ assert(write(wheel[1],&rotary,sizeof(rotary))==sizeof(rotary));poll_csw();poll_keys();assert(sheet_focus==1&&!csw_live());
  /* The first real FIFO record and matching evdev event in the same slice
   * produce one action, while the Bluetooth remote keeps its input lock. */
- sheet_focus=menu_focus=0;int writer=open(CSW_FIFO_PATH,O_WRONLY|O_NONBLOCK);assert(writer>=0);
+ sheet_focus=0;int writer=open(CSW_FIFO_PATH,O_WRONLY|O_NONBLOCK);assert(writer>=0);
  u8 b[28];record(b,0,5,2,0,1);assert(write(writer,b,sizeof(b))==sizeof(b));s_close(writer);
- assert(write(wheel[1],&rotary,sizeof(rotary))==sizeof(rotary));poll_csw();poll_keys();assert(menu_focus==1&&input_lock==0&&csw_live());
- e.code=K_UP;assert(write(fds[1],&e,sizeof(e))==sizeof(e));poll_keys();assert(menu_focus==0&&input_lock==0);
+ assert(write(wheel[1],&rotary,sizeof(rotary))==sizeof(rotary));poll_csw();poll_keys();assert(sheet_focus==1&&input_lock==0&&csw_live());
+ e.code=K_UP;assert(write(fds[1],&e,sizeof(e))==sizeof(e));poll_keys();assert(sheet_focus==0&&input_lock==0);
  s_close(fds[0]);s_close(fds[1]);s_close(wheel[0]);s_close(wheel[1]);infd[0]=infd[1]=-1;input_lock=-1;reset_console();s_unlink(CSW_FIFO_PATH);
  puts("Console UI: menus, popup choices, complete keyboard/coordinate traversal, shortcuts and simultaneous Bluetooth-remote input passed.");
 }
@@ -116,7 +117,7 @@ static void fifo_transport(void){
  int writer=open(CSW_FIFO_PATH,O_WRONLY|O_NONBLOCK);assert(writer>=0);
  u8 b[28];record(b,5,0,0,0,0);assert(write(writer,b,9)==9);poll_csw();assert(csw.used==9);s_close(writer);
  poll_csw();assert(csw.fd>=0&&!csw_live());writer=open(CSW_FIFO_PATH,O_WRONLY|O_NONBLOCK);assert(writer>=0);
- assert(write(writer,b+9,19)==19);screen=SCR_MAP;modal=MOD_NONE;poll_csw();assert(screen==SCR_MENU&&csw_live());s_close(writer);
+ assert(write(writer,b+9,19)==19);screen=SCR_MAP;modal=MOD_NONE;menu_close(hud_now_ms());poll_csw();assert(screen==SCR_SET&&sheet_page==P_SETTINGS&&csw_live());s_close(writer);
  assert(access(CSW_LOG_PATH,F_OK)<0); /* Debug off really means no log creation. */
  pref.debug=1;control_log("RAW",(s32)0x80000000u,(s32)0x80000000u);assert(access(CSW_LOG_PATH,F_OK)==0);pref.debug=0;remove_stale_logs();assert(access(CSW_LOG_PATH,F_OK)<0);
  reset_console();s_unlink(CSW_FIFO_PATH);write_text(CSW_FIFO_PATH,"not a pipe");csw_init();assert(csw.fd<0&&!csw_live());
@@ -154,4 +155,53 @@ static void socket_transport(void){
  vehicle_close();assert(access(path,F_OK)<0);
  puts("VehicleStatus sockets: real seqpacket accept/read/disconnect and live-endpoint ownership passed.");
 }
-int main(void){console_protocol();console_ui();fifo_transport();temperatures();socket_transport();return 0;}
+static void status_packet(u8*b,u32 item,u32 value){memset(b,0,11);b[0]=37;b[2]=1;put32(b+3,item);put32(b+7,value);}
+static void can_headlights_and_states(void){
+ u8 b[11];
+ hud_capture_clock=1;hud_capture_ms=10000;
+ memset(&gps,0,sizeof(gps));gps.fix=1;gps.lat=5497800;gps.lon=-161700;
+ gps.year=2026;gps.mon=6;gps.day=21;gps.hour=12;gps.min=0;gps.sec=0; /* Noon Day */
+ pref.theme=THEME_AUTO;pref.auto_solar=1;pref.auto_lights=1;pref.hoff=pref.moff=0;
+ vehicle_disconnect();refresh_theme();assert(theme_resolved==0);
+ /* Initial cached replay: HeadLights=0 (Day) -> stays Day at noon. */
+ status_packet(b,2u,0u);vehicle_packet(b,11);refresh_theme();assert(vehicle_can.lights_valid&&!vehicle_can.lights_debounced&&theme_resolved==0);
+ /* Invalid values (>1) are ignored per vehicledaemon spec. */
+ status_packet(b,2u,2u);vehicle_packet(b,11);assert(vehicle_can.lights_raw==0&&!vehicle_can.lights_pending);
+ /* Brief bridge shadow (0.6 s < 1.0 s enter debounce) cancels without switching. */
+ status_packet(b,2u,1u);vehicle_packet(b,11);assert(vehicle_can.lights_pending);
+ hud_capture_ms=10600;refresh_theme();assert(theme_resolved==0);
+ status_packet(b,2u,0u);vehicle_packet(b,11);assert(!vehicle_can.lights_pending);
+ hud_capture_ms=12000;refresh_theme();assert(theme_resolved==0);
+ /* Real tunnel entry: HeadLights=1 held >= 1.0 s -> instant Night mode at noon! */
+ status_packet(b,2u,1u);vehicle_packet(b,11);
+ hud_capture_ms=12999;refresh_theme();assert(theme_resolved==0);
+ hud_capture_ms=13000;refresh_theme();assert(vehicle_can.lights_debounced==1&&theme_resolved==1);
+ /* Tunnel exit anti-flicker: HeadLights=0 holds Night for 4.5 s, cancels if re-darkened. */
+ status_packet(b,2u,0u);vehicle_packet(b,11);
+ hud_capture_ms=15000;refresh_theme();assert(theme_resolved==1);
+ status_packet(b,2u,1u);vehicle_packet(b,11);assert(!vehicle_can.lights_pending);
+ hud_capture_ms=19000;refresh_theme();assert(theme_resolved==1);
+ /* Clean tunnel exit after 4.5 s returns to Day. */
+ status_packet(b,2u,0u);vehicle_packet(b,11);
+ hud_capture_ms=23499;refresh_theme();assert(theme_resolved==1);
+ hud_capture_ms=23500;refresh_theme();assert(vehicle_can.lights_debounced==0&&theme_resolved==0);
+ /* Midnight parked safety: vehicledaemon 3s Day fallback (val=0) defers to Solar Night! */
+ gps.hour=23;gps.min=30;gps.mon=12;gps.day=21;refresh_theme();assert(theme_resolved==1);
+ /* Setting auto_lights=0 disables tunnel Night override even when headlights are On. */
+ gps.hour=12;gps.min=0;gps.mon=6;gps.day=21;
+ status_packet(b,2u,1u);vehicle_packet(b,11);hud_capture_ms=25000;refresh_theme();assert(theme_resolved==1);
+ pref.auto_lights=0;refresh_theme();assert(theme_resolved==0);
+ pref.auto_lights=1;refresh_theme();assert(theme_resolved==1);
+ /* Manual THEME_DAY overrides headlights. */
+ pref.theme=THEME_DAY;refresh_theme();assert(theme_resolved==0);
+ pref.theme=THEME_AUTO;refresh_theme();assert(theme_resolved==1);
+ /* PAC03700 item 1 (UserPerceivedState) tracks 1->0 standby edge; item 3 tracks Screen. */
+ status_packet(b,1u,1u);vehicle_packet(b,11);assert(vehicle_can.user_valid&&vehicle_can.user_state==1&&!vehicle_can.user_off_edge);
+ status_packet(b,1u,0u);vehicle_packet(b,11);assert(vehicle_can.user_state==0&&vehicle_can.user_off_edge==1);
+ status_packet(b,3u,0u);vehicle_packet(b,11);assert(vehicle_can.screen_valid&&vehicle_can.screen_state==0);
+ /* Disconnect clears CAN state cleanly and restores Solar Day at noon. */
+ vehicle_disconnect();refresh_theme();assert(!vehicle_can.lights_valid&&!vehicle_can.user_valid&&theme_resolved==0);
+ hud_capture_clock=0;
+ puts("CAN VehicleStatus: HeadLights (ID 2) asymmetric tunnel debounce, midnight fallback safety, manual/setting overrides, UserPerceivedState (ID 1) and Screen (ID 3) passed.");
+}
+int main(void){console_protocol();console_ui();fifo_transport();temperatures();can_headlights_and_states();socket_transport();return 0;}

@@ -22,6 +22,7 @@ static void render_paint_overlay(u32 now,u8*rows){
  menu_paint(now);
  popup_paint(now);
  qr_pill_draw(now);
+ ts_draw(now);
  hud_glass_frame_end();
  overlay_rows=0;
 }
@@ -34,10 +35,32 @@ static u32 overlay_model(void){
   bt_control_mode,bt_controls_available(),hud_speed_over,hud_speed_from,
   traffic_offer_valid(),mob_suggest_valid,ml_park_valid,ml_stop_valid,ml_offer_kind,hw_bluetooth_enabled,
   sheet_page,sheet_old_page,sheet_focus,sheet_old_focus,places_tab,sheet_old_tab,
-  bottom_from,bottom_to,modal,modal_choice,qr_pill_active,qr_pill_idx,qr_pill_total,menu_pair_connected};
+  bottom_from,bottom_to,modal,modal_choice,qr_pill_active,qr_pill_idx,qr_pill_total,menu_pair_connected,
+  rp_active,rp_mode,rp_exit.active,rp_recalc,rp_drawer,rp_drawer_open,rp_drawer_focus,rp_nearby_in_list,
+  rp_trip_footer_focus,rp_idle_focus,rp_pick_mode,rp_sub,rp_sub_open,rp_sub_focus,
+  rp_div_focus,rp_explore_confirm,rp_explore_focus,rp_leg,
+  rp_focus_zone,rp_action_focus,rp_selected,rp_count,rp_countdown_active,
+  ts_active,ts_mode,ts_focus,ts_scan_paused,lt_active_count,lw_banner_active(hud_now_ms()),
+  pref.lane_guidance,lg_ok,lg_active.valid,lg_hud_from,lg_hud_to,(int)lg_hud_cache.valid,(int)lg_hud_cache.count,(int)lg_hud_cache.rec_mask,
+  nav_man_idx,(int)(nav_man_m/50u)};
  hash=mob_hash(hash,context,sizeof(context));
 #define OVERLAY_HASH(value) hash=mob_hash(hash,&(value),sizeof(value))
- OVERLAY_HASH(overlay_input_serial);OVERLAY_HASH(hud_glass_background);OVERLAY_HASH(qr_pill_serial);
+ if(rp_active){
+  OVERLAY_HASH(rp_entered_at);OVERLAY_HASH(rp_dock_at);OVERLAY_HASH(rp_dock_from);OVERLAY_HASH(rp_dock_to);
+  OVERLAY_HASH(rp_drawer_at);OVERLAY_HASH(rp_drawer_from);OVERLAY_HASH(rp_drawer_x_at);
+  OVERLAY_HASH(rp_drawer_rect_from);OVERLAY_HASH(rp_drawer_rect_to);
+  OVERLAY_HASH(rp_sub_at);OVERLAY_HASH(rp_sub_from);
+  OVERLAY_HASH(rp_crosshair_at);OVERLAY_HASH(rp_crosshair_from);OVERLAY_HASH(rp_crosshair_to);
+  OVERLAY_HASH(rp_pill);
+  if(rp_mode==RP_MODE_IDLE&&rp_drawer_open){
+   if(rp_drawer==RP_DRAWER_RECENTS){OVERLAY_HASH(nrecents);hash=mob_hash(hash,recents,(unsigned)nrecents*sizeof(*recents));}
+   else if(rp_drawer==RP_DRAWER_FAVES){OVERLAY_HASH(nfaves);hash=mob_hash(hash,faves,(unsigned)nfaves*sizeof(*faves));}
+   else if(rp_drawer==RP_DRAWER_NEARBY&&rp_nearby_in_list){OVERLAY_HASH(nearby_count);hash=mob_hash(hash,nearby_pois,(unsigned)nearby_count*sizeof(*nearby_pois));}
+  }
+ }
+ if(rp_exit.active){OVERLAY_HASH(rp_exit);}
+ OVERLAY_HASH(lg_hud_at);
+ OVERLAY_HASH(overlay_input_serial);OVERLAY_HASH(hud_glass_background);OVERLAY_HASH(qr_pill_serial);OVERLAY_HASH(rp_serial);OVERLAY_HASH(ts_serial);OVERLAY_HASH(lt_serial);OVERLAY_HASH(lw_state.serial);
  OVERLAY_HASH(hud_tween);OVERLAY_HASH(hud_status_layout);OVERLAY_HASH(hud_progress_at);
  OVERLAY_HASH(hud_playback);OVERLAY_HASH(bt_transport_press);OVERLAY_HASH(hud_speed_at);
  OVERLAY_HASH(traffic_offer_serial);OVERLAY_HASH(mob_suggest_serial);
@@ -46,10 +69,13 @@ static u32 overlay_model(void){
   OVERLAY_HASH(sheet_from_box);OVERLAY_HASH(sheet_to_box);
   OVERLAY_HASH(menu_at);OVERLAY_HASH(focus_at);OVERLAY_HASH(bottom_at);OVERLAY_HASH(menu_interaction_at);
   OVERLAY_HASH(pref);OVERLAY_HASH(trip);OVERLAY_HASH(traffic_saving);
+  OVERLAY_HASH(trip_draft_valid);OVERLAY_HASH(trip_manual_preview);OVERLAY_HASH(trip_preview_failed);
+  OVERLAY_HASH(trip_need_route);OVERLAY_HASH(trip_legs);
+  if(trip_draft_valid)OVERLAY_HASH(trip_draft);
   const u32 remaining[]={route_path_m(),traffic_remaining_cost(),atlas_future_cost,
    (u32)menu_suggestion_current(),(u32)menu_diversion_current(),(u32)menu_parking_current(),(u32)menu_stop_current()};
   OVERLAY_HASH(remaining);
-  const int sheet_extra[]={confirm_kind,confirm_diversion_kind,place_from_nearby,places_picker,nearby_category,nearby_count,nearby_status};
+  const int sheet_extra[]={confirm_kind,confirm_diversion_kind,place_from_nearby,places_picker,nearby_category,nearby_scope,nearby_count,nearby_status};
   OVERLAY_HASH(sheet_extra);
   if(sheet_page==P_PLACES||sheet_old_page==P_PLACES||sheet_page==P_DEST||sheet_old_page==P_DEST){
    OVERLAY_HASH(nrecents);OVERLAY_HASH(nfaves);
@@ -163,6 +189,21 @@ static void overlay_extend(u32 now,u32 began,u32 duration,u32*remaining){
 }
 static u32 overlay_transition_remaining(u32 now){
  u32 remaining=0;
+ if(rp_exit.active)overlay_extend(now,rp_exit.at,RP_EXIT_MS,&remaining);
+ if(rp_active){
+  overlay_extend(now,rp_entered_at,RP_ENTER_MS,&remaining);
+  if(rp_dock_seen&&!hud_box_eq(rp_dock_from,rp_dock_to))overlay_extend(now,rp_dock_at,RP_DOCK_MS+rp_dock_delay,&remaining);
+  if(rp_drawer_from!=(rp_drawer_open?256:0))overlay_extend(now,rp_drawer_at,RP_DRAWER_MS,&remaining);
+  if(rp_drawer_rect_seen&&!hud_box_eq(rp_drawer_rect_from,rp_drawer_rect_to))overlay_extend(now,rp_drawer_x_at,RP_DRAWER_GLIDE_MS,&remaining);
+  if(rp_sub_from!=(rp_sub_open?256:0))overlay_extend(now,rp_sub_at,RP_SUB_MS,&remaining);
+  if(rp_crosshair_from!=rp_crosshair_to)overlay_extend(now,rp_crosshair_at,RP_CROSSHAIR_MS,&remaining);
+  if(rp_pill.seen){
+   if(!hud_box_eq(rp_pill.from,rp_pill.target))overlay_extend(now,rp_pill.pos_at,RP_PILL_POS_MS,&remaining);
+   if(!rp_pill_content_eq(&rp_pill.prev,&rp_pill.cur))overlay_extend(now,rp_pill.text_at,RP_PILL_TEXT_MS,&remaining);
+   if(rp_pill.handoff_active)overlay_extend(now,rp_pill.handoff_at,RP_PILL_TEXT_MS,&remaining);
+  }
+ }
+ if(lg_hud_from!=lg_hud_to)overlay_extend(now,lg_hud_at,LG_HUD_FADE_MS,&remaining);
  for(int id=0;id<HC_COUNT;id++){
   const struct HudTween*t=&hud_tween[id];
   if(!t->seen||(!t->from.a&&!t->target.box.a))continue;

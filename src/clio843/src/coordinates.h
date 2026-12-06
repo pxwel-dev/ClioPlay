@@ -131,26 +131,27 @@ static void coordinate_move(int code){
  row=(row+(code==K_DOWN?1:3))%4;
  coordinates.focus=row<3?row*3+col:col==0?COORD_SIGN:col==1?COORD_ZERO:COORD_NEXT;
 }
-static void coordinates_submit(void){
+static void coordinates_submit_at(int index){
  char name[161];copystr(name,sizeof(name),coordinates.name);
  if(!name[0]){coordinate_format(name,sizeof(name),coordinates.lat);appendstr(name,sizeof(name),", ");char lon[20];coordinate_format(lon,sizeof(lon),coordinates.lon);appendstr(name,sizeof(name),lon);}
  int action=coordinates.action;
  if(action==DEST_PICK_ADD_STOP){
-  if(!trip.active||!trip.count){notice_fail(ui_tr("No active route"));return;}
-  if(trip.count>=TRIP_MAX_TARGETS){notice_fail(ui_tr("Trip full - stop not added"));return;}
-  if(!trip_add_stop(name,coordinates.lat,coordinates.lon)){notice_fail(ui_tr("Stop not added"));return;}
-  add_recent(name,coordinates.lat,coordinates.lon);
+  const struct TripState*itinerary=trip_itinerary();
+  if(!itinerary->active||!itinerary->count){notice_fail(ui_tr("No active route"));return;}
+  if(trip_itinerary_add(index,name,coordinates.lat,coordinates.lon)<0){
+   notice_fail(ui_tr("Trip full - stop not added"));return;
+  }
  }else if(action==DEST_PICK_CHANGE_DEST){
-  if(!trip.active||!trip.count){notice_fail(ui_tr("No active route"));return;}
-  trip_change_destination(name,coordinates.lat,coordinates.lon);
- }else set_destination(name,coordinates.lat,coordinates.lon);
+  if(!trip_itinerary()->count){notice_fail(ui_tr("No active route"));return;}
+  trip_itinerary_destination(name,coordinates.lat,coordinates.lon);
+ }else trip_itinerary_new(name,coordinates.lat,coordinates.lon);
  coordinates_active=0;trip_pick_mode=dest_pick_action=DEST_PICK_NONE;
  /* The explicit on-screen confirmation takes precedence over a phone packet
   * received during entry. Cancellation leaves that packet available instead. */
  phone_destination_clear();modal=MOD_NONE;
- if(action==DEST_PICK_NONE){screen=SCR_MAP;recenter_map();}
- else{screen=SCR_TRIP;trip_pane=1;trip_right_focus=0;}
+ screen=SCR_TRIP;trip_pane=1;trip_right_focus=0;
 }
+static void coordinates_submit(void){coordinates_submit_at(trip_itinerary()->count-1);}
 static void coordinates_handle(int code){
  if(code==K_BACK){
   if(coordinates.step==COORD_REVIEW)coordinates_open_name();

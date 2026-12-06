@@ -25,7 +25,7 @@ static void reset_state(void){
  nrecents=nfaves=0;modal=MOD_NONE;screen=SCR_MAP;freecam=0;bt_control_mode=0;
  hw_bluetooth_enabled=1;mapok=0;atlas_ready=0;
  hud_capture_clock=1;hud_capture_ms=10000;
- pref=(struct Prefs){50,0,0,1,0,THEME_AUTO,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,0,1,1,0,1};
+ pref=(struct Prefs){50,0,0,1,0,THEME_AUTO,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,0,1,1,0,1,1,1,0,0,0};
  s_unlink(BT_NAV_PATH);s_unlink(BT_NAV_ACK_PATH);s_unlink(CAMERA_ALERT_PATH);
  menu_reset(hud_now_ms());hud_reset_animations();
 }
@@ -35,6 +35,7 @@ static void test_prefs_codec(void){
  pref.autozoom=0;pref.clock_auto=0;pref.top_swap=1;pref.bottom_swap=1;
  pref.learn_history=1;pref.destination_predictions=0;pref.diversions=0;pref.debug=1;
  pref.language=7;pref.gps_hud=1;pref.day_start=450;pref.night_start=1170;
+ pref.auto_solar=0;pref.auto_lights=1;pref.avoid_motorways=1;pref.avoid_tolls=1;pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;
  pref.hoff=-5;pref.moff=-30;
  u8 packed[12];clio_prefs_pack(packed);
  char hex[25];
@@ -43,13 +44,14 @@ static void test_prefs_codec(void){
  u8 bad[12];memcpy(bad,packed,12);bad[0]=2;assert(!clio_prefs_unpack(bad));
  memcpy(bad,packed,12);bad[1]=5;assert(!clio_prefs_unpack(bad));
  /* Reset prefs and restore via CLP3:P packet. */
- pref=(struct Prefs){50,0,0,1,0,THEME_DAY,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,0,1,1,0,0};
- char pkt[160];snprintf(pkt,sizeof(pkt),"VER=3\nSEQ=10\nACTION=P\nHEX=%s\nNAME=\n",hex);
+ pref=(struct Prefs){50,0,0,1,0,THEME_DAY,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,0,1,1,0,0,1,0,0,0,1,0,0};
+ char pkt[160];snprintf(pkt,sizeof(pkt),"VER=3\nSEQ=10\nACTION=P\nHEX=%s\nNAME=Settings v4\n",hex);
  write_nav(pkt);poll_phone_destination();phone_destination_apply();
  assert(pref.bright==80&&pref.theme==THEME_NIGHT&&pref.units==2&&pref.cameras==3&&pref.nav_chimes==2);
  assert(!pref.autozoom&&!pref.clock_auto&&pref.top_swap&&pref.bottom_swap);
  assert(pref.learn_history&&!pref.destination_predictions&&!pref.diversions&&pref.debug);
  assert(pref.language==7&&pref.gps_hud&&pref.day_start==450&&pref.night_start==1170);
+ assert(!pref.auto_solar&&pref.auto_lights&&pref.avoid_motorways&&pref.avoid_tolls&&!pref.avoid_ferries&&pref.trip_summary&&pref.lane_guidance);
  assert(pref.hoff==-5&&pref.moff==-30);
  char ack[128];assert(read_ack(ack,sizeof(ack)));
  assert(strstr(ack,"SEQ=10\n")&&strstr(ack,"RES=OK\n")&&strstr(ack,"CHIME=3\n"));
@@ -89,6 +91,21 @@ static void test_atomic_trip_and_out_of_map(void){
  write_nav("VER=3\nSEQ=25\nACTION=C\nSUB=X\nLAT=0\nLON=0\nA=0\nB=0\nC=0\nNAME=\n");
  poll_phone_destination();phone_destination_apply();
  assert(!trip.active&&trip.count==0&&read_ack(ack,sizeof(ack))&&strstr(ack,"SEQ=25\n")&&strstr(ack,"RES=OK\n"));
+ /* 16-target scenic GPX drive with silent via shaping points (C bit 8 = 0x100) + silent 120m advance at 55mph! */
+ for(int i=0;i<16;i++){
+  char pkt[256];
+  int cval=(i<15)?(0x100|0x12):0x12;
+  snprintf(pkt,sizeof(pkt),"VER=3\nSEQ=%d\nACTION=T\nLAT=%d\nLON=%d\nA=%d\nB=16\nC=%d\nNAME=Pass %d\n",
+           200+i,5497000+i*1000,-161000,i,cval,i+1);
+  write_nav(pkt);poll_phone_destination();phone_destination_apply();
+ }
+ assert(!trip_stage.active&&trip.active&&trip.count==16&&trip.active_idx==0);
+ assert((trip.target[0].flags&TRIP_TGT_VIA)!=0&&(trip.target[14].flags&TRIP_TGT_VIA)!=0&&(trip.target[15].flags&TRIP_TGT_VIA)==0);
+ /* Car passes within 90m of via point 0 at 55 mph -> MUST silently advance without modal or pause! */
+ gps.fix=1;gps.mph10=550;gps.lat=track_lat=5497050;gps.lon=track_lon=-161000;track_valid=1;
+ trip_service();
+ assert(trip.active_idx==1&&!trip.paused&&modal==MOD_NONE);
+ clear_trip();
 }
 static void test_handoff_undo_and_add_stop(void){
  reset_state();

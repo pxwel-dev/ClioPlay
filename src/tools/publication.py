@@ -14,16 +14,18 @@ EXCLUDED_NAMES = {
     'mobility-ml.dat', 'mobility-ml.tmp',
     'gpslast.dat', 'prepare_minimal_release.py'
 }
-PREVIEW_GIFS = ('boot-day.gif', 'boot-night.gif', 'popups.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
-                'speed-warning.gif', 'map-browsing.gif', 'roundabout-eta.gif', 'add-stop.gif', 'status-notifications.gif', 'metadata-updates.gif', 'coordinates.gif', 'coordinate-route.gif', 'map-point-route.gif',
-                'v216-coordinates.gif', 'v216-hud-settings.gif', 'v216-bluetooth-hidden.gif', 'v216-itinerary.gif',
-                'trips-layout.gif', 'trips-empty-layout.gif', 'popups-layout.gif',
-                'v220-destination-prediction.gif', 'v220-intelligent-diversions.gif', 'v220-frequent-place.gif',
-                'v223-nearby-pois.gif', 'v223-secondary-manoeuvre.gif', 'v223-view-diversion.gif',
+PREVIEW_GIFS = ('boot-day.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
+                'speed-warning.gif', 'map-browsing.gif', 'roundabout-eta.gif', 'status-notifications.gif', 'metadata-updates.gif', 'coordinate-route.gif', 'map-point-route.gif',
+                'v216-hud-settings.gif', 'v216-bluetooth-hidden.gif', 'trips-empty-layout.gif',
+                'v220-destination-prediction.gif', 'v220-frequent-place.gif',
+                'v223-secondary-manoeuvre.gif',
                 'v224-ml-eta-and-habits.gif', 'v224-ml-slowdowns.gif',
                 'v224-ml-parking-and-pois.gif', 'v224-ml-adaptive-hud.gif',
                 'v225-gps-panel.gif', 'v227-camera-alerts.gif',
-                'v300-multileg-and-chevron.gif', 'v300-qr-sync-and-connect.gif')
+                'v300-qr-sync-and-connect.gif',
+                'v400-navigation-lanes.gif', 'v400-route-preview.gif',
+                'v400-navigation-diversions.gif', 'v400-preview-diversions.gif',
+                'v400-trip-summary.gif')
 
 def source_files(root, reports):
     files = {}

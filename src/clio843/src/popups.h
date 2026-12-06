@@ -10,6 +10,7 @@ static struct {
  int key;
 } popup;
 static int popup_requested_key(void){
+ if(ts_active||qr_pill_presenting())return 0;
  if(modal!=MOD_NONE)return modal;
 
 

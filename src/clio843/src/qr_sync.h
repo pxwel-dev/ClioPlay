@@ -471,6 +471,16 @@ static int qr_sync_build(void){
   }
  }
 
+ /* Section 0x05: Last-Trip Receipt (ClioPlay v4.0 Trip Summary + QR Sync). */
+ {
+  int avail = QR_SYNC_MAX_BYTES - qr_sync_len - 5;
+  if(avail > 96) avail = 96;
+  if(avail >= 40){
+   int rlen = ts_encode_tlv05(sec, avail);
+   if(rlen > 0) (void)qr_append_tlv(0x05, sec, rlen);
+  }
+ }
+
  /* Section 0x03: Recents (up to 10, trimmed to remaining byte budget). */
  if(nrecents > 0){
   int avail = QR_SYNC_MAX_BYTES - qr_sync_len - 5;
@@ -589,7 +599,8 @@ static int phone_qr_command(char sub, u32 arg){
 static void qr_pill_service(u32 now){
  if(!qr_pill_active) return;
  if(qr_pill_active == 2){
-  if((s32)(now - qr_pill_done_ms) >= 900) qr_pill_dismiss();
+  /* The summary owns its confirmation hold and the subsequent power transition. */
+  if(!ts_active && (s32)(now - qr_pill_done_ms) >= 900) qr_pill_dismiss();
   return;
  }
  if((s32)(now - qr_pill_activity_ms) >= 35000){
@@ -623,8 +634,12 @@ static struct HudBox qr_pill_box(int q){
  return (struct HudBox){px, 43, pw, ph, q};
 }
 
+static int qr_pill_presenting(void){
+ return qr_pill_active&&!ts_active&&screen==SCR_MAP;
+}
+
 static void qr_pill_draw(u32 now){
- if(!qr_pill_active || screen != SCR_MAP || modal != MOD_NONE) return;
+ if(!qr_pill_presenting())return;
  s32 age = (s32)(now - qr_pill_started_ms);
  int q = frame_ease(age > 0 ? (u32)age : 0u, 180);
  if(q <= 0) return;

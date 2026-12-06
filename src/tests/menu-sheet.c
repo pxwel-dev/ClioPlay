@@ -11,14 +11,16 @@
 static void reset(void){
  hud_capture_clock=1;hud_capture_ms=10000;screen=SCR_MAP;modal=MOD_NONE;pref.language=0;
  mapok=0;gps.fix=0;gps.hour=12;gps.min=35;route_status=hud_observed_route=R_IDLE;
+ rp_close();trip_discard_draft();recenter_map();
  memset(&trip,0,sizeof(trip));nrecents=nfaves=0;coordinates_active=0;phone_dest.valid=0;
  hud_reset_animations();s_unlink(TRIP_PATH);s_unlink(RECENT_PATH);s_unlink(FAVES_PATH);s_unlink(BT_CMD_PATH);
- key_handle(K_MENU);key_handle(K_ENTER);assert(sheet_page==P_TRIP&&sheet_focus==0);
+ menu_open(P_TRIP,0,hud_now_ms());assert(sheet_page==P_TRIP&&sheet_focus==0);
 }
 static void choose(int row){
- if(sheet_page==P_TRIP&&trip.count&&row>=trip.count){
-  for(int i=0;sheet_focus<trip.count&&i<trip.count;i++)key_handle(K_DOWN);
-  for(int i=0;sheet_focus!=row&&i<3;i++)key_handle(K_RIGHT);
+ int count=trip_itinerary()->count;
+ if(sheet_page==P_TRIP&&count&&row>=count){
+  for(int i=0;sheet_focus<count&&i<count;i++)key_handle(K_DOWN);
+  for(int i=0;sheet_focus!=row&&i<4;i++)key_handle(K_RIGHT);
  }else{
   while(sheet_focus<row)key_handle(K_DOWN);
   while(sheet_focus>row)key_handle(K_UP);
@@ -47,7 +49,8 @@ static void tabs(void){
  key_handle(K_RIGHT);assert(sheet_page==P_TRIP);key_handle(K_RIGHT);assert(!places_tab&&sheet_focus==10);
  key_handle(K_LEFT);assert(sheet_page==P_TRIP);key_handle(K_LEFT);assert(sheet_page==P_NEARBY&&sheet_focus==1);
  key_handle(K_LEFT);assert(sheet_page==P_PLACES&&places_tab==1&&sheet_focus==1);
- key_handle(K_MAP);key_handle(K_MENU);key_handle(K_ENTER);assert(sheet_page==P_TRIP);
+ key_handle(K_MAP);key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
+ key_handle(K_MENU);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
 }
 static void saved_places(void){
  reset();add_recent("Museum",5498000,-164000);key_handle(K_RIGHT);key_handle(K_ENTER);
@@ -56,66 +59,108 @@ static void saved_places(void){
  assert(sheet_page==P_PLACES&&places_tab==1&&nfaves==1&&faves[0].lat==5498000&&streq(faves[0].name,"My Museum"));
  key_handle(K_ENTER);choose(2);assert(sheet_page==P_NAME);copystr(kbd_text,sizeof(kbd_text),"Renamed");pk_focus=PK_SAVE;key_handle(K_ENTER);
  assert(streq(faves[0].name,"Renamed"));key_handle(K_ENTER);choose(0);
- assert(screen==SCR_MAP&&trip.active&&trip.count==1&&trip.target[0].lat==5498000);
+ assert(screen==SCR_TRIP&&!trip.active&&trip_draft_valid&&trip_itinerary()->count==1&&trip_itinerary()->target[0].lat==5498000);
  menu_open(P_TRIP,1,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_SOURCE);
  key_handle(K_ENTER);assert(sheet_page==P_PLACES&&places_picker);key_handle(K_ENTER);
- assert(sheet_page==P_REVIEW&&coordinates.action==DEST_PICK_ADD_STOP&&trip.count==1);
- key_handle(K_ENTER);assert(trip.count==2&&sheet_page==P_TRIP&&trip.target[0].lat==5498000);
+ assert(sheet_page==P_REVIEW&&coordinates.action==DEST_PICK_ADD_STOP&&trip_itinerary()->count==1);
+ key_handle(K_ENTER);assert(!trip.active&&trip_itinerary()->count==2&&sheet_page==P_TRIP&&trip_itinerary()->target[0].lat==5498000);
  /* Draft cancellation does not modify trip; back preserves the source. */
- menu_open(P_TRIP,trip.count,hud_now_ms());key_handle(K_ENTER);choose(1);key_handle(K_ENTER);
+ menu_open(P_TRIP,trip_itinerary()->count,hud_now_ms());key_handle(K_ENTER);choose(1);key_handle(K_ENTER);
  assert(sheet_page==P_REVIEW&&review_from_place);choose(1);assert(sheet_page==P_COORD);
  key_handle(K_ESC);key_handle(K_BACK);assert(sheet_page==P_REVIEW&&review_from_place&&coordinates_active);
  assert(streq(coordinates.value[0],"54.98000")&&streq(coordinates.name,"Renamed"));
  key_handle(K_BACK);assert(sheet_page==P_PLACES);
- key_handle(K_BACK);assert(sheet_page==P_SOURCE);key_handle(K_BACK);assert(sheet_page==P_TRIP&&trip.count==2);
+ key_handle(K_BACK);assert(sheet_page==P_SOURCE);key_handle(K_BACK);assert(sheet_page==P_TRIP&&trip_itinerary()->count==2);
 }
 static void itinerary(void){
  reset();set_destination("Home",100,200);assert(trip_add_stop("First",110,210));assert(trip_add_stop("Second",120,220));
  menu_open(P_TRIP,1,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_STOP);choose(0);
- assert(sheet_page==P_TRIP&&streq(trip.target[0].name,"Second"));
- key_handle(K_ENTER);choose(2);assert(sheet_page==P_CONFIRM&&sheet_focus==1);key_handle(K_LEFT);key_handle(K_ENTER);
- assert(trip.count==2&&streq(trip.target[0].name,"First"));
- menu_open(P_TRIP,1,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_DEST);choose(0);assert(sheet_page==P_SOURCE&&source_action==DEST_PICK_CHANGE_DEST);
+ assert(sheet_page==P_TRIP&&streq(trip_itinerary()->target[0].name,"Second"));
+ assert(trip_draft_valid&&streq(trip.target[0].name,"First"));
+ choose(0);assert(sheet_page==P_STOP);choose(2);
+ assert(sheet_page==P_CONFIRM&&sheet_focus==1);key_handle(K_LEFT);key_handle(K_ENTER);
+ int count=trip_itinerary()->count;
+ assert(count==2&&trip.count==3&&streq(trip_itinerary()->target[0].name,"First"));
+ menu_open(P_TRIP,1,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_DEST);choose(0);
+ assert(sheet_page==P_SOURCE&&source_action==DEST_PICK_CHANGE_DEST);
  key_handle(K_BACK);assert(sheet_page==P_DEST);key_handle(K_BACK);assert(sheet_page==P_TRIP);
- key_handle(K_DOWN);assert(sheet_focus==trip.count);
- key_handle(K_RIGHT);assert(sheet_focus==trip.count+1);
- key_handle(K_RIGHT);assert(sheet_focus==trip.count);
- key_handle(K_LEFT);assert(sheet_focus==trip.count+1);
- key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==1);key_handle(K_BACK);assert(trip.active&&sheet_focus==trip.count+1);
- key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_UP);assert(sheet_focus==trip.count);
- key_handle(K_LEFT);key_handle(K_ENTER);key_handle(K_LEFT);key_handle(K_ENTER);assert(!trip.active&&!trip.count);
+ key_handle(K_DOWN);assert(sheet_focus==count+TRIP_ACTION_ADD);
+ key_handle(K_RIGHT);assert(sheet_focus==count+TRIP_ACTION_PREVIEW);
+ key_handle(K_RIGHT);assert(sheet_focus==count+TRIP_ACTION_CANCEL);
+ key_handle(K_RIGHT);assert(sheet_focus==count+TRIP_ACTION_ADD);
+ key_handle(K_LEFT);assert(sheet_focus==count+TRIP_ACTION_CANCEL);
+ key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==1);key_handle(K_BACK);
+ assert(trip.active&&sheet_focus==count+TRIP_ACTION_CANCEL);
+ key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_UP);assert(sheet_focus==count+TRIP_ACTION_ADD);
+ key_handle(K_LEFT);key_handle(K_ENTER);key_handle(K_LEFT);key_handle(K_ENTER);
+ assert(!trip.active&&!trip.count&&!trip_draft_valid);
 }
+static void manual_preview_rollback(void){
+ reset();set_destination("Home",100,200);rp_close();trip_need_route=trip_route_defer=0;gps.fix=1;
+ route_status=R_READY;route_head=0;route_n=2;
+ route_lat[0]=95;route_lon[0]=190;route_lat[1]=100;route_lon[1]=200;
+ route_seg_arc[1]=ROUTE_NOARC;
+ trip_itinerary_add(0,"First",110,210);
+ assert(trip.count==1&&trip_draft.count==2&&trip_start_pending&&route_status==R_READY&&!rp_active);
+ rp_service(hud_now_ms());
+ assert(trip_start_calculating&&!trip_manual_preview&&trip.count==1&&trip_preview_replaced_route&&trip_need_route);
+ save_trip();
+ FILE*f=fopen(TRIP_PATH,"rb");u32 magic=0;struct TripState saved;
+ assert(f&&fread(&magic,4,1,f)==1&&magic==0x35525443u);
+ assert(fread(&saved,sizeof(saved),1,f)==1&&!fclose(f)&&saved.count==1&&streq(saved.target[0].name,"Home"));
+ trip_need_route=0;route_status=R_UNREACHABLE;rp_service(hud_now_ms());
+ assert(sheet_page==P_TRIP&&trip.count==1&&trip_draft.count==2&&trip_preview_failed&&!trip_start_pending&&trip_need_route);
+ assert(streq(trip_preview_status(),"Route unavailable"));
+ key_handle(K_ENTER);
+ assert(trip_manual_preview==TRIP_PREVIEW_ROUTING&&trip.count==2&&!trip_preview_failed);
+ route_status=R_READY;route_head=0;route_n=2;trip_need_route=0;
+ rp_enter(hud_now_ms());assert(rp_active&&sheet_page==P_CLOSED);
+ key_handle(K_BACK);
+ assert(!rp_active&&!trip_manual_preview&&!trip_draft_valid&&trip.count==1&&trip_need_route);
+ /* A later stop enters the active itinerary without opening the preview. */
+ assert(trip_add_stop("First",110,210));rp_close();
+ route_status=R_READY;trip_need_route=0;
+ assert(trip_itinerary_add(1,"Later",120,220)==1);
+ assert(!trip_draft_valid&&!rp_active&&trip.count==3&&streq(trip.target[1].name,"Later")&&route_status==R_READY&&!trip_need_route);
+}
+/* Write the exact saved format so the migration checks can load it. */
 static void write_trip_fixture(u32 magic,const void*data,size_t size){
  FILE*f=fopen(TRIP_PATH,"wb");assert(f);assert(fwrite(&magic,4,1,f)==1);assert(fwrite(data,size,1,f)==1);assert(!fclose(f));
 }
 static void long_itinerary(void){
- reset();assert(TRIP_MAX_TARGETS==10);set_destination("Home",100,200);
+ reset();assert(TRIP_MAX_TARGETS==24);set_destination("Home",100,200);
  for(int i=1;i<TRIP_MAX_TARGETS;i++){char name[32];snprintf(name,sizeof(name),"Stop %d",i);assert(trip_add_stop(name,100+i,200+i));}
- assert(trip.count==10&&streq(trip.target[9].name,"Home"));
+ assert(trip.count==24&&streq(trip.target[23].name,"Home"));
  assert(!trip_add_stop("Overflow",0,0));
- menu_open(P_TRIP,0,hud_now_ms());assert(menu_count(P_TRIP)==12);
- for(int i=1;i<=9;i++){key_handle(K_DOWN);assert(sheet_focus==i);}
- key_handle(K_ENTER);assert(sheet_page==P_DEST);key_handle(K_BACK);assert(sheet_focus==9);
- key_handle(K_DOWN);assert(sheet_focus==11);
- key_handle(K_LEFT);key_handle(K_RIGHT);assert(sheet_focus==11&&trip.count==10);
- key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==1);key_handle(K_BACK);
- menu_close(hud_now_ms());phone_dest.valid=1;phone_dest.action='S';phone_destination_apply();assert(!phone_dest.valid&&trip.count==10&&streq(notice_text,ui_tr("Trip full - stop not added")));
- trip_change_destination("New home",500,600);assert(trip.count==10&&streq(trip.target[9].name,"New home"));
- trip_move_stop(8,-1);assert(streq(trip.target[7].name,"Stop 9"));trip_move_stop(7,1);
- trip_remove_stop(8);assert(trip.count==9&&streq(trip.target[8].name,"New home"));assert(trip_add_stop("Replacement",777,888));
+ menu_open(P_TRIP,0,hud_now_ms());assert(menu_count(P_TRIP)==27);
+ for(int i=1;i<=23;i++){key_handle(K_DOWN);assert(sheet_focus==i);}
+ key_handle(K_ENTER);assert(sheet_page==P_DEST);key_handle(K_BACK);assert(sheet_focus==23);
+ key_handle(K_DOWN);assert(sheet_focus==25);
+ key_handle(K_LEFT);key_handle(K_RIGHT);assert(sheet_focus==25&&trip.count==24);
+ key_handle(K_RIGHT);assert(sheet_focus==26);key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==1);key_handle(K_BACK);
+ menu_close(hud_now_ms());phone_dest.valid=1;phone_dest.action='S';phone_destination_apply();assert(!phone_dest.valid&&trip.count==24&&streq(notice_text,ui_tr("Trip full - stop not added")));
+ trip_change_destination("New home",500,600);assert(trip.count==24&&streq(trip.target[23].name,"New home"));
+ trip_move_stop(22,-1);assert(streq(trip.target[21].name,"Stop 23"));trip_move_stop(21,1);
+ trip_remove_stop(22);assert(trip.count==23&&streq(trip.target[22].name,"New home"));assert(trip_add_stop("Replacement",777,888));
  for(int i=0;i<4;i++)trip_continue_after_stop();assert(trip.active_idx==4);
  struct TripState saved=trip;memzero(&trip,sizeof(trip));load_trip();assert(!memcmp(&saved,&trip,sizeof(trip)));
  while(!trip_current_is_destination()){int i=trip.active_idx;trip_continue_after_stop();assert(trip.active_idx==i+1&&trip_current()==&trip.target[i+1]);}
- assert(trip.active_idx==9&&streq(trip_current()->name,"New home"));trip_continue_after_stop();assert(trip.active_idx==9);
- /* Only CTR4 is supported; a rejected file is not converted or resumed. */
+ assert(trip.active_idx==23&&streq(trip_current()->name,"New home"));trip_continue_after_stop();assert(trip.active_idx==23);
+ /* Legacy CTR4 (10-target v3.0.2 format) upgrades seamlessly on load! */
+ struct TripStateV4 v4;memzero(&v4,sizeof(v4));v4.active=1;v4.count=2;v4.active_idx=0;
+ v4.target[0]=(struct TripTargetV4){5498000,-165000,"Legacy Stop"};
+ v4.target[1]=(struct TripTargetV4){5500000,-160000,"Legacy Dest"};
+ write_trip_fixture(0x34525443u,&v4,sizeof(v4));load_trip();
+ assert(trip.active&&trip.count==2&&streq(trip.target[0].name,"Legacy Stop")&&trip.target[0].flags==0);
+ /* Unsupported versions & corrupt CTR4/CTR5 records are still rejected safely. */
  const u32 unsupported[]={0x31525443u,0x32525443u,0x33525443u,0};
  for(unsigned i=0;i<sizeof(unsupported)/sizeof(unsupported[0]);i++){
   write_trip_fixture(unsupported[i],&saved,sizeof(saved));load_trip();assert(!trip.active&&!trip.count);
   FILE*f=fopen(TRIP_PATH,"rb");u32 magic=0;assert(f&&fread(&magic,4,1,f)==1&&magic==unsupported[i]);fclose(f);
  }
- write_trip_fixture(0x34525443u,&saved,12);load_trip();assert(!trip.active&&!trip.count);
- struct TripState bad=saved;bad.count=255;write_trip_fixture(0x34525443u,&bad,sizeof(bad));load_trip();assert(!trip.active&&!trip.count);
- bad=saved;bad.active_idx=10;write_trip_fixture(0x34525443u,&bad,sizeof(bad));load_trip();assert(!trip.active&&!trip.count);
+ write_trip_fixture(0x35525443u,&saved,12);load_trip();assert(!trip.active&&!trip.count);
+ struct TripState bad=saved;bad.count=255;write_trip_fixture(0x35525443u,&bad,sizeof(bad));load_trip();assert(!trip.active&&!trip.count);
+ bad=saved;bad.active_idx=24;write_trip_fixture(0x35525443u,&bad,sizeof(bad));load_trip();assert(!trip.active&&!trip.count);
 }
 static void itinerary_connector_bounds(void){
  reset();load_font();set_destination("Destination",100,200);for(int i=0;i<9;i++)assert(trip_add_stop("Stop",i,i));
@@ -256,10 +301,11 @@ static void gps_panel(void){
  modal=MOD_SOURCE_PICK;hud_prepare(5,80200,1);popup_prepare(80200);
  assert(gps_hud_mode()==GPS_HUD_COMPACT&&popup.to.y>=hud_tween[HC_CLOCK].target.box.y+hud_tween[HC_CLOCK].target.box.h+8);
  modal=MOD_NONE;
- /* Menus and Explore collapse smoothly to MIN (27 px) while keeping seconds visible. */
+ /* Menus and Explore/Hub collapse smoothly to MIN (27 px) while keeping seconds visible. */
  key_handle(K_MENU);hud_prepare(5,80250,0);
- assert(sheet_page==P_HOME&&gps_hud_mode()==GPS_HUD_MIN&&hud_tween[HC_CLOCK].target.box.h==27);
- assert(hud_tween[HC_CLOCK].target.box.w==GPS_HUD_MIN_TEMP_W&&streq(hud_tween[HC_CLOCK].target.title,"12:35:07"));
+ assert(sheet_page==P_SETTINGS&&gps_hud_mode()==GPS_HUD_MIN&&hud_tween[HC_CLOCK].target.box.h==27);
+ assert(hud_tween[HC_CLOCK].target.box.w==W-HUD_CLOCK_X-8+HUD_CLOCK_SECONDS_W);
+ assert(streq(hud_tween[HC_CLOCK].target.title,"12:35:07")&&streq(hud_tween[HC_CLOCK].target.detail,"18°C"));
  key_handle(K_MAP);hud_prepare(5,80300,1);
  assert(screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_FULL);
  freecam=1;hud_prepare(5,80350,1);
@@ -281,9 +327,12 @@ static void gps_panel(void){
  pref.gps_hud=1;save_prefs();pref.gps_hud=0;load_prefs();assert(pref.gps_hud==1);
  pref.gps_hud=0;save_prefs();pref.gps_hud=1;load_prefs();assert(pref.gps_hud==0);
  hud_capture_clock=0;
- /* Home menu stays compact (Trip, Bluetooth, Settings) without a GPS row. */
- reset();key_handle(K_MENU);assert(sheet_page==P_HOME&&menu_count(P_HOME)==3);
- key_handle(K_MAP);assert(screen==SCR_MAP);
+ /* MENU opens Settings directly with Bluetooth at row 0 (6 rows total, zero scrolling!). */
+ reset();menu_close(hud_now_ms());key_handle(K_MENU);
+ assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==SETTINGS_GROUP_COUNT+1);
+ key_handle(K_ENTER);assert(sheet_page==P_PHONE);
+ key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
+ key_handle(K_MENU);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
 }
 static void seed_poi_tile(int slot,u8 lvl,s32 tx,s32 ty,const int*kinds,const s32*lats,const s32*lons,const char*const*names,int count){
  struct Tile*t=&tc[slot];memzero(t,sizeof(*t));t->valid=1;t->lvl=lvl;t->tx=tx;t->ty=ty;t->age=++agec;
@@ -331,15 +380,72 @@ static void nearby_pois_workflow(void){
  key_handle(K_LEFT);assert(sheet_page==P_NEARBY&&sheet_focus==0);
  key_handle(K_ENTER);assert(sheet_page==P_NEARBY_LIST&&nearby_count==2);
  key_handle(K_ENTER);assert(sheet_page==P_PLACE&&place_from_nearby&&menu_count(P_PLACE)==3);
- key_handle(K_ENTER);assert(screen==SCR_MAP&&trip.active&&trip.count==1&&streq(trip.target[0].name,"Shell"));
+ key_handle(K_ENTER);assert(screen==SCR_TRIP&&!trip.active&&trip_itinerary()->count==1&&streq(trip_itinerary()->target[0].name,"Shell"));
  /* Add stop via P_SOURCE -> Nearby -> Parking -> Review -> Add stop. */
- menu_open(P_TRIP,trip.count,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_SOURCE);
+ menu_open(P_TRIP,trip_itinerary()->count,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_SOURCE);
  choose(2);assert(sheet_page==P_NEARBY&&places_picker);
  /* Left/Right in picker mode does not escape into Trip tabs. */
  key_handle(K_LEFT);assert(sheet_page==P_NEARBY&&places_picker);
  choose(1);assert(sheet_page==P_NEARBY_LIST&&nearby_count==1&&streq(nearby_pois[0].name,"Grainger Car Park"));
  key_handle(K_ENTER);assert(sheet_page==P_REVIEW&&review_from_place&&streq(coordinates.name,"Grainger Car Park"));
- key_handle(K_ENTER);assert(sheet_page==P_TRIP&&trip.count==2&&streq(trip.target[0].name,"Grainger Car Park"));
+ key_handle(K_ENTER);assert(sheet_page==P_TRIP&&!trip.active&&trip_itinerary()->count==2&&streq(trip_itinerary()->target[0].name,"Grainger Car Park"));
+ /* The following POI search uses a confirmed route fixture. */
+ trip=*trip_itinerary();trip_discard_draft();
+ /* Along-route ("On route") POI search: excludes behind-car & far-off-route POIs,
+  * ranks forward corridor POIs chronologically, and toggles cleanly to Nearby via LEFT/RIGHT. */
+ route_status=R_READY;route_head=0;route_n=4;route_result_m=3200;
+ route_lat[0]=5497800;route_lon[0]=-161700;route_seg_m[0]=0;
+ route_lat[1]=5498800;route_lon[1]=-161700;route_seg_m[1]=1110;
+ route_lat[2]=5499800;route_lon[2]=-161700;route_seg_m[2]=1110;
+ route_lat[3]=5500800;route_lon[3]=-161700;route_seg_m[3]=1110;
+ {
+  /* Seed Z5 tiles (0-5 km) + Z3 tile (15 km ahead) along northbound corridor:
+   * - "Behind BP" 350 m south (behind car -> excluded in On route, visible in Nearby)
+   * - "Off-Corridor Texaco" 1.8 km east (off corridor -> excluded in On route)
+   * - "Ahead Shell" 650 m north right on route (off_m ~ 0 -> 1st in On route)
+   * - "Junction Jet" 2.4 km north, 300 m east of corridor (off_m ~ 200 m -> 2nd)
+   * - "Motorway Services" 12 km north on Z3 tile (3rd in On route via Z3 corridor pass!) */
+  memzero(tc,sizeof(tc));
+  mh.maxlat=5525000;
+  route_n=5;route_lat[4]=5512000;route_lon[4]=-161700;route_seg_m[4]=12430;route_result_m=15760;
+  int cy5a=tile_div(5498400,5),cy5n=tile_div(5500000,5),cy3far=tile_div(5510000,3);
+  int rk0[]={6};s32 rla0[]={5497480};s32 rlo0[]={-161700};const char*rn0[]={"Behind BP"};
+  seed_poi_tile(0,5,cx5,cy5,rk0,rla0,rlo0,rn0,1);
+  int rk1[]={6};s32 rla1[]={5498400};s32 rlo1[]={-161700};const char*rn1[]={"Ahead Shell"};
+  seed_poi_tile(1,5,cx5,cy5a,rk1,rla1,rlo1,rn1,1);
+  int rk2[]={6};s32 rla2[]={5500000};s32 rlo2[]={-161300};const char*rn2[]={"Junction Jet"};
+  seed_poi_tile(2,5,cx5,cy5n,rk2,rla2,rlo2,rn2,1);
+  int rk3[]={6};s32 rla3[]={5498800};s32 rlo3[]={-158800};const char*rn3[]={"Off-Corridor Texaco"};
+  seed_poi_tile(3,3,tile_div(-158800,3),tile_div(5498800,3),rk3,rla3,rlo3,rn3,1);
+  int rk4[]={6};s32 rla4[]={5510000};s32 rlo4[]={-161650};const char*rn4[]={"Motorway Services"};
+  seed_poi_tile(4,3,cx3,cy3far,rk4,rla4,rlo4,rn4,1);
+  nearby_scan(NEARBY_CAT_FUEL);
+  assert(nearby_scope==NEARBY_SCOPE_ROUTE);
+  assert(nearby_count==3&&streq(nearby_pois[0].name,"Ahead Shell")&&streq(nearby_pois[1].name,"Junction Jet")&&streq(nearby_pois[2].name,"Motorway Services"));
+  assert(nearby_pois[0].dist_m<nearby_pois[1].dist_m&&nearby_pois[1].dist_m<nearby_pois[2].dist_m);
+  assert(nearby_pois[0].off_m<=120u&&nearby_pois[1].off_m>120u&&nearby_pois[2].off_m<=120u);
+  /* Open unified P_NEARBY_LIST (no separate tabs): in-route auto-ranks along the corridor,
+   * and adding a route POI inserts chronologically before downstream stops. */
+  menu_open(P_NEARBY_LIST,0,hud_now_ms());
+  assert(nearby_scope==NEARBY_SCOPE_ROUTE&&nearby_count==3&&streq(nearby_pois[0].name,"Ahead Shell"));
+  /* Adding an On-route POI on Leg 0 of a 2-stop trip inserts BEFORE Stop 1 chronologically. */
+  trip.active=1;trip.count=2;trip.active_idx=0;
+  trip.target[0]=(struct TripTarget){5500800,-161700,"Mid Stop"};
+  trip.target[1]=(struct TripTarget){5503000,-161700,"Final Dest"};
+  key_handle(K_ENTER);assert(sheet_page==P_PLACE&&place_from_nearby);
+  choose(1);assert(sheet_page==P_TRIP&&trip.count==2&&trip_draft.count==3);
+  assert(streq(trip_draft.target[0].name,"Ahead Shell")&&streq(trip.target[0].name,"Mid Stop"));
+  /* Without an active route, nearby_scan() automatically uses radial ranking (finds Behind BP). */
+  route_status=R_IDLE;route_n=0;route_head=0;
+  memzero(tc,sizeof(tc));
+  seed_poi_tile(0,5,cx5,cy5,rk0,rla0,rlo0,rn0,1);
+  seed_poi_tile(1,5,cx5,cy5a,rk1,rla1,rlo1,rn1,1);
+  nearby_scan(NEARBY_CAT_FUEL);
+  assert(nearby_scope==NEARBY_SCOPE_NEARBY);
+  int saw_behind=0;for(int i=0;i<nearby_count;i++)if(streq(nearby_pois[i].name,"Behind BP"))saw_behind=1;
+  assert(saw_behind);
+ }
+ route_status=R_IDLE;route_n=0;route_head=0;
  mapok=0;gps.fix=0;track_valid=0;memzero(tc,sizeof(tc));
 }
 static void bounds(void){
@@ -369,12 +475,17 @@ static void confirmation_typography(void){
   for(int j=0;j<v.count;j++)assert(v.item[j].face==CONFIRMATION_FACE);
  }
 }
-/* Traverse every category with the real remote/console handler. */
+/* Traverse every category (plus Bluetooth at row 0) with the real remote/console handler. */
 static void settings_categories(void){
- reset();key_handle(K_MENU);choose(menu_count(P_HOME)-1);assert(sheet_page==P_SETTINGS);
+ reset();menu_close(hud_now_ms());key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
+ int bt_off=settings_has_bt();
+ if(bt_off){
+  choose(0);assert(sheet_page==P_PHONE&&screen==SCR_BT);
+  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
+ }
  unsigned seen=0;
  for(int g=0;g<SETTINGS_GROUP_COUNT;g++){
-  choose(g);assert(sheet_page==P_SET_DISPLAY+g&&sheet_focus==0&&screen==SCR_SET);
+  choose(g+bt_off);assert(sheet_page==P_SET_DISPLAY+g&&sheet_focus==0&&screen==SCR_SET);
   key_handle(K_UP);assert(sheet_focus==menu_count(sheet_page)-1);
   key_handle(K_DOWN);assert(sheet_focus==0);
   for(int row=0;row<menu_count(sheet_page);row++){
@@ -382,22 +493,22 @@ static void settings_categories(void){
    assert(id>=0&&id<SETTING_COUNT&&!(seen&(1u<<id)));seen|=1u<<id;
    if(row+1<menu_count(sheet_page))key_handle(K_DOWN);
   }
-  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g);
+  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g+bt_off);
  }
  assert(seen==(1u<<SETTING_COUNT)-1);
- choose(3);choose(3);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
+ choose(3+bt_off);choose(3);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
  key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==3);
- key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3);
- choose(4);choose(0);assert(sheet_page==P_LANG&&!language_keyboard);
+ key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3+bt_off);
+ choose(4+bt_off);choose(0);assert(sheet_page==P_LANG&&!language_keyboard);
  key_handle(K_UP);assert(sheet_focus==UI_LANGUAGE_COUNT-1);
  key_handle(K_DOWN);assert(sheet_focus==0);
  key_handle(K_ESC);assert(sheet_page==P_LANG);
  key_handle(K_BACK);assert(sheet_page==P_SET_SYSTEM&&sheet_focus==0);
- key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==4);
+ key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==4+bt_off);
  key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
 }
 static void input_wrap(void){
- reset();key_handle(K_MENU);key_handle(K_UP);assert(sheet_focus==menu_count(P_HOME)-1);
+ reset();menu_close(hud_now_ms());key_handle(K_MENU);key_handle(K_UP);assert(sheet_focus==menu_count(P_SETTINGS)-1);
  key_handle(K_DOWN);assert(sheet_focus==0);
  coordinates.step=COORD_REVIEW;menu_open(P_REVIEW,0,hud_now_ms());
  key_handle(K_UP);assert(sheet_focus==3);key_handle(K_DOWN);assert(sheet_focus==0);
@@ -413,4 +524,4 @@ static void input_wrap(void){
  }
  pref_keyboard_language=-1;
 }
-int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();puts("Menu sheets: four tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds passed.");}
+int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();puts("Menu sheets: four tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds passed.");}

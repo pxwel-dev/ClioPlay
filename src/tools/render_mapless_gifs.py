@@ -17,63 +17,20 @@ import tempfile
 
 from PIL import Image
 
-from mobility_stories import DESTINATION_EVENTS, DIVERSION_EVENTS, FREQUENT_PLACE_EVENTS
+from mobility_stories import DESTINATION_EVENTS, FREQUENT_PLACE_EVENTS
+from render_gallery import TRIPS_EMPTY_EVENTS, V216_BLUETOOTH_HIDDEN_EVENTS, V216_HUD_SETTINGS_EVENTS
 
 ROOT = Path(__file__).resolve().parents[1]
 INTERVAL_MS = 100
 
 # Actual production key handlers and page transitions, not painted screenshots.
 STORIES = {
-    'trips-layout.gif': {
-        'duration': 13200,
-        'events': [
-            (0, 'menu_open(P_TRIP,0,hud_now_ms());'),
-            (1200, 'key_handle(K_RIGHT);assert(sheet_page==P_PLACES&&places_tab==0);'),
-            (2400, 'key_handle(K_RIGHT);assert(sheet_page==P_PLACES&&places_tab==1);'),
-            (3600, 'key_handle(K_ENTER);assert(sheet_page==P_PLACE);'),
-            (4700, 'key_handle(K_BACK);assert(sheet_page==P_PLACES);'),
-            (5400, 'key_handle(K_LEFT);assert(places_tab==0);'),
-            (6200, 'key_handle(K_LEFT);assert(sheet_page==P_TRIP);'),
-            (7000, 'key_handle(K_DOWN);'),
-            (7800, 'key_handle(K_ENTER);assert(sheet_page==P_DEST);'),
-            (8600, 'key_handle(K_BACK);assert(sheet_page==P_TRIP);'),
-            (9400, 'key_handle(K_DOWN);'),
-            (9800, 'key_handle(K_ENTER);assert(sheet_page==P_SOURCE);'),
-            (10600, 'key_handle(K_DOWN);'),
-            (11000, 'key_handle(K_ENTER);assert(sheet_page==P_PLACES&&places_picker);'),
-            (11600, 'key_handle(K_ENTER);assert(sheet_page==P_REVIEW);'),
-        ],
-    },
-    'trips-empty-layout.gif': {
-        'duration': 6200,
-        'events': [
-            (0, 'clear_trip();menu_open(P_TRIP,0,hud_now_ms());'),
-            (1800, 'key_handle(K_ENTER);assert(sheet_page==P_COORD);'),
-            (4200, 'key_handle(K_BACK);assert(sheet_page==P_TRIP);'),
-        ],
-    },
-    'popups-layout.gif': {
-        'duration': 10800,
-        'events': [
-            (0, 'menu_open(P_TRIP,0,hud_now_ms());'),
-            (900, 'confirm_kind=0;menu_change(P_CONFIRM,0,hud_now_ms());'),
-            (2350, 'menu_close(hud_now_ms());modal=MOD_CANCEL_ROUTE;'),
-            (4000, 'modal=MOD_SOURCE_PICK;dest_pick_action=DEST_PICK_ADD_STOP;'),
-            (5400, 'modal=MOD_ROUTE_POINT;pending_point_stop=0;'),
-            (6650, 'modal=MOD_NONE;keyboard_open_fave_name(5497370,-161331);menu_open(P_NAME,0,hud_now_ms());'),
-            (7800, 'pk_focus=PK_LANGUAGE;key_handle(K_ENTER);assert(sheet_page==P_LANG&&kbd_picker);'),
-            (9300, 'key_handle(K_BACK);assert(sheet_page==P_NAME);'),
-        ],
-    },
-}
-# ClioPlay 2.1.6 real-renderer demos (no map bundle needed).
-STORIES.update({'v216-coordinates.gif': {'duration': 11200, 'events': [(0, 'clear_trip();menu_open(P_TRIP,0,hud_now_ms());'), (800, 'key_handle(K_ENTER);assert(sheet_page==P_COORD);'), (1400, 'coordinates.focus=4;key_handle(K_ENTER);'), (1650, 'coordinates.focus=3;key_handle(K_ENTER);'), (1900, 'coordinates.focus=COORD_DOT;key_handle(K_ENTER);'), (2150, 'coordinates.focus=8;key_handle(K_ENTER);'), (2400, 'coordinates.focus=6;key_handle(K_ENTER);'), (3000, 'key_handle(K_SR);assert(coordinates.step==COORD_LON);'), (3600, 'coordinates.focus=COORD_SIGN;key_handle(K_ENTER);'), (3800, 'coordinates.focus=0;key_handle(K_ENTER);'), (4000, 'coordinates.focus=COORD_DOT;key_handle(K_ENTER);'), (4200, 'coordinates.focus=5;key_handle(K_ENTER);'), (4600, 'key_handle(K_ESC);assert(streq(coordinates.value[1],"-1."));'), (5100, 'coordinates.focus=COORD_NEXT;key_handle(K_ENTER);assert(coordinates.error&&coordinates.step==COORD_LON);'), (6500, 'coordinates.focus=5;key_handle(K_ENTER);'), (7100, 'key_handle(K_SR);assert(coordinates.step==COORD_LAT);'), (7900, 'coordinates.focus=COORD_NEXT;key_handle(K_ENTER);assert(sheet_page==P_NAME);'), (9600, 'pk_focus=PK_SAVE;key_handle(K_ENTER);assert(sheet_page==P_REVIEW);')]}, 'v216-hud-settings.gif': {'duration': 10000, 'events': [(0, 'menu_open(P_SETTINGS,1,hud_now_ms());'), (700, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD);'), (1700, 'key_handle(K_RIGHT);assert(pref.top_swap);'), (3600, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==11);'), (4200, 'key_handle(K_RIGHT);assert(pref.bottom_swap);'), (6100, 'key_handle(K_MAP);assert(sheet_page==P_CLOSED);'), (8200, 'menu_open_setting(11,hud_now_ms());')]}, 'v216-bluetooth-hidden.gif': {'duration': 9600, 'events': [(0, 'menu_open(P_HOME,0,hud_now_ms());'), (2200, 'hw_bluetooth_enabled=0;menu_change(P_HOME,0,hud_now_ms());assert(menu_count(P_HOME)==2);'), (4400, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SETTINGS);'), (6600, 'key_handle(K_MENU);assert(sheet_page==P_HOME);'), (7500, 'hw_bluetooth_enabled=1;menu_change(P_HOME,1,hud_now_ms());'), (8500, 'key_handle(K_ENTER);assert(sheet_page==P_PHONE);')]},  'v216-itinerary.gif': {'duration': 9900, 'events': [(0, 'for(int i=trip.count;i<TRIP_MAX_TARGETS-1;i++){char name[32];snprintf(name,sizeof(name),"Stop %d",i);assert(trip_add_stop(name,5498000+i*100,-164000-i*100));}menu_open(P_TRIP,0,hud_now_ms());')] + [(1000+i*500, 'key_handle(K_DOWN);assert(sheet_focus==%d);' % (i+1)) for i in range(9)] + [(5800, 'key_handle(K_RIGHT);assert(sheet_focus==trip.count+1);'), (6400, 'key_handle(K_RIGHT);assert(sheet_focus==trip.count);'), (7100, 'key_handle(K_LEFT);assert(sheet_focus==trip.count+1);'), (7800, 'key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==1);'), (8800, 'key_handle(K_BACK);assert(sheet_page==P_TRIP&&trip.active);')]}})
-
-STORIES.update({
+    'trips-empty-layout.gif': {'duration': 10500, 'events': TRIPS_EMPTY_EVENTS},
+    'v216-hud-settings.gif': {'duration': 10000, 'events': V216_HUD_SETTINGS_EVENTS},
+    'v216-bluetooth-hidden.gif': {'duration': 9600, 'events': V216_BLUETOOTH_HIDDEN_EVENTS},
     'v220-frequent-place.gif': {'duration': 5900, 'events': FREQUENT_PLACE_EVENTS},
     'v220-destination-prediction.gif': {'duration': 6500, 'events': DESTINATION_EVENTS},
-    'v220-intelligent-diversions.gif': {'duration': 6200, 'events': DIVERSION_EVENTS},
-})
+}
 
 
 def build_c(root: Path, work: Path):

@@ -9,6 +9,7 @@
 #include "fixtures/console-input.h"
 #endif
 static void baseline(void){
+ rp_close();trip_discard_draft();recenter_map();
  coordinates_active=0;memzero(&coordinates,sizeof(coordinates));memzero(&trip,sizeof(trip));
  nrecents=nfaves=0;trip_need_route=trip_route_defer=0;gps.fix=0;screen=SCR_TRIP;
  trip_pane=1;trip_right_focus=0;modal=MOD_NONE;trip_pick_mode=dest_pick_action=DEST_PICK_NONE;
@@ -73,7 +74,7 @@ static void entry_and_cancel(void){
  assert(sheet_page==P_REVIEW&&sheet_depth==depth&&coordinates.lat==5497549);
  key_handle(K_BACK);assert(sheet_page==P_NAME);key_handle(K_BACK);assert(sheet_page==P_COORD);
  key_handle(K_BACK);assert(sheet_page==P_TRIP&&!coordinates_active&&!trip.active&&!nrecents);
- key_handle(K_MENU);assert(screen==SCR_MENU&&!coordinates_active);
+ key_handle(K_MENU);assert(screen==SCR_SET&&sheet_page==P_SETTINGS&&!coordinates_active);
  /* BACK leaves either axis, even if a populated draft would validate. */
  source(DEST_PICK_ADD_STOP);digits("12");key_handle(K_SR);digits("34");key_handle(K_BACK);
  assert(sheet_page==P_SOURCE&&sheet_focus==3&&!coordinates_active&&!trip.active&&!nrecents);
@@ -84,8 +85,18 @@ static void entry_and_cancel(void){
  key_handle(K_BACK);coordinates_open(DEST_PICK_NONE);digits("-");key_handle(K_ENTER); /* +/- toggles sign */
  assert(!coordinates.value[0][0]);coordinates.focus=COORD_DOT;key_handle(K_ENTER);assert(streq(coordinates.value[0],"0."));
  key_handle(K_ENTER);assert(streq(coordinates.value[0],"0."));key_handle(K_ESC);assert(streq(coordinates.value[0],"0"));
- key_handle(K_MENU);assert(!coordinates_active&&screen==SCR_MENU&&!nrecents);
+ key_handle(K_MENU);assert(!coordinates_active&&screen==SCR_SET&&sheet_page==P_SETTINGS&&!nrecents);
  coordinates_open(DEST_PICK_NONE);location("0","0","");key_handle(K_MAP);assert(screen==SCR_MAP&&!coordinates_active&&!nrecents);
+ /* Unified Hub More -> Coordinates round-trip submits directly into Mode 2. */
+ rp_close();menu_close(hud_now_ms());screen=SCR_MAP;gps.fix=1;gps.lat=5497000;gps.lon=-161000;
+ key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_IDLE&&!rp_drawer_open);
+ key_handle(K_LEFT);assert(rp_idle_focus==RP_IDLE_MORE);
+ key_handle(K_ENTER);assert(rp_drawer_open&&rp_drawer==RP_DRAWER_MORE);
+ key_handle(K_ENTER);assert(sheet_page==P_COORD&&coordinates_active&&rp_active);
+ location("54.97548","-1.64050","HUB COORD");
+ key_handle(K_ENTER);
+ assert(sheet_page==P_CLOSED&&!coordinates_active&&rp_active&&rp_mode==RP_MODE_ROUTE&&trip.active&&streq(trip.target[0].name,"HUB COORD"));
+ clear_trip();rp_close();
 }
 static void soft_keys(void){
  baseline();coordinates_open(DEST_PICK_NONE);digits("54.97548");key_handle(K_SR);
@@ -128,24 +139,34 @@ static void save_and_reuse(void){
  baseline();key_handle(K_ENTER);location("54.97548","-1.64050","QUAYSIDE");
  phone_dest.valid=1;phone_dest.action='N';phone_dest.lat=100;phone_dest.lon=100;copystr(phone_dest.name,sizeof(phone_dest.name),"Incoming phone point");
  phone_destination_apply();assert(!trip.active&&phone_dest.valid&&!nrecents);
- key_handle(K_ENTER);assert(screen==SCR_MAP&&!coordinates_active&&trip.active&&trip.count==1&&!phone_dest.valid);
- assert(trip.target[0].lat==5497548&&trip.target[0].lon==-164050&&streq(trip.target[0].name,"QUAYSIDE"));
- assert(nrecents==1&&streq(recents[0].name,"QUAYSIDE")&&trip_need_route);
+ key_handle(K_ENTER);assert(screen==SCR_TRIP&&!coordinates_active&&!trip.active&&trip_draft_valid&&!phone_dest.valid);
+ assert(trip_draft.target[0].lat==5497548&&trip_draft.target[0].lon==-164050&&streq(trip_draft.target[0].name,"QUAYSIDE"));
+ assert(!nrecents&&!trip_need_route&&!rp_active&&sheet_focus==0);
+ assert(trip_start_pending&&!trip_manual_preview&&streq(trip_preview_status(),"Acquiring GPS"));
+ gps.fix=1;rp_service(hud_now_ms());
+ assert(trip_start_calculating&&!trip_manual_preview&&trip_preview_replaced_route&&trip_need_route);
+ /* Supply a completed leg to exercise the real confirmation and persistence. */
+ route_status=R_READY;route_head=0;route_n=2;route_lat[0]=5498000;route_lon[0]=-164000;
+ route_lat[1]=5497548;route_lon[1]=-164050;route_seg_arc[1]=ROUTE_NOARC;trip_need_route=0;
+ rp_route_ready(hud_now_ms());
+ assert(!rp_active&&!trip_start_pending&&!trip_draft_valid&&trip.active&&screen==SCR_MAP);
  struct SavedPlace stored[RECENT_MAX];assert(read_places(RECENT_PATH,stored,RECENT_MAX)==1&&stored[0].lat==5497548);
  add_fave(&recents[0]);assert(nfaves==1&&faves[0].lon==-164050&&streq(faves[0].name,"QUAYSIDE"));
  memzero(&trip,sizeof(trip));load_trip();assert(trip.active&&trip.count==1&&streq(trip.target[0].name,"QUAYSIDE"));
+ gps.fix=0;
  /* Choose the real itinerary Add stop action, then Coordinates. */
  menu_open(P_TRIP,0,hud_now_ms());key_handle(K_DOWN);key_handle(K_ENTER);
  assert(sheet_page==P_SOURCE&&source_action==DEST_PICK_ADD_STOP);
  for(int i=0;i<3;i++)key_handle(K_DOWN);key_handle(K_ENTER);location("54.98000","-1.64000","");
  assert(nrecents==1&&trip.count==1);key_handle(K_ENTER);
- assert(sheet_page==P_TRIP&&trip.count==2&&trip.target[0].lat==5498000);
- assert(streq(trip.target[0].name,"54.98000, -1.64000")&&streq(trip.target[1].name,"QUAYSIDE")&&nrecents==2);
- /* Replace only the final destination through its real action menu. */
+ assert(sheet_page==P_TRIP&&trip.count==1&&trip_draft.count==2&&trip_draft.target[0].lat==5498000);
+ assert(streq(trip_draft.target[0].name,"54.98000, -1.64000")&&streq(trip_draft.target[1].name,"QUAYSIDE")&&nrecents==2);
+ /* Replace the final destination in the draft. */
  sheet_focus=1;key_handle(K_ENTER);assert(sheet_page==P_DEST);key_handle(K_ENTER);
  assert(sheet_page==P_SOURCE&&source_action==DEST_PICK_CHANGE_DEST);
  for(int i=0;i<3;i++)key_handle(K_DOWN);key_handle(K_ENTER);location("54.99000","-1.65000","GOSFORTH");key_handle(K_ENTER);
- assert(trip.count==2&&trip.target[0].lat==5498000&&trip.target[1].lat==5499000&&streq(trip.target[1].name,"GOSFORTH")&&nrecents==3);
+ assert(trip.count==1&&trip_draft.count==2&&trip_draft.target[0].lat==5498000&&trip_draft.target[1].lat==5499000);
+ assert(streq(trip_draft.target[1].name,"GOSFORTH")&&nrecents==3);
  source(DEST_PICK_CHANGE_DEST);location("54.99000","-1.65000","RENAMED");key_handle(K_ENTER);
  assert(nrecents==3&&streq(recents[0].name,"RENAMED"));
  assert(read_places(RECENT_PATH,stored,RECENT_MAX)==3&&streq(stored[0].name,"RENAMED"));

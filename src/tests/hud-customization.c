@@ -20,10 +20,10 @@ static void test_hardware(void){
  hud_capture_clock=1;hud_capture_ms=10000;pref.language=0;
  screen=SCR_MAP;bt_control_mode=0;btui.connected=1;gps.fix=1;
  set_band("CD");assert(!bt_source_selected()&&!bt_controls_available());
- menu_reset(hud_now_ms());key_handle(K_MENU);assert(sheet_page==P_HOME&&menu_count(P_HOME)==2);
- key_handle(K_DOWN);assert(sheet_focus==1);key_handle(K_ENTER);assert(sheet_page==P_SETTINGS);
- key_handle(K_BACK);assert(sheet_page==P_HOME);
- menu_open(P_PHONE,0,hud_now_ms());assert(sheet_page==P_HOME);
+ menu_reset(hud_now_ms());key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==SETTINGS_GROUP_COUNT);
+ key_handle(K_ENTER);assert(sheet_page==P_SET_DISPLAY);
+ key_handle(K_BACK);assert(sheet_page==P_SETTINGS);
+ menu_open(P_PHONE,0,hud_now_ms());assert(sheet_page==P_SETTINGS);
  screen=SCR_MAP;menu_sync(hud_now_ms());key_handle(K_BACK);assert(!bt_control_mode);
  /* GPS HUD toggle stays directly reachable without Bluetooth hardware. */
  pref.gps_hud=0;
@@ -34,7 +34,9 @@ static void test_hardware(void){
  set_focus=4;settings_key(K_RIGHT);assert(pref.cameras<2);
  hardware_file("  export hw_bluetooth='1'\n");
  hardware_load_bluetooth();assert(hw_bluetooth_enabled);
- menu_open(P_HOME,0,hud_now_ms());assert(menu_count(P_HOME)==3);
+ menu_open(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==SETTINGS_GROUP_COUNT+1);
+ key_handle(K_ENTER);assert(sheet_page==P_PHONE);
+ key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
 }
 static void test_clock_stays_outside(void){
  /* Mirror the time/temperature pairing when switching top HUD sides. */
@@ -51,8 +53,8 @@ static void test_clock_stays_outside(void){
  assert(hud_clock_content_layout(hud_box(8,8,68,27)).time_x<45);
  assert(hud_clock_content_layout(hud_box(W-76,8,68,27)).time_x>W-45);
  /* Expanded GPS header with seconds keeps identical left/right mirror symmetry. */
- for(int i=0;i<2;i++){
-  int w=i?GPS_HUD_W:GPS_HUD_MIN_TEMP_W;
+ {
+  int w=GPS_HUD_W;
   struct HudClockLayout gl=hud_clock_header_layout(hud_box(8,8,w,27),1);
   struct HudClockLayout gr=hud_clock_header_layout(hud_box(W-8-w,8,w,27),1);
   assert(gl.time_x<gl.divider_x&&gl.divider_x<gl.temp_x);

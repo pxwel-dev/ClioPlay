@@ -5,7 +5,7 @@ static u16 render_maps[2][FB_PIX] __attribute__((aligned(4)));
 static u16 (*render_front)[FB_PIX]=&render_maps[0],(*render_work)[FB_PIX]=&render_maps[1];
 struct RenderMapScene {
  int zoom,close_road_hud;
- u32 state[23];
+ u32 state[32];
 };
 static struct {
  struct FrameClock ui;
@@ -117,7 +117,8 @@ static struct RenderMapScene render_map_scene(void){
   route?traffic_route_revision:0,route?(u32)nav_man_idx:0,route?(u32)nav_man_type:0,
   (u32)offer,offer?traffic_offer_serial:0,offer?traffic_saving:0,offer?(u32)pref.language:0,
   (u32)visual_snap.dlat4,(u32)visual_snap.dlon4,
-  (u32)cam_m,cam_m?camera_current.id:0,cam_m?(u32)(camera_average|(camera_is_overspeed()<<1)):0
+  (u32)cam_m,cam_m?camera_current.id:0,cam_m?(u32)(camera_average|(camera_is_overspeed()<<1)):0,lt_serial,
+  (u32)rp_active,(u32)rp_mode,(u32)rp_recalc,(u32)rp_count,(u32)rp_selected,rp_serial,(u32)rp_div_focus,(u32)rp_pin_valid
  }};
 }
 static int render_same_scene(const struct RenderMapScene*a,const struct RenderMapScene*b){
@@ -129,7 +130,7 @@ static int render_same_scene(const struct RenderMapScene*a,const struct RenderMa
 #include "explore_frames.h"
 
 static int render_transition_active(u32 now){
- if(boot_fade.image||renderer.camera_pending||hud_menu_animating(now)||popup_animating(now)||menu_animating(now)||qr_pill_animating(now))return 1;
+ if(rp_overlay_animating(now)||lg_hud_animating(now)||ts_animation_active(now)||boot_fade.image||renderer.camera_pending||hud_menu_animating(now)||popup_animating(now)||menu_animating(now)||qr_pill_animating(now))return 1;
  if(screen==SCR_MAP||bottom_pose(now)>0){
   for(int id=HC_SPEED;id<HC_COUNT;id++){
    struct HudTween*t=&hud_tween[id];if(!t->seen||(!t->from.a&&!t->target.box.a))continue;
@@ -145,6 +146,8 @@ static int render_transition_active(u32 now){
 }
 static int render_animation_active(u32 now){
  if(render_transition_active(now)||
+    (rp_active&&rp_countdown_active)||
+    (ts_active&&(ts_mode==1||ts_mode==2))||
     (screen==SCR_MAP&&bt_control_mode&&hud_playback.valid&&(hud_playback.playing||now-hud_playback.at<320u))||
     (screen==SCR_MAP&&hud_camera_bar.valid&&now-hud_camera_bar.at<320u))return 1;
  /* Value-only updates share the HUD cadence until their last fade frame.
@@ -157,7 +160,7 @@ static int render_animation_active(u32 now){
  return 0;
 }
 static void render_prepare(u32 now){
- hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);menu_prepare(now);
+ hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);menu_prepare(now);rp_prepare(now);
  if(menu_pending)renderer.model_pending=1;
 }
 #include "overlay_frames.h"

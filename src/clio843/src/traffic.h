@@ -10,7 +10,7 @@
 #define TRAFFIC_PATH_MAX 1024
 #define TRAFFIC_LOOKAHEAD_DS 18000u
 #define TRAFFIC_MIN_SAVING_DS 1200u
-enum {TRAFFIC_SEARCH_DIVERSION,TRAFFIC_SEARCH_USUAL,TRAFFIC_SEARCH_ROUTE_CLEANUP,TRAFFIC_SEARCH_FEWER_TURNS};
+enum {TRAFFIC_SEARCH_DIVERSION=0,TRAFFIC_SEARCH_USUAL=1,TRAFFIC_SEARCH_CLOSURE=3,TRAFFIC_SEARCH_ROUTE_CLEANUP=4,TRAFFIC_SEARCH_FEWER_TURNS=5};
 #define ROUTE_TURN_COST_DS 120u
 #define ROUTE_TURN_EXTRA_DS 300u
 #define ROUTE_TURN_SEARCH_MS 600u
@@ -102,7 +102,8 @@ static void traffic_invalidate(void){
  traffic_reset_offer();memzero(traffic_declined,sizeof(traffic_declined));
 }
 static int traffic_offer_valid(void){
- return pref.learn_history&&pref.diversions&&gps.fix&&traffic_offer_n>1&&route_status==R_READY&&traffic_offer_revision==traffic_route_revision&&traffic_region==atlas_route_region&&
+ int offer_allowed=ml_offer_kind==TRAFFIC_SEARCH_CLOSURE?lt_active_count:(pref.learn_history&&pref.diversions);
+ return offer_allowed&&gps.fix&&traffic_offer_n>1&&route_status==R_READY&&traffic_offer_revision==traffic_route_revision&&traffic_region==atlas_route_region&&
   traffic_begin_idx>route_head&&traffic_join_idx>traffic_begin_idx&&traffic_join_idx<route_n&&
   route_node[traffic_begin_idx]==traffic_path[0].node&&route_node[traffic_join_idx]==traffic_path[traffic_offer_n-1].node&&
   route_lat[traffic_begin_idx]==traffic_path[0].lat&&route_lon[traffic_begin_idx]==traffic_path[0].lon&&
@@ -243,7 +244,7 @@ static u32 traffic_remaining_cost(void){
   else if(traffic_cal_delta_ds<0){u32 sub=(u32)(-traffic_cal_delta_ds);c=c>sub+10u?c-sub:10u;}
   if(pref.diversions&&route_head<traffic_slow_end&&traffic_warn)c=sat_add32(c,traffic_eta_ds);
  }
- return c;
+ return lw_adjust_eta_ds(c,hud_now_ms());
 }
 static int route_cleanup_dest_alt,route_cleanup_alt_pending,route_cleanup_alt_from,route_cleanup_alt_spur;
 static u32 route_cleanup_alt_block,route_cleanup_alt_phys;
@@ -533,16 +534,18 @@ static int traffic_path_turns_back(int n){
 static int traffic_build_candidate(int idx,u32 now){
  int n=1,guard=0,cold=ml_is_cold();u32 elapsed=0,old=0,old_var=0,alt_var=0,old_haz=0,alt_haz=0,epoch=mob_time(now);
  int old_pref=0,alt_pref=0;
- if(epoch==MOB_UNKNOWN)return 0;
+ int closure_search=(traffic_search_kind==TRAFFIC_SEARCH_CLOSURE);
+ if(!closure_search&&epoch==MOB_UNKNOWN)return 0;
  /* Recompute arrival time at the divergence point after progress. */
  for(int i=route_head+1;i<=traffic_begin_idx;i++)elapsed=sat_add32(elapsed,route_seg_cost[i]);
  u32 start_elapsed=elapsed;
  traffic_path[0]=(struct TrafficPoint){route_lat[traffic_begin_idx],route_lon[traffic_begin_idx],route_node[traffic_begin_idx],0,ROUTE_NOARC,ROUTE_NOARC,0};
  for(int i=traffic_begin_idx+1;i<=traffic_join_idx;){
   u32 arc=route_seg_arc[i],base=0;while(i<=traffic_join_idx&&route_seg_arc[i]==arc){base=sat_add32(base,route_seg_cost[i]);i++;}
-  u32 t_at=epoch+elapsed/10u;
-  u32 c=traffic_adjust(arc,t_at,base,0,0);old=sat_add32(old,c);elapsed=sat_add32(elapsed,c);
-  u32 key=traffic_key_for_arc(arc,0);
+  u32 t_at=epoch!=MOB_UNKNOWN?epoch+elapsed/10u:MOB_UNKNOWN;
+  u32 c=closure_search?base:traffic_adjust(arc,t_at,base,0,0);
+  old=sat_add32(old,c);elapsed=sat_add32(elapsed,c);
+  u32 key=(!closure_search)?traffic_key_for_arc(arc,0):0u;
   if(key){
    old_var=sat_add32(old_var,ml_road_mad(key,t_at));
    if(ml_hazard_level(key,cold)>0)old_haz++;
@@ -555,9 +558,12 @@ static int traffic_build_candidate(int idx,u32 now){
   if(++guard>TRAFFIC_SEARCH_MAX)return 0;
   struct CprArc a;struct CprBase b;
   if(!traffic_append_arc(idx,&a,&b,&n))return 0;
-  u32 t_at=epoch+elapsed/10u;
-  elapsed=sat_add32(elapsed,traffic_adjust(a.left,t_at,a.cost,0,0));
-  u32 key=traffic_key(a.left,&b);
+  /* Never publish an alternative that traverses a live closed road. */
+  if(lt_active_count&&lt_base_arc_closed(a.left,b.geom_first))return 0;
+  u32 t_at=epoch!=MOB_UNKNOWN?epoch+elapsed/10u:MOB_UNKNOWN;
+  u32 ac=closure_search?a.cost:traffic_adjust(a.left,t_at,a.cost,0,0);
+  elapsed=sat_add32(elapsed,ac);
+  u32 key=(!closure_search)?traffic_key(a.left,&b):0u;
   if(key){
    alt_var=sat_add32(alt_var,ml_road_mad(key,t_at));
    if(ml_hazard_level(key,cold)>0)alt_haz++;
@@ -569,7 +575,11 @@ static int traffic_build_candidate(int idx,u32 now){
  if(!traffic_path_joins(n)||traffic_path_turns_back(n)||traffic_path_revisits_route(n))return 0;
  u32 alt=elapsed-start_elapsed,saving=old>alt?old-alt:0;
  u32 remaining=traffic_remaining_cost();
- if(traffic_search_kind==1){
+ if(traffic_search_kind==TRAFFIC_SEARCH_CLOSURE){
+  /* Driving through a closed road is illegal: accept the fastest legal bypass. */
+  saving=0u;
+
+ }else if(traffic_search_kind==1){
   int need=traffic_search_min_pref>=40?40:20;
   if(alt_pref<need||(need>=40&&alt_pref<old_pref+40)||alt_haz>old_haz||alt>sat_add32(old,1200u))return 0;
  }else{
@@ -661,6 +671,7 @@ static void traffic_search_step(u32 now){
   traffic_in_left--;
   if(!traffic_read_incoming(traffic_in_first++,&id)||!route_read_arc(id,&a)){traffic_search_cancel();return;}
   if(a.to!=traffic_states[traffic_expand].node||(a.flags&CPR_ARC_SHORTCUT)||a.left==traffic_block_arc||a.left>=rh.base_edges||!a.cost)continue;
+  if(lt_active_count&&lt_base_arc_closed(a.left,route_arc_directions(a.left).phys))continue; /* Closed road is legally impassable in every search! */
   if(!route_read_node(a.from,&from)||from.comp!=route_dest_comp)continue;
   u32 d_begin=mob_dist((struct MobPoint){from.lat,from.lon},(struct MobPoint){route_lat[traffic_begin_idx],route_lon[traffic_begin_idx]});
   u32 d_join=mob_dist((struct MobPoint){from.lat,from.lon},(struct MobPoint){route_lat[traffic_join_idx],route_lon[traffic_join_idx]});
@@ -978,9 +989,17 @@ static void traffic_scan_ex(u32 now,int allow_divert){
 }
 static void traffic_scan(u32 now){traffic_scan_ex(now,pref.diversions);}
 static void traffic_service(u32 now){
+ if(rp_active)return;
  if(route_status==R_CALC&&route_build_phase==RB_CLEANUP)return;
+ int closure_search=traffic_searching&&(traffic_search_kind==TRAFFIC_SEARCH_CLOSURE);
+ int closure_offer=traffic_offer_n&&(ml_offer_kind==TRAFFIC_SEARCH_CLOSURE);
+ if(closure_search&&!lt_active_count){traffic_search_cancel();closure_search=0;}
+ if(closure_search&&gps.fix&&routeok&&route_status==R_READY&&!atlas_probe){
+  traffic_search_step(now);return;
+ }
  if(!pref.learn_history||!gps.fix||!routeok||route_status!=R_READY||atlas_probe||
   (atlas_ready&&atlas_owner(car_lat(),car_lon())!=atlas_route_region)){
+  if(closure_offer&&gps.fix&&routeok&&route_status==R_READY&&!atlas_probe&&traffic_offer_valid())return;
   if(traffic_offer_n)render_background_dirty=1;
   traffic_offer_n=traffic_warn=0;traffic_cal_delta_ds=0;ml_route_var_ds=0;ml_offer_kind=0;
   traffic_search_cancel();
@@ -991,7 +1010,7 @@ static void traffic_service(u32 now){
   return;
  }
  int allow_divert=pref.diversions&&mob.n>=5&&mob_time(now)!=MOB_UNKNOWN;
- if(!allow_divert){
+ if(!allow_divert&&!closure_offer){
   if(traffic_offer_n)render_background_dirty=1;
   traffic_offer_n=traffic_warn=0;ml_offer_kind=0;traffic_search_cancel();
  }

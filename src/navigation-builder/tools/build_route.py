@@ -21,6 +21,7 @@ RAW_HDR=struct.Struct('<4sIIII')             # CRW4,ver,state_nodes,route_arcs,g
 RAW_ARC=CHARC
 CH_HDR=struct.Struct('<4sIIIIII')
 ARC_SHORTCUT=1; ARC_GEOM_REVERSED=2; ARC_ROUNDABOUT=4
+ARC_HAS_MWAY=8; ARC_HAS_TOLL=16; ARC_HAS_FERRY=32; ARC_AVOID_MASK=56; HDR_FLAG_AVOID=4
 
 ROUTABLE={
  'motorway':1,'motorway_link':1,'trunk':2,'trunk_link':2,'primary':3,'primary_link':3,
@@ -28,10 +29,11 @@ ROUTABLE={
  'unclassified':6,'living_street':6,'service':7,
 }
 DEFAULT_MPH={1:60,2:55,3:45,4:40,5:35,6:25,7:15}; BLOCK_ACCESS={'no','private'}
-WAY_TAGS=['highway','oneway','junction','access','vehicle','motor_vehicle','maxspeed','maxspeed:forward','maxspeed:backward','maxspeed:conditional','maxspeed:type','source:maxspeed','zone:maxspeed','name','ref']
+WAY_TAGS=['highway','oneway','junction','access','vehicle','motor_vehicle','motorcar','maxspeed','maxspeed:forward','maxspeed:backward','maxspeed:conditional','maxspeed:type','source:maxspeed','zone:maxspeed','name','ref','toll','toll:motorcar','route','ferry']
 from routing_policy import ACCESS_TAGS,ONEWAY_TAGS,access_allowed,direction,split_at_barriers,barrier_blocked
 WAY_TAGS=list(dict.fromkeys(WAY_TAGS+ACCESS_TAGS+ONEWAY_TAGS+['barrier','opening_hours','impassable']))
 BLOCKED_NODES=set()
+TOLL_NODES=set()
 CAR_EXCEPT={'motorcar','motor_vehicle','vehicle','car'}
 
 
@@ -51,8 +53,15 @@ def segment_m(a,b):
  lon1,lat1=a;lon2,lat2=b;dy=(lat2-lat1)*111320.;dx=(lon2-lon1)*111320.*math.cos(math.radians((lat1+lat2)*.5));return math.hypot(dx,dy)
 def cost_ds(a,b,mph): return max(1,int(round(segment_m(a,b)/max(1.,mph*.44704)*10.)))
 def parse_way(obj,speed_lookup=None):
- p=obj.get('properties') or {};h=norm(p.get('highway'));cls=ROUTABLE.get(h)
- if not cls or norm(p.get("impassable"))=="yes":return None
+ p=obj.get('properties') or {};h=norm(p.get('highway'));cls=ROUTABLE.get(h);is_ferry=False
+ if not cls:
+  if norm(p.get('route'))=='ferry':
+   mv=norm(p.get('motorcar') or p.get('motor_vehicle') or p.get('vehicle') or p.get('access'))
+   if mv in BLOCK_ACCESS or norm(p.get('foot'))=='only':return None
+   cls=5;is_ferry=True
+  else:
+   return None
+ if norm(p.get("impassable"))=="yes":return None
  d=oneway_dir(p)
  if d is None:return None
  g=obj.get('geometry') or {};coords=g.get('coordinates') or [];nodes=p.get('@way_nodes') or []
@@ -60,12 +69,18 @@ def parse_way(obj,speed_lookup=None):
  try:nodes=[int(x) for x in nodes];pts=[(float(q[0]),float(q[1])) for q in coords];wid=int(p.get('@id') or 0)
  except Exception:return None
  mph=0
- if speed_lookup is not None:
+ if is_ferry:mph=12
+ elif speed_lookup is not None:
   try:mph=int(speed_lookup(wid) or 0)
   except Exception:mph=0
  if not mph:mph=explicit_speed(p)
  if not mph:mph=DEFAULT_MPH[cls]
- return wid,nodes,pts,cls,mph,(ARC_ROUNDABOUT if norm(p.get('junction'))=='roundabout' else 0),d
+ wayflags=(ARC_ROUNDABOUT if norm(p.get('junction'))=='roundabout' else 0)
+ if cls==1:wayflags|=ARC_HAS_MWAY
+ if is_ferry:wayflags|=ARC_HAS_FERRY
+ if norm(p.get('toll')) in ('yes','true','1') or norm(p.get('toll:motorcar')) in ('yes','true','1') or any(n in TOLL_NODES for n in nodes):
+  wayflags|=ARC_HAS_TOLL
+ return wid,nodes,pts,cls,mph,wayflags,d
 
 
 def open_db(path):
@@ -154,8 +169,11 @@ def collect_barriers(pbf):
  import osmium
  class Handler(osmium.SimpleHandler):
   def node(self,n):
-   if len(n.tags) and barrier_blocked(dict(n.tags)):BLOCKED_NODES.add(n.id)
- BLOCKED_NODES.clear();Handler().apply_file(str(pbf));return len(BLOCKED_NODES)
+   if len(n.tags):
+    t=dict(n.tags)
+    if norm(t.get('barrier'))=='toll_booth':TOLL_NODES.add(n.id)
+    if barrier_blocked(t):BLOCKED_NODES.add(n.id)
+ BLOCKED_NODES.clear();TOLL_NODES.clear();Handler().apply_file(str(pbf));return len(BLOCKED_NODES)
 
 def extract_restrictions(osmium,pbf,work):
  rpbf=work/'turn-restrictions.osm.pbf'
@@ -535,11 +553,11 @@ def write_raw(db,nstate,geom_points,path):
  with path.open('wb') as f:
   f.write(RAW_HDR.pack(b'CRW4',1,nstate,route_m,geom_points))
   # Default physical-node state can take every outgoing arc.
-  for aid,fr,to_state,c,cl in db.execute('select id,fr_id,to_state,cost,cls from base_arcs order by id'):
-   f.write(RAW_ARC.pack(int(fr),int(to_state),int(c),int(aid),0,int(cl)&255,0,0))
+  for aid,fr,to_state,c,cl,fl in db.execute('select id,fr_id,to_state,cost,cls,flags from base_arcs order by id'):
+   f.write(RAW_ARC.pack(int(fr),int(to_state),int(c),int(aid),0,int(cl)&255,int(fl)&ARC_AVOID_MASK,0))
   # Restricted arrival-context states duplicate only legal outgoing arcs.
-  for sid,to_state,c,aid,cl in db.execute('''select es.state_id,es.to_state,b.cost,b.id,b.cls from extra_sources es join base_arcs b on b.id=es.base_arc order by es.route_arc_id'''):
-   f.write(RAW_ARC.pack(int(sid),int(to_state),int(c),int(aid),0,int(cl)&255,0,0))
+  for sid,to_state,c,aid,cl,fl in db.execute('''select es.state_id,es.to_state,b.cost,b.id,b.cls,b.flags from extra_sources es join base_arcs b on b.id=es.base_arc order by es.route_arc_id'''):
+   f.write(RAW_ARC.pack(int(sid),int(to_state),int(c),int(aid),0,int(cl)&255,int(fl)&ARC_AVOID_MASK,0))
  return base_m,route_m
 
 def ensure_preprocessor(work):
@@ -592,7 +610,7 @@ def pack(db,out,work,geom_path,nphys,nstate,raw_nodes,geom_points,witness_limit,
  tmp=out.with_suffix(out.suffix+'.new');out.parent.mkdir(parents=True,exist_ok=True)
  ranks=iter_u32_region(ch,cm.rank_off,nstate);comps=iter_u32_region(ch,cm.comp_off,nstate);ufidx=iter_u32_region(ch,cm.upfi_off,nstate+1);uridx=iter_u32_region(ch,cm.upri_off,nstate+1);uf0=next(ufidx);ur0=next(uridx);maxcomp=0
  with tmp.open('wb') as f:
-  f.write(HDR.pack(MAGIC,VERSION,3,nstate,nphys,physical_base_m,route_m,tiles,tile_ref_count,cm.arc_n,cm.upf_n,cm.upr_n,geom_points,src_ref_count,tile_off,tref_off,node_off,edge_off,base_off,src_off,arc_off,upf_off,upr_off,geom_off,*map(int,bounds)))
+  f.write(HDR.pack(MAGIC,VERSION,3|HDR_FLAG_AVOID,nstate,nphys,physical_base_m,route_m,tiles,tile_ref_count,cm.arc_n,cm.upf_n,cm.upr_n,geom_points,src_ref_count,tile_off,tref_off,node_off,edge_off,base_off,src_off,arc_off,upf_off,upr_off,geom_off,*map(int,bounds)))
   for r in tile_rows:f.write(TILE.pack(*r))
   for (aid,) in db.execute('select arc_id from tile_refs order by tx,ty,arc_id'):f.write(UREF.pack(int(aid)))
   # Route states are physical default states first, then restriction arrival-context states.

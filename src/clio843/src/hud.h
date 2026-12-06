@@ -4,17 +4,18 @@ enum {HUD_BOTTOM_MARGIN=8,HUD_SIDE_W=128,HUD_TURN_X=W-HUD_BOTTOM_MARGIN-HUD_SIDE
  HUD_TURN_NEXT_H=24,HUD_TURN_NEXT_RBT_H=43,HUD_TURN_NEXT_GAP=4,
  HUD_BOTTOM_GAP=4,HUD_ROAD_PAD=12,HUD_CAMERA_PAD=9,HUD_CAMERA_ICON_W=14,HUD_CAMERA_GAP=6,HUD_CAMERA_DIST_GAP=8};
 
+enum {HUD_KEYS=1, HUD_PROGRESS=2, HUD_PROGRESS_FILL=4, HUD_PLAYBACK=8, HUD_WEATHER_ICON=16, HUD_ROAD_SIGNBOARD=16};
 #include "hud_glass.h"
 #include "hud_turn_masks.h"
 #include "hud_status.h"
 #include "hud_playback.h"
 
-enum {GPS_HUD_OFF=0,GPS_HUD_MIN=1,GPS_HUD_COMPACT=2,GPS_HUD_FULL=3};
-enum {GPS_HUD_W=164,GPS_HUD_MIN_TEMP_W=142,GPS_HUD_MIN_W=88,
- GPS_HUD_COMPACT_H=52,GPS_HUD_FULL_H=148};
+enum {GPS_HUD_OFF,GPS_HUD_MIN,GPS_HUD_COMPACT,GPS_HUD_MEDIUM,GPS_HUD_FULL};
+enum {HUD_CLOCK_Y=8,HUD_CLOCK_SECONDS_W=24,GPS_HUD_W=164,GPS_HUD_MIN_H=27,
+ GPS_HUD_COMPACT_H=52,GPS_HUD_MEDIUM_H=104,GPS_HUD_FULL_H=148};
 static int gps_hud_mode(void);
 static void gps_time_text(char*b,unsigned cap);
-static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t,u32 now);
+static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t,int shift);
 
 static int hud_kind,hud_observed_route=R_IDLE;
 static int hud_status_map=-1,hud_status_page=-1;
@@ -141,7 +142,6 @@ static void hud_source_text(char*b,unsigned cap){
  else if(reading_present(car.source)&&!streq(car.source,af.band))copystr(b,cap,car.source);
 }
 
-enum {HUD_KEYS=1, HUD_PROGRESS=2, HUD_PROGRESS_FILL=4, HUD_PLAYBACK=8};
 enum {HUD_STATUS_TITLE,HUD_STATUS_BODY,HUD_STATUS_DETAIL,HUD_STATUS_CONNECTION,
  HUD_STATUS_FEEDBACK,HUD_STATUS_TRANSPORT,HUD_STATUS_TRAFFIC_TITLE,HUD_STATUS_TRAFFIC_DETAIL,HUD_STATUS_LAYOUT_COUNT};
 static struct {
@@ -176,32 +176,34 @@ static void keyboard_surface(int x,int y,int w,int h,int selected){
 }
 static void hud_clock_prepare(u32 now){
  struct HudCard c={0};
+ if(pref.gps_hud)lg_hud_refresh();
  int mode=gps_hud_mode();
  c.value=mode;
- if(mode!=GPS_HUD_OFF){
+ int minute=local_clock_minutes();
+ if(mode>GPS_HUD_MIN||(mode==GPS_HUD_MIN&&minute>=0)){
   gps_time_text(c.title,sizeof(c.title));
- }else{
-  int minute=local_clock_minutes();
-  if(minute>=0){
-   int h=minute/60,m=minute%60;
-   c.title[0]='0'+h/10;c.title[1]='0'+h%10;c.title[2]=':';c.title[3]='0'+m/10;c.title[4]='0'+m%10;
-  }
+ }else if(minute>=0){
+  int h=minute/60,m=minute%60;
+  c.title[0]='0'+h/10;c.title[1]='0'+h%10;c.title[2]=':';c.title[3]='0'+m/10;c.title[4]='0'+m%10;
  }
- if(car.tempok&&car_temp_valid(car.temp)){
+ int temp_ok=0,temp_c=0;
+ if(car.tempok&&car_temp_valid(car.temp)){temp_ok=1;temp_c=car.temp;}
+ else if(lw_valid(now)){temp_ok=1;temp_c=lw_temp_c();}
+ if(temp_ok){
   int f=pref.units==2||(pref.units==0&&region_iso[0]=='U'&&region_iso[1]=='S');
-  append_int(c.detail,sizeof(c.detail),f?car.temp*9/5+32:car.temp);
+  append_int(c.detail,sizeof(c.detail),f?temp_c*9/5+32:temp_c);
   appendstr(c.detail,sizeof(c.detail),f?"°F":"°C");
  }
- if(mode!=GPS_HUD_OFF){
-  int w=mode==GPS_HUD_MIN?(c.detail[0]?GPS_HUD_MIN_TEMP_W:GPS_HUD_MIN_W):GPS_HUD_W;
-  int h=mode==GPS_HUD_FULL?GPS_HUD_FULL_H:mode==GPS_HUD_COMPACT?GPS_HUD_COMPACT_H:27;
-  int x=pref.top_swap?8:W-8-w;
-  c.box=hud_box(x,8,w,h);
+ if(lw_valid(now))c.kind=(u8)(lw_cond()+1u);
+ if(mode>GPS_HUD_MIN){
+  const int heights[]={0,GPS_HUD_MIN_H,GPS_HUD_COMPACT_H,GPS_HUD_MEDIUM_H,GPS_HUD_FULL_H};
+  c.box=hud_box(pref.top_swap?8:W-8-GPS_HUD_W,HUD_CLOCK_Y,GPS_HUD_W,heights[mode]);
  }else if(c.title[0]||c.detail[0]){
-  int x=c.title[0]&&c.detail[0]?HUD_CLOCK_X:HUD_CLOCK_X+50;
+  int wx=(c.kind&&c.title[0]&&c.detail[0])?16:0;
+  int x=c.title[0]&&c.detail[0]?(HUD_CLOCK_X-wx):HUD_CLOCK_X+50;
   int w=W-x-8;
-  if(pref.top_swap)x=8;
-  c.box=hud_box(x,8,w,27);
+  if(mode==GPS_HUD_MIN&&c.title[0])w+=HUD_CLOCK_SECONDS_W;
+  c.box=hud_box(pref.top_swap?8:W-8-w,HUD_CLOCK_Y,w,GPS_HUD_MIN_H);
  }
  hud_set_card(HC_CLOCK,c,now);
 }
@@ -251,17 +253,18 @@ static int hud_diversion_line_width(const char*title,const char*hint){
 static void hud_draw_invitation_line(int x,int y,int w,const char*title,int media,int inv_kind){
  const char*hint=ui_tr(media?"BACK to review":"OK to review");
  int tw=width(title,0),hw=width(hint,0);
+ int lvl=(inv_kind==HUD_INV_DIVERSION&&ml_offer_kind==3)?HUD_ERROR:HUD_SUCCESS;
  /* During the normal entrance tween the full actionable line may not yet
   * fit. Never arm OK until both phrases are visibly present. */
  if(tw+HUD_DIVERSION_GAP+hw>w){
   /* For a long destination, reserve the complete control hint and ellipsise
    * only the destination/title, never hide the actionable affordance. */
   int room=w-HUD_DIVERSION_GAP-hw;
-  if(inv_kind!=HUD_INV_SUGGESTION||room<width(ui_tr("Suggested: "),0)+width("…",0)){compact_fit(x,y,w,0,title,hud_status_colour(HUD_SUCCESS,C_WHITE));return;}
+  if(inv_kind!=HUD_INV_SUGGESTION||room<width(ui_tr("Suggested: "),0)+width("…",0)){compact_fit(x,y,w,0,title,hud_status_colour(lvl,C_WHITE));return;}
   tw=room;
  }
  int rtl=ui_language_rtl();
- compact_fit(x+(rtl?hw+HUD_DIVERSION_GAP:0),y,tw,0,title,hud_status_colour(HUD_SUCCESS,C_WHITE));
+ compact_fit(x+(rtl?hw+HUD_DIVERSION_GAP:0),y,tw,0,title,hud_status_colour(lvl,C_WHITE));
  compact_fit(x+(rtl?0:tw+HUD_DIVERSION_GAP),y,hw,0,hint,C_ACCENT);
  if(hud_ink_alpha>=8&&!media){
   if(inv_kind==HUD_INV_SUGGESTION){struct SavedPlace p;if(suggested_place(&p)){hud_suggestion_place=p;hud_suggestion_invited=mob_suggest_serial;}}
@@ -275,10 +278,13 @@ static int hud_diversion_shortcut_ready(void){
   hud_diversion_invited&&hud_diversion_invited==traffic_offer_serial;
 }
 static void hud_traffic_compose(struct HudCard*c,int map,int media){
- if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||!pref.learn_history||!pref.diversions||route_status!=R_READY)return;
- int offered=traffic_offer_valid();if(!offered&&!traffic_warn)return;
- const char*title=ui_tr(offered?(ml_offer_kind==1?"Usual route available":"Traffic diversion available"):"Likely traffic ahead");
- if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=offered?HUD_SUCCESS:HUD_WARNING;}
+ if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||route_status!=R_READY)return;
+ int offered=traffic_offer_valid();
+ int closure_offer=offered&&ml_offer_kind==TRAFFIC_SEARCH_CLOSURE;
+ if(!closure_offer&&(!pref.learn_history||!pref.diversions))return;
+ if(!offered&&!traffic_warn)return;
+ const char*title=ui_tr(offered?(ml_offer_kind==3?"Road closed ahead":(ml_offer_kind==1?"Usual route available":"Traffic diversion available")):"Likely traffic ahead");
+ if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=offered?(ml_offer_kind==3?HUD_ERROR:HUD_SUCCESS):HUD_WARNING;}
  else copystr(c->traffic_title,sizeof(c->traffic_title),title);
  if(offered){
   copystr(c->traffic_hint,sizeof(c->traffic_hint),ui_tr(media?"BACK to review":"OK to review"));c->traffic_serial=traffic_offer_serial;
@@ -311,6 +317,11 @@ static void hud_suggestion_compose(struct HudCard*c,int map,int media){
 }
 static void hud_prepare(int z,u32 now,int map){
  struct HudCard c={0};
+ if(ts_active){
+  for(int id=0;id<HC_COUNT;id++)hud_set_card(id,c,now);
+  hud_status_frame_at=now;
+  return;
+ }
  // Navigation and the entire menu tree are two presentation contexts.
  // Moving between menu pages keeps the current entrance and notification term.
  if(hud_status_map!=map){
@@ -413,13 +424,17 @@ static void hud_prepare(int z,u32 now,int map){
  if(!c.parking_serial||media||hud_parking_invited!=c.parking_serial)hud_parking_invited=0;
  if(!c.stop_serial||media||hud_stop_invited!=c.stop_serial)hud_stop_invited=0;
  if(!c.tag[0]&&!c.title[0]&&!c.badge[0]&&!c.flags)c.kind=HUD_NONE;
+ if(map&&rp_active){
+  hud_diversion_invited=hud_suggestion_invited=hud_parking_invited=hud_stop_invited=0;
+  memzero(&c,sizeof(c));
+ }
  hud_kind=c.kind;
  if(c.kind){
   int has_inv=c.traffic_serial||c.suggestion_serial||c.parking_serial||c.stop_serial;
   int y=8,h=27+(c.detail[0]?16:0)+(c.connection[0]?14:0)+(c.feedback[0]?14:0)+
    (c.flags&HUD_KEYS?17:0)+(c.flags&HUD_PROGRESS?7:0)+
    (c.traffic_title[0]?15:0)+(c.traffic_detail[0]?14:0);
-  int w=20+width(c.title,c.kind==HUD_TRAFFIC&&has_inv?0:1)+(c.tag[0]?width(c.tag,0)+12:0)+(c.badge[0]?width(c.badge,0)+18:0);
+  int w=20+width(c.title,c.kind==HUD_TRAFFIC&&has_inv?0:1)+(c.tag[0]?width(c.tag,0)+12:0)+(c.badge[0]?width(c.badge,0)+18:0)+((c.flags&HUD_WEATHER_ICON)?19:0);
   int detail_w=width(c.detail,0)+20;
   int connection_w=width(c.connection,0)+20,feedback_w=width(c.feedback,0)+20;
   int minw=c.flags&HUD_KEYS?282:c.flags&HUD_PROGRESS?174:c.kind==HUD_VOLUME?128:62;
@@ -497,8 +512,21 @@ static u32 hud_camera_bar_fraction(u32 now){
  if(!hud_camera_bar.valid)return 0;
  return (u32)hud_lerp((int)hud_camera_bar.from_q16,(int)hud_camera_bar.target_q16,hud_ease(now-hud_camera_bar.at,320));
 }
+static void hud_handoff_status_from_box(struct HudBox from,u32 now){
+ struct HudTween*t=&hud_tween[HC_STATUS];
+ if(!t->target.box.a||!from.a)return;
+ t->seen=1;
+ t->from=from;
+ t->position_at=now;
+ memzero(&t->previous,sizeof(t->previous));
+ t->content_at=now;
+ t->fast_content_at=now;
+}
 static void hud_camera_bar_update(int active,u32 now){
- if(!active){hud_camera_bar.valid=0;return;}
+ if(!active){
+  if(!hud_tween[HC_ROAD].seen||hud_pose(&hud_tween[HC_ROAD],now).a==0)hud_camera_bar.valid=0;
+  return;
+ }
  int mode=camera_average?2:1;
  u32 target=0;
  if(camera_average){
@@ -522,21 +550,32 @@ static const char* hud_current_road_name(void){
 }
 static void hud_show_driving_info(void){
  u32 now=hud_now_ms();
- if(!freecam&&hud_current_road_name()[0]){
-  hud_road_at=now;hud_road_live=1;
+ if(!freecam){
+  lg_signboard_refresh_hold(now);
+  if(hud_current_road_name()[0]){hud_road_at=now;hud_road_live=1;}
  }
  if(route_status==R_READY)hud_pulse_at(&hud_navigation,HUD_JOURNEY,now,4200);
 }
+static int hud_next_turn_height(void){
+ if(nav_next_type==MAN_NONE||nav_man_m>ROUTE_NEXT_SHOW_M||screen!=SCR_MAP||modal!=MOD_NONE)return 0;
+ return nav_next_type==MAN_ROUNDABOUT?HUD_TURN_NEXT_RBT_H:HUD_TURN_NEXT_H;
+}
 static void hud_driver_prepare(u32 now){
+ if(ts_active)return;
  struct HudCard speed={0},road={0},road_name={0},turn={0},turn_next={0};
- int camera=gps.fix&&camera_visible;
- int show_speed=gps.fix&&(!freecam||camera);
+ int suppress=freecam||rp_active;
+ int camera=gps.fix&&camera_visible&&!suppress;
+ int show_speed=gps.fix&&!suppress;
  const char*name=hud_current_road_name();
  if(gps.fix&&roadctx.valid&&!streq(name,hud_last_road)){
   copystr(hud_last_road,sizeof(hud_last_road),name);hud_road_at=now;hud_road_live=name[0]!=0;
  }
  if(now-hud_road_at>=HUD_ROAD_NAME_MS)hud_road_live=0;
- int show_name=!freecam&&!camera&&name[0]&&hud_road_live;
+ int max_w=W-2*(HUD_BOTTOM_MARGIN+HUD_SIDE_W+HUD_BOTTOM_GAP);
+ int sign_w=0,sign_h=0;
+ int show_sign=!suppress&&!camera&&lg_signboard_prepare(now,&road,max_w,&sign_w,&sign_h);
+ /* Active signboard suppresses the road name pill; speed camera replaces both. */
+ int show_name=!suppress&&!camera&&!show_sign&&name[0]&&hud_road_live;
  if(show_name){
   // The name has its own tween. Its vertical offset is relative to the plate's bottom.
   road_name.box=hud_box(0,-23,1,1);
@@ -553,14 +592,14 @@ static void hud_driver_prepare(u32 now){
   append_road_limit(speed.detail,sizeof(speed.detail),&roadctx);
   speed.flags=hud_confirmed_limit();
  }
- if(trip.active&&!trip.paused&&gps.fix&&!freecam&&route_status==R_READY&&nav_man_type!=MAN_NONE&&nav_man_idx>=0){
+ if(trip.active&&!trip.paused&&gps.fix&&!suppress&&route_status==R_READY&&nav_man_type!=MAN_NONE&&nav_man_idx>=0){
   turn.box=hud_box(pref.bottom_swap?HUD_BOTTOM_MARGIN:HUD_TURN_X,HUD_BOTTOM_Y,HUD_SIDE_W,43);turn.kind=nav_man_type;
   turn.flags=region_flags&4;turn.value=nav_man_exit;
   append_nav_distance(turn.title,sizeof(turn.title),nav_man_m);
   copystr(turn.detail,sizeof(turn.detail),nav_man_text());
-  if(nav_next_type!=MAN_NONE&&nav_man_m<=ROUTE_NEXT_SHOW_M&&screen==SCR_MAP&&modal==MOD_NONE){
+  int next_h=hud_next_turn_height();
+  if(next_h){
    int is_rbt=nav_next_type==MAN_ROUNDABOUT;
-   int next_h=is_rbt?HUD_TURN_NEXT_RBT_H:HUD_TURN_NEXT_H;
    turn_next.box=hud_box(turn.box.x,HUD_BOTTOM_Y-HUD_TURN_NEXT_GAP-next_h,HUD_SIDE_W,next_h);
    turn_next.kind=nav_next_type;turn_next.flags=region_flags&4;turn_next.value=nav_next_exit;
    const char*then_word=ui_tr("Then");
@@ -577,9 +616,9 @@ static void hud_driver_prepare(u32 now){
    }
   }
  }
- if(camera||show_name){
-  int max_w=W-2*(HUD_BOTTOM_MARGIN+HUD_SIDE_W+HUD_BOTTOM_GAP);
-  int w=show_name?width(name,1)+2*HUD_ROAD_PAD:0;
+ if(camera||show_sign||show_name){
+  int w=show_name?width(name,1)+2*HUD_ROAD_PAD:(show_sign?sign_w:0);
+  int h=show_sign?sign_h:29;
   if(camera){
    road.kind=camera_current.kind>=1&&camera_current.kind<=3?(int)camera_current.kind:1;
    road.flags=(camera_average?1:0)|(cam_over?2:0);
@@ -601,13 +640,14 @@ static void hud_driver_prepare(u32 now){
    }
    if(camera_w<124)camera_w=124;
    if(camera_w>w)w=camera_w;
+   h=43;
   }
   if(w>max_w)w=max_w;
-  int h=camera?43:29;
   road.box=hud_box((W-w)/2,HUD_BOTTOM_Y+43-h,w,h);
  }
  hud_set_card(HC_SPEED,speed,now);hud_set_card(HC_ROAD,road,now);hud_set_card(HC_TURN,turn,now);
  hud_set_card(HC_TURN_NEXT,turn_next,now);hud_set_card(HC_ROAD_NAME,road_name,now);
+ lg_hud_prepare(now);
 }
 
 static void hud_rect_ink(int x,int y,int w,int h,u16 ink){
@@ -726,7 +766,13 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
  int any_inv=c->traffic_serial||c->suggestion_serial||c->parking_serial||c->stop_serial;
  if(c->kind==HUD_TRAFFIC&&any_inv){
   if(inv_current)hud_draw_invitation_line(tx,small_y,end-tx,c->title,media,inv_kind);
- }else compact_fit(tx,title_y,end-tx,1,c->title,hud_status_colour(c->ink&3,c->flags&HUD_PROGRESS?C_CYAN:C_WHITE));
+ }else{
+  if(c->flags&HUD_WEATHER_ICON){
+   lw_draw_icon(tx,title_y+1,lw_banner_icon_cond(),hud_ink_alpha);
+   tx+=19;
+  }
+  compact_fit(tx,title_y,end-tx,1,c->title,hud_status_colour(c->ink&3,c->flags&HUD_PROGRESS?C_CYAN:C_WHITE));
+ }
  if(badge){
   hud_ink_alpha=streq(old->badge,next->badge)?full:fade;
   int right=x+w-8;
@@ -797,6 +843,31 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
    hud_rect_ink(x+10+off,py,28,2,C_CYAN);
   }
  }
+}
+/* Render outgoing HC_STATUS text fading out inside a morphing rp_pill box
+ * during the 0..95 ms handoff so there is never a hard cut or double glass. */
+static void hud_draw_status_handoff_out(struct HudBox b,const struct HudCard*c,int ink_a){
+ if(ink_a<=0||!c->kind)return;
+ int old_a=hud_ink_alpha;hud_ink_alpha=ink_a;
+ int x=b.x,y=b.y,w=b.w,badge=c->badge[0]?width(c->badge,0)+17:0,tx=x+10,end=x+w-9-badge;
+ int title_y=y+5,small_y=title_y+2;
+ if(c->tag[0]){
+  int tw=width(c->tag,0);
+  compact_fit(tx,small_y,tw,0,c->tag,C_CYAN);tx+=tw;
+  if(c->title[0]){hud_rect_ink(tx+5,small_y+1,1,11,C_BORDER);tx+=12;}
+ }
+ if(c->flags&HUD_WEATHER_ICON){lw_draw_icon(tx,title_y+1,lw_banner_icon_cond(),ink_a);tx+=19;}
+ if(c->title[0]&&end>tx){
+  int face=(c->kind==HUD_TRAFFIC&&(c->traffic_serial||c->suggestion_serial||c->parking_serial||c->stop_serial))?0:1;
+  compact_fit(tx,face?title_y:small_y,end-tx,face,c->title,hud_status_colour(c->ink&3,c->flags&HUD_PROGRESS?C_CYAN:C_WHITE));
+ }
+ if(badge){
+  int right=x+w-8;
+  hud_rect_ink(right-badge+4,small_y+1,1,11,C_BORDER);
+  compact_fit(right-badge+12,small_y,badge-10,0,c->badge,C_CYAN);
+ }
+ if(c->detail[0]&&b.h>=36)compact_fit(x+10,y+23,w-20,0,c->detail,hud_status_colour((c->ink>>2)&3,C_MUTED));
+ hud_ink_alpha=old_a;
 }
 static void hud_draw_camera_icon(int ox,int oy,int kind,int over,u16 ink){
  int icon=kind>=1&&kind<=3?kind-1:0;
@@ -931,14 +1002,47 @@ static struct HudClockLayout hud_clock_header_layout(struct HudBox b,int with_se
   divider
  };
 }
+static void hud_draw_clock_header(struct HudBox b,const struct HudCard*c,
+ const char*time_text,int shift,int seconds){
+ int y=b.y+shift;
+ if(!c->title[0]){
+  compact_center(b.x+b.w/2,y+5,b.w-12,1,c->detail,C_WHITE);
+  return;
+ }
+ /* Use the same weather and temperature slots, with room for :SS on the
+  * outside edge. The glass and its inner edge stay on the animated box. */
+ int left=b.x+b.w/2<W/2,extra=seconds?HUD_CLOCK_SECONDS_W:0;
+ struct HudBox standard=b;
+ standard.w-=extra;
+ if(left)standard.x+=extra;
+ struct HudClockLayout layout=hud_clock_content_layout(b);
+ if(!left){layout.temp_x-=extra;layout.divider_x-=extra;}
+ if(c->detail[0]&&standard.w>=99){
+  hud_ink_alpha=hud_ink_alpha*hud_ease((u32)(standard.w-99),19)/256;
+  if(c->kind&&standard.w>=128){
+   int div_x=left?standard.x+67:standard.x+standard.w-69;
+   int tx=left?div_x+22+(standard.x+standard.w-5-(div_x+22))/2:
+    standard.x+22+(div_x-3-(standard.x+22))/2;
+   lw_draw_icon(left?div_x+5:standard.x+5,y+6,(u8)(c->kind-1u),hud_ink_alpha);
+   compact_center(tx,y+6,42,0,c->detail,C_MUTED);
+   hud_rect_ink(div_x,y+7,1,12,C_BORDER);
+  }else{
+   compact_center(layout.temp_x,y+6,44,0,c->detail,C_MUTED);
+   hud_rect_ink(layout.divider_x,y+7,1,12,C_BORDER);
+  }
+ }
+ hud_ink_alpha=(16*b.a+128)>>8;
+ compact_center(layout.time_x+(left?extra:-extra)/2,b.y+4,58+extra,3,time_text,C_WHITE);
+}
 static void hud_draw_card(int id,u32 now){
  if(id==HC_STATUS)hud_diversion_invited=hud_suggestion_invited=hud_parking_invited=hud_stop_invited=0;
  struct HudTween*t=&hud_tween[id];if(!t->seen)return;
  struct HudBox b=id==HC_STATUS?hud_status_pose(now):hud_pose(t,now);if(b.a<=0)return;
  int alpha,shift;
  const struct HudCard*c=hud_ink_card(t,now,&alpha,&shift);
- int red=id==HC_SPEED?hud_speed_red(now):(id==HC_ROAD?hud_camera_red(now):0);
- hud_glass(b,red);
+ int red=id==HC_SPEED?hud_speed_red(now):(id==HC_ROAD&&c->kind!=HUD_ROAD_SIGNBOARD?hud_camera_red(now):0);
+ if(id==HC_ROAD&&c->kind==HUD_ROAD_SIGNBOARD)lg_draw_signboard_glass(b,c);
+ else hud_glass(b,red);
  int ox=clip_x,oy=clip_y,or=clip_right,ob=clip_bottom;
  if(b.x+3>clip_x)clip_x=b.x+3;if(b.y+2>clip_y)clip_y=b.y+2;
  if(b.x+b.w-3<clip_right)clip_right=b.x+b.w-3;
@@ -948,27 +1052,15 @@ static void hud_draw_card(int id,u32 now){
  switch(id){
  case HC_STATUS:hud_draw_status(b,c,now);break;
  case HC_CLOCK:{
-  if(t->target.value!=GPS_HUD_OFF||b.h>27){
-   gps_hud_draw(b,c,t,now);
-   break;
-  }
-  struct HudClockLayout layout=hud_clock_content_layout(b);
-  if(!c->title[0]){
-   compact_center(x+w/2,y+5,w-12,1,c->detail,C_WHITE);
-   break;
-  }
-  if(c->detail[0]&&w>=99){
-   hud_ink_alpha=hud_ink_alpha*hud_ease((u32)(w-99),19)/256;
-   compact_center(layout.temp_x,y+6,44,0,c->detail,C_MUTED);
-   hud_rect_ink(layout.divider_x,y+7,1,12,C_BORDER);
-  }
-  hud_ink_alpha=(16*b.a+128)>>8;
-  compact_center(layout.time_x,b.y+4,58,3,t->target.title[0]?t->target.title:c->title,C_WHITE);
+  if(t->target.value>GPS_HUD_MIN||b.h>GPS_HUD_MIN_H)gps_hud_draw(b,c,t,shift);
+  else hud_draw_clock_header(b,c,t->target.title[0]?t->target.title:c->title,shift,t->target.value==GPS_HUD_MIN);
   break;
  }
  case HC_SPEED:hud_draw_speed(b,c);break;
  case HC_ROAD:{
-  if(c->kind){
+  if(c->kind==HUD_ROAD_SIGNBOARD){
+   lg_draw_signboard_content(b,c,shift);
+  }else if(c->kind){
    hud_draw_camera(b,c,t,shift,now);
   }else{
    struct HudTween*nt=&hud_tween[HC_ROAD_NAME];
@@ -1002,7 +1094,7 @@ static void hud_draw_card(int id,u32 now){
  hud_ink_alpha=16;clip_x=ox;clip_y=oy;clip_right=or;clip_bottom=ob;
 }
 static void hud_draw_all(u32 now,int map){
- if(map){hud_draw_card(HC_SPEED,now);hud_draw_card(HC_ROAD,now);hud_draw_card(HC_TURN,now);hud_draw_card(HC_TURN_NEXT,now);}
+ if(map){hud_draw_card(HC_SPEED,now);hud_draw_card(HC_ROAD,now);hud_draw_card(HC_TURN,now);hud_draw_card(HC_TURN_NEXT,now);lg_draw_hud(now);}
  hud_draw_card(HC_CLOCK,now);hud_draw_card(HC_STATUS,now);
 }
 /* New content and geometry may request buffering. Include the final frame
@@ -1042,8 +1134,9 @@ static void header(void){
 #ifdef HOST_TEST
 static void hud_reset_animations(void){
  driving_info_ok_armed=0;
+ rp_close();
  menu_reset(hud_now_ms());popup_reset();
- memzero(hud_tween,sizeof(hud_tween));hud_last_road[0]=0;hud_road_at=0;hud_road_live=0;
+ memzero(hud_tween,sizeof(hud_tween));hud_last_road[0]=0;hud_road_at=0;hud_road_live=0;lg_signboard_reset_hold();lg_hud_reset();
  hud_status_reset();hud_playback_reset();
  hud_speed_over=hud_speed_from=0;hud_speed_at=0;
  hud_camera_over=hud_camera_from=0;hud_camera_at=0;memzero(&hud_camera_bar,sizeof(hud_camera_bar));
@@ -1052,8 +1145,10 @@ static void hud_reset_animations(void){
 }
 static void hud_settle_for_capture(u32 now){
  popup_settle_for_capture(now);
- for(int i=0;i<HC_COUNT;i++)if(hud_tween[i].seen){hud_tween[i].position_at=now-320u;hud_tween[i].content_at=hud_tween[i].fast_content_at=now-220u;}
+ for(int i=0;i<HC_COUNT;i++)if(hud_tween[i].seen){hud_tween[i].pos_delay=0;hud_tween[i].position_at=now-320u;hud_tween[i].content_at=hud_tween[i].fast_content_at=now-220u;}
  hud_status_layout.at=now-320u;
  if(hud_camera_bar.valid)hud_camera_bar.at=now-320u;
+ lg_hud_settle(now);
+ rp_settle_for_capture(now);
 }
 #endif

@@ -33,7 +33,7 @@ int main(void){
  save_splash(1);f=fopen(BOOT_IMAGE_PATH,"r+b");assert(f);assert(fseek(f,sizeof(h)+100,SEEK_SET)==0);int byte=fgetc(f);assert(byte!=EOF);assert(fseek(f,-1,SEEK_CUR)==0);fputc(byte^1,f);fclose(f);
  boot_fade_load();assert(!boot_fade.image);
  f=fopen(BOOT_IMAGE_PATH,"wb");assert(f);fputs("truncated",f);fclose(f);boot_fade_load();assert(!boot_fade.image);
- save_splash(0);boot_fade_load();key_handle(K_MENU);assert(!boot_fade.image&&screen==SCR_MENU);
+ save_splash(0);boot_fade_load();key_handle(K_MENU);assert(!boot_fade.image&&screen==SCR_SET&&sheet_page==P_SETTINGS);
  /* Nothing waits for the fade: normal map/model updates keep their cadence. */
  for(int calc=0;calc<2;calc++){
   save_splash(calc);boot_fade_load();hud_capture_clock=1;hud_capture_ms=10000;

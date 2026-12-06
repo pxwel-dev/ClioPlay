@@ -43,13 +43,16 @@ struct RowPair {
  int x,nw,vx,vw,left,right,adjust;
  char name[193],value[193];struct Ink ni,vi;
 };
-static struct RowPair pair_layout(struct HudBox b,int face,const char*name,const char*value,int adjust){
- struct RowPair p;memzero(&p,sizeof(p));int has=value&&*value&&!streq(value,">"),room=b.w-80,gap=has?16:0;
+static struct RowPair pair_layout_inset(struct HudBox b,int face,const char*name,const char*value,int adjust,int inset){
+ struct RowPair p;memzero(&p,sizeof(p));int has=value&&*value&&!streq(value,">"),room=b.w-2*inset,gap=has?16:0;
  p.adjust=has&&adjust;int brackets=p.adjust?28:0;
  if(has){fitted_text(p.value,value,face,room/2-brackets);p.vi=*ink_bounds(p.value,face);p.vw=p.vi.w;}
  fitted_text(p.name,name,face,room-p.vw-gap-brackets);p.ni=*ink_bounds(p.name,face);p.nw=p.ni.w;
  p.x=b.x+(b.w-p.nw-gap-p.vw-brackets)/2;p.vx=p.x+p.nw+gap+(p.adjust?14:0);
  p.left=p.vx-10;p.right=p.vx+p.vw-1+10;return p;
+}
+static struct RowPair pair_layout(struct HudBox b,int face,const char*name,const char*value,int adjust){
+ return pair_layout_inset(b,face,name,value,adjust,40);
 }
 static int pair_origin(const struct RowPair*p,int y,int h){
  int top=p->ni.t,bottom=top+p->ni.h;

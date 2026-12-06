@@ -3,11 +3,11 @@
 
 Without map assets (quick preview of changed UI):
     python3 tools/regenerate_gifs.py
-    python3 tools/regenerate_gifs.py --only trips-layout
+    python3 tools/regenerate_gifs.py --only trips-empty-layout
 
 With your existing Newcastle/UK map bundle (all published GIFs, or selected ones):
     python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps
-    python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --only v223-view-diversion
+    python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --only v400-preview-diversions
     python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --list
 
 You can optionally specify --phone-capture /path/to/browser/captures for a fresh
@@ -42,7 +42,7 @@ def main():
         elif args.only:
             command += ['--only', *args.only]
         else:
-            print('No maps supplied: regenerating live C-rendered Trips/HUD/coordinate and intelligent-navigation GIFs.')
+            print('No maps supplied: regenerating the mapless MAP, Settings and driving-history previews.')
     else:
         path = args.maps.expanduser().resolve()
         if not args.list and not (path/'build.json').is_file():

@@ -210,8 +210,9 @@ static void test_menu_states(void){
  screen=SCR_TRIP;
  set_destination("Station",12,34);assert(streq(notice_text,"Route started"));
  assert(trip_add_stop("Museum",56,78)&&streq(notice_text,"Stop added"));
- assert(trip_add_stop("Park",90,12));trip_move_stop(1,-1);assert(streq(notice_text,"Stop moved"));
- trip_remove_stop(0);assert(streq(notice_text,"Stop removed"));
+ assert(trip_add_stop("Park",90,12));trip_move_stop(1,-1);
+ assert(streq(trip_preview_status(),"Calculating route")&&streq(trip_draft.target[0].name,"Park"));
+ trip_remove_stop(0);assert(trip_draft.count==2&&trip.count==3);
  add_fave_place("Museum",56,78);assert(streq(notice_text,"Favourite saved"));
  rename_fave(0,"Gallery");assert(streq(notice_text,"Favourite renamed"));
  remove_fave(0);assert(streq(notice_text,"Favourite removed"));

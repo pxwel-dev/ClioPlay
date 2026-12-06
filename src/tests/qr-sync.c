@@ -284,6 +284,42 @@ int main(void){
  key_handle(K_BACK);
  assert(qr_pill_active == 0);
 
+ /* A phone request preserves MAP and gives open drawers and Settings time to close. */
+ hud_capture_clock=1;hud_capture_ms=80000;
+ gps.fix=1;
+ rp_begin_session(RP_MODE_IDLE,hud_capture_ms);enter_freecam();
+ rp_set_drawer_kind(RP_DRAWER_RECENTS,1,hud_capture_ms);
+ hud_capture_ms+=500u;
+ s32 sync_lat=cam_lat,sync_lon=cam_lon;
+ phone_dest.valid=1;phone_dest.action='Q';phone_dest.sub='S';
+ phone_destination_apply();
+ assert(qr_pill_presenting()&&qr_pill_idx==0&&rp_active&&freecam);
+ assert(!rp_drawer_open&&cam_lat==sync_lat&&cam_lon==sync_lon);
+ assert(qr_pill_started_ms==hud_capture_ms+320u&&qr_pill_animating(hud_capture_ms+320u));
+ key_handle(K_BACK);
+ assert(!qr_pill_active&&rp_active&&freecam);
+
+ hud_capture_ms+=750u;
+ key_handle(K_MENU);
+ assert(sheet_page==P_SETTINGS);
+ hud_capture_ms+=500u;
+ phone_dest.valid=1;phone_dest.action='Q';phone_dest.sub='S';
+ phone_destination_apply();
+ assert(screen==SCR_MAP&&sheet_page==P_CLOSED&&rp_active&&freecam);
+ assert(menu_pose(hud_capture_ms+160u).a>0&&menu_pose(qr_pill_started_ms).a==0);
+ key_handle(K_BACK);
+ rp_close();recenter_map();menu_settle(hud_capture_ms+500u);
+
+ /* A required resume decision returns when sync is dismissed. */
+ hud_capture_ms+=750u;modal=MOD_RESUME_TRIP;
+ popup_prepare(hud_capture_ms);hud_capture_ms+=500u;
+ assert(phone_qr_start(hud_capture_ms)&&modal==MOD_RESUME_TRIP);
+ assert(!popup_requested_key()&&popup_pose(qr_pill_started_ms).a==0);
+ assert(qr_pill_presenting()&&qr_pill_animating(qr_pill_started_ms));
+ key_handle(K_ENTER);assert(modal==MOD_RESUME_TRIP&&qr_pill_active);
+ key_handle(K_BACK);assert(!qr_pill_active&&popup_requested_key()==MOD_RESUME_TRIP);
+ modal=MOD_NONE;popup_reset();hud_capture_clock=0;
+
  /* 6. Verify privacy guard: learn_history=0 omits Section 0x04. */
  pref.learn_history = 0;
  assert(phone_qr_command('S', 0) == 1);
@@ -344,6 +380,16 @@ int main(void){
   snprintf(path, sizeof(path), "%s/qr_phone_actions.ppm", dump_dir);
   dump_fb_ppm(path);
  }
+
+ /* An expanded GPS clock folds before a QR opens on the same side. */
+ hud_capture_clock=1;hud_capture_ms=now+2000u;
+ menu_close(hud_capture_ms);hud_capture_ms+=750u;
+ pref.gps_hud=1;pref.top_swap=1;
+ hud_prepare(active_zoom(),hud_capture_ms,1);hud_settle_for_capture(hud_capture_ms);
+ assert(gps_hud_mode()==GPS_HUD_FULL);
+ assert(phone_qr_start(hud_capture_ms)&&gps_hud_mode()==GPS_HUD_MIN);
+ assert(qr_pill_started_ms==hud_capture_ms+320u);
+ key_handle(K_BACK);assert(gps_hud_mode()==GPS_HUD_FULL);
 
  printf("qr-sync: ALL PASS (sync=%dB, frames=%d, connect_ver=V%d)\n",
         qr_sync_len, qr_pill_total, qr_connect_mat.version);

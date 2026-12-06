@@ -9,7 +9,7 @@ static void setup(int status,u32 now){
  hud_capture_clock=1;hud_capture_ms=now;screen=SCR_MAP;modal=MOD_NONE;pref.debug=0;pref.language=0;
  mapok=0;gps.fix=0;gps.mph10=0;track_valid=1;gps.hour=12;gps.min=35;car.tempok=0;
  track_lat=track_lon=gps.lat=gps.lon=0;track_course=display_course=70;display_course_valid=1;
- trip.active=0;route_status=hud_observed_route=status;route_n=0;freecam=0;map_tilt_q8=256;freecam_anim_mode=FC_ANIM_NONE;
+ trip.active=0;route_status=hud_observed_route=status;route_n=0;freecam=freecam_preview_framed=0;map_tilt_q8=256;freecam_anim_mode=FC_ANIM_NONE;
  bt_control_mode=0;hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
  hud_reset_animations();render_runtime_reset(now);apply_palette(1);
 }
@@ -341,10 +341,45 @@ int main(void){
   assert(hud_audio.until==term&&render_stats.maps==1);
   at(renderer.ui.next,1);assert(render_stats.maps==1);
  }
+ /* Route framing uses the same queue while centre and scale ease with tilt. */
+ setup(R_IDLE,49000);gps.fix=1;pref.autozoom=0;manual_zoom=8;
+ at(49000,1);
+ enter_freecam_at(300,600,5);
+ assert(view_lat()==0&&view_lon()==0&&freecam_render_zoom(active_zoom())==8);
+ for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+  at(49001u+i,0);
+  assert(explore.built==i+1&&view_lat()==0&&view_lon()==0);
+ }
+ int last_zoom=8*256;
+ for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+  s32 last_lat=view_lat();
+  at(renderer.ui.next,0);
+  assert(view_lat()>last_lat&&render_stats.rotations==i+1);
+  if(i+1<EXPLORE_FRAME_COUNT){
+   assert(freecam_frame_zoom_q8<last_zoom&&freecam_frame_zoom_q8>5*256);
+   last_zoom=freecam_frame_zoom_q8;
+  }
+ }
+ assert(!explore.frames&&!freecam_transition_active());
+ assert(view_lat()==300&&view_lon()==600&&active_zoom()==5&&map_tilt_q8==0);
+ leave_freecam();assert(!freecam&&freecam_anim_mode==FC_ANIM_FRAME_CAR);
+ u32 returning_at=hud_capture_ms;
+ for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+  at(returning_at+1u+i,0);
+  assert(explore.built==i+1&&view_lat()==300&&view_lon()==600);
+ }
+ for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+  s32 last_lat=view_lat();
+  at(renderer.ui.next,0);
+  assert(view_lat()<last_lat&&render_stats.rotations==EXPLORE_FRAME_COUNT+i+1);
+ }
+ assert(!explore.frames&&!freecam_transition_active());
+ assert(view_lat()==0&&view_lon()==0&&active_zoom()==8&&map_tilt_q8==256&&view_course()==70);
+
  /* Panning during preparation discards the stale sequence and goes live.
   * A new route calculation also releases the queue and keeps the 5 Hz cap. */
  for(int calculating=0;calculating<2;calculating++){
-  setup(R_IDLE,51000);gps.fix=1;at(51000,1);key_handle(K_MAP);
+  setup(R_IDLE,51000);gps.fix=1;at(51000,1);key_handle(K_UP);
   at(51001,1);assert(explore_preparing()&&freecam_buffered);
   hud_capture_ms=51002;
   if(calculating)route_status=R_CALC;else key_handle(K_RIGHT);

@@ -11,51 +11,51 @@
 
 ## Version @@VERSION@@
 
-Version **3.0.2** fixes a real-hardware optical QR sync dismissal bug and refines the **ClioPlay 3.0** & **ClioPlay Link** ecosystem while keeping **100% compatibility with existing `2.1.8–3.0.1` maps (`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`)** and saved user data (no map rebuild required):
+Version **4.0.0** is a major upgrade to **ClioPlay** and **ClioPlay Link**, bringing route alternatives, avoid options, live weather and Tap-to-Block closures, GPX scenic drives, OEM highway signboards & lane guidance, automatic solar/headlight night mode, and end-of-trip summary QR sync — while keeping **100% compatibility with existing `2.1.8–3.0.2` maps (`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`)** and saved user data:
 
-- **Optical QR Sync v3.0.2 / v3.0.1 fixes:** Fixed an unsigned timestamp underflow that could dismiss the floating QR pill right after Frame 0 was scanned, added parked overlay-batch invalidation for QR frame updates, repositioned the floating QR pill clear of active Turn and Next-Turn HUD directions (mirrored with `Bottom Swap`), kept Frame 0 still until ClioPlay Link confirms the first scan, upgraded frames to crisp **V5 (`37×37`)** 3 px/module QRs, and added `200 ms` AVRCP metadata polling with deferred Smart Music Resume during active QR sync.
-- **Instant bidirectional `CLP3` Bluetooth Link:** ~0.3 s confirmed destination, atomic multi-stop trip, favourites, 18-field car settings (`prefs.ini`), remote Cancel/Skip and Clock/TZ sync over AVRCP `ACK`/`NACK`, with automatic Smart Music Resume, warm Link/Turn/Arrival navigation chimes, non-disruptive incoming route handoff (`OK: Add stop / BACK: Undo`), and automatic fallback for legacy `CLP2` senders.
-- **All-legs multi-stop CH routing & `Z7–Z9` on-road turn chevrons:** Cooperatively calculates every remaining leg of a multi-stop itinerary reusing the idle CH search arena, rendering active Leg 0 in magenta and future legs in soft lavender, with **Next + Total** ETAs in **Trip** and crisp perspective-scaled white directional chevrons on the carriageway at `Z7–Z9`.
-- **Zero-menu optical QR sync & Driving Insights:** Tapping **Sync from Car** in ClioPlay Link pops up a floating frosted-glass QR pill on ClioPlay's map screen to transfer favourites, active trip, recents, car settings, map coverage and opt-in `mobility.h` Driving Insights via closed-loop BT-ACK stepping — plus built-in Connect QRs right inside **Bluetooth → Pair new phone** and connected phone cards.
-- **18 languages & ARMv4T polish:** Complete 18-language parity across both ClioPlay and ClioPlay Link (including RTL Arabic and Hebrew) and 32-bit `Q12` road-layout hot-path optimisation.
+- **Unified Live-Map Hub, Route Preview & Avoid Preferences:** Two clean worlds replace nested full-screen trip menus: pressing **MAP** (or console **DEST**) opens the unified live-map hub directly over the map, while **MENU** opens **Settings** directly (with **Bluetooth** at row 0, folding cleanly over the live map without tearing down your session). Pressing any arrow key from driving enters **Direct Explore** with zero menus, and pressing **OK** opens a sleek bottom confirmation capsule (**Route here / Cancel**, or **Add as stop / Route as new** when navigating). With no route active, **MAP** opens the **Idle Hub** (`No active route` top-left pill + closed dock `[ Recents ] [ Favourites ] [ Nearby ] [ Explore ] | [ More ]`) with rising drawers, horizontal tab gliding, live map pin framing, contextual place sub-popovers, and seamless zero-tilt handoff into Explore. With an active route, **MAP** frames the entire leg across `440 × 162` while keeping non-selected legs visible in purple, pairs a combined expanding `27 px` top-left pill (`1/3 | Destination | Distance | Tag`) with a single-row `43 px` dock (`[ Route ETAs ] | [ Trip ▾ ] [ Options ▾ ] [ Start / Update ]`), rises a scrollable **Trip** drawer with per-leg ETAs, stop actions, and an always-pinned `[ + Add stop ] [ New ] [ Cancel ]` footer reachable in one **Up** press, and recalculates **Avoid motorways / tolls / ferries** live from **Options**. En-route diversions (manually blocked roads, historical traffic, and usual routes) launch straight into a sleek full-bounding-box on-map **Diversion Preview** with interactive **Keep / Detour**, **Dismiss / Bypass**, or **Current / Usual** emphasis switching. Every nav-mode HUD pill (Speed, Road Name / Signboard / Speed Camera, Turn, Next-Turn, Lane Guidance, and expanding GPS panel) plus `HC_STATUS ↔` top-left pill crossfades bidirectionally with zero hard cuts. Works on existing maps (`CH Plateau` alternatives + motorway avoidance), and adds instant unlimited-distance **Flag-Preserving CH** avoidance for motorways, tolls and ferries on rebuilt maps.
+- **Adaptive GPS panel:** The clock can expand to 148 px with full telemetry, fold to 104 px beside lane guidance and a secondary manoeuvre, shrink to 52 px for driving confirmations, or show the normal clock with seconds in Settings, MAP, Explore and phone QR sync. The collapsed clock retains temperature and weather when available.
+- **True Solar Auto Day/Night & Headlight Tunnel Night Mode:** Uses civil dawn and dusk for your GPS latitude and date, or custom daily times, plus instant CAN headlight-driven tunnel night mode (`/var/run/PAC03700` ID 2) with asymmetric debounce (`1 s` enter / `4.5 s` exit).
+- **Smart Along-Route POI Search:** Search fuel, parking and hospitals from the classic single **Nearby** list — while driving a route, ClioPlay automatically ranks stops along your forward corridor with live detour readouts (falling back cleanly to radial nearby when none sit on the route), and uses classic radial ranking when no route is active.
+- **Shutdown-Initiated Trip Summary & One-Scan QR Sync:** Turning off the car flushes all data atomically first, then presents a frosted-glass **Trip Summary** (distance, duration, average/max speed) with a **Frame-0 QR** and a clean `30 s` countdown (`Shut down (30s)`, instant on press). As soon as you start scanning with **ClioPlay Link**, the countdown pauses into a cyan sync bar until sync completes, then cleanly powers off `1 s` after `Synced`.
+- **GPX / KML Scenic Drive Importer (up to 24 stops & silent via-points):** Import `.gpx` or `.kml` scenic loops in **ClioPlay Link** (automatically simplified into up to 22 silent shaping points + start/finish, with Reverse, Export GPX and Saved Scenic Drives) and drive them smoothly with zero arrival popups on via-points.
+- **Live weather and Tap-to-Block over Bluetooth.** ClioPlay Link sends local **Open-Meteo** weather for the clock, hazard alerts and weather-aware ETAs. Tap a road on the phone map to mark it closed. ClioPlay routes around that stretch while the block is active. The driving map shows the closed road in red in free driving and leaves a gap in an active route, with a red no-entry sign centred on the affected stretch. Weather and manual closures on the head unit are cleared when it shuts down.
+- **Optional Frosted-Glass OEM Highway Signboards & Lane Guidance (`guidance.cpg`):** Opt-in map sidecar (`--guidance` in `build_navigation.py` or standalone `build_guidance.py`) displaying country-tinted frosted-glass highway signboards in the bottom-centre road slot (same `4 s` hold as road names, suppressing road names, yielding immediately to active speed cameras, with frosted road shields, exit badges and facility icons in both Day and Night modes) plus multi-lane arrows — zero impact when absent.
+- **Polished UI & Inset Turn Chevrons:** Redesigned centred on-road turn chevrons that stay neatly inside the magenta route ribbon on every manoeuvre (including roundabout exits), usual-route suggestions based on driving history, 25-field phone↔car settings sync, and full **18-language** support across both repos.
 
 See [CHANGELOG.md](CHANGELOG.md) for all prior releases, [intelligent navigation](src/docs/intelligent-navigation.md) for local ML behaviour and privacy, and the [zoom & controls guide](src/README.md#auto-zoom-and-close-up-street-names).
 
 ## UI previews
 
-All previews below are captured from ClioPlay's native `480 × 272` renderer across real offline UK map regions (**Central London**, **Liverpool**, **Leeds**, **Edinburgh**, **Newcastle** and **Manchester**). See the [preview notes and full capture index](src/docs/demo/README.md) for methodology and regression archives.
+All previews below are captured directly from ClioPlay's native `480 × 272` screen across real offline UK map regions (**Manchester**, **Central London**, **Liverpool**, **Leeds**, **Edinburgh** and **Newcastle**). See the [preview notes and full capture index](src/docs/demo/README.md) for details and archived clips.
 
-| Multi-leg future routing & on-road turn chevrons | Zero-menu optical QR sync & built-in Connect QR |
+| Turn-by-turn navigation & frosted highway signboards | Send trips & sync with your phone ([ClioPlay Link](https://pxwel-dev.github.io/ClioPlay-Link/)) |
 | --- | --- |
-| ![Real Manchester 3-stop itinerary showing Z8 driving with crisp white on-carriageway turn chevron and Option B next-stop HUD, Z5 overview with active Leg 0 in magenta and future Legs 1-2 in lavender, and Menu Trip with Next and Total journey ETAs](src/docs/demo/v300-multileg-and-chevron.gif) | ![Pair new phone sheet keeping its built-in Connect QR open until ClioPlay Link sends a CLP3 Ping, followed by the frosted-glass floating map QR pill stepping stacked CS1 frames on BT ACKs, flashing Synced and auto-closing](src/docs/demo/v300-qr-sync-and-connect.gif) |
+| ![Turn-by-turn navigation over Manchester showing sleek centred inset turn chevrons, country-tinted frosted-glass OEM highway signboards in the bottom-centre road slot, speed camera priority takeover, multi-lane guidance arrows and Day/Night transitions](src/docs/demo/v400-navigation-lanes.gif) | <img src="src/docs/demo/v300-clioplay-link.gif" width="391"> |
 
-| Bidirectional CLP3 sync ([ClioPlay Link](https://pxwel-dev.github.io/ClioPlay-Link/)) | Bluetooth A2DP phone audio & playback controls |
+| Unified Live-Map Hub, route preview & avoid options | End-of-trip summary & one-scan phone sync |
 | --- | --- |
-| <img src="src/docs/demo/v300-clioplay-link.gif" width="391"> | <img src="src/docs/demo/bluetooth.gif" width="391"> |
+| ![Unified Live-Map Hub in Manchester transitioning smoothly from 3D driving via MAP, framing the active leg with combined top-left pill, switching route alternatives, rising Trip drawer with pinned Add stop / New / Cancel footer, and live Avoid motorways recalculation](src/docs/demo/v400-route-preview.gif) | ![Powering off from a route preview returns the map to driving mode and shows the Trip Summary. Its countdown pauses while the phone scans the sync QR code.](src/docs/demo/v400-trip-summary.gif) |
 
-| Offline traffic diversions & Explore preview | Learned usual routes & calibrated ETA ranges |
+| Road closures, historical traffic & usual routes (Navigation Mode) | Compare routes on the map (En-Route Diversion Preview) |
 | --- | --- |
-| ![Preview a proposed real-map Central London diversion learned purely from local driving history, inspect the junction in Explore, return via MAP and accept](src/docs/demo/v223-view-diversion.gif) | ![Clear-road Central London Mayfair route showing calibrated ETA reliability range, Usual route available with normal active route colour plus dashed teal parallel Park Street alternative bypassing the Oxford Street dogleg, and Use usual route? confirmation](src/docs/demo/v224-ml-eta-and-habits.gif) |
+| ![Central London driving and Diversion Preview for a road marked closed, historical traffic, and a usual route](src/docs/demo/v400-navigation-diversions.gif) | ![Comparing a closure bypass, historical traffic diversion, and usual route on the map before returning to 3D driving](src/docs/demo/v400-preview-diversions.gif) |
 
-| Offline slowdown & cold-weather hazard alerts | Usual parking, recurring stops & offline Nearby POIs |
+| Status bar, weather & road closures | Speed cameras & speeding alerts |
 | --- | --- |
-| ![Real Liverpool Lime Street to Sefton Park route showing warm Frequent slowdown ahead alert, deduplication, silence on a cold-only spot at 18 C, Cold-weather slowdown ahead at 1 C and winter-calibrated ETA](src/docs/demo/v224-ml-slowdowns.gif) | ![Usual parking review for Q-Park The Light with route-coloured Parking POI highlight, recurring intermediate stop ring and offline Nearby Fuel list ranked with preferred POI stars in Leeds](src/docs/demo/v224-ml-parking-and-pois.gif) |
+| ![All shared status pill alerts in one loop: GPS acquisition and lock, volume, Bluetooth phone connection, live Open-Meteo Ice risk with weather icon, a manually closed road shown in red while free driving, confirmations and route calculation](src/docs/demo/status-notifications.gif) | ![Speed camera map badges, flush frosted-glass warning card with progress bar, red overspeed alert, red-light alert and average-speed zone bar in Central London](src/docs/demo/v227-camera-alerts.gif) |
 
-| On-device destination prediction | Day/Night themes, learned brightness & adaptive Auto-zoom |
+| Bluetooth music & steering-wheel controls | Automatic Day/Night (Sun & Headlights) & smart zoom |
 | --- | --- |
-| ![Offline destination prediction in the driving HUD and BT CTRL from local journey history with explicit Yes/No confirmation](src/docs/demo/v220-destination-prediction.gif) | ![Day theme driving in Edinburgh showing learned Auto-zoom speed-band preferences and automatic Day-to-Night transition applying learned per-theme brightness](src/docs/demo/v224-ml-adaptive-hud.gif) |
+| <img src="src/docs/demo/bluetooth.gif" width="391"> | ![Smart speed-based auto-zoom and automatic Day-to-Night switching driven by real sunrise/sunset and car headlights with learned brightness in Edinburgh](src/docs/demo/v224-ml-adaptive-hud.gif) |
 
-| Offline camera warnings, map badges & overspeed alerts | Live expandable GPS telemetry HUD |
+| Find fuel, parking & hospitals along your route | Slowdown, ice & winter hazard warnings |
 | --- | --- |
-| ![Offline country-aware camera warnings on Central London Victoria Embankment showing matching supersampled on-map badges, flush 43 px frosted-glass card, capsule progress bar, synced red overspeed speed pill and rim, red-light alert and average-speed zone progress](src/docs/demo/v227-camera-alerts.gif) | ![Double-OK expands the clock pill into a live driving GPS HUD on the Liverpool waterfront with seconds, compass dial, heading, accuracy, satellites, altitude and coordinates, adapting cleanly to popups and menus](src/docs/demo/v225-gps-panel.gif) |
+| ![Usual parking and recurring stop suggestions in Leeds followed by the Unified Live-Map Hub Trip drawer adding a ranked along-route Fuel stop with preferred-station star and live map pin](src/docs/demo/v224-ml-parking-and-pois.gif) | ![Automatic warnings for frequent braking spots, freezing road hazards at 1 C and winter-adjusted arrival times in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) |
 
-| Explore the map & route to any point offline | Offline coordinate entry & on-device routing |
+| Browse the map & route anywhere offline | Adaptive GPS panel with lane guidance |
 | --- | --- |
-| ![Enter top-down Explore, pan the crosshair across the offline map, press OK and calculate a street route directly on the head unit](src/docs/demo/map-point-route.gif) | ![Enter decimal latitude and longitude directly on the head unit, name the destination on the keyboard, calculate the route offline and save it to Recents](src/docs/demo/coordinate-route.gif) |
-
-| Animated frosted-glass menus & phone management | Customisable HUD layout (LHD & RHD) |
-| --- | --- |
-| ![Dynamically-resizing frosted-glass menus, Recents, Favourites, Bluetooth paired-device management and Settings over Manchester](src/docs/demo/menus.gif) | ![Swap top and bottom HUD pill positions live in Settings for left- or right-hand-drive dashboards](src/docs/demo/v216-hud-settings.gif) |
+| ![Direct Explore from driving over Manchester, panning to drop a pin with the sleek bottom confirmation capsule, live street-route framing and smooth return to 3D guidance](src/docs/demo/map-point-route.gif) | ![The GPS panel shows four heights, making room for lane guidance, the secondary manoeuvre and a trip-resume prompt](src/docs/demo/v225-gps-panel.gif) |
 
 ## Compatibility
 
@@ -91,11 +91,11 @@ BT CTRL also requires a connected phone. Unavailable radio/volume readings stay 
 - Offline OpenStreetMap navigation, routing, rerouting and chained secondary manoeuvre cues.
 - Browse the map and route to a selected point, search offline **Nearby** Fuel/Parking/Hospital POIs, send destinations from a connected phone, or manually enter named decimal-degree lat/long coordinates.
 - Manage stops, recents and favourites on the head unit or import/export them on desktop (`tools/favourites_tool.py` - CSV, JSON, GPX).
-- Optional offline destination learning, historical traffic-aware ETAs and local diversions with on-map Explore preview based on personal GPS history.
+- Optional offline destination learning, historical traffic-aware ETAs and local diversions with on-map route comparison based on personal GPS history.
 - Bluetooth phone audio with instant AVRCP track updates and remote playback controls.
 - Vehicle audio controls remain responsible for physical volume and mute.
 - Full-screen maps with animated, semi-transparent frosted glass notices for road names, camera alerts, route progress and audio changes.
-- Day/Night themes with custom daily switch times in Auto, automatic units and time zones, and 18 interface languages.
+- Day/Night themes with solar or custom daily times and optional headlight night mode, automatic units and time zones, and 18 interface languages.
 - Mapped speed limits and camera alerts where the bundled country policy allows them.
 
 For new stops/destinations, enter **Coordinates** on the head unit, choose **Next** on the keypad to validate both fields and proceed to naming, or use the [ClioPlay Link companion web app](https://pxwel-dev.github.io/ClioPlay-Link/) to send destinations, multi-stop trips, saved places and car settings over Bluetooth (and sync back from ClioPlay via optical QR). For ease of use, add the web app to your Home Screen.
@@ -134,8 +134,8 @@ upper-right console buttons act as the remote's soft keys.
 
 | Remote control | Console equivalent | Action |
 | --- | --- | --- |
-| **MAP** | **MAP** | Restore Auto zoom after temporary manual zoom; return from **View diversion** to re-open the confirmation; otherwise switch between driving and map browsing, or return to driving from a menu. |
-| **MENU** | **MENU** | Open the menu for Trip, Bluetooth and Settings. |
+| **MAP** | **MAP** | Restore Auto zoom after a temporary adjustment, open the MAP hub from driving, or return from MAP, Explore or a diversion. |
+| **MENU** | **MENU** | Open Settings directly, including Bluetooth on equipped units. Open MAP drawers fold away. |
 | **BACK** | **BACK** | Go back or dismiss a dialog. On the driving map with Bluetooth audio selected and a phone connected, toggle **BT CTRL**. |
 | **Centre / OK** | **Press the knob** | On the driving map, press once to briefly show the current road name and (during guidance) ETA/distance, or press twice within 4 seconds to toggle the live expandable **GPS** HUD. In map browsing, select the crosshair point. In **BT CTRL**, play/pause. In menus, select or confirm. |
 | **Up / Down** | **Joystick up / down** | Enter map browsing and pan, or move through menu rows. |
@@ -149,30 +149,25 @@ turn it to choose a category and press to open it. Within a category, turn to
 choose a row, use the joystick left/right to change its value, and press for
 the row's OK action. Back returns to the category list.
 
-Console shortcuts: **DEST** opens Trip; **LIGHT** cycles Day/Night/Auto;
-**INFO** shows the current road name on the driving map and adds the journey
-estimate during guidance; **REPEAT** toggles the live expandable GPS HUD.
+On the console, **DEST** opens or closes the MAP hub and **LIGHT** cycles Day,
+Night and Auto. **INFO** shows the current road name and journey estimate,
+and **REPEAT** toggles the GPS panel.
 Resume and arrival prompts must still be confirmed. No long press is needed for any remote action.
 
 If you adjust the zoom while Auto zoom is enabled, **MAP** restores Auto zoom
-without entering Explore. Press **MAP** again to enter Explore, or use an arrow
-to enter Explore and pan directly. **OK** shows the road name and, during
+without entering Explore. Press **MAP** again to open the hub, or use an arrow to enter Explore and pan
+directly. **OK** shows the road name and, during
 guidance, the ETA; pressing **OK** a second time within 4 seconds toggles the
 live GPS HUD on or off. This also works during temporary Manual zoom.
 
 See the [full remote and console controls guide](src/README.md#remote-and-console-controls) for actions in
 each screen, including settings, pairing and the favourite keyboard.
 
-Menus now open as animated glass panels over the map. Menu, Bluetooth and
-Settings retain the bottom driving pills when there is room; Trip and its entry
-pages use a taller panel. Time and active status notices remain in place. Trip
-always opens on **Itinerary**. **Left / Right** cycles through **Itinerary →
-Recents → Favourites → Nearby**. On the itinerary's bottom row, **Left / Right** wraps
-between action buttons, including **Cancel route**. Use **Up / Down** or the
-console knob to move between rows and wrap at the ends. Press **OK** to open an
-item, **BACK** to return one level,
-or **MAP** to return directly to driving. **Pair new phone** stays at the top of
-Bluetooth.
+The MAP hub shows **Recents**, **Favourites**, **Nearby**, **Explore** and
+**More** when no route is active. During guidance it shows route alternatives,
+a **Trip** drawer with the itinerary and stop actions, and an **Options** drawer
+for avoidance preferences. Select a route and use **Start** or **Update** when
+offered. **Pair new phone** is at the top of **Settings → Bluetooth**.
 
 ## Status and development
 

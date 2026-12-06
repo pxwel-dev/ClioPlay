@@ -12,15 +12,24 @@ def bundle_names(manifest):
     builder = manifest.get('builder')
     if builder not in ('global-navigation-2', 'global-atlas-2'):
         raise ValueError('not a Global bundle manifest')
+    files = manifest.get('files') or {}
     if builder.startswith('global-navigation-'):
-        return (*REGIONAL, *SHARED)
+        extra = ('guidance.cpg',) if 'guidance.cpg' in files else ()
+        return (*REGIONAL, *SHARED, *extra)
     regions = manifest.get('regions', [])
     if not 1 <= len(regions) <= 256:
         raise ValueError('invalid regional atlas size')
     paths = [r['path'] for r in regions]
     if len(paths) != len(set(paths)) or any(not re.fullmatch('[a-z0-9_-]{1,23}', n) for n in paths):
         raise ValueError('invalid atlas region path')
-    return ('atlas.cpa', *SHARED, *(region+'/'+name for region in paths for name in REGIONAL))
+    reg_files = []
+    for region in paths:
+        for name in REGIONAL:
+            reg_files.append(region + '/' + name)
+        g = region + '/guidance.cpg'
+        if g in files:
+            reg_files.append(g)
+    return ('atlas.cpa', *SHARED, *reg_files)
 
 
 def remove_obsolete(output, names):

@@ -14,6 +14,7 @@ struct HudTween {
  struct HudCard target, previous;
  u32 position_at, content_at, fast_content_at;
  int seen;
+ u16 pos_delay;
 };
 enum {HC_STATUS,HC_CLOCK,HC_SPEED,HC_ROAD,HC_TURN,HC_TURN_NEXT,HC_ROAD_NAME,HC_COUNT};
 static struct HudTween hud_tween[HC_COUNT];
@@ -47,35 +48,39 @@ static int hud_value_update(int id,const struct HudCard*a,const struct HudCard*b
    (a->kind!=HUD_VOLUME||!!a->title[0]==!!b->title[0]);
  if(id==HC_CLOCK)return !!a->title[0]==!!b->title[0]&&!!a->detail[0]==!!b->detail[0]&&streq(a->badge,b->badge);
  if(id==HC_SPEED||id==HC_TURN||id==HC_TURN_NEXT)return streq(a->detail,b->detail)&&streq(a->badge,b->badge);
- if(id==HC_ROAD)return streq(a->title,b->title)&&streq(a->detail,b->detail);
+ if(id==HC_ROAD)return a->kind!=16&&streq(a->title,b->title)&&streq(a->detail,b->detail);
  return 0;
 }
 static struct HudBox hud_pose(const struct HudTween*t,u32 now){
  struct HudBox b=t->target.box,a=t->from;
- int q=hud_ease(now-t->position_at,320);
+ u32 age=now-t->position_at;
+ if(age<=t->pos_delay)return a;
+ u32 dur=t->pos_delay&&t->pos_delay<320u?(320u-t->pos_delay):320u;
+ int q=hud_ease(age-t->pos_delay,dur);
  if(q==256)return b;
  return (struct HudBox){hud_lerp(a.x,b.x,q),hud_lerp(a.y,b.y,q),hud_lerp(a.w,b.w,q),hud_lerp(a.h,b.h,q),hud_lerp(a.a,b.a,q)};
 }
 static void hud_set_card(int id,struct HudCard target,u32 now){
  struct HudTween*t=&hud_tween[id];
- if(!t->seen){t->seen=1;t->content_at=t->fast_content_at=now-220u;t->position_at=now-320u;}
+ if(!t->seen){t->seen=1;t->pos_delay=0;t->content_at=t->fast_content_at=now-220u;t->position_at=now-320u;}
  int dy=id==HC_STATUS?-6:6;
  if(id==HC_CLOCK)dy=-4;
  if(id==HC_TURN_NEXT)dy=3;
  if(!target.box.a){
   if(!t->target.box.a)return;
   /* Keep the outgoing contents while fading and moving off their anchor. */
-  t->from=hud_pose(t,now);t->target.box.a=0;t->target.box.y+=dy;t->position_at=now;
+  t->from=hud_pose(t,now);t->target.box.a=0;t->target.box.y+=dy;t->position_at=now;t->pos_delay=0;
   return;
  }
  if(hud_box_eq(t->target.box,target.box)&&hud_content_eq(&t->target,&target))return;
  struct HudBox here=hud_pose(t,now);
  if(!here.a){
   t->from=target.box;t->from.a=0;t->position_at=now;
+  t->pos_delay=(id>=HC_SPEED&&rp_exit_holding_nav(now))?80u:0u;
   t->from.y+=dy;
   t->previous=target;t->content_at=now-220u;
  }else{
-  if(!hud_box_eq(t->target.box,target.box)){t->from=here;t->position_at=now;}
+  if(!hud_box_eq(t->target.box,target.box)){t->from=here;t->position_at=now;t->pos_delay=0;}
   if(!hud_content_eq(&t->target,&target)){
    if(!hud_value_update(id,&t->target,&target))t->fast_content_at=now;
    /* Rapid adjustments retarget the latest state instead of replaying the
@@ -302,9 +307,8 @@ static void hud_glass_scan(struct HudGlassColour*row,int j,int w){
   row[x]=hud_glass_mix(hud_glass_grid[j][i],hud_glass_grid[j][i+1],q);
  }
 }
-static void hud_glass_surface_rim(struct HudBox b,u16 tint,u16 edge,unsigned frost,int alert,unsigned border){
+static void hud_glass_surface_round(struct HudBox b,u16 tint,u16 edge,unsigned frost,int alert,unsigned border,int r){
  if(b.a<=0||b.w<4||b.h<4||b.w>W||b.h>(HUD_GLASS_ROWS-1)*HUD_GLASS_STEP)return;
- const int r=10;
  int cols=(b.w-1)/HUD_GLASS_STEP+2,rows=(b.h-1)/HUD_GLASS_STEP+2;
  unsigned rim_strength=10u+(5u*(unsigned)alert+128u)/256u;
  int slot=hud_glass_cache_slot(b,rows,cols);
@@ -364,6 +368,9 @@ static void hud_glass_surface_rim(struct HudBox b,u16 tint,u16 edge,unsigned fro
    *p=hud_glass_quantize_row(colour,bias_row,sx);
   }
  }
+}
+static void hud_glass_surface_rim(struct HudBox b,u16 tint,u16 edge,unsigned frost,int alert,unsigned border){
+ hud_glass_surface_round(b,tint,edge,frost,alert,border,10);
 }
 static void hud_glass_surface(struct HudBox b,u16 tint,u16 edge,unsigned frost,int alert){
  hud_glass_surface_rim(b,tint,edge,frost,alert,1);

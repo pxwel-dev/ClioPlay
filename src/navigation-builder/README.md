@@ -58,7 +58,7 @@ contains only the installable files and their `build.json` manifest.
 
 ## Outputs
 
-For a single region, keep these seven files together with their `build.json` SHA-256 manifest:
+For a single region, keep the navigation files together with their `build.json` SHA-256 manifest.
 
 | File | Purpose |
 |---|---|
@@ -69,6 +69,7 @@ For a single region, keep these seven files together with their `build.json` SHA
 | `cameras.cpc` | OSM/import fixed, red-light and supported average-speed records |
 | `fonts.cpf` | Bundled 23 MB native-script glyphs and shaping tables |
 | `timezones.cpt` | Offline GPS timezone/DST polygons and 2020–2060 transitions |
+| `guidance.cpg` *(optional, `--guidance`)* | Opt-in CPG1 OEM highway signboards & multi-lane guidance sidecar matching `route.cpr` (can also be generated retroactively via `tools/build_guidance.py`) |
 
 **Use the Global executable and current navigation formats.** The runtime
 requires CPM5 and CPR2 v5; QAD7 is the supported acceleration sidecar. The
@@ -207,7 +208,7 @@ Sources and review status are in `data/camera-policy.json`. The database remains
 offline and incomplete. CPC1 v2 retains original OSM road identity, matched against
 the active CPR route to reject a different bridge/parallel road. Off-route matching
 is still geometric. Average tracking requires an observed entry and cancels on
-GPS loss. Off / Visual / Phone audio controls alerts; sound uses our selected Bluetooth
+GPS loss. Choose Off, Visual, Phone audio or Overspeed audio in Settings. Sound uses the selected Bluetooth
 PCM source and does not interrupt radio or AUX.
 
 ## Regional atlas

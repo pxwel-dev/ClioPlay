@@ -12,6 +12,7 @@
 
 static constexpr uint32_t NO=0xffffffffu;
 static constexpr uint8_t ARC_SHORTCUT=1;
+static constexpr uint8_t ARC_AVOID_MASK=8u|16u|32u;
 #pragma pack(push,1)
 struct RawHdr { char magic[4]; uint32_t version,n,m,geom_points; };
 struct RawArc { uint32_t u,v,cost,left,right; uint8_t cls,flags; uint16_t pad; };
@@ -95,30 +96,41 @@ int main(int argc,char**argv){
   }
   if(np>nextp){generation[v]++;pq.push({np,v,generation[v]});continue;}
 
-  std::unordered_map<uint32_t,uint32_t> inc,outc;
+  std::unordered_map<uint64_t,uint32_t> inc,outc;
   inc.reserve(in[v].size()*2+1);outc.reserve(out[v].size()*2+1);
-  for(uint32_t id:in[v]){const Arc&a=arcs[id];if(contracted[a.u]||a.u==v)continue;auto it=inc.find(a.u);if(it==inc.end()||a.cost<arcs[it->second].cost)inc[a.u]=id;}
-  for(uint32_t id:out[v]){const Arc&a=arcs[id];if(contracted[a.v]||a.v==v)continue;auto it=outc.find(a.v);if(it==outc.end()||a.cost<arcs[it->second].cost)outc[a.v]=id;}
-  std::vector<uint32_t> affected;affected.reserve(inc.size()+outc.size());for(auto&x:inc)affected.push_back(x.first);for(auto&x:outc)affected.push_back(x.first);std::sort(affected.begin(),affected.end());affected.erase(std::unique(affected.begin(),affected.end()),affected.end());
+  for(uint32_t id:in[v]){const Arc&a=arcs[id];if(contracted[a.u]||a.u==v)continue;uint64_t k=((uint64_t)a.u<<8)|(a.flags&ARC_AVOID_MASK);auto it=inc.find(k);if(it==inc.end()||a.cost<arcs[it->second].cost)inc[k]=id;}
+  for(uint32_t id:out[v]){const Arc&a=arcs[id];if(contracted[a.v]||a.v==v)continue;uint64_t k=((uint64_t)a.v<<8)|(a.flags&ARC_AVOID_MASK);auto it=outc.find(k);if(it==outc.end()||a.cost<arcs[it->second].cost)outc[k]=id;}
+  std::vector<uint32_t> affected;affected.reserve(inc.size()+outc.size());for(auto&x:inc)affected.push_back((uint32_t)(x.first>>8));for(auto&x:outc)affected.push_back((uint32_t)(x.first>>8));std::sort(affected.begin(),affected.end());affected.erase(std::unique(affected.begin(),affected.end()),affected.end());
 
   for(auto &ikv:inc){
-   uint32_t u=ikv.first,ia=ikv.second;
-   struct Cand{uint32_t w,cost,oa;};std::vector<Cand> cand;cand.reserve(outc.size());uint32_t maxc=0;
-   for(auto &okv:outc){uint32_t w=okv.first;if(w==u)continue;uint32_t oa=okv.second;uint64_t cc=(uint64_t)arcs[ia].cost+arcs[oa].cost;if(cc>0xffffffffu)continue;uint32_t c=(uint32_t)cc;cand.push_back({w,c,oa});maxc=std::max(maxc,c);}
+   uint32_t u=(uint32_t)(ikv.first>>8),ia=ikv.second;
+   uint8_t ifl=arcs[ia].flags&ARC_AVOID_MASK;
+   struct Cand{uint32_t w,cost,oa;uint8_t fl;};
+   std::vector<Cand> cand;cand.reserve(outc.size());
+   uint8_t mask_seen=0;
+   for(auto &okv:outc){uint32_t w=(uint32_t)(okv.first>>8);if(w==u)continue;uint32_t oa=okv.second;uint64_t cc=(uint64_t)arcs[ia].cost+arcs[oa].cost;if(cc>0xffffffffu)continue;uint8_t fl=(uint8_t)(ifl|(arcs[oa].flags&ARC_AVOID_MASK));cand.push_back({w,(uint32_t)cc,oa,fl});mask_seen|=(uint8_t)(1u<<(fl>>3));}
    if(cand.empty())continue;
-   ++witness_runs;if(++epoch==0){std::fill(stamp.begin(),stamp.end(),0);epoch=1;}
-   std::priority_queue<QN,std::vector<QN>,std::greater<QN>> wq;setd(u,0);wq.push({0,u});uint32_t settled=0;bool capped=false;
-   while(!wq.empty()){
-    QN q=wq.top();wq.pop();if(q.d!=getd(q.n))continue;if(q.d>maxc)break;
-    if(++settled>witness_limit){capped=true;witness_capped++;break;}
-    for(uint32_t eid:out[q.n]){const Arc&a=arcs[eid];if(a.v==v||contracted[a.v]||contracted[a.u])continue;uint64_t nd=(uint64_t)q.d+a.cost;if(nd>maxc||nd>=0xffffffffu)continue;uint32_t od=getd(a.v);if(od==NO||(uint32_t)nd<od){setd(a.v,(uint32_t)nd);wq.push({(uint32_t)nd,a.v});}}
-   }
-   witness_settled+=settled;
-   for(const Cand&c:cand){uint32_t wd=getd(c.w);if(!capped&&wd!=NO&&wd<=c.cost)continue;if(capped&&wd!=NO&&wd<=c.cost)continue;
-    bool dominated=false;for(uint32_t eid:out[u]){const Arc&e=arcs[eid];if(!contracted[e.v]&&e.v==c.w&&e.cost<=c.cost){dominated=true;break;}}if(dominated)continue;
-    Arc s{u,c.w,c.cost,ia,c.oa,(uint8_t)std::min((int)arcs[ia].cls,(int)arcs[c.oa].cls),ARC_SHORTCUT};uint32_t sid=(uint32_t)arcs.size();arcs.push_back(s);out[u].push_back(sid);in[c.w].push_back(sid);shortcut_count++;
-    level[u]=std::max(level[u],level[v]+1);level[c.w]=std::max(level[c.w],level[v]+1);
-    if(shortcut_count>shortcut_guard){std::cerr<<"ABORT shortcut explosion: shortcuts="<<shortcut_count<<" base="<<base_m<<" ratio="<<(double)shortcut_count/std::max(1u,base_m)<<" contracted="<<oi<<"/"<<n<<"\n";return 4;}
+   for(uint8_t bit=0;bit<8;bit++){
+    if(!(mask_seen&(1u<<bit)))continue;
+    uint8_t fl=(uint8_t)(bit<<3);
+    uint8_t forbid=(uint8_t)(ARC_AVOID_MASK&~fl);
+    uint32_t maxc=0;for(const Cand&c:cand)if(c.fl==fl&&c.cost>maxc)maxc=c.cost;
+    ++witness_runs;if(++epoch==0){std::fill(stamp.begin(),stamp.end(),0);epoch=1;}
+    std::priority_queue<QN,std::vector<QN>,std::greater<QN>> wq;setd(u,0);wq.push({0,u});uint32_t settled=0;
+    while(!wq.empty()){
+     QN q=wq.top();wq.pop();if(q.d!=getd(q.n))continue;if(q.d>maxc)break;
+     if(++settled>witness_limit){witness_capped++;break;}
+     for(uint32_t eid:out[q.n]){const Arc&a=arcs[eid];if(a.v==v||contracted[a.v]||contracted[a.u])continue;if(a.flags&forbid)continue;uint64_t nd=(uint64_t)q.d+a.cost;if(nd>maxc||nd>=0xffffffffu)continue;uint32_t od=getd(a.v);if(od==NO||(uint32_t)nd<od){setd(a.v,(uint32_t)nd);wq.push({(uint32_t)nd,a.v});}}
+    }
+    witness_settled+=settled;
+    for(const Cand&c:cand){
+     if(c.fl!=fl)continue;
+     uint32_t wd=getd(c.w);if(wd!=NO&&wd<=c.cost)continue;
+     bool dominated=false;for(uint32_t eid:out[u]){const Arc&e=arcs[eid];if(!contracted[e.v]&&e.v==c.w&&e.cost<=c.cost&&!(e.flags&forbid)){dominated=true;break;}}if(dominated)continue;
+     Arc s{u,c.w,c.cost,ia,c.oa,(uint8_t)std::min((int)arcs[ia].cls,(int)arcs[c.oa].cls),(uint8_t)(ARC_SHORTCUT|fl)};uint32_t sid=(uint32_t)arcs.size();arcs.push_back(s);out[u].push_back(sid);in[c.w].push_back(sid);shortcut_count++;
+     level[u]=std::max(level[u],level[v]+1);level[c.w]=std::max(level[c.w],level[v]+1);
+     if(shortcut_count>shortcut_guard){std::cerr<<"ABORT shortcut explosion: shortcuts="<<shortcut_count<<" base="<<base_m<<" ratio="<<(double)shortcut_count/std::max(1u,base_m)<<" contracted="<<oi<<"/"<<n<<"\n";return 4;}
+    }
    }
   }
   contracted[v]=1;rank[v]=oi++;for(uint32_t x:affected){if(!contracted[x]){cnei[x]++;level[x]=std::max(level[x],level[v]+1);generation[x]++;pq.push({priority(x),x,generation[x]});}}

@@ -1,8 +1,9 @@
 /* Expandable live GPS HUD inside the top clock/temperature pill (HC_CLOCK).
- * Adapts smoothly across three tiers while keeping seconds always visible:
- *   GPS_HUD_MIN     (27 px)  — Menus and Explore (time with seconds + temp)
- *   GPS_HUD_COMPACT (52 px)  — Popups (header + live compact GPS strip, keeping popups centred)
- *   GPS_HUD_FULL    (148 px) — Driving map (compass + telemetry + recessed Altitude/Lat/Lon tray)
+ * Adapts across four heights while keeping the clock and seconds visible:
+ *   GPS_HUD_MIN     (27 px)  — Standard clock and weather with seconds
+ *   GPS_HUD_COMPACT (52 px)  — Clock and small GPS strip
+ *   GPS_HUD_MEDIUM  (104 px) — Compass and GPS telemetry
+ *   GPS_HUD_FULL    (148 px) — Compass, telemetry and altitude/coordinates
  * Every vector mark uses sampled subpixel coverage so it follows glass clip
  * and fade transitions cleanly in both Day and Night themes. */
 
@@ -202,10 +203,16 @@ static void gps_heading_degrees(char*b,unsigned cap,int heading){
 
 static int gps_hud_mode(void){
  if(!pref.gps_hud)return GPS_HUD_OFF;
- if(freecam)return GPS_HUD_MIN;
+ if(freecam||rp_active||qr_pill_presenting())return GPS_HUD_MIN;
  if(screen!=SCR_MAP&&sheet_page!=P_CONFIRM)return GPS_HUD_MIN;
  if(modal!=MOD_NONE||(screen!=SCR_MAP&&sheet_page==P_CONFIRM))return GPS_HUD_COMPACT;
- return screen==SCR_MAP?GPS_HUD_FULL:GPS_HUD_MIN;
+ int lane_y=lg_hud_lane_y();
+ if(lane_y&&pref.top_swap==pref.bottom_swap){
+  int height=lane_y-LG_HUD_GAP-HUD_CLOCK_Y;
+  if(height<GPS_HUD_MEDIUM_H)return height>=GPS_HUD_COMPACT_H?GPS_HUD_COMPACT:GPS_HUD_MIN;
+  if(height<GPS_HUD_FULL_H)return GPS_HUD_MEDIUM;
+ }
+ return GPS_HUD_FULL;
 }
 
 static void gps_hud_toggle(void){
@@ -341,34 +348,19 @@ static void gps_hud_draw_tray(struct HudBox b,int fix){
 }
 
 /* Render the unified expandable Clock + Live GPS HUD pill. */
-static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t,u32 now){
- (void)now;
+static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t,int shift){
  int full_a=(16*b.a+128)>>8;
  if(full_a<=0)return;
  int target_mode=t->target.value,prev_mode=t->previous.value;
  int has_temp=c->detail[0]!=0,has_clock=local_clock_minutes()>=0;
- int with_sec=target_mode!=GPS_HUD_OFF;
  const char*time_text=t->target.title[0]?t->target.title:c->title;
- struct HudClockLayout layout=hud_clock_header_layout(b,with_sec);
- /* Top header bar (27 px): keep exact clock/temp alignment and outer-edge anchor. */
- if(!with_sec){
-  if(!time_text[0]){
-   hud_ink_alpha=full_a;
-   compact_center(b.x+b.w/2,b.y+5,b.w-12,1,c->detail,C_WHITE);
-  }else{
-   if(has_temp&&b.w>=99){
-    int q=hud_ease((u32)(b.w-99),19);
-    hud_ink_alpha=(full_a*q+128)>>8;
-    compact_center(layout.temp_x,b.y+6,44,0,c->detail,C_MUTED);
-    hud_rect_ink(layout.divider_x,b.y+7,1,12,C_BORDER);
-   }
-   hud_ink_alpha=full_a;
-   compact_center(layout.time_x,b.y+4,58,3,time_text,C_WHITE);
-  }
- }else if(!has_temp&&b.w<120){
+ if(target_mode<=GPS_HUD_MIN){
+  hud_draw_clock_header(b,c,time_text,shift,target_mode==GPS_HUD_MIN);
+ }else if(b.w<120){
   hud_ink_alpha=full_a;
   compact_center(b.x+b.w/2,b.y+4,b.w-10,3,time_text,has_clock?C_WHITE:C_MUTED);
  }else{
+  struct HudClockLayout layout=hud_clock_header_layout(b,1);
   if(b.w>=108){
    int q=hud_ease((u32)(b.w-108),22);
    hud_ink_alpha=(full_a*q+128)>>8;
@@ -399,8 +391,8 @@ static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct Hud
   hud_ink_alpha=(full_a*strip_q+128)>>8;
   if(hud_ink_alpha)gps_hud_draw_compact(b,full_a,fix,heading,dm);
  }
- /* Compass + primary telemetry band (148 px driving mode). */
- if((target_mode==GPS_HUD_FULL||prev_mode==GPS_HUD_FULL)&&b.h>=66){
+ /* The compass remains in place as the lower tray folds or opens. */
+ if((target_mode>=GPS_HUD_MEDIUM||prev_mode>=GPS_HUD_MEDIUM)&&b.h>=66){
   int mid_q=hud_ease((u32)(b.h-66),36);
   hud_ink_alpha=(full_a*mid_q+128)>>8;
   if(hud_ink_alpha)gps_hud_draw_medium(b,fix,heading,dm,0);

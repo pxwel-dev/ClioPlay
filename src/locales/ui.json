@@ -541,7 +541,7 @@
       "Recalculando"
     ],
     "Calculating route": [
-      "Calcul du trajet",
+      "Calcul de l’itinéraire",
       "Calculando ruta"
     ],
     "Routing data missing": [
@@ -1123,6 +1123,270 @@
     "Synced": [
       "Synchronisé",
       "Sincronizado"
+    ],
+    "Auto schedule": [
+      "Horaire auto",
+      "Horario auto"
+    ],
+    "Solar": [
+      "Solaire",
+      "Solar"
+    ],
+    "Custom": [
+      "Personnalisé",
+      "Personalizado"
+    ],
+    "Always day": [
+      "Toujours jour",
+      "Siempre día"
+    ],
+    "Always night": [
+      "Toujours nuit",
+      "Siempre noche"
+    ],
+    "On route": [
+      "Sur le trajet",
+      "En ruta"
+    ],
+    "No places along route": [
+      "Aucun lieu sur le trajet",
+      "No hay lugares en la ruta"
+    ],
+    "Headlight night": [
+      "Nuit via phares",
+      "Noche por luces"
+    ],
+    "Avoid motorways": [
+      "Éviter autoroutes",
+      "Evitar autopistas"
+    ],
+    "Avoid tolls": [
+      "Éviter péages",
+      "Evitar peajes"
+    ],
+    "Avoid ferries": [
+      "Éviter ferries",
+      "Evitar ferris"
+    ],
+    "Preview trip": [
+      "Aperçu du trajet",
+      "Ver itinerario"
+    ],
+    "Pending changes": [
+      "Modifications en attente",
+      "Cambios pendientes"
+    ],
+    "Route preview": [
+      "Aperçu itinéraire",
+      "Vista de ruta"
+    ],
+    "Route options": [
+      "Options de route",
+      "Opciones de ruta"
+    ],
+    "Options": [
+      "Options",
+      "Opciones"
+    ],
+    "Start": [
+      "Démarrer",
+      "Iniciar"
+    ],
+    "Update": [
+      "Valider",
+      "Actualizar"
+    ],
+    "Fastest": [
+      "Plus rapide",
+      "Más rápida"
+    ],
+    "No motorways": [
+      "Sans autoroute",
+      "Sin autopista"
+    ],
+    "No tolls": [
+      "Sans péage",
+      "Sin peaje"
+    ],
+    "No ferries": [
+      "Sans ferry",
+      "Sin ferri"
+    ],
+    "Avoid partial": [
+      "Évitement partiel",
+      "Evitación parcial"
+    ],
+    "Same ETA": [
+      "Même durée",
+      "Misma hora"
+    ],
+    "Arrive": [
+      "Arrivée",
+      "Llegada"
+    ],
+    "Stop cancelled": [
+      "Étape annulée",
+      "Parada cancelada"
+    ],
+    "Trip summary": [
+      "Résumé du trajet",
+      "Resumen del viaje"
+    ],
+    "Drive summary": [
+      "Résumé de conduite",
+      "Resumen de conducción"
+    ],
+    "Distance": [
+      "Distance",
+      "Distancia"
+    ],
+    "Duration": [
+      "Durée",
+      "Duración"
+    ],
+    "Avg speed": [
+      "Vit. moy.",
+      "Vel. media"
+    ],
+    "Top speed": [
+      "Vit. max.",
+      "Vel. máx."
+    ],
+    "Shut down": [
+      "Éteindre",
+      "Apagar"
+    ],
+    "Scan to sync": [
+      "Scanner pour synchro",
+      "Escanea para sync"
+    ],
+    "Last trip": [
+      "Dernier trajet",
+      "Último viaje"
+    ],
+    "Via": [
+      "Via",
+      "Vía"
+    ],
+    "Ice risk ahead": [
+      "Risque de verglas",
+      "Riesgo de hielo"
+    ],
+    "Snow on road": [
+      "Neige sur la chaussée",
+      "Nieve en la calzada"
+    ],
+    "Severe storm": [
+      "Orage violent",
+      "Tormenta intensa"
+    ],
+    "Dense fog": [
+      "Brouillard dense",
+      "Niebla densa"
+    ],
+    "Heavy rain": [
+      "Forte pluie",
+      "Lluvia intensa"
+    ],
+    "High crosswinds": [
+      "Vents latéraux forts",
+      "Viento lateral fuerte"
+    ],
+    "Road closed ahead - rerouting": [
+      "Route fermée - nouvel itinéraire",
+      "Vía cortada - recalculando"
+    ],
+    "Lane guidance": [
+      "Guidage de voie",
+      "Guía de carriles"
+    ],
+    "Road closed ahead": [
+      "Route fermée devant",
+      "Vía cortada delante"
+    ],
+    "Avoid closed road": [
+      "Éviter la route fermée",
+      "Evitar la vía cortada"
+    ],
+    "More": [
+      "Plus",
+      "Más"
+    ],
+    "New": [
+      "Nouveau",
+      "Nuevo"
+    ],
+    "New destination": [
+      "Nouvelle destination",
+      "Nuevo destino"
+    ],
+    "Road closed": [
+      "Route fermée",
+      "Carretera cortada"
+    ],
+    "Likely traffic": [
+      "Trafic probable",
+      "Tráfico probable"
+    ],
+    "Save ": [
+      "Gagnez ",
+      "Ahorra "
+    ],
+    "Legal bypass": [
+      "Déviation",
+      "Desvío"
+    ],
+    "Keep": [
+      "Garder",
+      "Mantener"
+    ],
+    "Detour": [
+      "Déviation",
+      "Desvío"
+    ],
+    "Bypass": [
+      "Contourner",
+      "Desvío"
+    ],
+    "Current": [
+      "Actuel",
+      "Actual"
+    ],
+    "Usual": [
+      "Habituel",
+      "Habitual"
+    ],
+    "Dismiss": [
+      "Ignorer",
+      "Descartar"
+    ],
+    "Route here": [
+      "Aller ici",
+      "Ir aquí"
+    ],
+    "Start route": [
+      "Démarrer",
+      "Iniciar ruta"
+    ],
+    "View leg": [
+      "Voir l'étape",
+      "Ver tramo"
+    ],
+    "Remove": [
+      "Supprimer",
+      "Eliminar"
+    ],
+    "No favourites": [
+      "Aucun favori",
+      "Sin favoritos"
+    ],
+    "No nearby places": [
+      "Aucun lieu proche",
+      "Sin lugares cercanos"
+    ],
+    "Recent": [
+      "Récent",
+      "Reciente"
     ]
   },
   "language_names": {

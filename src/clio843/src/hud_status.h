@@ -10,7 +10,7 @@ static u16 hud_status_colour(int level,u16 normal){
 /* Small, allocation-free queue for state changes and action confirmations.
  * A message's lifetime is spent on screen, not while waiting behind controls.
  * GPS/map/idle-route slots coalesce to their latest state; actions retain order. */
-enum {HUD_EVENT_GPS,HUD_EVENT_MAP,HUD_EVENT_ROUTE,HUD_EVENT_ACTION,HUD_EVENT_COUNT=8};
+enum {HUD_EVENT_GPS,HUD_EVENT_MAP,HUD_EVENT_ROUTE,HUD_EVENT_WEATHER,HUD_EVENT_TRAFFIC,HUD_EVENT_ACTION,HUD_EVENT_COUNT=10};
 struct HudEvent {char text[112];u32 order,left;int level;};
 static struct HudEvent hud_events[HUD_EVENT_COUNT];
 static u32 hud_event_order,hud_event_at,hud_event_displayed_order;
@@ -82,6 +82,6 @@ static void hud_status_compose(struct HudCard*c,u32 now){
  if(selected<0)return;
  struct HudEvent*e=&hud_events[selected];
  copystr(line,cap,e->text);c->ink|=e->level<<shift;
- if(!c->kind)c->kind=HUD_SYSTEM;
+ if(!c->kind){c->kind=HUD_SYSTEM;if(selected==HUD_EVENT_WEATHER)c->flags|=HUD_WEATHER_ICON;}
  hud_event_visible=selected;hud_event_displayed_order=e->order;
 }

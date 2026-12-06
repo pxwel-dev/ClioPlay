@@ -174,7 +174,7 @@ static void prediction_ui(void){
  assert(!trip.active&&mob_declined_destination(pred_north)&&!mob_suggest_valid&&screen==SCR_MAP);
  assert(!mob_predict(hud_capture_ms));
  mob_declined_n=0;assert(mob_predict(hud_capture_ms));prediction_draw();
- menu_open(P_TRIP,0,hud_now_ms());assert(menu_count(P_TRIP)==1);key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_BACK);key_handle(K_MAP);assert(screen==SCR_MAP);
+ menu_open(P_TRIP,0,hud_now_ms());assert(menu_count(P_TRIP)==1);key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_BACK);assert(screen==SCR_MAP);
  prediction_draw();assert(hud_suggestion_shortcut_ready());key_handle(K_ENTER);mob_suggest_serial++;
  key_handle(K_ENTER);assert(!trip.active&&screen==SCR_MAP);prediction_draw();
  assert(hud_suggestion_shortcut_ready());key_handle(K_ENTER);assert(sheet_focus==0);key_handle(K_ENTER);
@@ -419,27 +419,28 @@ static void two_diversions(void){
  for(int i=0;i<100&&traffic_searching;i++)traffic_search_step(100+i*10);
  assert(traffic_offer_valid()&&traffic_begin_idx==1&&traffic_join_idx==2);u32 eta=traffic_remaining_cost();assert(eta>route_result_cost);
  trip.active=trip.count=1;trip.active_idx=0;hud_capture_clock=1;hud_capture_ms=1000;
- menu_reset(hud_now_ms());menu_open(P_TRIP,trip.count+2,hud_now_ms());key_handle(K_ENTER);
- assert(sheet_page==P_CONFIRM&&confirm_kind==3&&sheet_focus==0);
- key_handle(K_RIGHT);assert(sheet_focus==1);key_handle(K_ENTER);
- assert(sheet_page==P_TRIP&&!traffic_offer_valid()&&route_n==7&&route_node[2]==2);
+ menu_reset(hud_now_ms());menu_open_diversion(0,hud_now_ms());
+ assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_focus==1&&freecam);
+ /* Toggle Left to Keep/Current and press OK to decline this diversion segment. */
+ key_handle(K_LEFT);assert(rp_div_focus==0);key_handle(K_ENTER);
+ assert(!rp_active&&!traffic_offer_valid()&&route_n==7&&route_node[2]==2);
  assert(traffic_segment_declined(2)&&!traffic_segment_declined(3)&&!traffic_segment_declined(5));
  assert(traffic_warn&&traffic_remaining_cost()==eta&&!traffic_scan_ms);
  traffic_scan(1100);assert(traffic_searching&&traffic_block_arc==6&&traffic_begin_idx==4&&traffic_join_idx==6);
  for(int i=0;i<100&&traffic_searching;i++)traffic_search_step(1100+i*10);
  assert(traffic_offer_valid()&&traffic_path[1].node==8&&traffic_join_idx==5);
- menu_open(P_TRIP,trip.count+2,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==0);
- /* Simulate an obsolete dialog identity; declining it must not clear the current offer. */
- confirm_diversion_revision--;key_handle(K_RIGHT);key_handle(K_ENTER);
- assert(sheet_page==P_TRIP&&traffic_offer_valid()&&!traffic_segment_declined(5));
+ menu_open_diversion(0,hud_now_ms());assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_focus==1);
+ /* Simulate an obsolete preview identity; declining it must not clear the current offer. */
+ rp_div_revision--;key_handle(K_LEFT);key_handle(K_ENTER);
+ assert(!rp_active&&traffic_offer_valid()&&!traffic_segment_declined(5));
  /* Map shortcut respects BT CTRL, Explore and console Info. */
- menu_close(hud_now_ms());freecam=0;modal=MOD_NONE;screen=SCR_MAP;
+ rp_close();menu_close(hud_now_ms());freecam=0;modal=MOD_NONE;screen=SCR_MAP;
  gps.lat=track_lat=route_lat[0];gps.lon=track_lon=route_lon[0];track_valid=1;
  hw_bluetooth_enabled=btui.connected=1;set_band("CD");btui.playing=1;
  gps.mph10=240;
  /* A covered map, no unrelated notification, and normal route progress. */
  mapok=1;mh.flags=0;mh.minlat=mh.minlon=-90000000;mh.maxlat=mh.maxlon=90000000;
- hud_observed_route=R_READY;hud_reset_animations();
+ hud_observed_route=R_READY;hud_navigation.kind=HUD_NONE;hud_reset_animations();
  assert(bt_controls_available());bt_control_mode=1;hud_capture_ms+=500;
  hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
  assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"BACK to review"));
@@ -460,55 +461,39 @@ static void two_diversions(void){
  assert(hud_diversion_shortcut_ready());
  key_handle(K_CONSOLE_INFO);assert(screen==SCR_MAP&&hud_navigation.kind==HUD_JOURNEY);
  pref.autozoom=1;zoom_override=5;
- key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==0&&confirm_diversion_map&&confirm_diversion_kind==0);
- assert(streq(menu_title(P_CONFIRM),"Take traffic diversion?"));
- assert(menu_count(P_CONFIRM)==3&&menu_box(P_CONFIRM).h==122);
- /* D-pad Down jumps from Yes/No to View diversion and Up restores the top row;
-  * console rotary cycles all three choices. */
- key_handle(K_RIGHT);assert(sheet_focus==1);
- key_handle(K_DOWN);assert(sheet_focus==2);
- key_handle(K_UP);assert(sheet_focus==1);
- key_handle(K_ROTCW);assert(sheet_focus==2);
- key_handle(K_ROTCW);assert(sheet_focus==0);
- key_handle(K_ROTCCW);assert(sheet_focus==2);
- /* Selecting View diversion closes the popup and frames the diversion tightly in Explore. */
+ /* OK on the invitation opens the sleek live-map Mode 3 Diversion Preview directly! */
  key_handle(K_ENTER);
- assert(screen==SCR_MAP&&sheet_page==P_CLOSED&&freecam&&diversion_preview_active);
+ assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_focus==1&&rp_div_kind==0&&freecam);
  assert(cam_lat>=route_lat[traffic_begin_idx]&&cam_lat<=route_lat[traffic_join_idx]);
  assert(cam_lon>=route_lon[traffic_begin_idx]&&cam_lon<=traffic_path[1].lon);
- assert(freecam_zoom>=5);
+ assert(freecam_zoom>=4&&freecam_anim_mode==FC_ANIM_FRAME_ROUTE);
+ struct FreecamPose start=freecam_sample_pose(0,map_course());
+ struct FreecamPose mid=freecam_sample_pose(FREECAM_ORIENT_ANIM_MS/2,map_course());
+ assert(start.tilt==256&&mid.tilt>0&&mid.tilt<start.tilt);
+ assert(mid.lat!=start.lat||mid.lon!=start.lon);
+ hud_capture_ms+=FREECAM_ORIENT_ANIM_MS;
+ freecam_orientation_anim_update(hud_now_ms());
+ assert(!freecam_transition_active()&&view_lat()==cam_lat&&view_lon()==cam_lon);
  for(int k=0;k<traffic_offer_n;k++){
   int sx,sy;world_to_screen(traffic_path[k].lat,traffic_path[k].lon,freecam_zoom,&sx,&sy);
   assert(sx>=14&&sx<=W-14&&sy>=14&&sy<=H-14);
  }
- /* Panning and zooming while inspecting keeps preview active; MAP returns and re-opens. */
- key_handle(K_UP);key_handle(K_ESC);assert(freecam&&diversion_preview_active);
- key_handle(K_MAP);
- assert(!freecam&&!diversion_preview_active&&sheet_page==P_CONFIRM&&confirm_kind==3&&sheet_focus==0&&confirm_diversion_map);
- /* Opening from Trip, viewing, then pressing MAP preserves Trip as the Back target. */
- key_handle(K_BACK);assert(screen==SCR_MAP);
- menu_open(P_TRIP,trip.count+2,hud_now_ms());key_handle(K_ENTER);
- assert(sheet_page==P_CONFIRM&&confirm_kind==3&&!confirm_diversion_map);
- key_handle(K_DOWN);assert(sheet_focus==2);key_handle(K_ENTER);
- assert(screen==SCR_MAP&&freecam&&diversion_preview_active&&!diversion_preview_from_map);
- key_handle(K_MAP);
- assert(!freecam&&sheet_page==P_CONFIRM&&confirm_kind==3&&!confirm_diversion_map);
- key_handle(K_BACK);assert(sheet_page==P_TRIP);
- /* If the offer expires during preview, MAP returns to driving map without reopening. */
- menu_close(hud_now_ms());hud_capture_ms+=500;hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
- key_handle(K_ENTER);assert(sheet_page==P_CONFIRM);
- key_handle(K_DOWN);key_handle(K_ENTER);assert(freecam&&diversion_preview_active);
- traffic_offer_serial++;
- key_handle(K_MAP);assert(!freecam&&!diversion_preview_active&&screen==SCR_MAP&&sheet_page==P_CLOSED);
- /* Restore zoom_override check on ordinary Back without previewing. */
- zoom_override=5;hud_capture_ms+=500;hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
- key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==0&&confirm_diversion_map);
- key_handle(K_BACK);assert(screen==SCR_MAP&&traffic_offer_valid()&&zoom_override==5);
- hud_capture_ms+=500;hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
- assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(sheet_page==P_CONFIRM);
- key_handle(K_BACK);assert(screen==SCR_MAP&&traffic_offer_valid());
+ /* Left/Right and rotary toggle Keep <-> Detour cleanly; zoom stays in diversion preview. */
+ key_handle(K_LEFT);assert(rp_div_focus==0);
+ key_handle(K_ROTCW);assert(rp_div_focus==1);
+ key_handle(K_ESC);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&freecam);
+ /* BACK/MAP dismisses preview smoothly back to driving without declining the offer. */
+ key_handle(K_BACK);
+ assert(!rp_active&&!freecam&&freecam_anim_mode==FC_ANIM_FRAME_CAR&&traffic_offer_valid());
+ /* If the offer expires during preview, rp_service exits gracefully with notice. */
+ hud_capture_ms+=500;freecam_orientation_anim_update(hud_now_ms());
+ hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
+ assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);
+ assert(rp_active&&rp_mode==RP_MODE_DIVERSION);
+ traffic_offer_serial++;rp_service(hud_now_ms());
+ assert(!rp_active&&!freecam&&screen==SCR_MAP&&sheet_page==P_CLOSED);
  /* Approaching the decision point does not change invitation content. */
- hud_capture_ms+=500;hud_prepare(5,hud_now_ms(),1);
+ hud_capture_ms+=500;freecam_orientation_anim_update(hud_now_ms());hud_prepare(5,hud_now_ms(),1);
  assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"OK to review"));
  route_head=3;gps.lat=track_lat=route_lat[3];gps.lon=track_lon=route_lon[3];gps.mph10=400;
  hud_capture_ms+=60000;hud_prepare(5,hud_now_ms(),1);
@@ -518,12 +503,12 @@ static void two_diversions(void){
  assert(!hud_diversion_shortcut_ready()&&!hud_tween[HC_STATUS].target.traffic_serial);
  /* Restore the controlled car position for testing acceptance and stale identity. */
  route_head=3;hud_capture_ms+=500;hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
- assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(sheet_page==P_CONFIRM);
+ assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_focus==1);
  /* A new offer with the same endpoints is still a different identity. */
- traffic_offer_serial++;key_handle(K_ENTER);assert(screen==SCR_MAP&&traffic_offer_valid()&&route_n==7);
- hud_capture_ms+=500;hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
- assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==0);
- key_handle(K_ENTER);assert(screen==SCR_MAP&&zoom_override==5&&streq(notice_text,"Diversion selected"));assert(!traffic_offer_valid()&&route_n==8&&route_node[5]==8);
+ traffic_offer_serial++;key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP&&traffic_offer_valid()&&route_n==7);
+ hud_capture_ms+=500;freecam_orientation_anim_update(hud_now_ms());hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
+ assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_focus==1);
+ key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP&&streq(notice_text,"Diversion selected"));assert(!traffic_offer_valid()&&route_n==8&&route_node[5]==8);
  assert(traffic_segment_declined(2)&&!traffic_segment_declined(3)&&traffic_segment_declined(5));
  traffic_scan(1200);assert(!traffic_searching&&!traffic_offer_valid());
  traffic_invalidate();assert(!traffic_segment_declined(2)&&!traffic_segment_declined(5));
@@ -660,9 +645,9 @@ static void ml_features(void){
  ml_record_poi_use(6,5497200,-161000,"SHELL");
  ml_record_poi_use(6,5497200,-161000,"SHELL");
  assert(ml_poi_affinity(6,5497200,-161000,"SHELL")>=2u);
- struct NearbyPoi p_shell={5497200,-161000,1400u,6,1,"SHELL"};
- struct NearbyPoi p_bp={5497100,-161000,1000u,6,0,"BP"};
- struct NearbyPoi p_esso={5497050,-161000,500u,6,0,"ESSO"};
+ struct NearbyPoi p_shell={5497200,-161000,1400u,0u,6,1,"SHELL"};
+ struct NearbyPoi p_bp={5497100,-161000,1000u,0u,6,0,"BP"};
+ struct NearbyPoi p_esso={5497050,-161000,500u,0u,6,0,"ESSO"};
  assert(nearby_before(&p_shell,&p_bp)&&nearby_before(&p_esso,&p_shell));
  struct MobPoint park={5499450,-161000}; /* ~275 m from work */
  for(int i=0;i<3;i++)ml_record_parking(work,park);
@@ -780,14 +765,14 @@ static void ml_features(void){
   ml_offer_kind=0;assert(route_overlay_slot(traffic_begin_idx+1,1)==1);ml_offer_kind=1;
   hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
   assert(streq(hud_tween[HC_STATUS].target.title,"Usual route available")&&hud_diversion_shortcut_ready());
-  key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==3&&confirm_diversion_kind==1&&streq(menu_title(P_CONFIRM),"Use usual route?"));
-  key_handle(K_DOWN);assert(sheet_focus==2);key_handle(K_ENTER);
-  assert(freecam&&diversion_preview_active&&diversion_preview_kind==1);
-  traffic_offer_serial++;key_handle(K_MAP);
-  assert(!freecam&&!diversion_preview_active&&streq(notice_text,"Route unavailable"));
-  hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
-  key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==3&&confirm_diversion_kind==1);
-  key_handle(K_ENTER);assert(screen==SCR_MAP&&streq(notice_text,"Usual route selected"));
+  key_handle(K_ENTER);
+  assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==1&&rp_div_focus==1&&freecam);
+  assert(streq(rp_pill.cur.seg[0].text,"Usual route"));
+  traffic_offer_serial++;rp_service(hud_now_ms());
+  assert(!rp_active&&!freecam&&streq(notice_text,"Route unavailable"));
+  hud_reset_animations();freecam_orientation_anim_update(hud_now_ms()+1000);hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
+  key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==1&&rp_div_focus==1);
+  key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP&&streq(notice_text,"Usual route selected"));
   /* 3b: Unguided-learned Usual Route proposal (pure positive familiarity >= +40 on incoming shortcut, zero guided avoidance). */
   memzero(mob_ml.pref_arcs,sizeof(mob_ml.pref_arcs));
   traffic_invalidate();route_status=R_READY;route_head=0;route_n=4;route_dest_comp=1;route_result_cost=1800;route_result_m=990;

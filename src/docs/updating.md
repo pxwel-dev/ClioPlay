@@ -83,7 +83,7 @@ The original software files are copied into a dated
 
 - `clio843/maps/` and map build manifests.
 - `clio843/prefs.ini` and any custom console configuration.
-- `bond.dat`, `faves.dat`, `recent.dat`, `trip.dat`, `audlast.dat` and `gpslast.dat`.
+- `bond.dat`, `faves.dat`, `recent.dat`, `trip.dat`, `lasttrip.dat`, `audlast.dat` and `gpslast.dat`.
 - `history.dat`, `history.prev.dat`, `mobility.dat`, `mobility-places.dat`, `mobility-ml.dat` and other learned data.
 - Navcore firmware, other files and folders on the SD card.
 
@@ -93,19 +93,22 @@ The update backup contains its own checksums and version information.
 
 ## 4. Compatibility
 
-File preservation and format compatibility are different things. The updater
-does not migrate old data. ClioPlay 2.2.8 uses CTR4 trips, CLP2
-saved places, CPM5 display maps, CPR2 v5 routing and optional QAD7, with
-version-2 navigation bundle manifests, plus the optional companion
-`mobility-ml.dat` (`MML1`) learning file alongside unchanged `mobility.dat`
-(`MOB1`). Compatible 2.1.8–2.2.6.4 maps and state can be reused with this update.
-When rebuilding maps with fresh OSM extracts, run `python3 tools/replay_history.py`
-locally to migrate raw driving history onto the new map geometry. To add map
-coverage with multiple extracts, use the fresh installation workflow.
+ClioPlay 4.0.0 reuses Global navigation packs from 2.1.8–3.0.2 with CPM5 display
+maps, CPR2 v5 routing and version-2 bundle or atlas manifests. QAD7 remains the
+optional route acceleration sidecar. Exact motorway, toll and ferry avoidance
+uses matching shortcut metadata on rebuilt maps. To add highway signboards and
+lane guidance, build an optional `guidance.cpg` for the matching routing graph.
 
-Earlier saved formats may remain on disk but will be ignored by a newer
-runtime. For obsolete maps, build/install compatible navigation data separately.
-Check the [changelog](changelog.md) for future compatibility changes before updating.
+The updater preserves the card's data files. The 4.0.0 runtime reads CTR4
+itineraries and saves them as CTR5 when it next writes the trip. Saved places
+remain CLP2. Keep the original card backup if you may roll back to a version
+that reads CTR4 only. A trip summary receipt is stored separately in
+`lasttrip.dat`.
+
+When replacing navigation packs, use the [fresh install guide](../README.md#set-up-a-card).
+You can use `python3 tools/replay_history.py` to rebuild the local learned model
+against new routing geometry. See the [changelog](changelog.md) for compatibility
+by release.
 
 This updater expects an existing versioned ClioPlay Global installation with
 all eight software files and the supported Navcore 8.843 components already

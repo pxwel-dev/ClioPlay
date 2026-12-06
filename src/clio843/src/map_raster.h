@@ -13,12 +13,12 @@
 static u32 map_coverage[W*(MAP_BOTTOM-MAP_TOP)];
 static int map_dirty_lo[MAP_BOTTOM-MAP_TOP],map_dirty_hi[MAP_BOTTOM-MAP_TOP];
 static u16 map_coverage_cols[6];
-static int map_mask_active=0,map_mask_shift=0,map_mask_count=0;
+static int map_mask_active=0,map_mask_shift=0,map_mask_count=0,map_mask_kind=0;
 #define MAP_MASK_CASING 4
 #define MAP_MASK_ROUTE_CASING 5
 static void map_mask_begin(int kind){
  for(int y=0;y<MAP_BOTTOM-MAP_TOP;y++){map_dirty_lo[y]=W;map_dirty_hi[y]=-1;}
- map_mask_active=1;map_mask_shift=0;
+ map_mask_active=1;map_mask_shift=0;map_mask_kind=kind;
  if(kind==0){map_mask_count=3;map_coverage_cols[0]=C_WATER;map_coverage_cols[1]=C_GREEN;map_coverage_cols[2]=C_BLUE;}
  else if(kind==1){map_mask_count=6;for(int i=0;i<6;i++)map_coverage_cols[i]=road_colours[i];}
  else if(kind==2){map_mask_count=5;map_coverage_cols[0]=C_ROUTE;map_coverage_cols[1]=C_ROUTE_SKIPPED;map_coverage_cols[2]=C_ROUTE_DIVERSION;map_coverage_cols[3]=C_ROUTE_FUTURE;map_coverage_cols[4]=0xffff;}
@@ -140,7 +140,7 @@ static void map_line_q8(int x0,int y0,int x1,int y1,u16 c,int wid){
  int soft=0;
 #if MAP_ANTIALIAS
  /* Only the thinnest road class gets the wider reconstruction filter. */
- soft=wid==1&&map_mask_active&&map_mask_count==6&&map_mask_shift==0;
+ soft=wid==1&&map_mask_active&&(map_mask_kind==1||map_mask_kind==MAP_MASK_CASING)&&map_mask_shift==0;
 #endif
  int dx=x1-x0,dy=y1-y0,steep=(dy<0?-dy:dy)>(dx<0?-dx:dx);
  if(steep){int t=x0;x0=y0;y0=t;t=x1;x1=y1;y1=t;}
@@ -475,6 +475,135 @@ static void map_line_q8_taper(int x0,int y0,int x1,int y1,u16 c,int w0_q4,int w1
  }
 }
 static void map_line(int x0,int y0,int x1,int y1,u16 c,int wid){map_line_q8(x0*256,y0*256,x1*256,y1*256,c,wid);}
+/* 4x4 supersampled antialiased filled triangle in Q8 screen coordinates.
+ * Participates in map_mask_begin/end so stems and arrowheads composite once
+ * with zero seam or double-blend alpha halo. Pure 32-bit integer arithmetic. */
+/* Antialiased filled triangle in Q8 screen coordinates (pixel centres at
+ * (px*256, py*256) matching map_line_q8_w4 and map_dot_q8_r). Uses exact 4x4
+ * supersampling on fringe pixels and solid fast-accept on interior pixels. */
+static void map_tri_q8(int x0,int y0,int x1,int y1,int x2,int y2,u16 c){
+ int a0=((x0+2)>>2)+32,b0=((y0+2)>>2)+32;
+ int a1=((x1+2)>>2)+32,b1=((y1+2)>>2)+32;
+ int a2=((x2+2)>>2)+32,b2=((y2+2)>>2)+32;
+ s32 area=(s32)(a1-a0)*(b2-b0)-(s32)(b1-b0)*(a2-a0);
+ if(!area)return;
+ if(area<0){int tx=a1,ty=b1;a1=a2;b1=b2;a2=tx;b2=ty;}
+ int minx=a0<a1?a0:a1;if(a2<minx)minx=a2;
+ int maxx=a0>a1?a0:a1;if(a2>maxx)maxx=a2;
+ int miny=b0<b1?b0:b1;if(b2<miny)miny=b2;
+ int maxy=b0>b1?b0:b1;if(b2>maxy)maxy=b2;
+ int px0=minx>>6,px1=maxx>>6,py0=miny>>6,py1=maxy>>6;
+ if(px0<0)px0=0;if(px1>=W)px1=W-1;
+ if(py0<MAP_TOP)py0=MAP_TOP;if(py1>=MAP_BOTTOM)py1=MAP_BOTTOM-1;
+ if(px0>px1||py0>py1)return;
+ if(!MAP_ANTIALIAS){
+  s32 dx0=a1-a0,dy0=b1-b0,dx1=a2-a1,dy1=b2-b1,dx2=a0-a2,dy2=b0-b2;
+  for(int py=py0;py<=py1;py++){
+   int cy=py*64+32;
+   for(int px=px0;px<=px1;px++){
+    int cx=px*64+32;
+    if(dx0*(cy-b0)-dy0*(cx-a0)>=0&&dx1*(cy-b1)-dy1*(cx-a1)>=0&&dx2*(cy-b2)-dy2*(cx-a2)>=0)
+     map_blend(px,py,c,32);
+   }
+  }
+  return;
+ }
+ s32 dx0=a1-a0,dy0=b1-b0,dx1=a2-a1,dy1=b2-b1,dx2=a0-a2,dy2=b0-b2;
+ s32 r0x=dy0>0?0:-dy0*64,r0y=dx0>0?dx0*64:0,n0x=dy0>0?-dy0*64:0,n0y=dx0>0?0:dx0*64;
+ s32 r1x=dy1>0?0:-dy1*64,r1y=dx1>0?dx1*64:0,n1x=dy1>0?-dy1*64:0,n1y=dx1>0?0:dx1*64;
+ s32 r2x=dy2>0?0:-dy2*64,r2y=dx2>0?dx2*64:0,n2x=dy2>0?-dy2*64:0,n2y=dx2>0?0:dx2*64;
+ s32 max0=r0x+r0y,min0=n0x+n0y,max1=r1x+r1y,min1=n1x+n1y,max2=r2x+r2y,min2=n2x+n2y;
+ for(int py=py0;py<=py1;py++){
+  int basey=py*64;
+  for(int px=px0;px<=px1;px++){
+   int basex=px*64;
+   s32 e0=dx0*(basey-b0)-dy0*(basex-a0);
+   if(e0+max0<0)continue;
+   s32 e1=dx1*(basey-b1)-dy1*(basex-a1);
+   if(e1+max1<0)continue;
+   s32 e2=dx2*(basey-b2)-dy2*(basex-a2);
+   if(e2+max2<0)continue;
+   if(e0+min0>=0&&e1+min1>=0&&e2+min2>=0){map_blend(px,py,c,32);continue;}
+   int hits=0;
+   s32 row0=e0+dx0*8-dy0*8,row1=e1+dx1*8-dy1*8,row2=e2+dx2*8-dy2*8;
+   for(int sy=0;sy<4;sy++){
+    s32 c0=row0,c1=row1,c2=row2;
+    for(int sx=0;sx<4;sx++){
+     if(c0>=0&&c1>=0&&c2>=0)hits++;
+     c0-=dy0*16;c1-=dy1*16;c2-=dy2*16;
+    }
+    row0+=dx0*16;row1+=dx1*16;row2+=dx2*16;
+   }
+   if(hits)map_blend(px,py,c,hits<<1);
+  }
+ }
+}
+/* Seamless single-pass 4x4 SSAA notched arrowhead (union of two wing triangles
+ * sharing (tip -> notch)). Evaluating the boolean union per subpixel avoids
+ * the 50% alpha centreline seam that occurs when drawing two triangles into a
+ * max-coverage mask, and aligns pixel centres identically with map_line_q8_w4. */
+static void map_arrow_head_q8(int tx,int ty,int bx1,int by1,int nx,int ny,int bx2,int by2,u16 c){
+ int ta=((tx+2)>>2)+32,tb=((ty+2)>>2)+32;
+ int l1a=((bx1+2)>>2)+32,l1b=((by1+2)>>2)+32;
+ int na=((nx+2)>>2)+32,nb=((ny+2)>>2)+32;
+ int r1a=((bx2+2)>>2)+32,r1b=((by2+2)>>2)+32;
+ /* Triangle L: (tip, bx1, notch), Triangle R: (tip, notch, bx2) — normalize CCW. */
+ int la0=ta,lb0=tb,la1=l1a,lb1=l1b,la2=na,lb2=nb;
+ s32 areL=(s32)(la1-la0)*(lb2-lb0)-(s32)(lb1-lb0)*(la2-la0);
+ if(areL<0){int t=la1;la1=la2;la2=t;t=lb1;lb1=lb2;lb2=t;}
+ int ra0=ta,rb0=tb,ra1=na,rb1=nb,ra2=r1a,rb2=r1b;
+ s32 areR=(s32)(ra1-ra0)*(rb2-rb0)-(s32)(rb1-rb0)*(ra2-ra0);
+ if(areR<0){int t=ra1;ra1=ra2;ra2=t;t=rb1;rb1=rb2;rb2=t;}
+ if(!areL&&!areR)return;
+ int minx=ta,maxx=ta,miny=tb,maxy=tb;
+ int xs[3]={l1a,na,r1a},ys[3]={l1b,nb,r1b};
+ for(int i=0;i<3;i++){
+  if(xs[i]<minx)minx=xs[i];if(xs[i]>maxx)maxx=xs[i];
+  if(ys[i]<miny)miny=ys[i];if(ys[i]>maxy)maxy=ys[i];
+ }
+ int px0=minx>>6,px1=maxx>>6,py0=miny>>6,py1=maxy>>6;
+ if(px0<0)px0=0;if(px1>=W)px1=W-1;
+ if(py0<MAP_TOP)py0=MAP_TOP;if(py1>=MAP_BOTTOM)py1=MAP_BOTTOM-1;
+ if(px0>px1||py0>py1)return;
+ s32 ldx0=la1-la0,ldy0=lb1-lb0,ldx1=la2-la1,ldy1=lb2-lb1,ldx2=la0-la2,ldy2=lb0-lb2;
+ s32 rdx0=ra1-ra0,rdy0=rb1-rb0,rdx1=ra2-ra1,rdy1=rb2-rb1,rdx2=ra0-ra2,rdy2=rb0-rb2;
+ if(!MAP_ANTIALIAS){
+  for(int py=py0;py<=py1;py++){
+   int cy=py*64+32;
+   for(int px=px0;px<=px1;px++){
+    int cx=px*64+32;
+    int inL=areL&&ldx0*(cy-lb0)-ldy0*(cx-la0)>=0&&ldx1*(cy-lb1)-ldy1*(cx-la1)>=0&&ldx2*(cy-lb2)-ldy2*(cx-la2)>=0;
+    int inR=areR&&rdx0*(cy-rb0)-rdy0*(cx-ra0)>=0&&rdx1*(cy-rb1)-rdy1*(cx-ra1)>=0&&rdx2*(cy-rb2)-rdy2*(cx-ra2)>=0;
+    if(inL||inR)map_blend(px,py,c,32);
+   }
+  }
+  return;
+ }
+ for(int py=py0;py<=py1;py++){
+  int basey=py*64;
+  for(int px=px0;px<=px1;px++){
+   int basex=px*64;
+   int hits=0;
+   s32 lr0=ldx0*(basey+8-lb0)-ldy0*(basex+8-la0);
+   s32 lr1=ldx1*(basey+8-lb1)-ldy1*(basex+8-la1);
+   s32 lr2=ldx2*(basey+8-lb2)-ldy2*(basex+8-la2);
+   s32 rr0=rdx0*(basey+8-rb0)-rdy0*(basex+8-ra0);
+   s32 rr1=rdx1*(basey+8-rb1)-rdy1*(basex+8-ra1);
+   s32 rr2=rdx2*(basey+8-rb2)-rdy2*(basex+8-ra2);
+   for(int sy=0;sy<4;sy++){
+    s32 lc0=lr0,lc1=lr1,lc2=lr2,rc0=rr0,rc1=rr1,rc2=rr2;
+    for(int sx=0;sx<4;sx++){
+     if((areL&&lc0>=0&&lc1>=0&&lc2>=0)||(areR&&rc0>=0&&rc1>=0&&rc2>=0))hits++;
+     lc0-=ldy0*16;lc1-=ldy1*16;lc2-=ldy2*16;
+     rc0-=rdy0*16;rc1-=rdy1*16;rc2-=rdy2*16;
+    }
+    lr0+=ldx0*16;lr1+=ldx1*16;lr2+=ldx2*16;
+    rr0+=rdx0*16;rr1+=rdx1*16;rr2+=rdx2*16;
+   }
+   if(hits)map_blend(px,py,c,hits<<1);
+  }
+ }
+}
 /* RDP in bounded 255-point chunks: retain every visible bend, while
  * avoiding repeated round-cap work for dense collinear route/road geometry.
  * The L1-normal error bound is <=sqrt(2)/8 pixel. Backtracking is preserved. */

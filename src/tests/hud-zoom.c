@@ -32,30 +32,34 @@ static void point_confirmation(void){
   else route_status=hud_observed_route=R_IDLE;
   struct HudBox clock=hud_pose(&hud_tween[HC_CLOCK],10800);
   u32 position=hud_tween[HC_CLOCK].position_at,content=hud_tween[HC_CLOCK].content_at;
-  hud_capture_ms=11000;key_handle(K_MAP);prepare(11000+(midway?125:500));key_handle(K_UP);
-  key_handle(K_ENTER);assert(modal==MOD_ROUTE_POINT&&pending_point_stop==stop);
-  s32 lat=pending_lat,lon=pending_lon;int tilt=map_tilt_q8,angle=freecam_course;u32 at=hud_capture_ms;
+  /* D-pad enters Direct Explore cleanly; OK opens sleek bottom point capsule! */
+  hud_capture_ms=11000;key_handle(K_UP);prepare(11000+(midway?125:500));
+  assert(rp_active&&rp_mode==RP_MODE_EXPLORE&&freecam);
+  key_handle(K_ENTER);assert(rp_explore_confirm&&rp_explore_focus==0);
+  s32 lat=cam_lat,lon=cam_lon;
   key_handle(K_ENTER);
-  assert(screen==SCR_MAP&&modal==MOD_NONE&&!freecam&&freecam_anim_mode==FC_ANIM_TO_CAR);
-  assert(map_tilt_q8==tilt&&freecam_course==angle&&freecam_anim_at==at);
+  /* Confirming routes directly into Mode 2 Route Preview without snapping! */
+  assert(screen==SCR_MAP&&rp_active&&rp_mode==RP_MODE_ROUTE&&freecam);
   assert(trip.count==(stop?2:1)&&trip.target[0].lat==lat&&trip.target[0].lon==lon&&nrecents==1);
   if(stop)assert(streq(trip.target[1].name,"Home"));
-  assert(hud_navigation.kind!=HUD_EXPLORE);
-  route_status=R_CALC;
+  /* Clock stays rock-steady throughout Explore -> Capsule -> Route Preview -> Exit. */
+  u32 at=hud_capture_ms;
+  key_handle(K_MAP);
+  assert(!rp_active&&!freecam);
   for(u32 dt=0;dt<=500;dt+=100){
    prepare(at+dt);
    assert(hud_box_eq(hud_pose(&hud_tween[HC_CLOCK],at+dt),clock));
    assert(hud_tween[HC_CLOCK].position_at==position&&hud_tween[HC_CLOCK].content_at==content);
-   assert(map_tilt_q8>=tilt&&map_tilt_q8<=256);
-   if(dt&&dt<500)assert(map_tilt_q8>tilt&&map_tilt_q8<256&&freecam_transition_active());
   }
   assert(!freecam_transition_active()&&map_tilt_q8==256&&view_course()==70);
   route_status=R_READY;prepare(at+600);assert(hud_box_eq(hud_pose(&hud_tween[HC_CLOCK],at+600),clock));
  }
- /* Declining the point keeps Explore and never creates a recent or transition. */
- baseline();trip.active=trip.count=0;nrecents=0;key_handle(K_MAP);prepare(10600);
- key_handle(K_ENTER);key_handle(K_RIGHT);key_handle(K_ENTER);
- assert(screen==SCR_MAP&&freecam&&!freecam_transition_active()&&!trip.active&&!nrecents);
+ /* Declining the Explore point capsule keeps Explore and creates no recent. */
+ baseline();trip.active=trip.count=0;route_status=hud_observed_route=R_IDLE;nrecents=0;
+ key_handle(K_UP);prepare(10600);
+ key_handle(K_ENTER);assert(rp_explore_confirm);
+ key_handle(K_RIGHT);key_handle(K_ENTER);
+ assert(rp_active&&rp_mode==RP_MODE_EXPLORE&&!rp_explore_confirm&&freecam&&!trip.active&&!nrecents);
 }
 static void driving_info(void){
  for(int guidance=0;guidance<2;guidance++)for(int named=0;named<2;named++){
@@ -118,56 +122,61 @@ static void auto_zoom_bands(void){
  assert(manual_zoom==MAX_EXPLORE_ZOOM&&active_zoom()==MAX_EXPLORE_ZOOM);
 }
 int main(void){
- baseline();prepare(10100);key_handle(K_MAP);prepare(10100);
- assert(freecam&&hud_navigation.kind==HUD_EXPLORE&&streq(card()->title,"Explore"));
- u32 term=hud_navigation.until,entrance=hud_tween[HC_STATUS].position_at;
+ /* MAP from idle driving opens Mode 1 Idle Hub ("No active route"); D-pad opens Mode 4 Explore ("Explore"). */
+ baseline();trip.active=0;route_status=hud_observed_route=R_IDLE;prepare(10100);
+ key_handle(K_MAP);prepare(10100);
+ assert(freecam&&rp_active&&rp_mode==RP_MODE_IDLE&&streq(rp_pill.cur.seg[0].text,"No active route"));
  prepare(10450);pref.debug=1;key_handle(K_SR);prepare(10450);
- assert(freecam_zoom==8&&hud_navigation.until==term&&streq(card()->title,"Explore"));
- assert(hud_tween[HC_STATUS].position_at==entrance);
+ assert(freecam_zoom==8&&streq(rp_pill.cur.seg[0].text,"No active route"));
  for(int i=0;i<20;i++){key_handle(K_SR);prepare(10450);}
- assert(freecam_zoom==MAX_EXPLORE_ZOOM&&hud_navigation.until==term);
- prepare(12100);assert(!card()->box.a);
+ assert(freecam_zoom==MAX_EXPLORE_ZOOM);
  for(int i=0;i<20;i++){key_handle(K_ESC);prepare(12100);}
- assert(freecam_zoom==0&&!card()->box.a&&!hud_navigation.kind);
- key_handle(K_UP);prepare(12150);assert(!card()->box.a); /* panning cannot replay entry */
+ assert(freecam_zoom==0);
  key_handle(K_MAP);prepare(12200);
- assert(!freecam&&hud_navigation.kind==HUD_AUTO_ZOOM&&streq(card()->title,"Auto zoom"));
- term=hud_navigation.until;prepare(12800);gps.mph10=600;prepare(13000);
+ assert(!freecam&&!rp_active&&hud_navigation.kind==HUD_AUTO_ZOOM&&streq(card()->title,"Auto zoom"));
+ u32 term=hud_navigation.until;prepare(12800);gps.mph10=600;prepare(13000);
  assert(streq(card()->title,"Auto zoom")&&hud_navigation.until==term);
  prepare(14500);assert(!card()->box.a);
- key_handle(K_MAP);prepare(14500);assert(freecam&&streq(card()->title,"Explore"));
- assert(hud_navigation.until==16300); /* a fresh Explore session gets one fresh notice */
+ /* D-pad enters Direct Explore with "Explore" pill; GPS panel collapses to 27 px and returns smoothly! */
+ pref.gps_hud=1;prepare(14500);assert(gps_hud_mode()==GPS_HUD_FULL);
+ key_handle(K_UP);prepare(14500);
+ assert(freecam&&rp_active&&rp_mode==RP_MODE_EXPLORE&&streq(rp_pill.cur.seg[0].text,"Explore"));
+ assert(gps_hud_mode()==GPS_HUD_MIN&&hud_tween[HC_CLOCK].target.box.h==27);
+ prepare(15100);key_handle(K_DOWN);prepare(15100);
+ assert(freecam&&rp_mode==RP_MODE_EXPLORE);
+ key_handle(K_MAP);prepare(15100);
+ assert(!freecam&&!rp_active&&hud_navigation.kind==HUD_AUTO_ZOOM&&gps_hud_mode()==GPS_HUD_FULL);
+ pref.gps_hud=0;
 
- baseline();key_handle(K_UP);prepare(10000);assert(freecam&&hud_navigation.kind==HUD_EXPLORE);
- term=hud_navigation.until;prepare(10600);key_handle(K_DOWN);prepare(10600);
- assert(hud_navigation.until==term); /* directional entry and later pans */
- key_handle(K_MAP);prepare(10600);assert(hud_navigation.kind==HUD_AUTO_ZOOM);
- term=hud_navigation.until;key_handle(K_MAP);prepare(10700);assert(hud_navigation.until==term&&!freecam);
-
- baseline();gps.fix=track_valid=0;key_handle(K_MAP);assert(!freecam&&!hud_navigation.kind);
- baseline();pref.autozoom=0;key_handle(K_MAP);prepare(10600);key_handle(K_MAP);prepare(10600);
+ baseline();trip.active=0;route_status=hud_observed_route=R_IDLE;gps.fix=track_valid=0;
+ key_handle(K_MAP);assert(!freecam&&rp_active&&rp_mode==RP_MODE_IDLE);
+ key_handle(K_MAP);assert(!rp_active&&!freecam);
+ baseline();trip.active=0;route_status=hud_observed_route=R_IDLE;pref.autozoom=0;
+ key_handle(K_MAP);prepare(10600);key_handle(K_MAP);prepare(10600);
  assert(!pref.autozoom&&hud_navigation.kind==HUD_MANUAL_ZOOM&&!streq(card()->title,"Auto zoom"));
- /* Temporary manual override: MAP restores Auto, and only the next MAP explores. */
- baseline();key_handle(K_SR);prepare(10000);
+ /* Temporary manual override: MAP restores Auto, and only the next MAP opens Hub. */
+ baseline();trip.active=0;route_status=hud_observed_route=R_IDLE;key_handle(K_SR);prepare(10000);
  assert(pref.autozoom&&zoom_override==8&&!freecam&&streq(card()->title,"Manual zoom"));
- term=hud_navigation.until;entrance=hud_tween[HC_STATUS].position_at;
+ term=hud_navigation.until;u32 entrance=hud_tween[HC_STATUS].position_at;
  prepare(10400);key_handle(K_ESC);prepare(10400);
  assert(zoom_override==7&&streq(card()->title,"Manual zoom")&&hud_navigation.until>term);
  assert(hud_tween[HC_STATUS].position_at==entrance);
+ trip.active=1;route_status=hud_observed_route=R_READY;
  key_handle(K_ENTER);prepare(10400);assert(zoom_override==7&&hud_navigation.kind==HUD_JOURNEY);
- key_handle(K_MAP);prepare(10400);assert(zoom_override==-1&&!freecam&&streq(card()->title,"Auto zoom"));
- key_handle(K_MAP);prepare(10400);assert(freecam&&streq(card()->title,"Explore"));
- /* Arrows still enter Explore directly from an override, clearing that override. */
+ key_handle(K_MAP);prepare(10400);assert(zoom_override==-1&&!freecam&&!rp_active&&streq(card()->title,"Auto zoom"));
+ trip.active=0;route_status=hud_observed_route=R_IDLE;
+ key_handle(K_MAP);prepare(10400);assert(freecam&&rp_active&&rp_mode==RP_MODE_IDLE&&streq(rp_pill.cur.seg[0].text,"No active route"));
+ /* Arrows still enter Direct Explore from an override, clearing that override. */
  baseline();key_handle(K_SR);key_handle(K_UP);prepare(10000);
- assert(freecam&&zoom_override==-1&&streq(card()->title,"Explore"));
- /* Manual setting is a default state: MAP enters Explore without a reset step. */
- baseline();pref.autozoom=0;key_handle(K_SR);prepare(10000);
+ assert(freecam&&rp_active&&rp_mode==RP_MODE_EXPLORE&&zoom_override==-1&&streq(rp_pill.cur.seg[0].text,"Explore"));
+ /* Manual setting is a default state: MAP enters Hub without a reset step. */
+ baseline();trip.active=0;route_status=hud_observed_route=R_IDLE;pref.autozoom=0;key_handle(K_SR);prepare(10000);
  assert(!pref.autozoom&&zoom_override==-1&&streq(card()->title,"Manual zoom"));
- key_handle(K_MAP);prepare(10000);assert(freecam);
+ key_handle(K_MAP);prepare(10000);assert(freecam&&rp_active&&rp_mode==RP_MODE_IDLE);
  /* A clamp with no zoom change cannot invent a temporary override or notice. */
  baseline();gps.mph10=0;auto_zoom_level=MAX_EXPLORE_ZOOM;key_handle(K_SR);prepare(10000);
  assert(zoom_override==-1&&!hud_navigation.kind);
  auto_zoom_bands();point_confirmation();driving_info();
  puts("Selected-point routing: direct animated return, mid-entry reversal, stops, persistent time/temperature and cancellation passed.");
- puts("Zoom notices: one Explore entry, silent pan/zoom and limits, stable Debug text, MAP restores Auto before Explore, OK retains ETA, arrows enter from overrides, manual setting and transition guards passed.");
+ puts("Zoom notices: Hub/Explore entry, silent pan/zoom and limits, GPS panel collapse, MAP restores Auto before Hub, OK retains ETA, arrows enter from overrides, manual setting and transition guards passed.");
 }

@@ -155,6 +155,7 @@ def main():
     parser.add_argument('--country',action='append',default=[],help='expected ISO code; fail if absent from extract bounds')
     parser.add_argument('--speed-import',type=Path,help='optional JSON corrections for untagged OSM ways, with source attribution')
     parser.add_argument('--camera-import',type=Path,action='append',default=[],help='optional camera CSV, repeatable')
+    parser.add_argument('--guidance',action='store_true',help='optional OEM highway signboard & lane guidance sidecar (guidance.cpg)')
     parser.add_argument('--output',type=Path,default=HERE/'output')
     parser.add_argument('--work',type=Path,help='reusable scratch directory')
     parser.add_argument('--cache',type=Path,default=HERE/'.cache')
@@ -273,14 +274,22 @@ def main():
     from build_cameras import build as build_cameras
     camera_report=build_cameras(pbf,[p.expanduser().resolve() for p in args.camera_import],staged/'cameras.cpc',regions)
     print(json.dumps(camera_report,indent=2))
+    guidance_report=None
+    if args.guidance:
+        print('Building optional OEM highway signboards & lane guidance (guidance.cpg)…',flush=True)
+        from build_guidance import build_from_pbf as build_guidance
+        guidance_report=build_guidance(pbf,staged/'route.cpr',staged/'guidance.cpg')
+        print(json.dumps(guidance_report,indent=2))
     if not args.atlas_region:
         font=HERE/'data/global-fonts.cpf'
         font_info=json.loads(font.with_suffix('.cpf.json').read_text())
         if sha(font)!=font_info['sha256']:parser.error('Bundled native font pack failed checksum validation')
         shutil.copyfile(font,staged/'fonts.cpf')
     names = (*REGIONAL,'cameras.cpc') if args.atlas_region else NAMES
+    if args.guidance:
+        names = (*names, 'guidance.cpg')
     if any((staged/n).stat().st_size>=0x80000000 for n in names):raise RuntimeError('Navigation file exceeds the device 2 GiB seek limit; use a smaller region')
-    report = {'builder':'global-atlas-region-2' if args.atlas_region else 'global-navigation-2','speed_import':speed_import.identity if speed_import else None,'source':{**source,'intersecting_countries':countries},'regions':region_report,'timezones':timezone_report,'cameras':camera_report,'files':{
+    report = {'builder':'global-atlas-region-2' if args.atlas_region else 'global-navigation-2','speed_import':speed_import.identity if speed_import else None,'source':{**source,'intersecting_countries':countries},'regions':region_report,'timezones':timezone_report,'cameras':camera_report,'guidance':guidance_report,'files':{
         name:{'bytes':(staged/name).stat().st_size,'sha256':sha(staged/name)} for name in names}}
     # Publish only after every component has built and passed its inspector.
     output.mkdir(parents=True,exist_ok=True)

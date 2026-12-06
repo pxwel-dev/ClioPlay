@@ -45,7 +45,7 @@ static void reference_line(int x0,int y0,int x1,int y1,u16 c,int wid){
  int soft=0;
 #if MAP_ANTIALIAS
  /* Only the thinnest road class gets the wider reconstruction filter. */
- soft=wid==1&&map_mask_active&&map_mask_count==6&&map_mask_shift==0;
+ soft=wid==1&&map_mask_active&&(map_mask_kind==1||map_mask_kind==MAP_MASK_CASING)&&map_mask_shift==0;
 #endif
  int dx=x1-x0,dy=y1-y0,steep=(dy<0?-dy:dy)>(dx<0?-dx:dx);
  if(steep){int t=x0;x0=y0;y0=t;t=x1;x1=y1;y1=t;}

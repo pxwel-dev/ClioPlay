@@ -10,17 +10,20 @@ import sys
 import tempfile
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
-from render_gallery import (ANIMATION_SAMPLE_MS, BLUETOOTH_SAMPLES, MENU_ENTRY_SAMPLES, MENU_RETURN_SAMPLES, PHONE_CALC_SAMPLES, ROUNDABOUT_ETA_SAMPLES,
-                            SPEED_WARNING_SAMPLES, EXPLORE_SAMPLES, TWEEN_STEPS, ZOOM_MODE_SAMPLES, ROUTE_READY_SAMPLES, POPUP_SAMPLES,
-                            TRIPS_LAYOUT_SAMPLES, TRIPS_EMPTY_SAMPLES, POPUPS_LAYOUT_SAMPLES,
-                            V216_COORDINATES_SAMPLES, V216_HUD_SETTINGS_SAMPLES,
-                            V216_BLUETOOTH_HIDDEN_SAMPLES, V216_ITINERARY_SAMPLES,
-                            V220_DESTINATION_SAMPLES, V220_DIVERSION_SAMPLES, V220_FREQUENT_PLACE_SAMPLES,
-                            V223_NEARBY_SAMPLES, V223_SECONDARY_MANOEUVRE_SAMPLES, V223_VIEW_DIVERSION_SAMPLES,
+from render_gallery import (ANIMATION_SAMPLE_MS, BLUETOOTH_SAMPLES, PHONE_CALC_SAMPLES, ROUNDABOUT_ETA_SAMPLES,
+                            SPEED_WARNING_SAMPLES, EXPLORE_SAMPLES, TWEEN_STEPS, ZOOM_MODE_SAMPLES, ROUTE_READY_SAMPLES,
+                            TRIPS_EMPTY_SAMPLES,
+                            V216_HUD_SETTINGS_SAMPLES,
+                            V216_BLUETOOTH_HIDDEN_SAMPLES,
+                            V220_DESTINATION_SAMPLES, V220_FREQUENT_PLACE_SAMPLES,
+                            V223_SECONDARY_MANOEUVRE_SAMPLES,
                             V224_ML_ETA_HABITS_SAMPLES, V224_ML_SLOWDOWNS_SAMPLES,
                             V224_ML_PARKING_POIS_SAMPLES, V224_ML_ADAPTIVE_HUD_SAMPLES,
                             V225_GPS_PANEL_SAMPLES, V227_CAMERA_ALERTS_SAMPLES,
-                            V300_MULTILEG_SAMPLES, V300_QR_SYNC_SAMPLES, V300_PHONE_LINK_SAMPLES,
+                            V300_QR_SYNC_SAMPLES, V300_PHONE_LINK_SAMPLES,
+                            V400_NAV_LANES_SAMPLES, V400_ROUTE_PREVIEW_SAMPLES,
+                            V400_NAV_DIV_SAMPLES, V400_PREV_DIV_SAMPLES,
+                            V400_TRIP_SUMMARY_SAMPLES,
                             ROOT, sha)
 
 
@@ -36,38 +39,34 @@ def timed_scenes(prefix, samples, end):
 
 def previews():
     road_frames = sorted({0,5300}|{at+step for at in (100,1100,4100) for step in TWEEN_STEPS})
-    status_samples = sorted({at+step for at in (0,800,1600,2600,6500,7000) for step in TWEEN_STEPS} | {4400,4800,5400,6100,6200,6280,6360,6440,8600})
+    status_samples = sorted({at+step for at in (0,900,1800,2800,5100,6500,9500,10700,11900,12800) for step in TWEEN_STEPS} | {11100,11500,14000})
     metadata_samples = sorted({at+step for at in (0,900,1700,2900,4300,8500) for step in TWEEN_STEPS} | {700,2600,3900,7200,9200})
     boot = [(f'boot-fade-{ms:04d}', ANIMATION_SAMPLE_MS) for ms in range(0, 500, ANIMATION_SAMPLE_MS)]
     boot += [('boot-fade-0500', 400), ('boot-fade-0900', 700)]
     boot[0] = (boot[0][0], 750)
     plans = {
-        'v223-nearby-pois.gif': timeline('night', timed_scenes('preview-v223-nearby-pois', V223_NEARBY_SAMPLES, 11000)),
         'v223-secondary-manoeuvre.gif': timeline('night', timed_scenes('preview-v223-secondary-manoeuvre', V223_SECONDARY_MANOEUVRE_SAMPLES, 7800)),
-        'v223-view-diversion.gif': timeline('night', timed_scenes('preview-v223-view-diversion', V223_VIEW_DIVERSION_SAMPLES, 13700)),
         'v224-ml-eta-and-habits.gif': timeline('night', timed_scenes('preview-v224-ml-eta-and-habits', V224_ML_ETA_HABITS_SAMPLES, 7600)),
         'v224-ml-slowdowns.gif': timeline('night', timed_scenes('preview-v224-ml-slowdowns', V224_ML_SLOWDOWNS_SAMPLES, 10800)),
-        'v224-ml-parking-and-pois.gif': timeline('night', timed_scenes('preview-v224-ml-parking-and-pois', V224_ML_PARKING_POIS_SAMPLES, 10500)),
+        'v224-ml-parking-and-pois.gif': timeline('night', timed_scenes('preview-v224-ml-parking-and-pois', V224_ML_PARKING_POIS_SAMPLES, 11800)),
         'v224-ml-adaptive-hud.gif': timeline('day', timed_scenes('preview-v224-ml-adaptive-hud', V224_ML_ADAPTIVE_HUD_SAMPLES, 10100)),
-        'v225-gps-panel.gif': timeline('night', timed_scenes('preview-v225-gps-panel', V225_GPS_PANEL_SAMPLES, 8700)),
+        'v225-gps-panel.gif': timeline('night', timed_scenes('preview-v225-gps-panel', V225_GPS_PANEL_SAMPLES, 13100)),
         'v227-camera-alerts.gif': timeline('night', timed_scenes('preview-v227-camera-alerts', V227_CAMERA_ALERTS_SAMPLES, 8600)),
-        'v300-multileg-and-chevron.gif': timeline('night', timed_scenes('preview-v300-multileg', V300_MULTILEG_SAMPLES, 10600)),
-        'v300-qr-sync-and-connect.gif': timeline('night', timed_scenes('preview-v300-qr-sync', V300_QR_SYNC_SAMPLES, 11100)),
+        'v300-qr-sync-and-connect.gif': timeline('night', timed_scenes('preview-v300-qr-sync', V300_QR_SYNC_SAMPLES, 14300)),
+        'v400-navigation-lanes.gif': timeline('day', timed_scenes('preview-v400-nav-lanes', V400_NAV_LANES_SAMPLES, 11000)),
+        'v400-route-preview.gif': timeline('day', timed_scenes('preview-v400-route-preview', V400_ROUTE_PREVIEW_SAMPLES, 11000)),
+        'v400-navigation-diversions.gif': timeline('day', timed_scenes('preview-v400-nav-div', V400_NAV_DIV_SAMPLES, 11200)),
+        'v400-preview-diversions.gif': timeline('day', timed_scenes('preview-v400-prev-div', V400_PREV_DIV_SAMPLES, 11000)),
+        'v400-trip-summary.gif': timeline('night', timed_scenes('preview-v400-trip-summary', V400_TRIP_SUMMARY_SAMPLES, 8800)),
         'v220-frequent-place.gif': timeline('night', timed_scenes('preview-v220-frequent-place', V220_FREQUENT_PLACE_SAMPLES, 5900)),
         'v220-destination-prediction.gif': timeline('night', timed_scenes('preview-v220-destination-prediction', V220_DESTINATION_SAMPLES, 6500)),
-        'v220-intelligent-diversions.gif': timeline('night', timed_scenes('preview-v220-intelligent-diversions', V220_DIVERSION_SAMPLES, 6200)),
-        'v216-coordinates.gif': timeline('night', timed_scenes('preview-v216-coordinates', V216_COORDINATES_SAMPLES, 11200)),
         'v216-hud-settings.gif': timeline('night', timed_scenes('preview-v216-hud-settings', V216_HUD_SETTINGS_SAMPLES, 10000)),
         'v216-bluetooth-hidden.gif': timeline('night', timed_scenes('preview-v216-bluetooth-hidden', V216_BLUETOOTH_HIDDEN_SAMPLES, 9600)),
-        'v216-itinerary.gif': timeline('night', timed_scenes('preview-v216-itinerary', V216_ITINERARY_SAMPLES, 9900)),
-        'trips-layout.gif': timeline('night', timed_scenes('preview-trips-layout', TRIPS_LAYOUT_SAMPLES, 13200)),
-        'trips-empty-layout.gif': timeline('night', timed_scenes('preview-trips-empty', TRIPS_EMPTY_SAMPLES, 6200)),
-        'popups-layout.gif': timeline('night', timed_scenes('preview-popups-layout', POPUPS_LAYOUT_SAMPLES, 10800)),
+        'trips-empty-layout.gif': timeline('night', timed_scenes('preview-trips-empty', TRIPS_EMPTY_SAMPLES, 10500)),
         'boot-day.gif': timeline('day', boot),
         'boot-night.gif': timeline('night', boot),
-        'popups.gif': timeline('night', timed_scenes('preview-popups', POPUP_SAMPLES, 7200)),
         'metadata-updates.gif': timeline('night', timed_scenes('preview-metadata', metadata_samples, 9600)),
-        'status-notifications.gif': timeline('night', timed_scenes('preview-status', status_samples, 9200)),
+        'status-notifications.gif': timeline('night', timed_scenes('preview-status', status_samples, 14400)),
         'driving.gif': timeline('night', [
             (f'hud-road-then-camera-{start:04d}', end - start)
             for start, end in zip(road_frames, road_frames[1:])
@@ -75,7 +74,7 @@ def previews():
         'menus.gif': timeline('night', timed_scenes('preview-menu-tour', sorted(
             {at+step for at in (0,700,1500,2300,3100,3800,4600,5400,6200,7000,7800,8600,9400) for step in TWEEN_STEPS}|{9800}), 9900)),
         'bluetooth.gif': timeline('night', timed_scenes('hud-bluetooth', BLUETOOTH_SAMPLES, 4750)),
-        'v300-clioplay-link.gif': timeline('night', timed_scenes('preview-v300-phone-link', V300_PHONE_LINK_SAMPLES, 8800)),
+        'v300-clioplay-link.gif': timeline('night', timed_scenes('preview-v300-phone-link', V300_PHONE_LINK_SAMPLES, 10700)),
         'speed-warning.gif': timeline('night', timed_scenes('hud-speed-warning', SPEED_WARNING_SAMPLES, 3650)),
         'map-browsing.gif': timeline('night', timed_scenes('preview-zoom-modes', ZOOM_MODE_SAMPLES, 6500)),
         'roundabout-eta.gif': timeline('night', timed_scenes('preview-roundabout-eta', ROUNDABOUT_ETA_SAMPLES, 5600)),
@@ -84,20 +83,16 @@ def previews():
             ('preview-coordinates-longitude',900), ('preview-coordinates-name',800),
             ('preview-coordinates-review',1100),
             *timed_scenes('coordinate-route-calculating', list(PHONE_CALC_SAMPLES), 1300),
+            ('coordinate-route-preview',1400),
             *timed_scenes('coordinate-route-ready', list(ROUTE_READY_SAMPLES), 1700),
-            ('coordinate-route-recents',900),
         ]),
         'map-point-route.gif': timeline('night', [
             ('map-point-driving',600),
             *timed_scenes('map-point-explore', list(EXPLORE_SAMPLES), 1000),
             ('map-point-selected',1000), ('map-point-confirm',1400),
             *timed_scenes('map-point-calculating', list(PHONE_CALC_SAMPLES), 1300),
+            ('map-point-framed',1200),
             *timed_scenes('map-point-ready', list(ROUTE_READY_SAMPLES), 1700),
-        ]),
-        'coordinates.gif': timeline('night', [(f'preview-coordinates-{stage}', ms) for stage, ms in [('entry',700),('latitude',1000),('longitude',1000),('name',1000),('review',1600),('saved',1500)]]),
-        'add-stop.gif': timeline('night', [
-            ('preview-add-stop', 1100), ('preview-add-source', 1200),
-            ('preview-pick-favourite', 1250), ('preview-stop-review', 1100), ('preview-stop-added', 1700),
         ]),
     }
 
@@ -208,14 +203,13 @@ def compose_phone(captures, output, sequence, supplied, previous):
         image.paste(panel,(16,40))
         with Image.open(captures/native) as head:image.paste(head.convert('RGB'),(440,110))
         caption=(
-            'Send multi-stop trip without a receive screen' if at<900
-            else 'Receiving 3 stops via CLP3' if at<2300
-            else 'Trip ready · active leg + future legs' if at<4800
-            else 'Next + Total ETAs & Places sync' if at<6600
-            else 'Car settings & Driving Insights synced'
+            '1. Scan car QR to pair & open ClioPlay Link' if at<1600
+            else '2. Send destinations or scenic drives over Bluetooth' if at<3600
+            else '3. Instant route, stops & car settings sync' if at<7400
+            else '4. Scan car QR to sync places & driving insights'
         )
         draw.text((440,402),caption,font=font,fill='white')
-        draw.text((440,432),'ClioPlay Link + native UI; transport simulated',font=font,fill=(151,166,185))
+        draw.text((440,432),'ClioPlay Link phone app + native car screen',font=font,fill=(151,166,185))
         name=f'{index:03d}.png';image.save(output/name);timeline_out.append((name,ms));at+=ms
     return timeline_out,provenance
 
@@ -281,8 +275,8 @@ def main():
             ]}
         provenance = {
             'coordinate-route.gif': (
-                'Production remote handlers create the destination and production routing '
-                'runs to R_READY on the local map bundle; target coordinates and nonempty '
+                'Production remote handlers open Coordinates from MAP / More, frame the '
+                'calculated route and start guidance on the local map bundle. Target coordinates and nonempty '
                 'route geometry are asserted. GPS is held stationary. The 1.3-second '
                 'calculation display is a controlled preview interval, not a timing benchmark.'),
             'map-point-route.gif': (
@@ -290,36 +284,12 @@ def main():
                 'runs to R_READY on the local map bundle; target coordinates and nonempty '
                 'route geometry are asserted. GPS is held stationary. The 1.3-second '
                 'calculation display is a controlled preview interval, not a timing benchmark.'),
-            'v220-intelligent-diversions.gif': (
-                'Real Central London (Paddington to City of London) route and legal '
-                'alternative geometry from the installed CPR2 routing graph. The active '
-                'route uses the v2.2.6.2 fewer-turns preference (-3 turns for +1.0 s, '
-                'zero U-turn spurs) and is shorter and faster than the diversion in clear '
-                'traffic. Historical congestion observations are controlled examples. The '
-                'production traffic search, shared-geometry rendering, BT CTRL, Explore '
-                'diversion preview and direct map confirmation handler are used. This is '
-                'not a claim about actual traffic conditions.'),
-            'v223-view-diversion.gif': (
-                'Real Central London (Paddington to City of London) route and legal '
-                'alternative geometry from the installed CPR2 routing graph. The clip '
-                'starts with the clear-road ETA on the v2.2.6.2 route chosen by the '
-                'fewer-turns preference (-3 turns for +1.0 s, zero U-turn spurs). The '
-                'diversion is longer and slower in clear traffic. Historical congestion '
-                'observations are controlled examples. The production traffic search, '
-                'shared-geometry rendering, BT CTRL, Explore diversion preview and direct '
-                'map confirmation handler are used. This is not a claim about actual '
-                'traffic conditions.'),
             'v223-secondary-manoeuvre.gif': (
                 'Real Milton Keynes (Central Milton Keynes to Bletchley) route calculated '
                 'by v2.2.6.2 production routing from the installed CPR2 routing graph '
                 'with zero U-turn spurs. Vehicle movement along route vertices is '
                 'simulated; production nav_maneuver_find() and nav_next_maneuver_find() '
                 'drive both Turn cards across chained normal turns and roundabouts.'),
-            'v223-nearby-pois.gif': (
-                'Real Bristol city-centre POI tiles scanned offline by production '
-                'nearby_scan() from the installed CPM5 map bundle (Z5 3x3 inner pass '
-                'plus Z3 expanding rings), using production remote handlers to add a '
-                'nearby Bristol fuel stop to the itinerary.'),
             'v224-ml-eta-and-habits.gif': (
                 'Real Central London (Westminster to Paddington via Mayfair) spur-free '
                 'route and legal parallel-street usual-route alternative (Park Street and '
@@ -349,9 +319,10 @@ def main():
                 'from the driving map (first OK shows road name and ETA, second OK '
                 'expands the clock pill with live seconds, recessed compass, heading, '
                 'GST accuracy, signal bars/satellites, altitude and coordinates), '
-                'non-overlapping BT CTRL status pill, compact 52 px strip above a '
-                'centred confirmation popup, seconds-only menu fold, and smooth return '
-                'to full driving GPS HUD.'),
+                '104 px medium panel alongside example lane and roundabout cues, '
+                '52 px small panel beside the trip-resume prompt, and the 27 px clock with '
+                'seconds, temperature and live weather in Settings and MAP. The full '
+                '148 px panel returns when space allows.'),
             'v227-camera-alerts.gif': (
                 'Real Central London route (A3211 Victoria Embankment to Blackfriars) '
                 'calculated against the UK CPR2 graph, demonstrating v2.2.7 camera '
@@ -360,28 +331,52 @@ def main():
                 'BT-CTRL-style capsule progress bar, synced red overspeed rim and red '
                 'map badge, clean centred red-light alert, and active average-speed '
                 'zone progress with twin-camera exit marker.'),
-            'v300-multileg-and-chevron.gif': (
-                'Real Manchester 3-stop itinerary (Northern Quarter -> Shell Deansgate -> '
-                'Manchester Piccadilly -> MediaCityUK) calculated against the UK CPR2 '
-                'routing graph by production route_start() and trip_plan_service_until(): '
-                'Z8 driving approaching a real turn with perspective-scaled white '
-                'on-carriageway turn chevron (draw_route_turn_chevron) and Option B '
-                'next-stop HUD, Z5 overview with active Leg 0 in magenta (C_ROUTE) and '
-                'future Legs 1-2 in lavender (C_ROUTE_FUTURE), and Menu -> Trip showing '
-                'both Next and Total journey ETAs and per-stop arrival times.'),
             'v300-qr-sync-and-connect.gif': (
                 'Real Manchester map and production qr_encode.h / qr_sync.h optical '
                 'pipeline: Bluetooth -> Pair new phone with built-in Connect QR staying '
                 'open upon pairing (Connected + Done button) until CLP3:H Link Ping '
-                'auto-closes it, followed by CLP3:Q:S popping up the frosted-glass '
-                'floating map QR pill, stepping stacked CS1 frames on CLP3:Q:A ACKs, '
-                'flashing Synced on CLP3:Q:D, and auto-dismissing back to the map.'),
+                'auto-closes it. CLP3:Q:S folds the point confirmation in Explore '
+                'and the expanded GPS clock in driving mode. CLP3:Q:A steps the '
+                'CS1 frames and CLP3:Q:D flashes Synced.'),
             'v300-clioplay-link.gif': (
                 'Side-by-side composite pairing Retina captures of live ClioPlay Link v3.0 '
-                'with production ClioPlay v3.0 framebuffer frames on the real Manchester '
+                'with production ClioPlay v4.0 framebuffer frames on the real Manchester '
                 'CPR2 graph: 3-stop CLP3:T burst (Receiving trip capsule progress -> '
-                'atomic multi-leg magenta+lavender route), Trip sheet with Next + Total '
-                'ETAs, Places sync, Driving Insights, and live CLP3:P car settings update.'),
+                'atomic multi-leg magenta+lavender route), MAP Trip drawer, Settings '
+                'closing before the live-map QR appears, Places sync, Driving Insights, '
+                'and a live CLP3:P car settings update.'),
+            'v400-navigation-lanes.gif': (
+                'Real Manchester CPR2 route demonstrating v4.0 frosted-glass country-tinted '
+                'OEM highway signboards in the bottom-centre HC_ROAD slot (suppressing road name, '
+                '4 s road-name hold lifecycle, seamless Day Blue -> Green switch, speed camera '
+                'priority takeover, Night Blue glass, and smooth fade-out), lane guidance strip, '
+                'and strictly inset white directional turn chevrons.'),
+            'v400-route-preview.gif': (
+                'Real Manchester 3-stop motorway route demonstrating the v4.0 Unified Live-Map Hub: '
+                'smooth MAP transition from 3D driving with nav-pill fade and HC_STATUS-to-combined '
+                '27 px top-left pill morph, full-width 440x162 route framing, switching 3 route '
+                'alternatives, rising Trip drawer with per-leg ETAs and pinned Add stop / New / Cancel '
+                'footer framing Stockport in magenta while Leg 0 stays purple, rising Options drawer '
+                'recalculating Avoid motorways live, and smooth return to 3D driving. Alternative '
+                'geometry on the first leg is illustrative.'),
+            'v400-navigation-diversions.gif': (
+                'Real Central London route comparing a manually blocked road, historical '
+                'traffic and a preferred route. OK on the driving prompt frames the '
+                'comparison, and OK on the highlighted bypass returns to driving.'),
+            'v400-preview-diversions.gif': (
+                'Real Central London route demonstrating left/right route emphasis and '
+                'the return animation for a road block, historical traffic and a usual route.'),
+            'v400-trip-summary.gif': (
+                'Real Manchester route demonstrating v4.0 ignition-off Trip Summary: single '
+                '30-second Shut down countdown (instant on press), immediate countdown pause into '
+                'cyan sync progress once optical QR scanning starts, and automatic power-down '
+                '1 second after Synced confirmation.'),
+            'status-notifications.gif': (
+                'Real Manchester driving map covering all shared HC_STATUS pill notifications in '
+                'one loop: Acquiring GPS, Volume, Phone connected, GPS active, live Weather hazard '
+                '(inline weather glyph + clock pill temperature), a manually blocked road '
+                '(red overlay and no-entry marker), Action confirmation, '
+                'Calculating route progress, and No active route.'),
         }
         for name, note in provenance.items():
             if name in reports:

@@ -32,11 +32,10 @@ The build also regenerates the splash icon's 8×8 coverage masks from
 `tools/build_splash_icon.py`. This needs only Python's standard library; the head
 unit composites the small masks directly without a supersampled framebuffer.
 
-This `src/` directory is the canonical development tree inside
-`CLIOPLAY-LATEST-VERSION/`. A successful `--install` build also refreshes the
-parent folder’s clean-install publication. When UI sources change, use the
-rebuild command above, then regenerate the README previews before running
-`python3 tools/refresh_latest.py`. The publication check compares the preview
+This `src/` directory is the canonical development tree. In the portable
+checkout, the parent folder also holds the generated publication. When UI
+sources change, rebuild the programs, regenerate the affected README
+previews, then run `python3 tools/refresh_latest.py`. The publication check compares the preview
 source and executable hashes with the current build.
 Documentation/packaging changes need `python3 tools/refresh_latest.py`; use
 `python3 tools/refresh_latest.py --check` to verify the maintained delivery against
@@ -50,9 +49,8 @@ vendored LLVM compiler-rt for ARM7TDMI. HarfBuzz and SheenBidi are vendored too.
 
 Executables are freestanding static ARMv4T ELF32, EABI5 soft float, legacy Linux
 OABI syscalls, image base 0x10000 and 64 KiB segment alignment. Build checks reject
-dynamic loaders, missing entry points and unresolved symbols. The main executable
-previously had about 10.9 MiB BSS (2.1.8; use the current build report for the new size), including the bounded 2 MiB shaping arena and existing map/
-route caches. Native font tables are mapped on demand; glyph bitmaps stay on the
+dynamic loaders, missing entry points and unresolved symbols. Check the current `clio040.build.json` for the main program's BSS size,
+which includes the bounded 2 MiB text-shaping arena and the map and route caches. Native font tables are mapped on demand; glyph bitmaps stay on the
 card, with a bounded RAM cache. Actual total memory/performance needs hardware
 measurement. `--no-map-antialias` is a build-time rendering fallback.
 
@@ -237,17 +235,16 @@ The output stays outside the publication. `tests/boot-transition.c` verifies the
 cross-fade endpoints, invalid/stale input, cancellation, memory cleanup and the
 normal 20 FPS / route-calculation 5 FPS compositor cadence.
 
-## Scheduled Auto theme
+## Solar, custom schedule and headlight Auto theme
 
-`clio843/src/boot_theme.h` shares the daily schedule between the splash and UI.
-`daystart` and `nightstart` in `prefs.ini` store local minutes after midnight.
-Older preferences use Day at 07:00 and Night at 18:00. Invalid or identical
-times revert to these defaults.
-
-Choose Auto in Settings, then scroll to Day starts and Night starts.
-OK switches between hours and minutes; Left/Right adjusts the highlighted
-part. The schedule repeats daily and supports a Day interval crossing midnight.
-Day/Night overrides take priority.
+`clio843/src/boot_theme.h` shares theme resolution between the splash and UI.
+`solar_theme.h` calculates civil twilight using GPS position and UTC date.
+In **Settings → Display**, choose **Auto** and select **Solar** or **Custom**
+under **Auto schedule**. Custom times use `daystart` and `nightstart` in
+`prefs.ini`, stored as local minutes after midnight. Invalid or identical times
+use 07:00 and 18:00. **OK** switches the highlighted hour/minute field and
+**Left / Right** changes it. **Headlight night** lets live vehicle headlight
+state select Night in Auto. Explicit Day or Night selections take priority.
 
 Live decisions use the displayed local clock. Before GPS time arrives, the UI
 and splash use the unit's UTC clock plus the saved local offset. Automatic
@@ -315,9 +312,9 @@ project helpers are included separately; see [source status](docs/source-status.
 `clio843/src/release_version.h` from it and records the version in each binary’s
 build report. The Settings footer and UI/Bluetooth startup logs use that generated value. Bootstrap
 scripts declare the same `CLIOPLAY_VERSION`. Use
-`python3 tools/release_version.py --set 2.2.3` (or the intended new version) to
+`python3 tools/release_version.py --set <version>` to
 synchronise the header, bootstrap versions and `bootstrap-SHA256.json`.
-Alternatively, `python3 tools/rebuild_arm.py --version 2.2.3` synchronises and
+Alternatively, `python3 tools/rebuild_arm.py --version <version>` synchronises and
 rebuilds in one command.
 `python3 tools/release_version.py --check` rejects mismatched labels before
 building or publishing. Downloader user agents also read `VERSION`. Map formats,
