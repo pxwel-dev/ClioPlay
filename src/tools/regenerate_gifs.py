@@ -7,7 +7,7 @@ Without map assets (quick preview of changed UI):
 
 With your existing Newcastle/UK map bundle (all published GIFs, or selected ones):
     python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps
-    python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --only v400-preview-diversions
+    python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --only v400-navigation-diversions
     python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --list
 
 You can optionally specify --phone-capture /path/to/browser/captures for a fresh

@@ -37,9 +37,9 @@ All previews below are captured directly from ClioPlay's native `480 × 272` scr
 | --- | --- |
 | ![Unified Live-Map Hub in Manchester transitioning smoothly from 3D driving via MAP, framing the active leg with combined top-left pill, switching route alternatives, rising Trip drawer with pinned Add stop / New / Cancel footer, and live Avoid motorways recalculation](src/docs/demo/v400-route-preview.gif) | ![Powering off from a route preview returns the map to driving mode and shows the Trip Summary. Its countdown pauses while the phone scans the sync QR code.](src/docs/demo/v400-trip-summary.gif) |
 
-| Road closures, historical traffic & usual routes (Navigation Mode) | Compare routes on the map (En-Route Diversion Preview) |
+| En-route diversions for closures, historical traffic & usual routes | Browse the map & route anywhere offline |
 | --- | --- |
-| ![Central London driving and Diversion Preview for a road marked closed, historical traffic, and a usual route](src/docs/demo/v400-navigation-diversions.gif) | ![Comparing a closure bypass, historical traffic diversion, and usual route on the map before returning to 3D driving](src/docs/demo/v400-preview-diversions.gif) |
+| ![Driving prompts open a map comparison for a closure bypass, a historical traffic detour and a usual route before returning to guidance](src/docs/demo/v400-navigation-diversions.gif) | ![Direct Explore from driving over Manchester, panning to drop a pin with the sleek bottom confirmation capsule, live street-route framing and smooth return to 3D guidance](src/docs/demo/map-point-route.gif) |
 
 | Status bar, weather & road closures | Speed cameras & speeding alerts |
 | --- | --- |
@@ -52,10 +52,6 @@ All previews below are captured directly from ClioPlay's native `480 × 272` scr
 | Find fuel, parking & hospitals along your route | Slowdown, ice & winter hazard warnings |
 | --- | --- |
 | ![Usual parking and recurring stop suggestions in Leeds followed by the Unified Live-Map Hub Trip drawer adding a ranked along-route Fuel stop with preferred-station star and live map pin](src/docs/demo/v224-ml-parking-and-pois.gif) | ![Automatic warnings for frequent braking spots, freezing road hazards at 1 C and winter-adjusted arrival times in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) |
-
-| Browse the map & route anywhere offline | Adaptive GPS panel with lane guidance |
-| --- | --- |
-| ![Direct Explore from driving over Manchester, panning to drop a pin with the sleek bottom confirmation capsule, live street-route framing and smooth return to 3D guidance](src/docs/demo/map-point-route.gif) | ![The GPS panel shows four heights, making room for lane guidance, the secondary manoeuvre and a trip-resume prompt](src/docs/demo/v225-gps-panel.gif) |
 
 ## Compatibility
 

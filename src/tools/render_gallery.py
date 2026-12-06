@@ -332,33 +332,16 @@ V400_ROUTE_PREVIEW_SAMPLES = sorted({0,10600}
 V400_NAV_DIV_EVENTS = (
     (1200, 'draw();assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==3&&rp_div_focus==1);'),
     (2600, 'key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP);'),
-    (3700, 'preview_v400_div_setup(0,0);settle();'),
+    (3700, 'preview_v400_div_setup(0);settle();'),
     (4900, 'draw();assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==0&&rp_div_focus==1);'),
     (6300,'key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP);'),
-    (7400,'preview_v400_div_setup(1,0);settle();'),
+    (7400,'preview_v400_div_setup(1);settle();'),
     (8600,'draw();assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==1&&rp_div_focus==1);'),
     (10000,'key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP);'),
 )
 V400_NAV_DIV_SAMPLES = sorted({0,11000}
     | {at+step for at,_ in V400_NAV_DIV_EVENTS for step in TWEEN_STEPS}
     | {at+step for at in (1200,2600,4900,6300,8600,10000) for step in EXPLORE_SAMPLES})
-
-V400_PREV_DIV_EVENTS = (
-    (900, 'key_handle(K_LEFT);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_focus==0);'),
-    (1900, 'key_handle(K_RIGHT);assert(rp_active&&rp_div_focus==1);'),
-    (2800, 'key_handle(K_MAP);assert(!rp_active&&!freecam&&freecam_returning());'),
-    (3600, 'preview_v400_div_setup(0,1);settle();'),
-    (4500, 'key_handle(K_LEFT);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_focus==0);'),
-    (5500, 'key_handle(K_RIGHT);assert(rp_active&&rp_div_focus==1);'),
-    (6400,'key_handle(K_MAP);assert(!rp_active&&!freecam&&freecam_returning());'),
-    (7200,'preview_v400_div_setup(1,1);settle();'),
-    (8100,'key_handle(K_LEFT);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_focus==0);'),
-    (9100,'key_handle(K_RIGHT);assert(rp_active&&rp_div_focus==1);'),
-    (10000,'key_handle(K_MAP);assert(!rp_active&&!freecam&&freecam_returning());'),
-)
-V400_PREV_DIV_SAMPLES = sorted({0,10800}
-    | {at+step for at,_ in V400_PREV_DIV_EVENTS for step in TWEEN_STEPS}
-    | {at+step for at in (2800,6400,10000) for step in EXPLORE_SAMPLES})
 
 V400_TRIP_SUMMARY_EVENTS = (
     (500, 'key_handle(K_MAP);assert(rp_mode==RP_MODE_ROUTE&&freecam);'),
@@ -1043,14 +1026,6 @@ def modern_menus():
         'preview_v400_nav_div_seed();settle();',
         V400_NAV_DIV_EVENTS,
         V400_NAV_DIV_SAMPLES
-    )
-    motion(
-        'Version 4.0',
-        'preview-v400-prev-div',
-        'Preview Route Mode diversions: full bounding-box comparison for manually blocked road, historical traffic and usual route',
-        'preview_v400_prev_div_seed();settle();',
-        V400_PREV_DIV_EVENTS,
-        V400_PREV_DIV_SAMPLES
     )
     motion(
         'Version 4.0',
@@ -2766,7 +2741,7 @@ static void preview_v400_finish_recalc(void){
  while(trip_plan_pending()&&time_before_u32(s_now_ms(),deadline))trip_plan_service_until(s_now_ms()+12u);
  render_background_dirty=1;
 }
-static void preview_v400_div_setup(int mode,int open_dialog){
+static void preview_v400_div_setup(int mode){
  rp_close();
  diversion_preview_clear();
  recenter_map();
@@ -2811,16 +2786,8 @@ static void preview_v400_div_setup(int mode,int open_dialog){
  }
  traffic_offer_serial++;
  render_background_dirty=1;
- if(open_dialog){
-  settle();draw();
-  assert(hud_diversion_shortcut_ready());
-  menu_open_diversion(1,hud_now_ms());
-  explore_sample(600);
-  assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==mode&&rp_div_focus==1);
- }
 }
-static void preview_v400_nav_div_seed(void){preview_v400_div_setup(3,0);}
-static void preview_v400_prev_div_seed(void){preview_v400_div_setup(3,1);}
+static void preview_v400_nav_div_seed(void){preview_v400_div_setup(3);}
 static void preview_v400_trip_summary_seed(void){
  demo_v30_restore_manchester(1);
  pref.theme=THEME_NIGHT;refresh_theme();

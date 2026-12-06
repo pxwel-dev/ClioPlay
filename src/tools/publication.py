@@ -24,7 +24,7 @@ PREVIEW_GIFS = ('boot-day.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'b
                 'v225-gps-panel.gif', 'v227-camera-alerts.gif',
                 'v300-qr-sync-and-connect.gif',
                 'v400-navigation-lanes.gif', 'v400-route-preview.gif',
-                'v400-navigation-diversions.gif', 'v400-preview-diversions.gif',
+                'v400-navigation-diversions.gif',
                 'v400-trip-summary.gif')
 
 def source_files(root, reports):

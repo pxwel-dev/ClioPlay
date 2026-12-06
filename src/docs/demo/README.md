@@ -2,7 +2,7 @@
 
 ## Featured showcases
 
-These 14 driver-focused previews match the [main README](../../../README.md#ui-previews) and avoid redundant single-feature clips:
+These 12 driver-focused previews match the [main README](../../../README.md#ui-previews) and avoid redundant single-feature clips:
 
 | Preview | What it shows |
 | --- | --- |
@@ -10,16 +10,14 @@ These 14 driver-focused previews match the [main README](../../../README.md#ui-p
 | [Send trips & sync with your phone (ClioPlay Link)](v300-clioplay-link.gif) | Unified phone + car workflow combining **Connect QR** pairing, sending a multi-stop or scenic GPX drive over Bluetooth (`Receiving trip` progress bar → instant route), live car settings sync, and scanning the pop-up car QR to sync saved places & Driving Insights back to your phone. Bluetooth transport is simulated. |
 | [Unified Live-Map Hub, route preview & avoid options](v400-route-preview.gif) | Real 3-stop **Manchester** motorway journey pressing **MAP** directly from 3D driving: nav pills smoothly fade as `HC_STATUS` morphs into the combined `27 px` top-left pill (`1/3 | Manchester Airport | 10.0 mi | Fastest`) and the camera frames the active leg across `440 × 162` while future legs persist in purple, a single-row `43 px` dock switches between 3 CH Plateau route choices, rises the **Trip** drawer (per-stop ETAs + pinned **+ Add stop / New / Cancel** footer, framing **Stockport** live), recalculates **Avoid motorways** from **Options**, and returns smoothly to 3D driving. |
 | [End-of-trip summary & one-scan phone sync](v400-trip-summary.gif) | Turning off the car during a route preview returns the camera to driving mode and brings in the frosted-glass **Trip Summary**. Scanning the QR code pauses the shutdown countdown, and the unit powers off 1 second after `Synced`. |
-| [Road closures, historical traffic & usual routes (Navigation Mode)](v400-navigation-diversions.gif) | Central London driving shows a road marked closed, a predicted delay based on driving history, and a usual route suggestion. **OK** opens the on-map comparison and confirms the selected route. |
-| [Compare routes on the map (En-Route Diversion Preview)](v400-preview-diversions.gif) | Use **Left / Right** to compare **Dismiss / Bypass** for a closure, **Keep / Detour** for historical traffic, and **Current / Usual** for a preferred route. |
+| [En-route diversions for closures, historical traffic & usual routes](v400-navigation-diversions.gif) | Follow the driving prompts in Central London into the on-map comparison for **Dismiss / Bypass**, **Keep / Detour** or **Current / Usual**, then confirm the route and return to guidance. |
+| [Browse the map & route anywhere offline](map-point-route.gif) | Press an arrow key to enter **Direct Explore** over **Manchester** (smooth nav-pill fade + `Explore` pill + fading crosshair), pan to any street, press **OK** for the sleek bottom confirmation capsule (**Route here / Cancel**), frame the new street route live, and press **Start** to return smoothly to 3D driving. |
 | [Status bar, weather & road closures](status-notifications.gif) | The status pill shows GPS, volume, Bluetooth, Open-Meteo ice risk, a red road closure during free driving, saved favourites and route calculation. |
 | [Speed cameras & speeding alerts](v227-camera-alerts.gif) | Real **Central London** (`A3211 Victoria Embankment` → `Blackfriars`) route showing matching supersampled on-map camera badges, flush `43 px` frosted-glass warning card with capsule progress bar, synced pulsing red speed pill when over the limit, red-light alert, and average-speed zone progress. |
 | [Bluetooth music & steering-wheel controls](bluetooth.gif) | The top status pill expands into `BT CTRL` with live track title/artist, playback controls and a thin track progress bar. A reported seek eases forward, pause highlights when pressed, and volume notices share the pill cleanly. |
 | [Automatic Day/Night (Sun & Headlights) & smart zoom](v224-ml-adaptive-hud.gif) | Real **Edinburgh** (`Princes Street`) Day driving showing smart speed-based Auto-zoom, **Settings → Display** with astronomical **Solar** sunrise/sunset and **Headlight night**, and an instant headlight-triggered Day→Night switch applying learned per-theme brightness (`90%` → `30%`). |
 | [Find fuel, parking & hospitals along your route](v224-ml-parking-and-pois.gif) | Real **Leeds** navigation showing usual parking & recurring stop confirmations, followed by **MAP → Trip ▾ → + Add stop → Nearby → Fuel** in the Unified Live-Map Hub ranking along-route fuel stations with preferred-station cyan stars and live map pins. |
 | [Slowdown, ice & winter hazard warnings](v224-ml-slowdowns.gif) | Real **Liverpool** (`Lime Street` → `Sefton Park`) route showing repeat hard-braking warnings, automatic cold-weather hazard alerts at `1 °C` (`<= 3 °C`), and winter-adjusted arrival times. |
-| [Browse the map & route anywhere offline](map-point-route.gif) | Press an arrow key to enter **Direct Explore** over **Manchester** (smooth nav-pill fade + `Explore` pill + fading crosshair), pan to any street, press **OK** for the sleek bottom confirmation capsule (**Route here / Cancel**), frame the new street route live, and press **Start** to return smoothly to 3D driving. |
-| [Adaptive GPS panel with lane guidance](v225-gps-panel.gif) | Double-**OK** opens live GPS details. The panel folds to 104 px beside example lane and roundabout cues, 52 px beside the trip-resume prompt, and the standard clock with seconds, temperature and weather in Settings and MAP. It opens to the full 148 px when there is room. |
 
 ## Additional previews
 
@@ -35,6 +33,7 @@ These 14 driver-focused previews match the [main README](../../../README.md#ui-p
 | [Customisable HUD layout (LHD & RHD)](v216-hud-settings.gif) | Swap top and bottom HUD pill positions live in **Settings → HUD layout** for left- or right-hand-drive dashboards. |
 | [Optical QR sync in Explore and driving](v300-qr-sync-and-connect.gif) | Pair with the Connect QR and request sync from ClioPlay Link. In **Explore**, the point confirmation closes and the camera stays in place. In driving mode, the expanded GPS clock folds while the QR is visible. |
 | [Expandable secondary manoeuvre cue](v223-secondary-manoeuvre.gif) | Real **Milton Keynes** (`Central Milton Keynes` → `Bletchley`) spur-free route focusing specifically on the **Then** secondary pill expanding (`43 px`) for chained roundabouts and returning compact (`24 px`) for normal turns. |
+| [Adaptive GPS panel with lane guidance](v225-gps-panel.gif) | Double-**OK** opens live GPS details. The panel folds to 104 px beside example lane and roundabout cues, 52 px beside the trip-resume prompt, and the standard clock with seconds, temperature and weather in Settings and MAP. It opens to the full 148 px when there is room. |
 | [Speeding warning](speed-warning.gif) | Isolated speed pill pulsing red above a confirmed 30 mph limit and easing back when speed drops. |
 | [Map browsing](map-browsing.gif) | Isolated manual-zoom and Explore pan/zoom transition cycle over **Manchester**. |
 | [Song and radio updates](metadata-updates.gif) | Track title updates inside `BT CTRL` followed by FM radio frequency tuning. |
@@ -100,7 +99,7 @@ With Pillow and a host C/C++ compiler, run from `src/`:
 python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps
 
 # Regenerate one or more individual GIFs (updates manifest.json in place)
-python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --only v400-preview-diversions
+python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --only v400-navigation-diversions
 python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --list
 
 python3 tools/refresh_latest.py

@@ -148,7 +148,7 @@ quickly re-render one or more individual GIFs during development):
 
 ```sh
 python3 tools/regenerate_gifs.py --maps /path/to/your/maps
-python3 tools/regenerate_gifs.py --maps /path/to/your/maps --only v400-preview-diversions
+python3 tools/regenerate_gifs.py --maps /path/to/your/maps --only v400-navigation-diversions
 python3 tools/regenerate_gifs.py --maps /path/to/your/maps --list
 ```
 

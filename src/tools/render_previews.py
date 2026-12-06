@@ -22,7 +22,7 @@ from render_gallery import (ANIMATION_SAMPLE_MS, BLUETOOTH_SAMPLES, PHONE_CALC_S
                             V225_GPS_PANEL_SAMPLES, V227_CAMERA_ALERTS_SAMPLES,
                             V300_QR_SYNC_SAMPLES, V300_PHONE_LINK_SAMPLES,
                             V400_NAV_LANES_SAMPLES, V400_ROUTE_PREVIEW_SAMPLES,
-                            V400_NAV_DIV_SAMPLES, V400_PREV_DIV_SAMPLES,
+                            V400_NAV_DIV_SAMPLES,
                             V400_TRIP_SUMMARY_SAMPLES,
                             ROOT, sha)
 
@@ -56,7 +56,6 @@ def previews():
         'v400-navigation-lanes.gif': timeline('day', timed_scenes('preview-v400-nav-lanes', V400_NAV_LANES_SAMPLES, 11000)),
         'v400-route-preview.gif': timeline('day', timed_scenes('preview-v400-route-preview', V400_ROUTE_PREVIEW_SAMPLES, 11000)),
         'v400-navigation-diversions.gif': timeline('day', timed_scenes('preview-v400-nav-div', V400_NAV_DIV_SAMPLES, 11200)),
-        'v400-preview-diversions.gif': timeline('day', timed_scenes('preview-v400-prev-div', V400_PREV_DIV_SAMPLES, 11000)),
         'v400-trip-summary.gif': timeline('night', timed_scenes('preview-v400-trip-summary', V400_TRIP_SUMMARY_SAMPLES, 8800)),
         'v220-frequent-place.gif': timeline('night', timed_scenes('preview-v220-frequent-place', V220_FREQUENT_PLACE_SAMPLES, 5900)),
         'v220-destination-prediction.gif': timeline('night', timed_scenes('preview-v220-destination-prediction', V220_DESTINATION_SAMPLES, 6500)),
@@ -363,9 +362,6 @@ def main():
                 'Real Central London route comparing a manually blocked road, historical '
                 'traffic and a preferred route. OK on the driving prompt frames the '
                 'comparison, and OK on the highlighted bypass returns to driving.'),
-            'v400-preview-diversions.gif': (
-                'Real Central London route demonstrating left/right route emphasis and '
-                'the return animation for a road block, historical traffic and a usual route.'),
             'v400-trip-summary.gif': (
                 'Real Manchester route demonstrating v4.0 ignition-off Trip Summary: single '
                 '30-second Shut down countdown (instant on press), immediate countdown pause into '
