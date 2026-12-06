@@ -339,6 +339,83 @@ class AtlasPipelineTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Region build failed'):
             run_case(True, fail_r2=True)
 
+    def test_qadj_buffer_overflow_splits_and_caches_split_on_resume(self):
+        hdr = struct.Struct('<4sHHII')
+        rec = struct.Struct('<iiiiBBBBI')
+
+        class FakeRegions:
+            rows = []
+            def intersecting(self, core):
+                return [('GB', 'United Kingdom')]
+            def write(self, path, bounds):
+                Path(path).write_bytes(b'REG')
+                return {'regions': 1}
+
+        fake_global = types.ModuleType('global_regions')
+        fake_global.Regions = FakeRegions
+        fake_tz = types.ModuleType('build_timezones')
+        fake_tz.build = lambda path, bounds: (Path(path).write_bytes(b'TZ'), {'zones': 1})[1]
+        fake_cam = types.ModuleType('build_cameras')
+        fake_cam.HDR = hdr
+        fake_cam.REC = rec
+        fake_af = types.ModuleType('atlas_format')
+        fake_af.write = lambda staged, metadata: (
+            (Path(staged) / 'atlas.cpa').write_bytes(json.dumps(metadata).encode('utf-8')),
+            {'format': 'CPA1', 'regions': len(metadata), 'portals': 0},
+        )[1]
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            pbf = td / 'test.osm.pbf'
+            pbf.write_bytes(b'fake-pbf-uk')
+            work = td / 'work'
+            out = td / 'out'
+            cache = td / 'cache'
+            work.mkdir()
+            out.mkdir()
+            cache.mkdir()
+            bounds = (0.0, 0.0, 1.5, 1.5)  # 1 cell: r0001
+            built = []
+
+            def fake_tracker_run(self_t, cmd, stdout=None, stderr=None, text=False, check=False):
+                if cmd[0] == 'osmium' and cmd[1] == 'extract':
+                    ext = Path(cmd[cmd.index('-o') + 1])
+                    bbox = cmd[cmd.index('--bbox') + 1]
+                    ext.write_bytes(b'X' * 120 + bbox.encode('utf-8'))
+                    return subprocess.CompletedProcess(cmd, 0, '', '')
+                if cmd[0] == 'osmium' and cmd[1] == 'fileinfo':
+                    return subprocess.CompletedProcess(cmd, 0, json.dumps({'data': {'count': {'ways': 10}}}), '')
+                dest = Path(cmd[cmd.index('--output') + 1])
+                rname = dest.name
+                built.append(rname)
+                if rname == 'r0001':
+                    stdout.write('build_qadj: single-node QAD7 block exceeds runtime buffer\n')
+                    return subprocess.CompletedProcess(cmd, 1, None, None)
+                dest.mkdir(parents=True, exist_ok=True)
+                for fn in ('map.cpm', 'route.cpr', 'route.qadj', 'route.cpn'):
+                    (dest / fn).write_bytes(f'{rname}:{fn}'.encode('utf-8'))
+                (dest / 'cameras.cpc').write_bytes(hdr.pack(b'CPC1', 2, rec.size, 0, hdr.size))
+                return subprocess.CompletedProcess(cmd, 0, None, None)
+
+            with patch.dict(sys.modules, {
+                'global_regions': fake_global,
+                'build_timezones': fake_tz,
+                'build_cameras': fake_cam,
+                'atlas_format': fake_af,
+            }), patch.object(build_atlas._ProcessTracker, 'run', fake_tracker_run), \
+                 patch.object(build_atlas, 'workers', return_value=(2, 4)), \
+                 patch.object(build_atlas, 'memory_available', return_value=8 * 1024 ** 3):
+                m1 = build_atlas.build(pbf, bounds, out, work, cache, pipeline=True)
+                self.assertEqual([r['path'] for r in m1['regions']], ['r0001_0', 'r0001_1', 'r0001_2', 'r0001_3'])
+                self.assertTrue((work / 'r0001.split.json').is_file())
+                self.assertIn('r0001', built)
+
+                # Resume run: r0001 splits immediately via r0001.split.json and never rebuilds parent or children.
+                built.clear()
+                m2 = build_atlas.build(pbf, bounds, out, work, cache, pipeline=True)
+                self.assertEqual([r['path'] for r in m2['regions']], ['r0001_0', 'r0001_1', 'r0001_2', 'r0001_3'])
+                self.assertEqual(built, [])
+
 
 if __name__ == '__main__':
     unittest.main()

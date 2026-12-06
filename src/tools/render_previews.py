@@ -39,7 +39,7 @@ def timed_scenes(prefix, samples, end):
 
 def previews():
     road_frames = sorted({0,5300}|{at+step for at in (100,1100,4100) for step in TWEEN_STEPS})
-    status_samples = sorted({at+step for at in (0,900,1800,2800,5100,6500,9500,10700,11900,12800) for step in TWEEN_STEPS} | {11100,11500,14000})
+    status_samples = sorted({at+step for at in (0,900,1800,2800,5100,8300,10700,11900,12800) for step in TWEEN_STEPS} | {11100,11500,14000})
     metadata_samples = sorted({at+step for at in (0,900,1700,2900,4300,8500) for step in TWEEN_STEPS} | {700,2600,3900,7200,9200})
     boot = [(f'boot-fade-{ms:04d}', ANIMATION_SAMPLE_MS) for ms in range(0, 500, ANIMATION_SAMPLE_MS)]
     boot += [('boot-fade-0500', 400), ('boot-fade-0900', 700)]
@@ -55,7 +55,7 @@ def previews():
         'v300-qr-sync-and-connect.gif': timeline('night', timed_scenes('preview-v300-qr-sync', V300_QR_SYNC_SAMPLES, 14300)),
         'v400-navigation-lanes.gif': timeline('day', timed_scenes('preview-v400-nav-lanes', V400_NAV_LANES_SAMPLES, 11000)),
         'v400-route-preview.gif': timeline('day', timed_scenes('preview-v400-route-preview', V400_ROUTE_PREVIEW_SAMPLES, 11000)),
-        'v400-navigation-diversions.gif': timeline('day', timed_scenes('preview-v400-nav-div', V400_NAV_DIV_SAMPLES, 11200)),
+        'v400-navigation-diversions.gif': timeline('day', timed_scenes('preview-v400-nav-div', V400_NAV_DIV_SAMPLES, 8600)),
         'v400-trip-summary.gif': timeline('night', timed_scenes('preview-v400-trip-summary', V400_TRIP_SUMMARY_SAMPLES, 8800)),
         'v220-frequent-place.gif': timeline('night', timed_scenes('preview-v220-frequent-place', V220_FREQUENT_PLACE_SAMPLES, 5900)),
         'v220-destination-prediction.gif': timeline('night', timed_scenes('preview-v220-destination-prediction', V220_DESTINATION_SAMPLES, 6500)),
@@ -359,9 +359,8 @@ def main():
                 'recalculating Avoid motorways live, and smooth return to 3D driving. Alternative '
                 'geometry on the first leg is illustrative.'),
             'v400-navigation-diversions.gif': (
-                'Real Central London route comparing a manually blocked road, historical '
-                'traffic and a preferred route. OK on the driving prompt frames the '
-                'comparison, and OK on the highlighted bypass returns to driving.'),
+                'Real Central London routes comparing a historical traffic detour and a usual route. '
+                'OK opens the comparison from the driving prompt and confirms the selection.'),
             'v400-trip-summary.gif': (
                 'Real Manchester route demonstrating v4.0 ignition-off Trip Summary: single '
                 '30-second Shut down countdown (instant on press), immediate countdown pause into '
@@ -370,8 +369,7 @@ def main():
             'status-notifications.gif': (
                 'Real Manchester driving map covering all shared HC_STATUS pill notifications in '
                 'one loop: Acquiring GPS, Volume, Phone connected, GPS active, live Weather hazard '
-                '(inline weather glyph + clock pill temperature), a manually blocked road '
-                '(red overlay and no-entry marker), Action confirmation, '
+                '(inline weather glyph + clock pill temperature), Action confirmation, '
                 'Calculating route progress, and No active route.'),
         }
         for name, note in provenance.items():

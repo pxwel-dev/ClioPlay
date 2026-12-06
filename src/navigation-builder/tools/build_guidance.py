@@ -18,7 +18,8 @@ CPG_HDR = struct.Struct('<4sHHIIIII')   # 28 bytes
 CPG_IDX = struct.Struct('<II')          # 8 bytes: phys_arc, rec_off
 
 CPR_HDR = struct.Struct('<4sHH11I10I4i')
-CPR_BASE = struct.Struct('<IIIIHHBBB3x')
+CPR_BASE = struct.Struct('<IIIIHHBBH')  # 24 bytes (must match build_route.BASE)
+CPR_ARC_GEOM_REVERSED = 2
 
 FLAG_HAS_LANES = 1
 FLAG_HAS_SIGN = 2
@@ -177,7 +178,7 @@ def pack_guidance(out_path: Path, route_base_edges: int, route_geom_points: int,
 
 
 def read_route_way_table(route_path: Path):
-    """Read header, base arc classes, first/last geom points, and trailing u64 way_ids from CPR2 v5."""
+    """Read header, base arc classes, reverse-direction flags, and trailing u64 way_ids from CPR2 v5."""
     with route_path.open('rb') as f:
         raw_hdr = f.read(CPR_HDR.size)
         if len(raw_hdr) != CPR_HDR.size:
@@ -195,49 +196,39 @@ def read_route_way_table(route_path: Path):
         way_off = geom_off + geom_points * 8
 
         f.seek(base_off)
+        base_bytes = f.read(base_edges * CPR_BASE.size)
+        if len(base_bytes) != base_edges * CPR_BASE.size:
+            raise ValueError('Truncated base_arc table in route.cpr')
         cls_arr = bytearray(base_edges)
-        gfirst_arr = []
-        gcnt_arr = []
-        for i in range(base_edges):
-            b = CPR_BASE.unpack(f.read(CPR_BASE.size))
-            gfirst_arr.append(b[1])
-            gcnt_arr.append(b[4])
+        rev_arr = bytearray(base_edges)
+        for i, b in enumerate(CPR_BASE.iter_unpack(base_bytes)):
             cls_arr[i] = b[6]
-
-        # Read first and last point of each base arc to detect forward vs backward way orientation
-        endpoints = []
-        for i in range(base_edges):
-            gc = gcnt_arr[i]
-            if gc >= 2:
-                f.seek(geom_off + gfirst_arr[i] * 8)
-                p0 = struct.unpack('<ii', f.read(8))
-                f.seek(geom_off + (gfirst_arr[i] + gc - 1) * 8)
-                p1 = struct.unpack('<ii', f.read(8))
-                endpoints.append((p0, p1))
-            else:
-                endpoints.append(((0, 0), (0, 0)))
+            rev_arr[i] = 1 if (b[7] & CPR_ARC_GEOM_REVERSED) else 0
 
         f.seek(way_off)
         way_bytes = f.read(base_edges * 8)
         if len(way_bytes) != base_edges * 8:
             raise ValueError('Truncated way_id table in route.cpr')
         way_ids = struct.unpack(f'<{base_edges}Q', way_bytes)
-    return base_edges, geom_points, cls_arr, endpoints, way_ids
+    return base_edges, geom_points, cls_arr, rev_arr, way_ids
 
 
 def build_from_pbf(pbf_path: Path, route_path: Path, out_path: Path) -> dict:
     import osmium
 
-    base_edges, geom_points, cls_arr, endpoints, way_ids = read_route_way_table(route_path)
+    base_edges, geom_points, cls_arr, rev_arr, way_ids = read_route_way_table(route_path)
     wanted_ways = set(way_ids)
     way_info: dict[int, dict] = {}
     junction_refs: dict[int, str] = {}
 
     class Handler(osmium.SimpleHandler):
         def node(self, n):
-            jref = n.tags.get('junction:ref') or n.tags.get('ref')
-            if jref and n.tags.get('highway') == 'motorway_junction':
-                junction_refs[n.id] = jref
+            if not n.tags:
+                return
+            if n.tags.get('highway') == 'motorway_junction':
+                jref = n.tags.get('junction:ref') or n.tags.get('ref')
+                if jref:
+                    junction_refs[n.id] = jref
 
         def way(self, w):
             if w.id not in wanted_ways:
@@ -254,18 +245,14 @@ def build_from_pbf(pbf_path: Path, route_path: Path, out_path: Path) -> dict:
             ))
             if not has_any:
                 return
-            nids = [nd.ref for nd in w.nodes]
-            try:
-                p_start = (round(w.nodes[0].lat * 1e5), round(w.nodes[0].lon * 1e5)) if w.nodes[0].location.valid() else None
-                p_end = (round(w.nodes[-1].lat * 1e5), round(w.nodes[-1].lon * 1e5)) if w.nodes[-1].location.valid() else None
-            except Exception:
-                p_start = p_end = None
+            nlen = len(w.nodes)
+            first_nid = w.nodes[0].ref if nlen else 0
+            last_nid = w.nodes[-1].ref if nlen else 0
             tier = TIER_MOTORWAY if hw.startswith('motorway') else (TIER_PRIMARY if hw.startswith(('trunk', 'primary')) else TIER_URBAN)
             way_info[w.id] = {
                 'tier': tier,
-                'p_start': p_start,
-                'p_end': p_end,
-                'first_nid': nids[0] if nids else 0,
+                'first_nid': first_nid,
+                'last_nid': last_nid,
                 'tl': t.get('turn:lanes', ''),
                 'tl_f': t.get('turn:lanes:forward', ''),
                 'tl_b': t.get('turn:lanes:backward', ''),
@@ -275,11 +262,13 @@ def build_from_pbf(pbf_path: Path, route_path: Path, out_path: Path) -> dict:
                 'dref': t.get('destination:ref', '') or t.get('ref', ''),
                 'dref_f': t.get('destination:ref:forward', ''),
                 'dref_b': t.get('destination:ref:backward', ''),
-                'sym': t.get('destination:symbol', '') or t.get('destination:symbol:forward', ''),
+                'sym': t.get('destination:symbol', ''),
+                'sym_f': t.get('destination:symbol:forward', ''),
+                'sym_b': t.get('destination:symbol:backward', ''),
             }
 
     h = Handler()
-    h.apply_file(str(pbf_path), locations=True)
+    h.apply_file(str(pbf_path))
 
     records: dict[int, dict] = {}
     for aid in range(base_edges):
@@ -287,19 +276,13 @@ def build_from_pbf(pbf_path: Path, route_path: Path, out_path: Path) -> dict:
         info = way_info.get(wid)
         if not info:
             continue
-        # Determine whether arc runs forward or backward along the OSM way
-        backward = False
-        if info['p_start'] and info['p_end']:
-            (a0, a1) = endpoints[aid]
-            d_fwd = abs(a0[0] - info['p_start'][0]) + abs(a0[1] - info['p_start'][1]) + abs(a1[0] - info['p_end'][0]) + abs(a1[1] - info['p_end'][1])
-            d_rev = abs(a0[0] - info['p_end'][0]) + abs(a0[1] - info['p_end'][1]) + abs(a1[0] - info['p_start'][0]) + abs(a1[1] - info['p_start'][1])
-            backward = d_rev < d_fwd
-
+        backward = bool(rev_arr[aid])
         tl_str = (info['tl_b'] if backward else info['tl_f']) or info['tl']
         dest_str = (info['dest_b'] if backward else info['dest_f']) or info['dest']
         dref_str = (info['dref_b'] if backward else info['dref_f']) or info['dref']
+        sym_str = (info['sym_b'] if backward else info['sym_f']) or info['sym']
         lanes = parse_turn_lanes(tl_str)
-        exit_ref = junction_refs.get(info['first_nid'], '') if not backward else ''
+        exit_ref = junction_refs.get(info['last_nid'] if backward else info['first_nid'], '')
         # Only emit signboard if there is an explicit destination or motorway/primary exit ref
         has_sign = bool(dest_str or (dref_str and info['tier'] <= TIER_PRIMARY and exit_ref))
         if not lanes and not has_sign:
@@ -307,7 +290,7 @@ def build_from_pbf(pbf_path: Path, route_path: Path, out_path: Path) -> dict:
         records[aid] = {
             'lanes': lanes,
             'tier': info['tier'],
-            'symbols': parse_symbols(info['sym']),
+            'symbols': parse_symbols(sym_str),
             'exit_ref': exit_ref,
             'shield_ref': dref_str if has_sign else '',
             'dest': dest_str if has_sign else '',

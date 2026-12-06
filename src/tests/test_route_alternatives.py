@@ -140,6 +140,63 @@ class RouteAlternativesTests(unittest.TestCase):
             self.assertIn('Soft-Avoid Fallback', res.stdout)
             self.assertIn('Legacy v3.0.2 map Avoid Motorways fallback verified', res.stdout)
 
+    def test_long_ferry_segment_subdivided_for_qad7(self):
+        """A single >65.5 km open-water ferry segment must subdivide in CPR2 so QAD7 builds cleanly."""
+        if not shutil.which('c++'):
+            self.skipTest('host C++ compiler required')
+        import build_route
+        from inspect_route import CPR2
+        from native_helper import ensure_compiled
+
+        ways = [{
+            'type': 'Feature',
+            'properties': {
+                '@id': 9001, '@way_nodes': [1, 2],
+                'route': 'ferry', 'motor_vehicle': 'yes', 'name': 'Cross-Channel Ferry',
+            },
+            'geometry': {
+                'type': 'LineString',
+                # ~298 km single straight segment (> 4x QAD7 uint16 65,535 m limit)
+                'coordinates': [(-2.0, 50.0), (2.0, 50.8)],
+            },
+        }]
+        with tempfile.TemporaryDirectory(prefix='clioplay-long-ferry-') as td:
+            work = Path(td)
+            cpr = work / 'route.cpr'
+            qad = work / 'route.qadj'
+            db = build_route.open_db(work / 'route.sqlite')
+            try:
+                build_route.observe_pass(iter(ways), db, None)
+                build_route.mark_restriction_vias(db, [])
+                nphys, raw_nodes = build_route.build_topology_map(db)
+                geom = work / 'cpr2.geom'
+                stats2 = build_route.compression_pass(iter(ways), db, geom, None)
+                nstate, _ = build_route.resolve_turn_restrictions(db, [], nphys)
+                info = build_route.pack(
+                    db, cpr, work, geom, nphys, nstate, raw_nodes,
+                    stats2['geometry_points'], 4000, 6.0, None
+                )
+                self.assertGreater(info['geometry_points'], 2)
+            finally:
+                db.close()
+
+            r = CPR2(cpr)
+            try:
+                pts = r.geom_base(0)
+            finally:
+                r.f.close()
+            self.assertEqual(pts[0], (5000000, -200000))
+            self.assertEqual(pts[-1], (5080000, 200000))
+            for (la0, lo0), (la1, lo1) in zip(pts, pts[1:]):
+                self.assertLessEqual(max(abs(la1 - la0), abs(lo1 - lo0)), build_route.MAX_GEOM_STEP_E5 + 1)
+
+            qadj_bin = ensure_compiled(
+                'build_qadj', TOOLS / 'build_qadj.cpp',
+                ['-O3', '-std=c++17', '-DNDEBUG'], fallback_dir=work
+            )
+            subprocess.run([str(qadj_bin), str(cpr), str(qad)], check=True)
+            self.assertTrue(qad.is_file() and qad.stat().st_size > 80)
+
 
 if __name__ == '__main__':
     unittest.main()

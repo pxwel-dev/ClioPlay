@@ -2,8 +2,7 @@
 
 ClioPlay can learn typical destinations, routes and road travel times from the
 driver's own journeys, including drives without navigation. The learning runs
-locally on the head unit. ClioPlay Link sends current weather and roads marked closed with
-**Tap-to-Block**. An explicit QR sync can export driving summaries
+locally on the head unit. ClioPlay Link sends current weather. An explicit QR sync can export driving summaries
 when learning is enabled.
 
 ## Enable and use
@@ -106,8 +105,7 @@ If **BT CTRL** is active, press **BACK** to leave playback controls first.
 You can also open the offer from the **Trip** drawer in **MAP**.
 
 The map rotates and frames the split and rejoin points. **Left / Right** changes
-which route is emphasised. Choose **Keep / Detour** for traffic,
-**Dismiss / Bypass** for a closure, or **Current / Usual** for a preferred
+which route is emphasised. Choose **Keep / Detour** for traffic or **Current / Usual** for a preferred
 route, then confirm with **OK**. **BACK** or **MAP** exits the comparison.
 Keeping the route dismisses the offer for that section. New independent offers
 remain eligible. Accepting makes the new active route solid magenta.
@@ -153,8 +151,13 @@ origin-to-destination trip (either via short `<= 45 min` unguided chained legs
 Fuel/Parking/Hospital POIs or **Recents** — or by adding the stop explicitly via
 **Add stop** across at least three trips within a 3-hour time-of-day window),
 starting that destination offers **Usual stop available · OK to review** in the
-status pill. Pressing **OK** opens **Add usual stop?** (`Yes` inserts the stop
-into the itinerary; `No` suppresses it for the session).
+status pill. Pressing **OK** opens the on-map preview showing the route to the
+proposed stop (`car → new stop`) alongside your current original route — when
+**Add stop** is selected, only the route to the new stop draws on top in the
+active route colour while the current original route stays purple underneath
+(toggling with **Left / Right** between **Current** and **Add stop**; **OK → OK**
+inserts the stop immediately, **Left → OK** declines it for the session, and
+**Back / MAP** dismisses without declining).
 
 ### Preferred-route ("Usual route") recommendations
 
@@ -237,8 +240,11 @@ alternatives.
      are currently departing from that car park).
   When matched, starting a route (or accepting a destination prediction)
   displays **Usual parking available · OK to review**. Pressing **OK** opens
-  **Route to usual parking?** (`Yes` updates the destination to the learned
-  parking spot; `No` declines it for the session).
+  the on-map preview comparing the learned parking spot (with a **P** marker)
+  against your current destination — selected on top in the active route colour
+  and deselected underneath in purple — with **Current** vs **Parking** in the
+  bottom capsule (**OK → OK** routes to the usual parking spot, **Left → OK**
+  declines it for the session, and **Back / MAP** dismisses without declining).
 
 ### Repeat hard-braking and unmapped slowdown alerts
 
@@ -355,12 +361,9 @@ static travel-time cost. Learned history may add delay to, but never reduce,
 the static cost. Separate direction-specific geometry fingerprints prevent
 one direction's congestion from affecting the other.
 
-ClioPlay plans around roads marked closed with **Tap-to-Block**. It can use
-historical travel times and learned route preferences to compare the available
-routes. **MAP** opens route alternatives for manual comparison. If you send
-a road closure while following a route, ClioPlay can offer a bypass. The head
-unit keeps those closures for the current session, and driving history stays
-on the SD card until you clear it.
+ClioPlay can use historical travel times and learned route preferences to
+compare the available routes. **MAP** opens route alternatives for manual
+comparison. Driving history stays on the SD card until you clear it.
 
 The existing CH/QAD7 shortcuts are not edited or reweighted. The traffic
 adapter evaluates up to 30 minutes / 1024 geometry vertices ahead on the

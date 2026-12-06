@@ -253,7 +253,7 @@ static int hud_diversion_line_width(const char*title,const char*hint){
 static void hud_draw_invitation_line(int x,int y,int w,const char*title,int media,int inv_kind){
  const char*hint=ui_tr(media?"BACK to review":"OK to review");
  int tw=width(title,0),hw=width(hint,0);
- int lvl=(inv_kind==HUD_INV_DIVERSION&&ml_offer_kind==3)?HUD_ERROR:HUD_SUCCESS;
+ int lvl=HUD_SUCCESS;
  /* During the normal entrance tween the full actionable line may not yet
   * fit. Never arm OK until both phrases are visibly present. */
  if(tw+HUD_DIVERSION_GAP+hw>w){
@@ -280,11 +280,10 @@ static int hud_diversion_shortcut_ready(void){
 static void hud_traffic_compose(struct HudCard*c,int map,int media){
  if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||route_status!=R_READY)return;
  int offered=traffic_offer_valid();
- int closure_offer=offered&&ml_offer_kind==TRAFFIC_SEARCH_CLOSURE;
- if(!closure_offer&&(!pref.learn_history||!pref.diversions))return;
+ if(!pref.learn_history||!pref.diversions)return;
  if(!offered&&!traffic_warn)return;
- const char*title=ui_tr(offered?(ml_offer_kind==3?"Road closed ahead":(ml_offer_kind==1?"Usual route available":"Traffic diversion available")):"Likely traffic ahead");
- if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=offered?(ml_offer_kind==3?HUD_ERROR:HUD_SUCCESS):HUD_WARNING;}
+ const char*title=ui_tr(offered?(ml_offer_kind==1?"Usual route available":"Traffic diversion available"):"Likely traffic ahead");
+ if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=offered?HUD_SUCCESS:HUD_WARNING;}
  else copystr(c->traffic_title,sizeof(c->traffic_title),title);
  if(offered){
   copystr(c->traffic_hint,sizeof(c->traffic_hint),ui_tr(media?"BACK to review":"OK to review"));c->traffic_serial=traffic_offer_serial;

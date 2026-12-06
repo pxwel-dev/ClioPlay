@@ -443,14 +443,6 @@ static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
   out->a=(cond&0xffu)|((wind&0xffu)<<8)|((vis&0xffu)<<16)|((haz&0xffu)<<24);
   out->b=temp;out->c=ttl;return 1;
  }
- if(act=='I'){
-  if(nf!=10)return 0;
-  u32 slot=0,sev=0,rad=0,ttl=0;s32 la=0,lo=0;
-  if(!parse_u32_span(fs[2],fe[2],&slot)||!parse_u32_span(fs[3],fe[3],&sev)||!parse_u32_span(fs[4],fe[4],&rad)||!parse_u32_span(fs[5],fe[5],&ttl)||!parse_dec_span(fs[6],fe[6],&la)||!parse_dec_span(fs[7],fe[7],&lo))return 0;
-  if(slot>8u||sev>3u||rad>10000u||ttl>720u||la<-9000000||la>9000000||lo<-18000000||lo>18000000)return 0;
-  out->a=(slot&0xffu)|((sev&0xffu)<<8)|((rad&0xffffu)<<16);
-  out->b=(s32)ttl;out->c=0;out->lat=la;out->lon=lo;return 1;
- }
  return 0;
 }
 static int nav_packet_parse(const char*t,char*action,s32*lat,s32*lon,u16*seq){

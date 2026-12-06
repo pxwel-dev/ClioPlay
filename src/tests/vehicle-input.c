@@ -163,30 +163,19 @@ static void can_headlights_and_states(void){
  gps.year=2026;gps.mon=6;gps.day=21;gps.hour=12;gps.min=0;gps.sec=0; /* Noon Day */
  pref.theme=THEME_AUTO;pref.auto_solar=1;pref.auto_lights=1;pref.hoff=pref.moff=0;
  vehicle_disconnect();refresh_theme();assert(theme_resolved==0);
- /* Initial cached replay: HeadLights=0 (Day) -> stays Day at noon. */
- status_packet(b,2u,0u);vehicle_packet(b,11);refresh_theme();assert(vehicle_can.lights_valid&&!vehicle_can.lights_debounced&&theme_resolved==0);
- /* Invalid values (>1) are ignored per vehicledaemon spec. */
- status_packet(b,2u,2u);vehicle_packet(b,11);assert(vehicle_can.lights_raw==0&&!vehicle_can.lights_pending);
- /* Brief bridge shadow (0.6 s < 1.0 s enter debounce) cancels without switching. */
- status_packet(b,2u,1u);vehicle_packet(b,11);assert(vehicle_can.lights_pending);
- hud_capture_ms=10600;refresh_theme();assert(theme_resolved==0);
- status_packet(b,2u,0u);vehicle_packet(b,11);assert(!vehicle_can.lights_pending);
- hud_capture_ms=12000;refresh_theme();assert(theme_resolved==0);
- /* Real tunnel entry: HeadLights=1 held >= 1.0 s -> instant Night mode at noon! */
+ /* Each valid headlight edge changes the daytime theme in the packet handler. */
+ status_packet(b,2u,0u);vehicle_packet(b,11);assert(vehicle_can.lights_valid&&!vehicle_can.lights_on&&theme_resolved==0);
+ status_packet(b,2u,2u);vehicle_packet(b,11);assert(!vehicle_can.lights_on&&theme_resolved==0);
+ status_packet(b,2u,1u);vehicle_packet(b,11);assert(vehicle_can.lights_on&&theme_resolved==1);
+ status_packet(b,2u,0u);vehicle_packet(b,11);assert(!vehicle_can.lights_on&&theme_resolved==0);
+ /* The same lights-off edge preserves solar and custom Night. */
+ gps.hour=23;gps.min=30;gps.mon=12;gps.day=21;
  status_packet(b,2u,1u);vehicle_packet(b,11);
- hud_capture_ms=12999;refresh_theme();assert(theme_resolved==0);
- hud_capture_ms=13000;refresh_theme();assert(vehicle_can.lights_debounced==1&&theme_resolved==1);
- /* Tunnel exit anti-flicker: HeadLights=0 holds Night for 4.5 s, cancels if re-darkened. */
- status_packet(b,2u,0u);vehicle_packet(b,11);
- hud_capture_ms=15000;refresh_theme();assert(theme_resolved==1);
- status_packet(b,2u,1u);vehicle_packet(b,11);assert(!vehicle_can.lights_pending);
- hud_capture_ms=19000;refresh_theme();assert(theme_resolved==1);
- /* Clean tunnel exit after 4.5 s returns to Day. */
- status_packet(b,2u,0u);vehicle_packet(b,11);
- hud_capture_ms=23499;refresh_theme();assert(theme_resolved==1);
- hud_capture_ms=23500;refresh_theme();assert(vehicle_can.lights_debounced==0&&theme_resolved==0);
- /* Midnight parked safety: vehicledaemon 3s Day fallback (val=0) defers to Solar Night! */
- gps.hour=23;gps.min=30;gps.mon=12;gps.day=21;refresh_theme();assert(theme_resolved==1);
+ status_packet(b,2u,0u);vehicle_packet(b,11);assert(theme_resolved==1);
+ pref.auto_solar=0;pref.day_start=420;pref.night_start=1200;
+ status_packet(b,2u,1u);vehicle_packet(b,11);
+ status_packet(b,2u,0u);vehicle_packet(b,11);assert(theme_resolved==1);
+ pref.auto_solar=1;
  /* Setting auto_lights=0 disables tunnel Night override even when headlights are On. */
  gps.hour=12;gps.min=0;gps.mon=6;gps.day=21;
  status_packet(b,2u,1u);vehicle_packet(b,11);hud_capture_ms=25000;refresh_theme();assert(theme_resolved==1);
@@ -202,6 +191,6 @@ static void can_headlights_and_states(void){
  /* Disconnect clears CAN state cleanly and restores Solar Day at noon. */
  vehicle_disconnect();refresh_theme();assert(!vehicle_can.lights_valid&&!vehicle_can.user_valid&&theme_resolved==0);
  hud_capture_clock=0;
- puts("CAN VehicleStatus: HeadLights (ID 2) asymmetric tunnel debounce, midnight fallback safety, manual/setting overrides, UserPerceivedState (ID 1) and Screen (ID 3) passed.");
+ puts("CAN VehicleStatus: HeadLights (ID 2) instant tunnel entry and exit, solar/custom night fallback, manual/setting overrides, UserPerceivedState (ID 1) and Screen (ID 3) passed.");
 }
 int main(void){console_protocol();console_ui();fifo_transport();temperatures();can_headlights_and_states();socket_transport();return 0;}

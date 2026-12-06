@@ -38,9 +38,9 @@ static u32 overlay_model(void){
   bottom_from,bottom_to,modal,modal_choice,qr_pill_active,qr_pill_idx,qr_pill_total,menu_pair_connected,
   rp_active,rp_mode,rp_exit.active,rp_recalc,rp_drawer,rp_drawer_open,rp_drawer_focus,rp_nearby_in_list,
   rp_trip_footer_focus,rp_idle_focus,rp_pick_mode,rp_sub,rp_sub_open,rp_sub_focus,
-  rp_div_focus,rp_explore_confirm,rp_explore_focus,rp_leg,
+  rp_div_focus,rp_sug_kind,rp_sug_focus,rp_explore_confirm,rp_explore_focus,rp_leg,
   rp_focus_zone,rp_action_focus,rp_selected,rp_count,rp_countdown_active,
-  ts_active,ts_mode,ts_focus,ts_scan_paused,lt_active_count,lw_banner_active(hud_now_ms()),
+  ts_active,ts_mode,ts_focus,ts_scan_paused,lw_banner_active(hud_now_ms()),
   pref.lane_guidance,lg_ok,lg_active.valid,lg_hud_from,lg_hud_to,(int)lg_hud_cache.valid,(int)lg_hud_cache.count,(int)lg_hud_cache.rec_mask,
   nav_man_idx,(int)(nav_man_m/50u)};
  hash=mob_hash(hash,context,sizeof(context));
@@ -60,7 +60,7 @@ static u32 overlay_model(void){
  }
  if(rp_exit.active){OVERLAY_HASH(rp_exit);}
  OVERLAY_HASH(lg_hud_at);OVERLAY_HASH(ts_opened_ms);OVERLAY_HASH(qr_pill_started_ms);
- OVERLAY_HASH(overlay_input_serial);OVERLAY_HASH(hud_glass_background);OVERLAY_HASH(qr_pill_serial);OVERLAY_HASH(rp_serial);OVERLAY_HASH(ts_serial);OVERLAY_HASH(lt_serial);OVERLAY_HASH(lw_state.serial);
+ OVERLAY_HASH(overlay_input_serial);OVERLAY_HASH(hud_glass_background);OVERLAY_HASH(qr_pill_serial);OVERLAY_HASH(rp_serial);OVERLAY_HASH(ts_serial);OVERLAY_HASH(lw_state.serial);
  OVERLAY_HASH(hud_tween);OVERLAY_HASH(hud_status_layout);OVERLAY_HASH(hud_progress_at);
  OVERLAY_HASH(hud_playback);OVERLAY_HASH(bt_transport_press);OVERLAY_HASH(hud_speed_at);
  OVERLAY_HASH(traffic_offer_serial);OVERLAY_HASH(mob_suggest_serial);

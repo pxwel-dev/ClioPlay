@@ -93,13 +93,13 @@ The update backup contains its own checksums and version information.
 
 ## 4. Compatibility
 
-ClioPlay 4.0.1 reuses Global navigation packs from 2.1.8–4.0.0 with CPM5 display
+ClioPlay 4.0.2 reuses Global navigation packs from 2.1.8–4.0.1 with CPM5 display
 maps, CPR2 v5 routing and version-2 bundle or atlas manifests. QAD7 remains the
 optional route acceleration sidecar. Exact motorway, toll and ferry avoidance
 uses matching shortcut metadata on rebuilt maps. To add highway signboards and
 lane guidance, build an optional `guidance.cpg` for the matching routing graph.
 
-The updater preserves the card's data files. The 4.0.1 runtime reads CTR4
+The updater preserves the card's data files. The 4.0.2 runtime reads CTR4
 itineraries and saves them as CTR5 when it next writes the trip. Saved places
 remain CLP2. Keep the original card backup if you may roll back to a version
 that reads CTR4 only. A trip summary receipt is stored separately in

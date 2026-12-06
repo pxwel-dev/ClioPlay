@@ -289,6 +289,14 @@ class _ProcessTracker:
                     pass
 
 
+SPLIT_MARKERS = (
+    '2 GiB',
+    'too many transfer states',
+    'exceeds runtime buffer',
+    'degree overflow',
+)
+
+
 def _read_stamp(path):
     if not path.exists():
         return None
@@ -368,18 +376,38 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
     extract_gate = threading.Semaphore(extract_slots)
     build_gate = _MemoryGate(build_slots)
 
+    land_keys = set()
+    if regions.rows:
+        from shapely.geometry import box
+        from shapely.ops import unary_union
+        all_land = unary_union([g for _, _, g, _ in regions.rows]).buffer(MARGIN)
+        for key, core in initial_jobs:
+            if all_land.intersects(box(*core)):
+                land_keys.add(key)
+    else:
+        land_keys = {key for key, _ in initial_jobs}
+
+    progress_lock = threading.Lock()
+    unextracted_land = set(land_keys)
+    queued_bytes = {}
+    in_flight = {}
+    pending_ok = set()
+    first_build_started = None
+
     def cancel_all():
         stop.set()
         build_gate.wake_all()
         tracker.terminate_all()
 
     def run_region(key, core):
+        nonlocal first_build_started
         name = region_name(key)
         x, y, xx, yy = core
         extract = work / f'region-{name}.osm.pbf'
         childwork = work / f'work-{name}'
         dest = staged / name
         log = work / f'{name}.log'
+        split_path = work / f'{name}.split.json'
 
         def tidy():
             extract.unlink(missing_ok=True)
@@ -387,6 +415,20 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
 
         if stop.is_set():
             return None
+        cached_split = _read_stamp(split_path)
+        if cached_split and (
+            cached_split.get('builder_sha256') == builder_sha
+            and cached_split.get('core') == list(core)
+            and cached_split.get('pbf_size') == source_stat[0]
+        ):
+            sub_cores = split_core(core)
+            if sub_cores:
+                children = [((*key, idx), sub) for idx, sub in enumerate(sub_cores)]
+                with progress_lock:
+                    unextracted_land.discard(key)
+                    for ck, _ in children:
+                        unextracted_land.add(ck)
+                return ('split', key, children)
         if not use_pipeline:
             print(f'Atlas region {name}: ' + ', '.join(f'{v:.5f}' for v in core), flush=True)
         if shutil.disk_usage(work).free < 3 * 1024 ** 3:
@@ -413,7 +455,10 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
             if res is None or stop.is_set():
                 tidy()
                 return None
-            if extract.stat().st_size <= 100:  # empty PBF header; no valid bbox
+            extract_size = extract.stat().st_size
+            if extract_size <= 100:  # empty PBF header; no valid bbox
+                with progress_lock:
+                    unextracted_land.discard(key)
                 tidy()
                 return ('empty', key, core)
             info_res = tracker.run(
@@ -427,6 +472,8 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
                 return None
             info = json.loads(info_res.stdout)
             if not info['data']['count']['ways']:
+                with progress_lock:
+                    unextracted_land.discard(key)
                 tidy()
                 return ('empty', key, core)
             # A successful cached region must match source/core and every output hash.
@@ -443,8 +490,15 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
                 cached = None
 
         if cached:
+            with progress_lock:
+                unextracted_land.discard(key)
+                pending_ok.add(key)
             tidy()
-            return ('ok', key, core, dest, True)
+            return ('ok', key, core, dest, True, extract_size)
+
+        with progress_lock:
+            unextracted_land.discard(key)
+            queued_bytes[key] = extract_size
 
         shutil.rmtree(childwork, ignore_errors=True)
         shutil.rmtree(dest, ignore_errors=True)
@@ -462,15 +516,27 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
             cmd += ['--camera-import', str(p)]
 
         if not build_gate.acquire(stop):
+            with progress_lock:
+                queued_bytes.pop(key, None)
             tidy()
             return None
         try:
             if stop.is_set():
+                with progress_lock:
+                    queued_bytes.pop(key, None)
                 tidy()
                 return None
+            with progress_lock:
+                queued_bytes.pop(key, None)
+                t_start = time.monotonic()
+                in_flight[key] = (extract_size, t_start)
+                if first_build_started is None:
+                    first_build_started = t_start
             with log.open('w', encoding='utf-8') as f:
                 result = tracker.run(cmd, stdout=f, stderr=subprocess.STDOUT)
         finally:
+            with progress_lock:
+                in_flight.pop(key, None)
             build_gate.release()
 
         if result is None or stop.is_set():
@@ -482,24 +548,41 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
                 shutil.rmtree(dest, ignore_errors=True)
                 tidy()
                 return ('empty', key, core)
-            if '2 GiB' in text or 'too many transfer states' in text:
+            if any(marker in text for marker in SPLIT_MARKERS):
                 sub_cores = split_core(core)
                 shutil.rmtree(dest, ignore_errors=True)
                 tidy()
                 if not sub_cores:
                     raise RuntimeError('Minimum atlas core still exceeds device limits; ' + str(log))
-                return ('split', key, [((*key, idx), sub) for idx, sub in enumerate(sub_cores)])
+                _write_stamp(
+                    split_path,
+                    {
+                        'builder_sha256': builder_sha,
+                        'source': region_source,
+                        'pbf_size': source_stat[0],
+                        'core': list(core),
+                        'files': {},
+                    },
+                )
+                children = [((*key, idx), sub) for idx, sub in enumerate(sub_cores)]
+                with progress_lock:
+                    for ck, _ in children:
+                        unextracted_land.add(ck)
+                return ('split', key, children)
             tidy()
             raise RuntimeError(f'Region build failed; inspect {log}\n' + text[-1800:])
 
+        split_path.unlink(missing_ok=True)
         reg_out = (*REGIONAL, 'guidance.cpg') if guidance else REGIONAL
         files = {n: sha(dest / n) for n in (*reg_out, 'cameras.cpc', 'route.cpn')}
         _write_stamp(
             dest / 'atlas-region.json',
             {'builder_sha256': builder_sha, 'source': region_source, 'core': list(core), 'guidance': bool(guidance), 'files': files},
         )
+        with progress_lock:
+            pending_ok.add(key)
         tidy()
-        return ('ok', key, core, dest, False)
+        return ('ok', key, core, dest, False, extract_size)
 
     cameras = {}
     completed = []
@@ -527,21 +610,27 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
                     for item in reversed(result[2]):
                         pending.appendleft(item)
                 elif result[0] == 'ok':
-                    _, rkey, rcore, dest, _ = result
+                    _, rkey, rcore, dest, _, _ = result
                     unchanged()
                     record_ok(rkey, rcore, dest)
         except BaseException:
             cancel_all()
             raise
     else:
-        remaining_total = len(initial_jobs)
         built_count = 0
+        built_bytes = 0
         started = time.monotonic()
-        first_build_started = None
-        print(
-            f'Pipeline: {extract_slots} extraction + {build_slots} build workers for {remaining_total} regions',
-            flush=True,
-        )
+        if len(land_keys) < len(initial_jobs):
+            print(
+                f'Pipeline: {extract_slots} extraction + {build_slots} build workers for '
+                f'{len(initial_jobs)} cells (~{len(land_keys)} land)',
+                flush=True,
+            )
+        else:
+            print(
+                f'Pipeline: {extract_slots} extraction + {build_slots} build workers for {len(initial_jobs)} regions',
+                flush=True,
+            )
         max_workers = max(1, min(max(1, len(initial_jobs)), extract_slots + build_slots))
         pool = ThreadPoolExecutor(max_workers=max_workers)
         futures = set()
@@ -560,31 +649,47 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
                     if result is None:
                         continue
                     if result[0] == 'empty':
-                        remaining_total = max(len(completed), remaining_total - 1)
                         continue
                     if result[0] == 'split':
-                        children = result[2]
-                        remaining_total += len(children) - 1
-                        for child in children:
+                        for child in result[2]:
                             submit(child)
                         continue
-                    _, rkey, rcore, dest, was_cached = result
+                    _, rkey, rcore, dest, was_cached, ext_bytes = result
                     unchanged()
                     record_ok(rkey, rcore, dest)
                     now = time.monotonic()
                     elapsed = now - started
                     if not was_cached:
                         built_count += 1
-                        if first_build_started is None:
-                            first_build_started = started
-                    left = max(0, remaining_total - len(completed))
-                    if built_count > 0:
-                        eta_s = left * (elapsed / max(1, len(completed)))
+                        built_bytes += ext_bytes
+                    with progress_lock:
+                        pending_ok.discard(rkey)
+                        rem_unext = len(unextracted_land)
+                        rem_pending = len(pending_ok)
+                        q_cnt = len(queued_bytes)
+                        q_bytes = sum(queued_bytes.values())
+                        if_items = list(in_flight.values())
+                        fb_start = first_build_started
+                    expected_total = len(completed) + rem_pending + len(if_items) + q_cnt + rem_unext
+                    if built_count > 0 and fb_start is not None:
+                        active_s = max(1.0, now - fb_start)
+                        throughput = max(1.0, built_bytes / active_s)
+                        known_cnt = built_count + q_cnt + len(if_items)
+                        known_bytes = built_bytes + q_bytes + sum(b for b, _ in if_items)
+                        avg_bytes = known_bytes / max(1, known_cnt)
+                        single_rate = throughput / max(1, len(if_items))
+                        rem_in_flight = 0.0
+                        for b, t0 in if_items:
+                            est_dur = max(1.0, b / single_rate)
+                            done_frac = min(0.85, max(0.0, now - t0) / est_dur)
+                            rem_in_flight += b * (1.0 - done_frac)
+                        rem_bytes = rem_in_flight + q_bytes + rem_unext * avg_bytes
+                        eta_s = rem_bytes / throughput
                         eta_text = f'~{eta_s / 60:.0f} min left'
                     else:
                         eta_text = 'cached'
                     print(
-                        f'[{len(completed)}/{remaining_total}] {dest.name} done in {elapsed / 60:.1f} min; {eta_text}',
+                        f'[{len(completed)}/{expected_total}] {dest.name} done in {elapsed / 60:.1f} min; {eta_text}',
                         flush=True,
                     )
         except BaseException:

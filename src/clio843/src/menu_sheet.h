@@ -41,7 +41,7 @@ static int menu_diversion_current(void){
   confirm_diversion_begin==traffic_begin_idx&&confirm_diversion_join==traffic_join_idx;
 }
 static int confirm_has_view(void){return confirm_kind==3&&menu_diversion_current();}
-static int confirm_usual_no_saving(void){return confirm_kind==3&&menu_diversion_current()&&(confirm_diversion_kind==3||(confirm_diversion_kind==1&&traffic_saving<600u));}
+static int confirm_usual_no_saving(void){return confirm_kind==3&&menu_diversion_current()&&confirm_diversion_kind==1&&traffic_saving<600u;}
 static char phone_addr[18];
 static int places_picker,review_from_place,source_action;
 static struct CoordinateDraft coord_before_edit;
@@ -152,19 +152,10 @@ static void ml_resolve_point_name(struct MobPoint p,const char*hint,char*out,uns
  (void)suggested_road_name(p,out,cap);
 }
 static void menu_open_parking(u32 now){
- if(!trip.active||route_status!=R_READY||!ml_park_valid)return;
- confirm_parking_serial=ml_park_serial;confirm_parking_point=ml_park_point;
- ml_resolve_point_name(ml_park_point,0,confirm_parking_name,sizeof(confirm_parking_name));
- confirm_kind=6;sheet_depth=0;menu_change(P_CONFIRM,0,now);menu_pending=1;
+ rp_open_parking(now);
 }
 static void menu_open_stop(u32 now){
- if(!trip.active||trip.count!=1||route_status!=R_READY||!ml_stop_valid)return;
- confirm_stop_serial=ml_stop_serial;confirm_stop=ml_stop_habit;
- if(!confirm_stop.name[0]){
-  char nm[48];ml_resolve_point_name(confirm_stop.stop,0,nm,sizeof(nm));
-  copystr(confirm_stop.name,sizeof(confirm_stop.name),nm);
- }
- confirm_kind=7;sheet_depth=0;menu_change(P_CONFIRM,0,now);menu_pending=1;
+ rp_open_stop(now);
 }
 static void frequent_startup_service(u32 now,int fresh){
  if(!frequent_boot_pending)return;
@@ -542,7 +533,7 @@ static void menu_tile(int x,int y,int w,int h,int chosen,int opacity){
  round_rect(x,y,w,h,5,chosen?C_ACTIVE:C_PANEL2,chosen?15:5);hud_ink_alpha=old;
 }
 static void text_value(int x,int y,int w,const char*s,int opacity){hud_ink_alpha=opacity;box_text(x,y,w,15,0,s,C_MUTED);}
-static const char*menu_title(int p){return p==P_HOME?"Menu":p==P_SETTINGS?"Settings":p==P_TRIP||p==P_PLACES?"Trip":p==P_NEARBY?"Nearby":p==P_NEARBY_LIST?(nearby_category==0?"Fuel":nearby_category==1?"Parking":"Hospital"):p==P_STOP?"Stop":p==P_DEST?"Destination":p==P_PLACE?"Saved place":p==P_NAME?"Rename":p==P_COORD?"Coordinates":p==P_REVIEW?"Review":p==P_LANG?(language_keyboard?"Keyboard language":"Language"):p==P_CONFIRM?(confirm_kind==7?"Add usual stop?":confirm_kind==6?"Route to usual parking?":confirm_kind==5?"Add to favourites?":confirm_kind==4?"Start suggested trip?":confirm_kind==3?(confirm_diversion_kind==3?"Road closed ahead":confirm_diversion_kind==1?"Use usual route?":"Take traffic diversion?"):confirm_kind==2?"Clear driving history?":confirm_kind?"Remove stop?":"Cancel route?"):p==P_PHONE_ACTIONS?"Device":p==P_PAIR?"Pair new phone":p==P_SOURCE?(source_action==DEST_PICK_ADD_STOP?"Add stop":source_action==DEST_PICK_CHANGE_DEST?"Change destination":"Choose source"):"Bluetooth";}
+static const char*menu_title(int p){return p==P_HOME?"Menu":p==P_SETTINGS?"Settings":p==P_TRIP||p==P_PLACES?"Trip":p==P_NEARBY?"Nearby":p==P_NEARBY_LIST?(nearby_category==0?"Fuel":nearby_category==1?"Parking":"Hospital"):p==P_STOP?"Stop":p==P_DEST?"Destination":p==P_PLACE?"Saved place":p==P_NAME?"Rename":p==P_COORD?"Coordinates":p==P_REVIEW?"Review":p==P_LANG?(language_keyboard?"Keyboard language":"Language"):p==P_CONFIRM?(confirm_kind==7?"Add usual stop?":confirm_kind==6?"Route to usual parking?":confirm_kind==5?"Add to favourites?":confirm_kind==4?"Start suggested trip?":confirm_kind==3?(confirm_diversion_kind==1?"Use usual route?":"Take traffic diversion?"):confirm_kind==2?"Clear driving history?":confirm_kind?"Remove stop?":"Cancel route?"):p==P_PHONE_ACTIONS?"Device":p==P_PAIR?"Pair new phone":p==P_SOURCE?(source_action==DEST_PICK_ADD_STOP?"Add stop":source_action==DEST_PICK_CHANGE_DEST?"Change destination":"Choose source"):"Bluetooth";}
 /* Scroll by screen pixels so a one-pixel resize cannot move the list
  * by a whole row. The viewport clips rows as they enter or leave it. */
 struct MenuRows {int first,end,offset,top,height,previous_top,previous_bottom;};
@@ -933,8 +924,7 @@ static void menu_contents(int p,int selected,struct HudBox b,int opacity,u32 now
   else if(confirm_kind==4)copystr(detail,sizeof(detail),menu_suggestion_current()?place_display_name(confirm_suggestion.name):ui_tr("Suggestion unavailable"));
   else if(confirm_kind==3){
    if(menu_diversion_current()){
-    if(confirm_diversion_kind==3)copystr(detail,sizeof(detail),ui_tr("Avoid closed road"));
-    else if(confirm_diversion_kind==1&&traffic_saving<600u)copystr(detail,sizeof(detail),ui_tr("Based on driving history"));
+    if(confirm_diversion_kind==1&&traffic_saving<600u)copystr(detail,sizeof(detail),ui_tr("Based on driving history"));
     else{copystr(detail,sizeof(detail),ui_tr("Save approximately "));append_eta(detail,sizeof(detail),traffic_saving);}
    }else copystr(detail,sizeof(detail),ui_tr(confirm_diversion_kind==1?"Route unavailable":"Diversion unavailable"));
   }

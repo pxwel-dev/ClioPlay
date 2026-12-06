@@ -1,12 +1,11 @@
-# ClioPlay 4.0.1 user guide
+# ClioPlay 4.0.2 user guide
 
 ClioPlay brings offline OpenStreetMap navigation and optional phone integration
 to the non-live Carminat TomTom. **MAP** opens a live map with trip and route
 controls, and **MENU** opens Settings directly. ClioPlay Link can send trips and
-scenic drives, sync saved places and settings, and supply live weather and closures you mark
-with **Tap-to-Block**.
+scenic drives, sync saved places and settings, and supply live weather.
 
-Existing Global maps from 2.1.8–4.0.0 can be reused. Rebuild maps to add route
+Existing Global maps from 2.1.8–4.0.1 can be reused. Rebuild maps to add route
 avoidance metadata or generate the optional `guidance.cpg` sidecar for highway
 signboards and lane guidance. For installation, version history and development
 see the [project README](../README.md), [changelog](docs/changelog.md) and
@@ -140,7 +139,8 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
 - **Auto theme:** in **Settings → Display**, choose **Solar** to use local civil
   dawn and dusk, or **Custom** to set **Day starts** and **Night starts**.
   **Headlight night** can select Night when supported vehicle data reports
-  headlights on. The boot splash uses the saved theme and clock information
+  headlights on. When they turn off, Auto immediately follows the solar or
+  custom schedule. The boot splash uses the saved theme and clock information
   while live GPS and vehicle data become available.
 - **Language:** 18 options in Settings → System, including Arabic, Simplified Chinese,
   Japanese, Korean, Hindi, Hebrew, Greek and Cyrillic languages. See
@@ -352,7 +352,7 @@ with HDOP as a fallback.
 and historical diversions. During guidance an available diversion opens an
 on-map comparison. Use **Left / Right** to compare routes and **OK** to confirm
 the highlighted choice. **MAP** or **BACK** returns from the comparison. Weather from ClioPlay Link can adjust
-ETA estimates. Routing also avoids roads you mark closed with **Tap-to-Block**. See the [intelligent navigation guide](docs/intelligent-navigation.md)
+ETA estimates. See the [intelligent navigation guide](docs/intelligent-navigation.md)
 for the inputs, privacy controls and storage details.
 
 ### Settings
@@ -363,7 +363,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | --- | --- | --- | --- |
 | Display | Brightness | Adjust in 10-point steps. | |
 | Display | Theme | Cycle Day, Night and Auto. | |
-| Display | Auto schedule / Headlight night | Choose Solar or Custom and enable the headlight override. | |
+| Display | Auto schedule / Headlight night | Choose Solar or Custom and enable instant Night when the headlights are on. | |
 | Display | Day starts / Night starts | Adjust the highlighted hour or minute. | Switch between editing hours and minutes. |
 | HUD layout | Top pill order | Toggle Status left / Clock left (status and time/temperature swap sides). | |
 | HUD layout | Bottom pill order | Toggle Speed left / Direction left. | |

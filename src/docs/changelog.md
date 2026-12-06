@@ -3,6 +3,26 @@
 This history records implemented changes for each release.
 Release dates are added when a version is published; older versions are not reconstructed from incomplete notes.
 
+## Version 4.0.2 - Instant Headlight Mode, Link Refresh & On-Map Suggestions
+
+Feature polish release for **ClioPlay 4.0** — **100% compatible with existing `2.1.8–4.0.1` maps (`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`)** and saved user data:
+
+- **Instant headlight mode.** Auto switches to Night on a lights-on report. Lights off immediately restores the solar or custom schedule.
+- **ClioPlay Link.** Navigate, Places, Car and Settings are separate pages. Car holds two-way sync and driving insights. Settings groups app and head-unit preferences. Removed the manual Test Link, Scan QR and Sync Clock shortcuts. QR scanning opens from Sync from Car, and automatic clock updates continue over Bluetooth.
+- **Routing and weather.** Removed manual road closures and refreshed the affected demos. Learned traffic, usual routes and Bluetooth weather remain available.
+
+- **On-Map Usual Parking & Usual Stop Preview (`route_preview.h`, `trip_plan.h`, `menu_sheet.h`, `clio040.c`, `overlay_frames.h`, `frame_renderer.h`):**
+  - Pressing **OK** on a **Usual parking available** or **Usual stop available** driving status prompt now glides directly into the sleek unified on-map preview (`RP_MODE_SUGGEST`), matching the v4.0 **En-Route Diversion Preview** layout instead of opening the legacy confirmation sheet.
+  - Pre-computes the proposed route synchronously in the idle CH arena (`tp_solve_preview_leg()`, supporting both single-region and cross-region Atlas legs without mutating the active route) — solving `car → usual parking` for Usual Parking and `car → usual stop` (plus onward leg ETA) for Usual Stop.
+  - Renders only the selected route on top in the active route colour (`C_ROUTE` / `C_ROUTE_CASING`) and the deselected original/proposed route underneath in the same purple (`C_ROUTE_FUTURE` / `C_ROUTE_FUTURE_CASING`) used elsewhere in Trips Preview — showing a highlighted parking POI badge (`P`) for Usual Parking and a clean stop marker (`car → new stop` active, original `car → destination` purple) for Usual Stop.
+  - Uses the centered two-button bottom capsule (`Current · ETA` vs `Parking · ETA` / `Add stop · ETA`, pre-focused on the suggestion so **OK → OK** still accepts immediately), expanding top-left `27 px` pill morphing bidirectionally with `HC_STATUS`, interactive **Left / Right** route colour swap, **Back / MAP** dismiss without declining, **Left → OK** decline for the session, and live car-following camera framing once entered.
+- **Navigation Builder Fixes for Large Extracts & `--guidance` (`build_route.py`, `build_guidance.py`, `test_route_alternatives.py`, `test_build_guidance.py`):**
+  - Automatically subdivides any single raw OSM polyline step exceeding `25,000` E5 units (`~28 km`) into collinear sub-segments when packing `route.cpr`, preventing `build_qadj: QAD7 geometry segment exceeds 16-bit metre field` failures on long-distance open-water ferries while preserving exact geometry, cost, and full `CPR2 v5`/`QAD7` compatibility.
+  - Fixed `CPR_BASE` record width (`26 → 24` bytes matching `CPR2 v5`) in `build_guidance.py`, replaced per-arc geometry seeks and `osmium` node-location caching with exact `ARC_GEOM_REVERSED` (`flags & 2`) forward/backward detection (fixing directional `turn:lanes:*` / `destination:*` / `destination:symbol:*` on two-way roads while cutting RAM and runtime dramatically), and added real `CPR2 v5` regression coverage.
+  - Extended `build_atlas.py` automatic 4-way quadrant splitting to cover `build_qadj` single-node buffer limits (`exceeds runtime buffer`) and CH degree overflows, persisted `.split.json` markers so resumed builds skip re-attempting oversized parent cells, and replaced the flat grid-count ETA with a land-aware, byte-weighted ETA that credits parallel in-flight work.
+- **Tests & Real-Map Showcase (`src/tests/mobility.c`, `src/tests/route-alternatives.c`, `src/tools/render_gallery.py`, `src/docs/demo/v224-ml-parking-and-pois.gif`):**
+  - Added CH polyline solver checks, RGB565 pixel-level route colour swap assertions (`C_ROUTE` vs `C_ROUTE_FUTURE`), live car-follow camera checks, and decline/dismiss/accept tests for both Usual Parking and Usual Stop previews, and regenerated `v224-ml-parking-and-pois.gif` on real Leeds map data.
+
 ## Version 4.0.1 - Moving Animation Pre-Processing, Live-Follow Trips Preview & Shutdown Summary Fixes
 
 Bug-fix release for **ClioPlay 4.0** and **ClioPlay Link** — **100% compatible with existing `2.1.8–4.0.0` maps (`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`)** and saved user data:

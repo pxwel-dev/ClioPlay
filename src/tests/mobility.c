@@ -567,14 +567,23 @@ static void ml_features(void){
  assert(ml_stop_valid&&!ml_park_valid);
  hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
  assert(streq(hud_tween[HC_STATUS].target.title,"Usual stop available")&&hud_stop_shortcut_ready());
- key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==7&&sheet_focus==0);
- key_handle(K_ENTER);assert(screen==SCR_MAP&&trip.count==2&&streq(trip.target[0].name,"COFFEE SHOP"));
- /* Declining a usual stop suppresses it for the rest of the session. */
+ key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP&&rp_sug_focus==1&&freecam);
+ key_handle(K_LEFT);assert(rp_sug_focus==0);
+ key_handle(K_RIGHT);assert(rp_sug_focus==1);
+ /* Back dismisses the on-map preview without declining the suggestion. */
+ key_handle(K_BACK);assert(!rp_active&&!freecam&&ml_stop_valid&&trip.count==1);
+ hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
+ key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP&&rp_sug_focus==1);
+ key_handle(K_ENTER);assert(!rp_active&&!freecam&&screen==SCR_MAP&&trip.count==2&&streq(trip.target[0].name,"COFFEE SHOP"));
+ /* Declining a usual stop (Current -> OK) suppresses it for the rest of the session. */
  clear_trip();set_destination("WORK",work.lat,work.lon);route_status=R_READY;
  assert(ml_stop_valid);hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
- key_handle(K_ENTER);key_handle(K_RIGHT);key_handle(K_ENTER);assert(!ml_stop_valid&&trip.count==1);
+ key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_focus==1);
+ key_handle(K_LEFT);assert(rp_sug_focus==0);
+ key_handle(K_ENTER);assert(!rp_active&&!freecam&&!ml_stop_valid&&trip.count==1);
  set_destination("WORK",work.lat,work.lon);assert(!ml_stop_valid);
  clear_trip();
+ hud_capture_ms+=1000u;freecam_orientation_anim_update(hud_now_ms());
  /* 4: Online MAD variance & ETA range formatting */
  unsigned bk=mob_bucket(ep);
  ml_commit_road_variance(777u,bk,3000u,5400u,1);
@@ -655,9 +664,21 @@ static void ml_features(void){
  assert(ml_park_valid);
  hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
  assert(streq(hud_tween[HC_STATUS].target.title,"Usual parking available")&&hud_parking_shortcut_ready());
- key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==6&&sheet_focus==0);
- key_handle(K_ENTER);assert(screen==SCR_MAP&&trip.target[0].lat==park.lat&&trip.target[0].lon==park.lon);
+ key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_PARKING&&rp_sug_focus==1&&freecam);
+ key_handle(K_LEFT);assert(rp_sug_focus==0);
+ key_handle(K_RIGHT);assert(rp_sug_focus==1);
+ key_handle(K_ENTER);assert(!rp_active&&!freecam&&screen==SCR_MAP&&trip.target[0].lat==park.lat&&trip.target[0].lon==park.lon);
  clear_trip();
+ /* Declining usual parking (Current -> OK) suppresses it for this destination. */
+ set_destination("WORK",work.lat,work.lon);route_status=R_READY;
+ assert(ml_park_valid);
+ hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
+ key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_PARKING&&rp_sug_focus==1);
+ key_handle(K_LEFT);assert(rp_sug_focus==0);
+ key_handle(K_ENTER);assert(!rp_active&&!freecam&&!ml_park_valid&&trip.target[0].lat==work.lat&&trip.target[0].lon==work.lon);
+ clear_trip();
+ hud_navigation.kind=HUD_NONE;hud_observed_route=R_READY;
+ hud_capture_ms+=5000u;freecam_orientation_anim_update(hud_now_ms());
  /* 8: Repeat hard-braking / slowdown detection (warm & cold) */
  car.tempok=1;car.temp=15;
  for(int i=0;i<3;i++){

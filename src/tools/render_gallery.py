@@ -222,23 +222,28 @@ V224_ML_ADAPTIVE_HUD_EVENTS = (
     (2600, 'key_handle(K_MAP);assert(zoom_override<0&&active_zoom()==7);'),
     (4000, 'roadctx.speed=50;roadctx.reverse_speed=50;gps.mph10=500;render_background_dirty=1;assert(active_zoom()==5);'),
     (5300, 'menu_open_setting(0,hud_now_ms());assert(sheet_page==P_SET_DISPLAY&&theme_resolved==0&&pref.bright==90);'),
-    (7000, 'vehicle_can.lights_valid=1;vehicle_can.lights_debounced=1;vehicle_can.lights_pending=0;refresh_theme();render_background_dirty=1;assert(theme_resolved==1&&pref.bright==30);'),
+    (7000, 'vehicle_can.lights_valid=1;vehicle_can.lights_on=1;refresh_theme();render_background_dirty=1;assert(theme_resolved==1&&pref.bright==30);'),
     (8800, 'key_handle(K_MAP);assert(screen==SCR_MAP&&theme_resolved==1&&pref.bright==30);'),
+    (9400, 'vehicle_can.lights_on=0;refresh_theme();assert(theme_resolved==0&&pref.bright==90);'),
 )
 V224_ML_ADAPTIVE_HUD_SAMPLES = sorted({0} | {at+step for at,_ in V224_ML_ADAPTIVE_HUD_EVENTS for step in TWEEN_STEPS} | {10000})
 
 V224_ML_PARKING_POIS_EVENTS = (
-    (1200, 'draw();assert(hud_parking_shortcut_ready());key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==6&&sheet_focus==0);'),
-    (2800, 'key_handle(K_ENTER);preview_ml_finish_route();assert(screen==SCR_MAP&&!ml_park_valid&&ml_stop_valid&&route_status==R_READY);'),
-    (4400, 'draw();assert(hud_stop_shortcut_ready());key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==7&&sheet_focus==0);'),
-    (6000, 'key_handle(K_ENTER);preview_ml_finish_route();assert(screen==SCR_MAP&&trip.count==2&&streq(trip.target[0].name,"Coffee Stop"));'),
-    (7000, 'key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_ROUTE);while(!(rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_TRIP))key_handle(K_RIGHT);key_handle(K_ENTER);assert(rp_drawer_open&&rp_drawer==RP_DRAWER_TRIP);'),
-    (8000, 'key_handle(K_UP);key_handle(K_ENTER);assert(rp_mode==RP_MODE_IDLE&&rp_pick_mode==RP_PICK_ADD_STOP);'),
-    (8900, 'while(rp_drawer!=RP_DRAWER_NEARBY)key_handle(K_RIGHT);assert(rp_drawer==RP_DRAWER_NEARBY&&!rp_nearby_in_list);'),
-    (9600, 'key_handle(K_ENTER);assert(rp_drawer==RP_DRAWER_NEARBY&&rp_nearby_in_list&&nearby_category==NEARBY_CAT_FUEL&&nearby_count>0);'),
+    (1200, 'draw();assert(hud_parking_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_PARKING&&rp_sug_focus==1);'),
+    (2400, 'key_handle(K_LEFT);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_focus==0);'),
+    (3300, 'key_handle(K_RIGHT);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_focus==1);'),
+    (4000, 'key_handle(K_ENTER);preview_ml_finish_route();assert(screen==SCR_MAP&&!rp_active&&!ml_park_valid&&ml_stop_valid&&route_status==R_READY);'),
+    (5400, 'draw();assert(hud_stop_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP&&rp_sug_focus==1);'),
+    (6600, 'key_handle(K_LEFT);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_focus==0);'),
+    (7500, 'key_handle(K_RIGHT);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_focus==1);'),
+    (8200, 'key_handle(K_ENTER);preview_ml_finish_route();assert(screen==SCR_MAP&&!rp_active&&trip.count==2&&streq(trip.target[0].name,"Coffee Stop"));'),
+    (9200, 'key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_ROUTE);while(!(rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_TRIP))key_handle(K_RIGHT);key_handle(K_ENTER);assert(rp_drawer_open&&rp_drawer==RP_DRAWER_TRIP);'),
+    (10200, 'key_handle(K_UP);key_handle(K_ENTER);assert(rp_mode==RP_MODE_IDLE&&rp_pick_mode==RP_PICK_ADD_STOP);'),
+    (11100, 'while(rp_drawer!=RP_DRAWER_NEARBY)key_handle(K_RIGHT);assert(rp_drawer==RP_DRAWER_NEARBY&&!rp_nearby_in_list);'),
+    (11800, 'key_handle(K_ENTER);assert(rp_drawer==RP_DRAWER_NEARBY&&rp_nearby_in_list&&nearby_category==NEARBY_CAT_FUEL&&nearby_count>0);'),
 )
 V224_ML_PARKING_POIS_SAMPLES = sorted({0} | {at+step for at,_ in V224_ML_PARKING_POIS_EVENTS for step in TWEEN_STEPS}
-                                      | {at+step for at in (7000,9600) for step in EXPLORE_SAMPLES} | {11600})
+                                      | {at+step for at in (1200,4000,5400,8200,9200,11800) for step in EXPLORE_SAMPLES} | {13600})
 
 V225_GPS_PANEL_EVENTS = (
     (700,  'key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud&&hud_navigation.kind==HUD_JOURNEY);'),
@@ -330,18 +335,17 @@ V400_ROUTE_PREVIEW_SAMPLES = sorted({0,10600}
     | {at+step for at in (450,1700,2800,4100,5300,7200,9200) for step in EXPLORE_SAMPLES})
 
 V400_NAV_DIV_EVENTS = (
-    (1200, 'draw();assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==3&&rp_div_focus==1);'),
-    (2600, 'key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP);'),
-    (3700, 'preview_v400_div_setup(0);settle();'),
-    (4900, 'draw();assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==0&&rp_div_focus==1);'),
-    (6300,'key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP);'),
-    (7400,'preview_v400_div_setup(1);settle();'),
-    (8600,'draw();assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==1&&rp_div_focus==1);'),
-    (10000,'key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP);'),
+    (1200, 'draw();assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==0&&rp_div_focus==1);'),
+    (2150, 'key_handle(K_LEFT);assert(rp_active&&rp_div_focus==0);'),
+    (2900, 'key_handle(K_RIGHT);assert(rp_active&&rp_div_focus==1);'),
+    (3900, 'key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP);'),
+    (4900, 'preview_v400_div_setup(1);settle();'),
+    (6000, 'draw();assert(hud_diversion_shortcut_ready());key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&rp_div_kind==1&&rp_div_focus==1);'),
+    (7400, 'key_handle(K_ENTER);assert(!rp_active&&screen==SCR_MAP);'),
 )
-V400_NAV_DIV_SAMPLES = sorted({0,11000}
+V400_NAV_DIV_SAMPLES = sorted({0,8400}
     | {at+step for at,_ in V400_NAV_DIV_EVENTS for step in TWEEN_STEPS}
-    | {at+step for at in (1200,2600,4900,6300,8600,10000) for step in EXPLORE_SAMPLES})
+    | {at+step for at in (1200,3900,6000,7400) for step in EXPLORE_SAMPLES})
 
 V400_TRIP_SUMMARY_EVENTS = (
     (500, 'key_handle(K_MAP);assert(rp_mode==RP_MODE_ROUTE&&freecam);'),
@@ -404,13 +408,12 @@ def catalog(sender_receipts=None):
         (1800, 'show_phone_connection();'),
         (2800, 'gps.fix=1;'),
         (5100, 'hud_events[HUD_EVENT_GPS].left=0;car.tempok=0;lw_apply((LW_COND_ICE)|(48u<<8)|(2u<<16)|(LW_HAZ_ICE<<24),1,60u,"Ice risk",hud_now_ms());'),
-        (6500, 'hud_events[HUD_EVENT_WEATHER].left=0;trip.active=0;route_status=R_IDLE;route_n=0;hud_events[HUD_EVENT_ROUTE].left=0;hud_seen_idle=1;preview_v400_status_closure();'),
-        (9500, 'lt_clear_all();hud_events[HUD_EVENT_TRAFFIC].left=0;notice_success(ui_tr("Favourite saved"));'),
+        (8300, 'hud_events[HUD_EVENT_WEATHER].left=0;notice_success(ui_tr("Favourite saved"));'),
         (10700, 'hud_events[HUD_EVENT_ACTION].left=0;route_status=R_CALC;'),
         (11900, 'route_status=R_IDLE;hud_seen_idle=0;'),
         (12800, 'set_volume(18);'),
     )
-    motion('Status notifications', 'preview-status', 'All shared status pill alerts: GPS, phone, volume, live weather, road closure, confirmations & route state',
+    motion('Status notifications', 'preview-status', 'All shared status pill alerts: GPS, phone, volume, live weather, confirmations & route state',
            'settle();hud_capture_ms+=4500u;draw();hud_capture_ms+=320u;draw();',
            status_events, sorted({at+step for at, _ in status_events for step in TWEEN_STEPS} | {11100, 11500, 14000}))
 
@@ -1022,7 +1025,7 @@ def modern_menus():
     motion(
         'Version 4.0',
         'preview-v400-nav-div',
-        'Navigation Mode diversions: manually blocked road, historical traffic and usual route',
+        'Navigation Mode diversions: historical traffic and usual route',
         'preview_v400_nav_div_seed();settle();',
         V400_NAV_DIV_EVENTS,
         V400_NAV_DIV_SAMPLES
@@ -1608,7 +1611,7 @@ static int preview_find_london_usual_route(u32 now)
 {
     const u32 epoch = mob_epoch(2026, 10, 21, 14, 15, 0);
     route_cancel();
-    mob_model_reset(); ml_reset(); traffic_learning_reset(); lt_clear_all();
+    mob_model_reset(); ml_reset(); traffic_learning_reset();
     pref.avoid_motorways = pref.avoid_tolls = pref.avoid_ferries = 0;
     gps.fix = 1;
     gps.mph10 = 0;
@@ -1799,13 +1802,15 @@ static void preview_ml_eta_habits_seed(void)
 }
 static void preview_ml_parking_pois_seed(void)
 {
-    /* Leeds city centre: real mapped Q-Park The Light and nearby Shell Fuel POIs. */
+    /* Practical eastbound commute along Burley Road into Leeds city centre:
+     * real mapped Q-Park The Light (311 m from Work), along-the-way Coffee Stop,
+     * and real mapped BP/Shell/Esso fuel stations along the forward corridor. */
     assert(mapok && routeok);
-    gps.lat = track_lat = 5379950;
-    gps.lon = track_lon = -154900;
+    gps.lat = track_lat = 5380650;
+    gps.lon = track_lon = -157850;
     track_valid = 1;
     gps.fix = 1;
-    gps.course = track_course = display_course = 45;
+    gps.course = track_course = display_course = 90;
     display_course_valid = 1;
     hud_road_live = 0;
     hud_last_road[0] = 0;
@@ -1827,25 +1832,26 @@ static void preview_ml_parking_pois_seed(void)
     int pick = (nearby_pois[1].dist_m <= nearby_pois[0].dist_m + 600u) ? 1 : 0;
     ml_record_poi_use(6, nearby_pois[pick].lat, nearby_pois[pick].lon, nearby_pois[pick].name);
     ml_record_poi_use(6, nearby_pois[pick].lat, nearby_pois[pick].lon, nearby_pois[pick].name);
-    /* Active route in Leeds with learned usual parking (137 m away) & recurring Coffee Stop. */
+    /* Active 1.6 mi commute into Leeds with learned Q-Park The Light (311 m from Work)
+     * and an along-the-way Coffee Stop midway off Kirkstall Road. */
     trip.active = 1;
     trip.paused = 0;
     trip.count = 1;
     trip.active_idx = 0;
-    trip.target[0].lat = route_target_lat = 5380140;
-    trip.target[0].lon = route_target_lon = -154660;
+    trip.target[0].lat = route_target_lat = 5380250;
+    trip.target[0].lon = route_target_lon = -154850;
     copystr(trip.target[0].name, sizeof(trip.target[0].name), "Work");
     trip_schedule_route();
     preview_ml_finish_route();
-    ml_park_for_target = (struct MobPoint){5380140, -154660};
+    ml_park_for_target = (struct MobPoint){5380250, -154850};
     ml_park_point = (struct MobPoint){5380018, -154629};
     add_recent("Q-Park The Light", ml_park_point.lat, ml_park_point.lon);
     ml_park_valid = 1;
     ml_park_serial = 1;
     memzero(&ml_stop_habit, sizeof(ml_stop_habit));
     ml_stop_habit.origin = (struct MobPoint){gps.lat, gps.lon};
-    ml_stop_habit.dest = (struct MobPoint){5380140, -154660};
-    ml_stop_habit.stop = (struct MobPoint){5379850, -154650};
+    ml_stop_habit.dest = (struct MobPoint){5380250, -154850};
+    ml_stop_habit.stop = (struct MobPoint){5380100, -156700};
     ml_stop_habit.count = 4;
     copystr(ml_stop_habit.name, sizeof(ml_stop_habit.name), "Coffee Stop");
     ml_stop_valid = 1;
@@ -2667,13 +2673,6 @@ static void demo_v400_rp_solve(void){
  memcpy(demo_v400_rp_dest,route_dest_cand,sizeof(demo_v400_rp_dest));
  demo_v400_rp_dest_count=route_dest_count;demo_v400_rp_dest_idx=route_dest_idx;
 }
-static void preview_v400_status_closure(void){
- int idx=saved_n>10?8:(saved_n>2?saved_n-1:0);
- lt_apply((LT_SEV_CLOSED<<8)|(200u<<16),60,saved_lat[idx],saved_lon[idx],"Road closed",hud_now_ms());
- lt_inc[0].alerted=1;
- hud_event_set(HUD_EVENT_TRAFFIC,ui_tr("Road closed ahead"),HUD_ERROR);
- render_background_dirty=1;
-}
 static void preview_v400_route_preview_seed(void){
  demo_v400_rp_solve();
  if(atlas_ready&&demo_v400_rp_region>=0)assert(atlas_open_route(demo_v400_rp_region));
@@ -2718,7 +2717,6 @@ static void preview_v400_route_preview_seed(void){
  rp_cached_count=demo_v400_rp_alt_n;
  memcpy(rp_cached,demo_v400_rp_alts,sizeof(demo_v400_rp_alts));
  rp_cached_revision=traffic_route_revision;
- rp_cached_incident_serial=lt_serial;
  rp_cached_head=route_head;
  rp_cached_avoid=pref_avoid_mask();
  hud_pulse_at(&hud_navigation,HUD_JOURNEY,hud_now_ms(),4200u);
@@ -2746,7 +2744,7 @@ static void preview_v400_div_setup(int mode){
  diversion_preview_clear();
  recenter_map();
  menu_close(hud_now_ms());
- lt_clear_all();
+
  hud_status_reset();
  pref.theme=THEME_DAY;refresh_theme();
  if(mode==1){
@@ -2754,40 +2752,12 @@ static void preview_v400_div_setup(int mode){
  }else{
   preview_map_diversion_seed();
   ml_offer_kind=mode;
-  if(mode==3){
-   traffic_saving=0u;
-   int ns[128],nsn=0;
-   for(int k=traffic_begin_idx+1;k<traffic_join_idx&&nsn<128;k++){
-    if(!traffic_main_shared(k))ns[nsn++]=k;
-   }
-   int mid=nsn>0?ns[nsn/2]:(traffic_begin_idx+traffic_join_idx)/2;
-   lt_apply((LT_SEV_CLOSED<<8)|(120u<<16),60,route_lat[mid],route_lon[mid],"Road closed",hud_now_ms());
-   lt_inc[0].alerted=1;
-   /* Ensure the snapped incident never shares an arc with the legal bypass. */
-   struct LiveIncident*inc=&lt_inc[0];
-   u8 kept=0;
-   for(u8 a=0;a<inc->arc_count;a++){
-    int clash=0;
-    for(int j=1;j<traffic_offer_n;j++){
-     if(traffic_path[j].arc==inc->arc_ids[a]||(traffic_path[j].phys!=ROUTE_NOARC&&traffic_path[j].phys==inc->arc_phys_ids[a])){
-      clash=1;break;
-     }
-    }
-    if(!clash){
-     inc->arc_ids[kept]=inc->arc_ids[a];
-     inc->arc_phys_ids[kept]=inc->arc_phys_ids[a];
-     kept++;
-    }
-   }
-   inc->arc_count=kept;
-   inc->arc_valid=kept>0;
-   if(kept>0){inc->arc_id=inc->arc_ids[0];inc->arc_phys=inc->arc_phys_ids[0];}
-  }
+
  }
  traffic_offer_serial++;
  render_background_dirty=1;
 }
-static void preview_v400_nav_div_seed(void){preview_v400_div_setup(3);}
+static void preview_v400_nav_div_seed(void){preview_v400_div_setup(0);}
 static void preview_v400_trip_summary_seed(void){
  demo_v30_restore_manchester(1);
  pref.theme=THEME_NIGHT;refresh_theme();
@@ -2863,7 +2833,7 @@ static void boot_preview(unsigned elapsed){
 }
 static void gallery_reset(int night){
  hud_capture_clock=1;hud_capture_ms=s_now_ms();gallery_motion=0;diversion_preview_clear();freecam_preview_framed=0;ml_reset();
- qr_pill_dismiss();rp_close();trip_discard_draft();ts_close();lw_reset();lt_clear_all();lg_close();
+ qr_pill_dismiss();rp_close();trip_discard_draft();ts_close();lw_reset();lg_close();
  memzero(&vehicle_can,sizeof(vehicle_can));
  trip_plan_reset();trip_stage_clear();phone_undo_clear();
  bt_hud_link=0;bt_hud_peer[0]=0;bt_active_written=-1;coordinates_active=0;memzero(&coordinates,sizeof(coordinates));

@@ -40,6 +40,8 @@ static void test_unified_hub_and_smooth_transitions(void){
  hud_capture_clock=1;hud_capture_ms=now;
  apply_palette(0);
  mapok=1;mh.minlvl=0;mh.maxlvl=6;
+ mh.minlat=5400000;mh.maxlat=5600000;mh.minlon=-300000;mh.maxlon=-100000;
+ hud_status_reset();hud_reset_animations();
  pref.avoid_motorways=0;pref.avoid_tolls=0;pref.avoid_ferries=0;
  pref.gps_hud=1;pref.lane_guidance=1;pref.top_swap=1;
  set_pos(5498000,-170000,350);
@@ -594,21 +596,7 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  key_handle(K_ENTER);
  assert(rp_active&&rp_selected==0&&(rp_alt[0].flags_used&CPR_ARC_HAS_MWAY));
 
- /* A manually blocked road invalidates the preview and is absent from its alternatives. */
- trip_set_leg_choice(0,0);
- pref.learn_history=0;
- assert(lt_apply((300u<<16)|(LT_SEV_CLOSED<<8),60,5499000,-165000,"M1 closed",hud_now_ms()));
- rp_service(hud_now_ms());assert(rp_recalc);
- trip_request_route();finish_route_blocking();
- assert(rp_active&&!rp_recalc&&!lt_route_has_closure());
- for(int k=0;k<rp_count;k++)assert(!(rp_alt[k].flags_used&CPR_ARC_HAS_MWAY));
  rp_close();
- trip_itinerary_new("East City",5498000,-160500);
- rp_service(now);
- trip_request_route();finish_route_blocking();
- assert(!rp_active&&!trip_start_pending&&route_status==R_READY&&!lt_route_has_closure());
- assert((route_used_flags()&CPR_ARC_HAS_MWAY)==0);
- lt_clear_all();rp_close();
 
  /* 1b. Avoid Motorways -> routes over Toll corridor (skips Motorway) in QAD7 mode! */
  pref.avoid_motorways=1;pref.avoid_tolls=0;pref.avoid_ferries=0;
@@ -680,7 +668,38 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
   printf("  Legacy v3.0.2 map Avoid Motorways fallback verified: cost=%u ds\n",route_result_cost);
  }
  pref.avoid_motorways=0;pref.avoid_tolls=0;pref.avoid_ferries=0;
- route_cancel();rp_close();
+
+ /* 4. Usual Parking & Usual Stop preview CH solver (tp_solve_preview_leg):
+  *    solves proposed CH leg(s) without mutating the active route buffers. */
+ mount_route_files(cpr,qad);
+ set_pos(5498000,-169500,0);
+ set_destination("East City",5498000,-160500);
+ trip_request_route();finish_route_blocking();
+ assert(route_status==R_READY&&route_n>=2);
+ int saved_rn=route_n,saved_rh=route_head;
+ s32 saved_end_lat=route_lat[route_n-1],saved_end_lon=route_lon[route_n-1];
+ ml_park_valid=1;ml_park_serial=42;ml_park_point=(struct MobPoint){5498500,-165000};
+ rp_open_parking(now);
+ assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_PARKING&&rp_sug_focus==1);
+ assert(rp_sug_leg[0].valid&&rp_sug_leg[0].pt_n>=2&&rp_sug_cost_ds>0u&&rp_sug_dist_m>0u);
+ assert(route_n==saved_rn&&route_head==saved_rh&&route_lat[route_n-1]==saved_end_lat&&route_lon[route_n-1]==saved_end_lon);
+ rp_key(K_BACK,now+100u);
+ assert(!rp_active&&route_n==saved_rn&&route_status==R_READY);
+
+ ml_park_valid=0;
+ ml_stop_valid=1;ml_stop_serial=43;
+ ml_stop_habit.stop=(struct MobPoint){5495000,-165000};
+ copystr(ml_stop_habit.name,sizeof(ml_stop_habit.name),"Coffee Stop");
+ rp_open_stop(now+200u);
+ assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP&&rp_sug_focus==1);
+ assert(rp_sug_leg[0].valid&&rp_sug_leg[0].pt_n>=2&&rp_sug_leg[1].valid&&rp_sug_leg[1].pt_n>=2);
+ assert(rp_sug_cost_ds>0u&&rp_sug_dist_m>0u);
+ assert(route_n==saved_rn&&route_head==saved_rh&&route_lat[route_n-1]==saved_end_lat&&route_lon[route_n-1]==saved_end_lon);
+ rp_key(K_BACK,now+300u);
+ ml_stop_valid=0;
+ printf("  Usual Parking & Usual Stop CH preview polylines verified.\n");
+
+ route_cancel();rp_close();clear_trip();
 }
 
 static void test_preview_camera_follows_car(void){
@@ -688,6 +707,8 @@ static void test_preview_camera_follows_car(void){
  hud_capture_clock=1;hud_capture_ms=now;
  apply_palette(0);
  mapok=1;mh.minlvl=0;mh.maxlvl=6;
+ mh.minlat=5400000;mh.maxlat=5600000;mh.minlon=-300000;mh.maxlon=-100000;
+ hud_status_reset();hud_reset_animations();
  pref.autozoom=0;manual_zoom=7;
  pref.avoid_motorways=0;pref.avoid_tolls=0;pref.avoid_ferries=0;
  pref.gps_hud=0;pref.top_swap=0;
@@ -855,10 +876,161 @@ static void test_preview_camera_follows_car(void){
  rp_close();recenter_map();clear_trip();hud_capture_clock=0;
 }
 
+static int count_fb_colour_around(s32 lat,s32 lon,int z,u16 col){
+ int xq,yq;map_project_q8(lat,lon,z,&xq,&yq);
+ int cx=(xq+128)>>8,cy=(yq+128)>>8,hits=0;
+ for(int dy=-4;dy<=4;dy++)for(int dx=-4;dx<=4;dx++){
+  int x=cx+dx,y=cy+dy;
+  if(x>=0&&x<W&&y>=0&&y<H&&fb[y*W+x]==col)hits++;
+ }
+ return hits;
+}
+
+static void test_suggest_preview_parking_and_stop(void){
+ u32 now=120000u;
+ hud_capture_clock=1;hud_capture_ms=now;
+ apply_palette(0);
+ mapok=1;mh.minlvl=0;mh.maxlvl=6;
+ mh.minlat=5400000;mh.maxlat=5600000;mh.minlon=-300000;mh.maxlon=-100000;
+ hud_status_reset();hud_reset_animations();
+ pref.autozoom=0;manual_zoom=7;
+ pref.gps_hud=0;pref.top_swap=0;
+ clear_trip();rp_close();recenter_map();
+ set_pos(5498000,-168000,300);
+
+ /* Build an eastbound current route (-168000 -> -160000 at lat 5498000) and a
+  * distinct northbound Usual Parking target (lat 5500500, lon -164000) so the
+  * two corridors are visually well separated on screen. */
+ memzero(&trip,sizeof(trip));
+ trip.active=1;trip.count=1;trip.active_idx=0;
+ trip.target[0]=(struct TripTarget){5498000,-160000,"Work",0};
+ route_status=R_READY;route_head=0;route_n=3;
+ route_lat[0]=5498000;route_lon[0]=-168000;route_seg_cost[0]=0;route_seg_m[0]=0;route_seg_arc[0]=ROUTE_NOARC;
+ route_lat[1]=5498000;route_lon[1]=-164000;route_seg_cost[1]=1200;route_seg_m[1]=2600;route_seg_arc[1]=ROUTE_NOARC;
+ route_lat[2]=5498000;route_lon[2]=-160000;route_seg_cost[2]=1200;route_seg_m[2]=2600;route_seg_arc[2]=ROUTE_NOARC;
+ route_result_cost=2400;route_result_m=5200;
+ atlas_future_cost=0;atlas_future_m=0;
+
+ /* 1. Usual Parking preview: pre-focuses Parking (selected = C_ROUTE, current = C_ROUTE_FUTURE). */
+ ml_park_valid=1;ml_park_serial=11;ml_park_point=(struct MobPoint){5500500,-164000};
+ rp_open_parking(now);
+ assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_PARKING&&rp_sug_focus==1&&freecam);
+ copystr(rp_sug_name,sizeof(rp_sug_name),"Q-Park");
+ rp_sug_leg[0].valid=1;rp_sug_leg[0].pt_n=3;
+ rp_sug_leg[0].pt_lat[0]=5498000;rp_sug_leg[0].pt_lon[0]=-168000;
+ rp_sug_leg[0].pt_lat[1]=5499800;rp_sug_leg[0].pt_lon[1]=-166000;
+ rp_sug_leg[0].pt_lat[2]=5500500;rp_sug_leg[0].pt_lon[2]=-164000;
+ rp_sug_cost_ds=3000;rp_sug_dist_m=5900;
+ rp_frame_suggest();
+ freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
+ now+=FREECAM_ORIENT_ANIM_MS;hud_capture_ms=now;menu_presented_at=now;
+ rp_prepare(now);
+
+ char lb[48],rb[48];
+ rp_suggest_labels(lb,sizeof(lb),rb,sizeof(rb));
+ assert(strstr(lb,"Current")!=0&&strstr(rb,"Parking")!=0&&strstr(rb,"min")!=0);
+
+ /* Render with Parking selected (rp_sug_focus == 1): proposed corridor must be
+  * active route colour (C_ROUTE), while current route must be purple (C_ROUTE_FUTURE). */
+ fill(0,0,W,H,C_MAP_BG);
+ int z=active_zoom();
+ draw_route_overlay(z);
+ assert(count_fb_colour_around(5499800,-166000,z,C_ROUTE)>0);
+ assert(count_fb_colour_around(5498000,-162000,z,C_ROUTE_FUTURE)>0);
+ assert(count_fb_colour_around(5498000,-162000,z,C_ROUTE)==0);
+
+ /* Toggle Left -> Current selected (rp_sug_focus == 0): colours MUST swap! */
+ assert(rp_key(K_LEFT,now)&&rp_sug_focus==0);
+ fill(0,0,W,H,C_MAP_BG);
+ draw_route_overlay(z);
+ assert(count_fb_colour_around(5498000,-162000,z,C_ROUTE)>0);
+ assert(count_fb_colour_around(5499800,-166000,z,C_ROUTE_FUTURE)>0);
+ assert(count_fb_colour_around(5499800,-166000,z,C_ROUTE)==0);
+
+ /* Live car movement while open updates camera framing smoothly. */
+ s32 cam_before=cam_lat;
+ set_pos(5496500,-168000,350);
+ now+=600u;hud_capture_ms=now;menu_presented_at=now;
+ rp_service(now);
+ assert(cam_lat<cam_before);
+
+ /* Accept Parking -> transitions smoothly to driving with new destination & notice. */
+ set_pos(5498000,-168000,300);
+ assert(rp_key(K_RIGHT,now)&&rp_sug_focus==1);
+ assert(rp_key(K_ENTER,now)&&!rp_active&&!freecam&&!ml_park_valid);
+ assert(trip.target[0].lat==5500500&&trip.target[0].lon==-164000);
+ assert(streq(notice_text,"Usual parking selected")&&rp_exit.pill_handed_off&&
+  (streq(hud_tween[HC_STATUS].target.title,"Usual parking selected")||
+   streq(hud_tween[HC_STATUS].target.feedback,"Usual parking selected")));
+
+ /* 2. Usual Stop preview: 2-leg detour (car -> stop -> destination) vs direct route. */
+ clear_trip();
+ trip.active=1;trip.count=1;trip.active_idx=0;
+ trip.target[0]=(struct TripTarget){5498000,-160000,"Work",0};
+ route_status=R_READY;route_head=0;route_n=3;
+ route_lat[0]=5498000;route_lon[0]=-168000;
+ route_lat[1]=5498000;route_lon[1]=-164000;
+ route_lat[2]=5498000;route_lon[2]=-160000;
+ route_result_cost=2400;route_result_m=5200;
+ ml_stop_valid=1;ml_stop_serial=12;
+ ml_stop_habit.stop=(struct MobPoint){5495800,-164000};
+ copystr(ml_stop_habit.name,sizeof(ml_stop_habit.name),"Coffee Stop");
+ rp_open_stop(now+200u);
+ assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP&&rp_sug_focus==1&&freecam);
+ rp_sug_leg[0].valid=1;rp_sug_leg[0].pt_n=2;
+ rp_sug_leg[0].pt_lat[0]=5498000;rp_sug_leg[0].pt_lon[0]=-168000;
+ rp_sug_leg[0].pt_lat[1]=5495800;rp_sug_leg[0].pt_lon[1]=-164000;
+ rp_sug_leg[1].valid=1;rp_sug_leg[1].pt_n=2;
+ rp_sug_leg[1].pt_lat[0]=5495800;rp_sug_leg[1].pt_lon[0]=-164000;
+ rp_sug_leg[1].pt_lat[1]=5498000;rp_sug_leg[1].pt_lon[1]=-160000;
+ rp_sug_cost_ds=3600;rp_sug_dist_m=7100;
+ rp_frame_suggest();
+ freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
+ now+=FREECAM_ORIENT_ANIM_MS+200u;hud_capture_ms=now;menu_presented_at=now;
+ rp_prepare(now);
+
+ rp_suggest_labels(lb,sizeof(lb),rb,sizeof(rb));
+ assert(strstr(lb,"Current")!=0&&strstr(rb,"Add stop")!=0&&strstr(rb,"min")!=0);
+
+ /* Stop selected (rp_sug_focus == 1): ONLY leg 0 (car -> stop) draws in C_ROUTE,
+  * while the current original route draws in purple (C_ROUTE_FUTURE) and leg 1
+  * (stop -> destination) is not stroked on the map. */
+ fill(0,0,W,H,C_MAP_BG);
+ z=active_zoom();
+ draw_route_overlay(z);
+ assert(count_fb_colour_around(5496900,-166000,z,C_ROUTE)>0);
+ assert(count_fb_colour_around(5496900,-162000,z,C_ROUTE)==0);
+ assert(count_fb_colour_around(5496900,-162000,z,C_ROUTE_FUTURE)==0);
+ assert(count_fb_colour_around(5498000,-164000,z,C_ROUTE_FUTURE)>0);
+ assert(count_fb_colour_around(5498000,-164000,z,C_ROUTE)==0);
+
+ /* Current selected (rp_sug_focus == 0): original route draws in C_ROUTE,
+  * ONLY leg 0 (car -> stop) draws in purple (C_ROUTE_FUTURE). */
+ assert(rp_key(K_LEFT,now)&&rp_sug_focus==0);
+ fill(0,0,W,H,C_MAP_BG);
+ draw_route_overlay(z);
+ assert(count_fb_colour_around(5498000,-164000,z,C_ROUTE)>0);
+ assert(count_fb_colour_around(5496900,-166000,z,C_ROUTE_FUTURE)>0);
+ assert(count_fb_colour_around(5496900,-166000,z,C_ROUTE)==0);
+ assert(count_fb_colour_around(5496900,-162000,z,C_ROUTE)==0);
+ assert(count_fb_colour_around(5496900,-162000,z,C_ROUTE_FUTURE)==0);
+
+ /* Back dismisses without declining; accepting inserts the stop cleanly. */
+ assert(rp_key(K_BACK,now)&&!rp_active&&ml_stop_valid&&trip.count==1);
+ rp_open_stop(now+200u);
+ assert(rp_active&&rp_sug_focus==1);
+ assert(rp_key(K_ENTER,now+300u)&&!rp_active&&!freecam&&trip.count==2);
+ assert(streq(trip.target[0].name,"Coffee Stop")&&streq(trip.target[1].name,"Work"));
+
+ ml_stop_valid=0;ml_park_valid=0;
+ rp_close();recenter_map();clear_trip();hud_capture_clock=0;
+}
+
 int main(int argc,char**argv){
  test_unified_hub_and_smooth_transitions();
  test_preview_ui_and_flows();
  test_preview_camera_follows_car();
+ test_suggest_preview_parking_and_stop();
  if(argc>=2)test_real_flag_preserving_ch(argv[1],argc>=3?argv[2]:0,argc>=4?argv[3]:0);
  puts("Route alternatives, Flag-Preserving CH avoids, soft fallback, Add-Stop preview & hands-free countdown passed.");
  return 0;

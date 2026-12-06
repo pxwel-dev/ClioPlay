@@ -10,7 +10,7 @@ static u16 hud_status_colour(int level,u16 normal){
 /* Small, allocation-free queue for state changes and action confirmations.
  * A message's lifetime is spent on screen, not while waiting behind controls.
  * GPS/map/idle-route slots coalesce to their latest state; actions retain order. */
-enum {HUD_EVENT_GPS,HUD_EVENT_MAP,HUD_EVENT_ROUTE,HUD_EVENT_WEATHER,HUD_EVENT_TRAFFIC,HUD_EVENT_ACTION,HUD_EVENT_COUNT=10};
+enum {HUD_EVENT_GPS,HUD_EVENT_MAP,HUD_EVENT_ROUTE,HUD_EVENT_WEATHER,HUD_EVENT_ACTION,HUD_EVENT_COUNT=9};
 struct HudEvent {char text[112];u32 order,left;int level;};
 static struct HudEvent hud_events[HUD_EVENT_COUNT];
 static u32 hud_event_order,hud_event_at,hud_event_displayed_order;

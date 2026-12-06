@@ -7,7 +7,7 @@ sys.path.insert(0,str(HERE))
 try: import build_map as bm
 except Exception: bm=None
 
-MAGIC=b'CPR2'; VERSION=5; TILE_SPAN=256
+MAGIC=b'CPR2'; VERSION=5; TILE_SPAN=256; MAX_GEOM_STEP_E5=25000
 # v4: compact physical road graph + selective arrival-context states at turn-restricted junctions.
 HDR=struct.Struct('<4sHH' + 'I'*21 + 'iiii')
 TILE=struct.Struct('<iiII')
@@ -280,8 +280,15 @@ def compress_batch(batch,db,geomf,geom_point_count,arc_id,piece_id,speed_lookup=
    if fr==to:continue
    g=[];cost=0
    for j in range(i0,i1+1):
-    lon,lat=pts[j];g.append((int(round(lat*1e5)),int(round(lon*1e5))))
-    if j>i0:cost+=cost_ds(pts[j-1],pts[j],mph)
+    lon,lat=pts[j];la,lo=int(round(lat*1e5)),int(round(lon*1e5))
+    if j>i0:
+     cost+=cost_ds(pts[j-1],pts[j],mph)
+     la0,lo0=g[-1];dla,dlo=la-la0,lo-lo0;span=max(abs(dla),abs(dlo))
+     if span>MAX_GEOM_STEP_E5:
+      steps=(span+MAX_GEOM_STEP_E5-1)//MAX_GEOM_STEP_E5
+      for k in range(1,steps):
+       g.append((la0+int(round(dla*k/steps)),lo0+int(round(dlo*k/steps))))
+    g.append((la,lo))
    if len(g)<2 or len(g)>65535:raise RuntimeError('geometry point-count overflow')
    gf=geom_point_count
    for la,lo in g:geomf.write(POINT.pack(la,lo))

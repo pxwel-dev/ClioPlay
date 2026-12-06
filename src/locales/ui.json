@@ -1292,21 +1292,9 @@
       "Vents latéraux forts",
       "Viento lateral fuerte"
     ],
-    "Road closed ahead - rerouting": [
-      "Route fermée - nouvel itinéraire",
-      "Vía cortada - recalculando"
-    ],
     "Lane guidance": [
       "Guidage de voie",
       "Guía de carriles"
-    ],
-    "Road closed ahead": [
-      "Route fermée devant",
-      "Vía cortada delante"
-    ],
-    "Avoid closed road": [
-      "Éviter la route fermée",
-      "Evitar la vía cortada"
     ],
     "More": [
       "Plus",
@@ -1320,10 +1308,6 @@
       "Nouvelle destination",
       "Nuevo destino"
     ],
-    "Road closed": [
-      "Route fermée",
-      "Carretera cortada"
-    ],
     "Likely traffic": [
       "Trafic probable",
       "Tráfico probable"
@@ -1332,20 +1316,12 @@
       "Gagnez ",
       "Ahorra "
     ],
-    "Legal bypass": [
-      "Déviation",
-      "Desvío"
-    ],
     "Keep": [
       "Garder",
       "Mantener"
     ],
     "Detour": [
       "Déviation",
-      "Desvío"
-    ],
-    "Bypass": [
-      "Contourner",
       "Desvío"
     ],
     "Current": [

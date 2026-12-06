@@ -45,7 +45,7 @@ static void atlas_report(void){
  long fd=s_open(ROUTING_STATUS_PATH,O_WRONLY_|O_CREAT_|O_TRUNC_,0666);if(fd>=0){s_write((int)fd,b,slen(b));s_close((int)fd);}
 }
 static void atlas_index_release(void);
-static int atlas_open_route(int region){if(region==atlas_route_region&&routeok)return 1;route_arena_release();qadj_unmap();if(qadjfd>=0){s_close(qadjfd);qadjfd=-1;}route_geom_unmap();if(!atlas_set_paths(region)||!load_route_data())return 0;lt_route_region_changed();return 1;}
+static int atlas_open_route(int region){if(region==atlas_route_region&&routeok)return 1;route_arena_release();qadj_unmap();if(qadjfd>=0){s_close(qadjfd);qadjfd=-1;}route_geom_unmap();if(!atlas_set_paths(region)||!load_route_data())return 0;return 1;}
 static void atlas_cancel(void){atlas_index_release();atlas_active=atlas_probe=0;atlas_phase=AP_NONE;atlas_future_m=atlas_future_cost=0;atlas_plan_n=atlas_plan_at=0;atlas_search_init=0;}
 static void atlas_fail(int status){atlas_cancel();route_status=status;route_arena_release();route_exact_from=route_exact_to=ROUTE_NOARC;}
 static int atlas_heap_less(u32 a,u32 b){return atlas_dist[a]<atlas_dist[b]||(atlas_dist[a]==atlas_dist[b]&&a<b);}

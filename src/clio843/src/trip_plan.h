@@ -338,7 +338,6 @@ static int tp_finish_ch(int leg_idx){
  }
  const struct RouteSnapCandidate*rs=start_used_twin?&tp_start_twin:&tp_start_snap;
  const struct RouteSnapCandidate*rd=dest_used_twin?&route_dest_twin:&tp_dest_cand[tp_dest_idx];
- if(lt_base_arc_closed(rs->arc,ROUTE_NOARC)||lt_base_arc_closed(rd->arc,ROUTE_NOARC))return 0;
  u32 spen=start_used_twin?route_start_pen1:route_start_pen0;
  u32 total_cost=route_best>spen?route_best-spen:route_best;
 
@@ -388,7 +387,6 @@ static int tp_finish_ch(int leg_idx){
    }
    struct CprBase bb;
    if(base_id<rh.base_edges&&route_read_base(base_id,&bb)&&bb.geom_count>=2){
-    if(lt_active_count&&lt_base_arc_closed(base_id,bb.geom_first))return 0;
     if(inspect)rp_future_scan_road(base_id,bb.geom_first,bb.cost);
     for(u32 gi=1;gi<bb.geom_count;gi++){
      struct CprPoint pt;if(!route_base_point(&bb,gi,&pt))break;
@@ -529,6 +527,212 @@ static void trip_plan_service_until(u32 deadline){
   }
   if(!time_before_u32(s_now_ms(),deadline))return;
  }
+}
+
+static void tp_emit_buf_pt(s32*buf_lat,s32*buf_lon,u16*cnt,u16 cap,u32*step_m,s32*last_lat,s32*last_lon,s32 lat,s32 lon,int force){
+ if(*cnt==0){
+  if(cap>0){buf_lat[0]=lat;buf_lon[0]=lon;*cnt=1;*last_lat=lat;*last_lon=lon;}
+  return;
+ }
+ if(!force&&geo_seg_m(*last_lat,*last_lon,lat,lon)<*step_m)return;
+ if(*cnt>=cap&&cap>=8){
+  u16 out=1;
+  for(u16 i=2;i<*cnt;i+=2){buf_lat[out]=buf_lat[i];buf_lon[out]=buf_lon[i];out++;}
+  *cnt=out;
+  *step_m=(*step_m<2000u)?(*step_m*2u):2000u;
+ }
+ if(*cnt<cap){buf_lat[*cnt]=lat;buf_lon[*cnt]=lon;(*cnt)++;*last_lat=lat;*last_lon=lon;}
+}
+
+/* Synchronously solve a single preview leg (e.g. Usual Parking or Usual Stop)
+ * using the idle CH arena without disturbing the active Leg 0 route or future
+ * trip_legs[] buffers. Bounded so preview entry stays instant on ARMv4T. */
+static int tp_solve_preview_leg(s32 from_lat,s32 from_lon,s32 to_lat,s32 to_lon,
+                                s32*out_lat,s32*out_lon,u16 cap,u16*out_n,u32*out_cost,u32*out_m){
+ *out_n=0;*out_cost=0;*out_m=0;
+ if(!routeok||route_status!=R_READY||route_repair_active||cap<2)return 0;
+ trip_plan_abort_active();
+ if(atlas_ready){
+  int r0=atlas_owner(from_lat,from_lon),r1=atlas_owner(to_lat,to_lon);
+  if(r0<0||r1<0)return 0;
+  if(r0!=atlas_route_region||r1!=atlas_route_region){
+   if(!atlas_validate_graph())return 0;
+   u32 best_s=ROUTE_NOARC,best_sd=0xffffffffu,best_t=ROUTE_NOARC,best_td=0xffffffffu;
+   struct AtlasRegion*rs=&atlas_regions[r0],*rt=&atlas_regions[r1];
+   for(u32 i=0;i<rs->count;i++){
+    const struct AtlasMember*m=atlas_member(rs->first+i);if(!m)continue;
+    const struct AtlasNode*n=atlas_node(m->global);if(!n)continue;
+    u32 d=geo_seg_m(from_lat,from_lon,n->lat,n->lon);
+    if(d<best_sd){best_sd=d;best_s=m->global;}
+   }
+   for(u32 i=0;i<rt->count;i++){
+    const struct AtlasMember*m=atlas_member(rt->first+i);if(!m)continue;
+    const struct AtlasNode*n=atlas_node(m->global);if(!n)continue;
+    u32 d=geo_seg_m(to_lat,to_lon,n->lat,n->lon);
+    if(d<best_td){best_td=d;best_t=m->global;}
+   }
+   if(best_s==ROUTE_NOARC||best_t==ROUTE_NOARC)return 0;
+   for(u32 u=0;u<atlas_nn;u++){atlas_dist[u]=ROUTE_INF;atlas_prev[u]=ROUTE_NOARC;atlas_prev_edge[u]=ROUTE_NOARC;atlas_hpos[u]=0;}
+   atlas_hn=0;atlas_dist[best_s]=0;atlas_heap_update(best_s);
+   while(atlas_hn){
+    u32 u=atlas_heap_pop();if(u==best_t)break;
+    u32 du=atlas_dist[u];const struct AtlasNode*n=atlas_node(u);if(!n)break;
+    for(u32 j=0;j<n->count;j++){
+     u32 eid=n->first+j;const struct AtlasEdge*e=atlas_edge(eid);if(!e)continue;
+     u32 nd=sat_add32(du,e->cost);
+     if(nd<atlas_dist[e->to]&&atlas_hpos[e->to]!=ROUTE_NOARC){
+      atlas_dist[e->to]=nd;atlas_prev[e->to]=u;atlas_prev_edge[e->to]=eid;atlas_heap_update(e->to);
+     }
+    }
+   }
+   if(atlas_dist[best_t]==ROUTE_INF)return 0;
+   u32 access_m=sat_add32(best_sd,best_td);
+   u32 access_ds=udiv32(access_m*72u+50u,100u);
+   u32 total_m=access_m,total_ds=sat_add32(atlas_dist[best_t],access_ds);
+   u32 chain[256];u32 cn=0,cur=best_t;
+   while(cur!=ROUTE_NOARC&&cn<256u){
+    chain[cn++]=cur;if(cur==best_s)break;
+    u32 eid=atlas_prev_edge[cur];
+    if(eid!=ROUTE_NOARC){const struct AtlasEdge*e=atlas_edge(eid);if(e)total_m=sat_add32(total_m,e->metres);}
+    cur=atlas_prev[cur];
+   }
+   u16 cnt=0;u32 step_m=25u;s32 ll=0,lo=0;
+   tp_emit_buf_pt(out_lat,out_lon,&cnt,cap,&step_m,&ll,&lo,from_lat,from_lon,1);
+   for(int i=(int)cn-1;i>=0;i--){const struct AtlasNode*n=atlas_node(chain[i]);if(n)tp_emit_buf_pt(out_lat,out_lon,&cnt,cap,&step_m,&ll,&lo,n->lat,n->lon,1);}
+   tp_emit_buf_pt(out_lat,out_lon,&cnt,cap,&step_m,&ll,&lo,to_lat,to_lon,1);
+   *out_n=cnt;*out_cost=total_ds;*out_m=total_m;
+   return cnt>=2;
+  }
+ }
+ tp_save_leg0();
+ route_query_avoid_mask=pref_avoid_mask();route_query_avoid_soft=0;
+ tp_start_twin_ok=0;tp_dest_count=0;tp_dest_idx=0;
+ if(!route_snap_node_ex(from_lat,from_lon,&tp_start_snap,&tp_start_twin,&tp_start_twin_ok)){
+  tp_restore_leg0();return 0;
+ }
+ tp_dest_count=route_snap_candidates(to_lat,to_lon,ROUTE_DEST_SNAP_D2,1,1,tp_dest_cand,ROUTE_DEST_CAND_MAX);
+ if(tp_dest_count<1){tp_restore_leg0();return 0;}
+ if(route_same_endpoint(&tp_start_snap,&tp_dest_cand[0])){
+  out_lat[0]=tp_start_snap.snap_lat;out_lon[0]=tp_start_snap.snap_lon;
+  out_lat[1]=tp_dest_cand[0].snap_lat;out_lon[1]=tp_dest_cand[0].snap_lon;
+  *out_n=2;*out_cost=0;*out_m=0;
+  tp_restore_leg0();return 1;
+ }
+ if(!route_arena_prepare()){tp_restore_leg0();return 0;}
+ int started=0;
+ for(int i=0;i<tp_dest_count;i++){if(tp_begin_cand(i)){started=1;break;}}
+ if(!started){tp_ch_clear_search();route_arena_release();tp_restore_leg0();return 0;}
+ int solved=0;
+ for(unsigned ops=0;ops<30000u;ops++){
+  int r=ch_expand_one();
+  if(r==2){solved=1;break;}
+  if(r==0){
+   int retried=0;
+   for(int nxt=tp_dest_idx+1;nxt<tp_dest_count;nxt++){if(tp_begin_cand(nxt)){retried=1;break;}}
+   if(!retried&&route_query_avoid_mask&&!route_query_avoid_soft){
+    route_query_avoid_soft=1;
+    for(int i=0;i<tp_dest_count;i++)if(tp_begin_cand(i)){retried=1;break;}
+   }
+   if(!retried)break;
+  }else if(r<0)break;
+ }
+ int ok=0;
+ if(solved&&route_best!=ROUTE_INF&&route_meet!=ROUTE_INF){
+  int nf=0,nb=0,start_used_twin=0,dest_used_twin=0,trace_ok=1;
+  u32 u=route_meet;
+  for(;;){
+   struct ChState*s=ch_state(u,0);if(!s){trace_ok=0;break;}
+   if(s->pf==ROUTE_NOARC&&(u==tp_start_snap.node||(tp_start_twin_ok&&u==tp_start_twin.node))){
+    start_used_twin=(s->seed_flags&1u)!=0;break;
+   }
+   if(nf>=ROUTE_PATH_MAX||s->pf==ROUTE_NOARC){trace_ok=0;break;}
+   u32 fr=0;
+   if(ch_use_qadj7()){struct QRec7 q;if(!qadj7_read_qrec(s->pf,&q)){trace_ok=0;break;}fr=q.from;}
+   else{struct CprArc a;if(!route_read_arc(s->pf,&a)){trace_ok=0;break;}fr=a.from;}
+   ch_arc_tmp[nf++]=s->pf;u=fr;
+  }
+  for(int i=nf-1;trace_ok&&i>=0;i--)ch_arc_path[nb++]=ch_arc_tmp[i];
+  u=route_meet;
+  while(trace_ok){
+   struct ChState*s=ch_state(u,0);if(!s||s->db==ROUTE_INF){trace_ok=0;break;}
+   if(s->pb==ROUTE_NOARC){dest_used_twin=(s->seed_flags&2u)!=0;break;}
+   if(nb>=ROUTE_PATH_MAX){trace_ok=0;break;}
+   u32 to=0;
+   if(ch_use_qadj7()){struct QRec7 q;if(!qadj7_read_qrec(s->pb,&q)){trace_ok=0;break;}to=qrec7_to(&q);}
+   else{struct CprArc a;if(!route_read_arc(s->pb,&a)){trace_ok=0;break;}to=a.to;}
+   ch_arc_path[nb++]=s->pb;u=to;
+  }
+  if(trace_ok){
+   const struct RouteSnapCandidate*rs=start_used_twin?&tp_start_twin:&tp_start_snap;
+   const struct RouteSnapCandidate*rd=dest_used_twin?&route_dest_twin:&tp_dest_cand[tp_dest_idx];
+   u32 spen=start_used_twin?route_start_pen1:route_start_pen0;
+   u32 total_cost=route_best>spen?route_best-spen:route_best;
+   u16 cnt=0;u32 step_m=20u,total_m=0;
+   s32 last_lat=0,last_lon=0,prev_lat=rs->snap_lat,prev_lon=rs->snap_lon;
+   tp_emit_buf_pt(out_lat,out_lon,&cnt,cap,&step_m,&last_lat,&last_lon,rs->snap_lat,rs->snap_lon,1);
+   if(rs->arc!=ROUTE_NOARC){
+    struct CprBase sb;
+    if(route_read_base(rs->arc,&sb)&&sb.geom_count>=2){
+     for(u32 i=rs->geom_seg+1u;i<sb.geom_count;i++){
+      struct CprPoint pt;if(!route_base_point(&sb,i,&pt))break;
+      total_m=sat_add32(total_m,geo_seg_m(prev_lat,prev_lon,pt.lat,pt.lon));
+      prev_lat=pt.lat;prev_lon=pt.lon;
+      tp_emit_buf_pt(out_lat,out_lon,&cnt,cap,&step_m,&last_lat,&last_lon,pt.lat,pt.lon,0);
+     }
+    }
+   }
+   int unpack_ok=1;
+   for(int ai=0;unpack_ok&&ai<nb;ai++){
+    int sp=0;ch_unpack_stack[sp++]=ch_arc_path[ai];
+    while(sp>0){
+     u32 x=ch_unpack_stack[--sp];
+     u32 base_id=ROUTE_NOARC;
+     if(ch_use_qadj7()){
+      struct QRec7 q;if(!qadj7_read_qrec(x,&q)){unpack_ok=0;break;}
+      if(qrec7_flags(&q)&CPR_ARC_SHORTCUT){
+       if(sp+2>ROUTE_PATH_MAX){unpack_ok=0;break;}
+       ch_unpack_stack[sp++]=q.right_geom;ch_unpack_stack[sp++]=q.left;continue;
+      }
+      base_id=q.left;
+     }else{
+      struct CprArc a;if(!route_read_arc(x,&a)){unpack_ok=0;break;}
+      if(a.flags&CPR_ARC_SHORTCUT){
+       if(sp+2>ROUTE_PATH_MAX){unpack_ok=0;break;}
+       ch_unpack_stack[sp++]=a.right;ch_unpack_stack[sp++]=a.left;continue;
+      }
+      base_id=a.left;
+     }
+     struct CprBase bb;
+     if(base_id<rh.base_edges&&route_read_base(base_id,&bb)&&bb.geom_count>=2){
+      for(u32 gi=1;gi<bb.geom_count;gi++){
+       struct CprPoint pt;if(!route_base_point(&bb,gi,&pt))break;
+       total_m=sat_add32(total_m,geo_seg_m(prev_lat,prev_lon,pt.lat,pt.lon));
+       prev_lat=pt.lat;prev_lon=pt.lon;
+       tp_emit_buf_pt(out_lat,out_lon,&cnt,cap,&step_m,&last_lat,&last_lon,pt.lat,pt.lon,0);
+      }
+     }
+    }
+   }
+   if(unpack_ok&&rd->arc!=ROUTE_NOARC){
+    struct CprBase db;
+    if(route_read_base(rd->arc,&db)&&db.geom_count>=2){
+     for(u32 i=1;i<=rd->geom_seg&&i<db.geom_count;i++){
+      struct CprPoint pt;if(!route_base_point(&db,i,&pt))break;
+      total_m=sat_add32(total_m,geo_seg_m(prev_lat,prev_lon,pt.lat,pt.lon));
+      prev_lat=pt.lat;prev_lon=pt.lon;
+      tp_emit_buf_pt(out_lat,out_lon,&cnt,cap,&step_m,&last_lat,&last_lon,pt.lat,pt.lon,0);
+     }
+    }
+   }
+   if(unpack_ok){
+    total_m=sat_add32(total_m,geo_seg_m(prev_lat,prev_lon,rd->snap_lat,rd->snap_lon));
+    tp_emit_buf_pt(out_lat,out_lon,&cnt,cap,&step_m,&last_lat,&last_lon,rd->snap_lat,rd->snap_lon,1);
+    if(cnt>=2){*out_n=cnt;*out_cost=total_cost;*out_m=total_m;ok=1;}
+   }
+  }
+ }
+ tp_ch_clear_search();route_arena_release();tp_restore_leg0();
+ return ok;
 }
 
 static void draw_future_trip_overlay(int z,int rw4,int rcas4,int passes){

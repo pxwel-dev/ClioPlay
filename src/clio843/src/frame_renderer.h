@@ -118,8 +118,8 @@ static struct RenderMapScene render_map_scene(void){
   route?traffic_route_revision:0,route?(u32)nav_man_idx:0,route?(u32)nav_man_type:0,
   (u32)offer,offer?traffic_offer_serial:0,offer?traffic_saving:0,offer?(u32)pref.language:0,
   (u32)visual_snap.dlat4,(u32)visual_snap.dlon4,
-  (u32)cam_m,cam_m?camera_current.id:0,cam_m?(u32)(camera_average|(camera_is_overspeed()<<1)):0,lt_serial,
-  (u32)rp_active,(u32)rp_mode,(u32)rp_recalc,(u32)rp_count,(u32)rp_selected,rp_serial,(u32)rp_div_focus,(u32)rp_pin_valid
+  (u32)cam_m,cam_m?camera_current.id:0,cam_m?(u32)(camera_average|(camera_is_overspeed()<<1)):0,
+  (u32)rp_active,(u32)rp_mode,(u32)rp_recalc,(u32)rp_count,(u32)rp_selected,rp_serial,(u32)(rp_div_focus|(rp_sug_focus<<1)|(rp_sug_kind<<2)),(u32)rp_pin_valid
  }};
 }
 static int render_same_scene(const struct RenderMapScene*a,const struct RenderMapScene*b){
@@ -132,7 +132,7 @@ static int render_same_scene(const struct RenderMapScene*a,const struct RenderMa
  * focus serial) so moving cars never abort pre-processed camera/overlay batches. */
 static int render_explore_same_scene(const struct RenderMapScene*a,const struct RenderMapScene*b){
  if(a->zoom!=b->zoom)return 0;
- static const u8 idx[]={0,1,2,3,6,7,8,9,11,14,15,17,23,24,25,26,27,28,30,31};
+ static const u8 idx[]={0,1,2,3,6,7,8,9,11,14,15,17,23,24,25,26,27,29,30};
  for(unsigned i=0;i<sizeof(idx);i++)if(a->state[idx[i]]!=b->state[idx[i]])return 0;
  return 1;
 }
