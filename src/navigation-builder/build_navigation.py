@@ -249,7 +249,7 @@ def main():
     print(f'Output folder: {output}\nBuild work: {work}',flush=True)
     if args.atlas or (not args.single_region and pbf.stat().st_size>350*1024*1024):
         from build_atlas import build
-        build(pbf,bounds,output,work,args.cache,args.camera_import,args.country,args.speed_import,source=source);return
+        build(pbf,bounds,output,work,args.cache,args.camera_import,args.country,args.speed_import,source=source,guidance=args.guidance);return
     staged = work/'result'; staged.mkdir(parents=True,exist_ok=True)
     steps=4 if args.atlas_region else 5
     print(f'[1/{steps}] Complete CPM5 map: roads, water, greenery, sea and estuaries',flush=True)

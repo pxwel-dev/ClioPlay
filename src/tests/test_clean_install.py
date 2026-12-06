@@ -49,6 +49,16 @@ class CleanInstallerTest(unittest.TestCase):
                 self.assertEqual(run.call_count,1)
                 self.assertEqual(run.call_args.args[0][-2:],['--speed-import',str(path.resolve())])
 
+    def test_guidance_flag_is_forwarded_and_rejected_for_software_update(self):
+        with patch.object(sys.stdin, 'isatty', return_value=True), \
+             patch('builtins.input', return_value=''), \
+             patch.object(setup.subprocess, 'run') as run:
+            setup.main(['--guidance'])
+            self.assertEqual(run.call_count, 1)
+            self.assertIn('--guidance', run.call_args.args[0])
+        with self.assertRaises(SystemExit):
+            setup.main(['--update', '/tmp', '--guidance'])
+
     def test_multiple_extract_paths_reach_the_builder(self):
         with tempfile.TemporaryDirectory() as temp:
             paths = [Path(temp)/name for name in ("France north.osm.pbf", "Belgium.osm.pbf")]

@@ -46,7 +46,7 @@ def remove_obsolete(output, names):
     directories = {Path(name).parent for name in known} - {Path('.')}
     for directory in directories:
         known.update((directory/name).as_posix() for name in
-                     (*REGIONAL, *SHARED, 'search.cps', 'route.cpn',
+                     (*REGIONAL, *SHARED, 'guidance.cpg', 'search.cps', 'route.cpn',
                       'atlas-region.json', 'build.json'))
     for name in known:
         path = output/name

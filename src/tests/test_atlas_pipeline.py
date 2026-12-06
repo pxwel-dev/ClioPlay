@@ -256,7 +256,7 @@ class AtlasPipelineTest(unittest.TestCase):
             return {'format': 'CPA1', 'regions': len(metadata), 'portals': 0}
         fake_af.write = fake_catalog
 
-        def run_case(use_pipeline, fail_r2=False):
+        def run_case(use_pipeline, fail_r2=False, guidance=False):
             started_regions = []
             lock = threading.Lock()
             with tempfile.TemporaryDirectory() as td:
@@ -298,7 +298,10 @@ class AtlasPipelineTest(unittest.TestCase):
                         stdout.write('Routing pack exceeds device 2 GiB seek limit\n')
                         return subprocess.CompletedProcess(cmd, 1, None, None)
                     dest.mkdir(parents=True, exist_ok=True)
-                    for fn in ('map.cpm', 'route.cpr', 'route.qadj', 'route.cpn'):
+                    child_files = ['map.cpm', 'route.cpr', 'route.qadj', 'route.cpn']
+                    if '--guidance' in cmd:
+                        child_files.append('guidance.cpg')
+                    for fn in child_files:
                         (dest / fn).write_bytes(f'{rname}:{fn}'.encode('utf-8'))
                     cam_raw = hdr.pack(b'CPC1', 2, rec.size, 0, hdr.size)
                     (dest / 'cameras.cpc').write_bytes(cam_raw)
@@ -312,15 +315,26 @@ class AtlasPipelineTest(unittest.TestCase):
                 }), patch.object(build_atlas._ProcessTracker, 'run', fake_tracker_run), \
                      patch.object(build_atlas, 'workers', return_value=(2, 4) if use_pipeline else (1, 1)), \
                      patch.object(build_atlas, 'memory_available', return_value=8 * 1024 ** 3):
-                    manifest = build_atlas.build(pbf, bounds, out, work, cache, pipeline=use_pipeline)
+                    manifest = build_atlas.build(pbf, bounds, out, work, cache, pipeline=use_pipeline, guidance=guidance)
+                    if guidance:
+                        from bundle_layout import bundle_names
+                        self.assertTrue(manifest['guidance'])
+                        self.assertEqual(set(bundle_names(manifest)), set(manifest['files']))
+                        for r in manifest['regions']:
+                            g = r['path'] + '/guidance.cpg'
+                            self.assertIn(g, manifest['files'])
+                            self.assertTrue((out / g).is_file())
                     return manifest['regions'], (out / 'atlas.cpa').read_bytes(), started_regions
 
         seq_regions, seq_cpa, _ = run_case(False)
         pipe_regions, pipe_cpa, _ = run_case(True)
+        guid_regions, guid_cpa, _ = run_case(True, guidance=True)
         # r0001, r0002 split into 4 children r0002_0..r0002_3, r0003 empty, r0004 => 6 regions in exact order.
         self.assertEqual([r['path'] for r in seq_regions], ['r0001', 'r0002_0', 'r0002_1', 'r0002_2', 'r0002_3', 'r0004'])
         self.assertEqual(seq_regions, pipe_regions)
         self.assertEqual(seq_cpa, pipe_cpa)
+        self.assertEqual(seq_regions, guid_regions)
+        self.assertEqual(seq_cpa, guid_cpa)
 
         with self.assertRaisesRegex(RuntimeError, 'Region build failed'):
             run_case(True, fail_r2=True)

@@ -305,7 +305,7 @@ def _write_stamp(path, payload):
     os.replace(tmp, path)
 
 
-def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_import=None, source=None, pipeline=None):
+def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_import=None, source=None, pipeline=None, guidance=False):
     from speed_import import SpeedImport
     correction = SpeedImport(speed_import) if speed_import else None
     from global_regions import Regions
@@ -437,6 +437,7 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
                 cached.get('builder_sha256') != builder_sha
                 or cached.get('source') != region_source
                 or cached.get('core') != list(core)
+                or bool(cached.get('guidance')) != bool(guidance)
                 or any(not (dest / n).is_file() or sha(dest / n) != h for n, h in cached['files'].items())
             ):
                 cached = None
@@ -453,6 +454,8 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
             '--portal-core', *map(str, core),
             '--output', str(dest), '--work', str(childwork), '--cache', str(cache),
         ]
+        if guidance:
+            cmd.append('--guidance')
         if correction:
             cmd += ['--speed-import', str(correction.path)]
         for p in imports:
@@ -489,10 +492,11 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
             tidy()
             raise RuntimeError(f'Region build failed; inspect {log}\n' + text[-1800:])
 
-        files = {n: sha(dest / n) for n in (*REGIONAL, 'cameras.cpc', 'route.cpn')}
+        reg_out = (*REGIONAL, 'guidance.cpg') if guidance else REGIONAL
+        files = {n: sha(dest / n) for n in (*reg_out, 'cameras.cpc', 'route.cpn')}
         _write_stamp(
             dest / 'atlas-region.json',
-            {'builder_sha256': builder_sha, 'source': region_source, 'core': list(core), 'files': files},
+            {'builder_sha256': builder_sha, 'source': region_source, 'core': list(core), 'guidance': bool(guidance), 'files': files},
         )
         tidy()
         return ('ok', key, core, dest, False)
@@ -610,12 +614,14 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
         f.write(CHDR.pack(b'CPC1', 2, CREC.size, len(records), CHDR.size))
         for r in records:
             f.write(CREC.pack(*r))
+    reg_names = (*REGIONAL, 'guidance.cpg') if guidance else REGIONAL
     names = ['atlas.cpa', *SHARED]
     for m in metadata:
-        names.extend(m['path'] + '/' + n for n in REGIONAL)
+        names.extend(m['path'] + '/' + n for n in reg_names)
     manifest = {
         'builder': 'global-atlas-2',
         'speed_import': correction.identity if correction else None,
+        'guidance': bool(guidance),
         'builder_sha256': builder_sha,
         'source': source or {'name': pbf.name, 'sha256': sha(pbf), 'bounds': bounds},
         'atlas': report,

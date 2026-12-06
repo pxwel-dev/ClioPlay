@@ -10,9 +10,11 @@ def main(argv=None):
  parser.add_argument('--dry-run',action='store_true',help='validate and list an update without changing the card')
  parser.add_argument('--pbf',type=Path,action='append',default=[],metavar='PATH',help='OSM extract for a fresh installation, repeat for more regions')
  parser.add_argument('--speed-import',type=Path,help='optional source-attributed missing speed-limit corrections')
+ parser.add_argument('--guidance',action='store_true',help='include optional OEM highway signboard & lane guidance sidecar (guidance.cpg)')
  args=parser.parse_args(argv)
  if args.update is not None:
   if args.speed_import:parser.error("--speed-import requires a fresh navigation build, not --update")
+  if args.guidance:parser.error("--guidance requires a fresh navigation build, not --update")
   if args.pbf:parser.error("--pbf requires a fresh navigation build, not --update")
   sys.path.insert(0,str(ROOT/'tools'))
   from update_card import run_update
@@ -28,6 +30,7 @@ def main(argv=None):
            *[str(path.expanduser().resolve()) for path in args.pbf],
            '--output',str(ROOT/'navigation-output')]
   if args.speed_import:command+=['--speed-import',str(args.speed_import.expanduser().resolve())]
+  if args.guidance:command.append('--guidance')
   subprocess.run(command,check=True)
  except subprocess.CalledProcessError:
   raise SystemExit('Navigation build did not complete. The target has not been changed. Run the installer again to resume completed atlas regions.') from None

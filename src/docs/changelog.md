@@ -16,8 +16,10 @@ Bug-fix release for **ClioPlay 4.0** and **ClioPlay Link** — **100% compatible
   - With an active route shown (`car → stop/destination`), tracks progress along the active leg, trims the driven route tail behind the car, and silently updates camera centre and zoom (with 12.5% zoom-in hysteresis, manual-zoom respect, off-route framing, and open `Trip` drawer clearance) to keep the remaining `car → stop/destination` route centred; future `stop → stop` legs and manual **Explore** panning remain unchanged.
 - **Fixed Shutdown Trip Summary Rapid Appear/Disappear Loop (`trip_summary.h`, `clio040.c`):**
   - Fixed a rapid loop when arriving at a destination and immediately turning the car off with the key while `vehicle_can.user_state == 1` (radio still awake), preserved `completed = 1` on post-arrival shutdown receipts, cleared arrived trips cleanly, and carried `power_edge` into same-tick `ts_service()`.
-- **Regression Tests (`src/tests/frame-renderer.c`, `src/tests/route-alternatives.c`, `src/tests/trip-summary.c`):**
-  - Added moving-car animation pre-processing, live car-follow camera (idle, active leg, future `stop → stop` leg, off-route, Explore, manual zoom), and post-arrival key-off shutdown loop regression tests.
+- **Atlas & Guided Installer `--guidance` Support (`src/install.py`, `build_navigation.py`, `build_atlas.py`, `bundle_layout.py`):**
+  - Wired `--guidance` end-to-end through `install.py` and `build_atlas.py` (in both sequential and `CLIOPLAY_PIPELINE=1` parallel atlas builds), stamping and installing per-region `rXXXX/guidance.cpg` sidecars automatically into atlas bundles.
+- **Regression Tests (`src/tests/frame-renderer.c`, `src/tests/route-alternatives.c`, `src/tests/trip-summary.c`, `src/tests/test_atlas_pipeline.py`, `src/tests/test_clean_install.py`):**
+  - Added moving-car animation pre-processing, live car-follow camera (idle, active leg, future `stop → stop` leg, off-route, Explore, manual zoom), post-arrival key-off shutdown loop, and atlas/installer `--guidance` regression tests.
 
 ## Version 4.0.0 - Unified Live-Map Hub, Sleek Diversions, Live Weather/Closures, GPX Scenic Drives, OEM Highway Signboards & Shutdown Summary
 
