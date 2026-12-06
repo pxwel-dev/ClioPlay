@@ -71,6 +71,11 @@ static int rp_sub=RP_SUB_NONE,rp_sub_last=RP_SUB_NONE,rp_sub_open=0,rp_sub_focus
 static int rp_sub_anchor_y=120,rp_sub_leg=0,rp_sub_place_idx=0,rp_sub_place_src=0;
 static int rp_pin_valid=0;
 static s32 rp_pin_lat=0,rp_pin_lon=0;
+static u16 rp_alt_head[ROUTE_ALT_MAX];
+static u8 rp_alt_on_route[ROUTE_ALT_MAX];
+static s32 rp_alt_proj_lat[ROUTE_ALT_MAX],rp_alt_proj_lon[ROUTE_ALT_MAX];
+static int rp_idle_zoom=-1,rp_manual_zoom=0;
+static u32 rp_follow_at=0;
 static int rp_div_focus=1,rp_div_from_route=0,rp_div_kind=0,rp_div_begin=0,rp_div_join=0;
 static u32 rp_div_revision=0,rp_div_serial=0;
 static int rp_explore_from_hub=0,rp_explore_confirm=0,rp_explore_focus=0;
@@ -262,6 +267,11 @@ static void rp_clear_state(void){
  rp_trip_footer_focus=0;rp_idle_focus=0;rp_nearby_in_list=0;
  rp_pick_mode=RP_PICK_NONE;rp_pick_return_route=0;
  rp_pin_valid=0;rp_pin_lat=0;rp_pin_lon=0;
+ memzero(rp_alt_head,sizeof(rp_alt_head));
+ memzero(rp_alt_on_route,sizeof(rp_alt_on_route));
+ memzero(rp_alt_proj_lat,sizeof(rp_alt_proj_lat));
+ memzero(rp_alt_proj_lon,sizeof(rp_alt_proj_lon));
+ rp_idle_zoom=-1;rp_manual_zoom=0;rp_follow_at=0;
  rp_div_focus=1;rp_div_from_route=0;
  rp_explore_from_hub=0;rp_explore_confirm=0;rp_explore_focus=0;rp_explore_name[0]=0;
  rp_crosshair_from=rp_crosshair_to=0;
@@ -1103,25 +1113,168 @@ static struct HudBox rp_drawer_live_box(u32 now){
  return b;
 }
 
+static int rp_car_follow_active(void){
+ if(!rp_active||rp_mode!=RP_MODE_IDLE||rp_pin_valid||!freecam||
+    freecam_transition_active()||freecam_buffered||!gps.fix||ts_active)return 0;
+ s32 clat=q4_to_unit_round(display_car_lat4());
+ s32 clon=lon_delta(q4_to_unit_round(display_car_lon4()));
+ return iabs32(clat-cam_lat)<=1&&iabs32(lon_delta(clon-cam_lon))<=1;
+}
+
+static u32 rp_project_seg(s32 clat,s32 clon,s32 la0,s32 lo0,s32 la1,s32 lo1,int cq,s32*out_lat,s32*out_lon){
+ s32 ax=lon_scale(lon_delta(lo0-clon),cq),ay=la0-clat;
+ s32 bx=lon_scale(lon_delta(lo1-clon),cq),by=la1-clat;
+ int shift=0;
+ while(ax>16383||ax< -16383||ay>16383||ay< -16383||bx>16383||bx< -16383||by>16383||by< -16383){
+  ax>>=1;ay>>=1;bx>>=1;by>>=1;shift++;
+ }
+ s32 vx=bx-ax,vy=by-ay;
+ u32 len2=(u32)(vx*vx+vy*vy);
+ s32 dot=-(ax*vx+ay*vy),qx=ax,qy=ay;
+ u32 t256=0u;
+ if(len2&&dot>0){
+  if((u32)dot>=len2){qx=bx;qy=by;t256=256u;}
+  else{
+   u32 den=len2,num=(u32)dot;
+   while(den>0xffffffu){den=(den+1)>>1;num>>=1;}
+   t256=udiv32(num<<8,den);
+   if(t256>256u)t256=256u;
+   qx=ax+((vx*(s32)t256)>>8);
+   qy=ay+((vy*(s32)t256)>>8);
+  }
+ }
+ if(out_lat)*out_lat=la0+(s32)(((long long)(la1-la0)*(s32)t256+128)>>8);
+ if(out_lon)*out_lon=lon_delta(lo0+(s32)(((long long)lon_delta(lo1-lo0)*(s32)t256+128)>>8));
+ u32 d=square_distance(qx,qy);
+ while(shift--){if(d>0x3fffffffu)return 0xffffffffu;d<<=2;}
+ return d;
+}
+
+static void rp_alt_track_car(int alt_idx,s32 clat,s32 clon){
+ if(alt_idx<0||alt_idx>=rp_main.count)return;
+ const struct RouteAlt*a=&rp_main.alt[alt_idx];
+ if(a->pt_n<2)return;
+ int head=(int)rp_alt_head[alt_idx];
+ int last_seg=(int)a->pt_n-2;
+ if(head>last_seg)head=last_seg;
+ int cq=coslat_q15(clat);
+ u32 best_d2=0xffffffffu;
+ int best_i=head;
+ s32 best_la=a->pt_lat[head],best_lo=a->pt_lon[head];
+ u32 scanned_m=0u;
+ int limit=head;
+ for(int i=head;i<=last_seg;i++){
+  s32 pla,plo;
+  u32 d2=rp_project_seg(clat,clon,a->pt_lat[i],a->pt_lon[i],a->pt_lat[i+1],a->pt_lon[i+1],cq,&pla,&plo);
+  if(d2<=best_d2){best_d2=d2;best_i=i;best_la=pla;best_lo=plo;}
+  limit=i;
+  scanned_m=sat_add32(scanned_m,geo_seg_m(a->pt_lat[i],a->pt_lon[i],a->pt_lat[i+1],a->pt_lon[i+1]));
+  if(i>=head+3&&scanned_m>=1800u)break;
+ }
+ /* Tunnel / large jump fallback: scan further only when the car moved away
+  * from the forward window (never jumping across a closed loop at start). */
+ if(best_d2>50625u&&limit<last_seg){
+  u32 start_d2=route_point_d2(clat,clon,a->pt_lat[head],a->pt_lon[head]);
+  if(start_d2>50625u){
+   for(int i=limit+1;i<=last_seg;i++){
+    s32 pla,plo;
+    u32 d2=rp_project_seg(clat,clon,a->pt_lat[i],a->pt_lon[i],a->pt_lat[i+1],a->pt_lon[i+1],cq,&pla,&plo);
+    if(d2<best_d2){best_d2=d2;best_i=i;best_la=pla;best_lo=plo;}
+   }
+  }
+ }
+ if(best_d2<=50625u){
+  rp_alt_head[alt_idx]=(u16)best_i;
+  rp_alt_on_route[alt_idx]=1;
+  rp_alt_proj_lat[alt_idx]=best_la;
+  rp_alt_proj_lon[alt_idx]=best_lo;
+ }else{
+  rp_alt_on_route[alt_idx]=0;
+ }
+}
+
+static void rp_sync_active_progress(s32 clat,s32 clon){
+ for(int i=0;i<rp_main.count;i++)rp_alt_track_car(i,clat,clon);
+}
+
+static int rp_active_leg_bounds(int alt_idx,int have_car,s32 clat,s32 clon,struct PreviewBounds*out){
+ if(alt_idx<0||alt_idx>=rp_main.count)return 0;
+ const struct RouteAlt*a=&rp_main.alt[alt_idx];
+ if(a->pt_n<2)return 0;
+ int h=(int)rp_alt_head[alt_idx];
+ if(h>=(int)a->pt_n-1)h=(int)a->pt_n-2;
+ struct PreviewBounds b;
+ int start_i=0;
+ if(have_car){
+  b=(struct PreviewBounds){clon,clat,clat,0,0};
+  if(rp_alt_on_route[alt_idx]){
+   preview_bounds_extend(&b,rp_alt_proj_lat[alt_idx],rp_alt_proj_lon[alt_idx]);
+   start_i=h+1;
+  }else{
+   start_i=h;
+  }
+ }else{
+  b=(struct PreviewBounds){a->pt_lon[0],a->pt_lat[0],a->pt_lat[0],0,0};
+  start_i=1;
+ }
+ for(int i=start_i;i<(int)a->pt_n;i++)preview_bounds_extend(&b,a->pt_lat[i],a->pt_lon[i]);
+ *out=b;
+ return 1;
+}
+
+static void rp_route_viewport(int*vw,int*vh,int*cx,int*cy,u32 now){
+ if(rp_drawer_open&&rp_drawer==RP_DRAWER_TRIP){
+  struct HudBox dock={RP_MARGIN,RP_DOCK_Y,W-2*RP_MARGIN,RP_DOCK_HEIGHT,256};
+  struct HudBox d=rp_drawer_target_box(RP_DRAWER_TRIP,dock,now);
+  int left_w=d.x-RP_MARGIN,right_w=(W-RP_MARGIN)-(d.x+d.w);
+  *cx=(left_w>=right_w)?(RP_MARGIN+left_w/2):(d.x+d.w+right_w/2);
+  *vw=(left_w>=right_w?left_w:right_w)-20;
+  if(*vw<140)*vw=140;
+  *vh=156;*cy=128;
+ }else{
+  *vw=440;*vh=162;*cx=MAP_ANCHOR_X;*cy=128;
+ }
+}
+
+static void rp_place_viewport(int drawer_kind,u32 now,int*vw,int*cx){
+ struct HudBox dock={RP_MARGIN,RP_DOCK_Y,W-2*RP_MARGIN,RP_DOCK_HEIGHT,256};
+ struct HudBox d=rp_drawer_target_box(drawer_kind,dock,now);
+ int left_w=d.x-RP_MARGIN,right_w=(W-RP_MARGIN)-(d.x+d.w);
+ *cx=(right_w>=left_w)?(d.x+d.w+right_w/2):(RP_MARGIN+left_w/2);
+ *vw=(right_w>=left_w?right_w:left_w)-24;
+ if(*vw<130)*vw=130;
+}
+
+static void rp_frame_car_idle(void){
+ if(!gps.fix&&!track_valid)return;
+ s32 lat=q4_to_unit_round(display_car_lat4());
+ s32 lon=lon_delta(q4_to_unit_round(display_car_lon4()));
+ int z=rp_idle_zoom>=0?rp_idle_zoom:active_zoom();
+ rp_manual_zoom=0;rp_follow_at=0;
+ enter_freecam_at(lat,lon,z);
+}
+
 /* Frame the active leg across the full unobstructed canvas, or beside an open
  * Trip drawer so the highlighted leg stays in clear view. */
 static void rp_frame_camera(void){
  const struct RouteOptions*options=rp_view();
  const struct RouteAlt*a=&options->alt[options->selected];
  if(!options->count||a->pt_n<2)return;
- struct PreviewBounds bounds={a->pt_lon[0],a->pt_lat[0],a->pt_lat[0],0,0};
- for(int i=1;i<a->pt_n;i++)preview_bounds_extend(&bounds,a->pt_lat[i],a->pt_lon[i]);
- if(rp_drawer_open&&rp_drawer==RP_DRAWER_TRIP){
-  struct HudBox dock={RP_MARGIN,RP_DOCK_Y,W-2*RP_MARGIN,RP_DOCK_HEIGHT,256};
-  struct HudBox d=rp_drawer_target_box(RP_DRAWER_TRIP,dock,hud_now_ms());
-  int left_w=d.x-RP_MARGIN,right_w=(W-RP_MARGIN)-(d.x+d.w);
-  int cx=(left_w>=right_w)?(RP_MARGIN+left_w/2):(d.x+d.w+right_w/2);
-  int vw=(left_w>=right_w?left_w:right_w)-20;
-  if(vw<140)vw=140;
-  preview_frame_bounds_at(bounds,vw,156,cx,128);
+ int cur_leg=rp_future&&rp_leg>trip.active_idx?rp_leg:trip.active_idx;
+ struct PreviewBounds bounds;
+ if(cur_leg==trip.active_idx&&gps.fix){
+  s32 clat=q4_to_unit_round(display_car_lat4());
+  s32 clon=lon_delta(q4_to_unit_round(display_car_lon4()));
+  rp_sync_active_progress(clat,clon);
+  if(!rp_active_leg_bounds(options->selected,1,clat,clon,&bounds))return;
  }else{
-  preview_frame_bounds_at(bounds,440,162,MAP_ANCHOR_X,128);
+  bounds=(struct PreviewBounds){a->pt_lon[0],a->pt_lat[0],a->pt_lat[0],0,0};
+  for(int i=1;i<a->pt_n;i++)preview_bounds_extend(&bounds,a->pt_lat[i],a->pt_lon[i]);
  }
+ int vw,vh,cx,cy;
+ rp_route_viewport(&vw,&vh,&cx,&cy,hud_now_ms());
+ rp_manual_zoom=0;rp_follow_at=0;
+ preview_frame_bounds_at(bounds,vw,vh,cx,cy);
 }
 
 static void rp_frame_diversion(void){
@@ -1135,12 +1288,9 @@ static void rp_frame_diversion(void){
 /* Frame a highlighted Recent / Favourite / Nearby place beside an open drawer. */
 static void rp_frame_place(s32 lat,s32 lon,int drawer_kind,u32 now){
  rp_pin_valid=1;rp_pin_lat=lat;rp_pin_lon=lon;
- struct HudBox dock={RP_MARGIN,RP_DOCK_Y,W-2*RP_MARGIN,RP_DOCK_HEIGHT,256};
- struct HudBox d=rp_drawer_target_box(drawer_kind,dock,now);
- int left_w=d.x-RP_MARGIN,right_w=(W-RP_MARGIN)-(d.x+d.w);
- int cx=(right_w>=left_w)?(d.x+d.w+right_w/2):(RP_MARGIN+left_w/2);
- int vw=(right_w>=left_w?right_w:left_w)-24;
- if(vw<130)vw=130;
+ rp_manual_zoom=0;rp_follow_at=0;
+ int vw,cx;
+ rp_place_viewport(drawer_kind,now,&vw,&cx);
  struct PreviewBounds b={lon,lat,lat,0,0};
  /* Include the car when within 60 km so relative direction/distance is clear;
   * otherwise pad around the pin for a clean neighbourhood zoom. */
@@ -1154,8 +1304,72 @@ static void rp_frame_place(s32 lat,s32 lon,int drawer_kind,u32 now){
  rp_serial++;render_background_dirty=1;
 }
 
+static void rp_follow_bounds_camera(struct PreviewBounds bounds,int vw,int vh,int cx,int cy,int moving,u32 now){
+ s32 tlat,tlon;int tz;
+ preview_bounds_camera_at(bounds,vw,vh,cx,cy,rp_manual_zoom?freecam_zoom:-1,freecam_zoom,&tlat,&tlon,&tz);
+ int z_changed=(tz!=freecam_zoom);
+ int z_px=z_changed?tz:active_zoom();
+ int sh=14-z_px;
+ int px_lat=(int)(((long long)iabs32(tlat-cam_lat)*256)>>sh);
+ int px_lon=(int)(((long long)lon_scale(iabs32(lon_delta(tlon-cam_lon)),coslat_q15(tlat))*256)>>sh);
+ if(!z_changed&&!px_lat&&!px_lon)return;
+ if(!z_changed&&!moving&&px_lat<=2&&px_lon<=2)return;
+ u32 min_ms=z_px>=6?0u:(z_px==5?250u:500u);
+ if(!z_changed&&min_ms&&rp_follow_at&&(u32)(now-rp_follow_at)<min_ms)return;
+ cam_lat=tlat;cam_lon=tlon;freecam_zoom=tz;
+ rp_follow_at=now;
+}
+
+/* Continuously keep the car centred (idle) or the remaining car->stop/dest
+ * route centred (active leg) once entry and overlay animations have finished. */
+static void rp_follow_car_camera(u32 now){
+ if(!rp_active||!freecam||!gps.fix||ts_active)return;
+ if(rp_mode==RP_MODE_EXPLORE||rp_mode==RP_MODE_DIVERSION)return;
+ if(render_camera_follow_blocked(now))return;
+ s32 clat=q4_to_unit_round(display_car_lat4());
+ s32 clon=lon_delta(q4_to_unit_round(display_car_lon4()));
+ int moving=(gps.mph10>=5)||track_settling;
+
+ if(rp_mode==RP_MODE_ROUTE&&!rp_recalc&&trip.active&&rp_main.count>0){
+  rp_sync_active_progress(clat,clon);
+ }
+
+ if(rp_mode==RP_MODE_IDLE){
+  if(rp_pin_valid){
+   if(rp_drawer_open&&geo_seg_m(clat,clon,rp_pin_lat,rp_pin_lon)<=60000u){
+    int vw,cx;
+    rp_place_viewport(rp_drawer,now,&vw,&cx);
+    struct PreviewBounds b={rp_pin_lon,rp_pin_lat,rp_pin_lat,0,0};
+    preview_bounds_extend(&b,clat,clon);
+    rp_follow_bounds_camera(b,vw,152,cx,128,moving,now);
+   }
+   return;
+  }
+  s32 dlat=iabs32(clat-cam_lat),dlon=iabs32(lon_delta(clon-cam_lon));
+  if(!dlat&&!dlon)return;
+  if(!moving&&dlat<=8&&dlon<=8)return;
+  int z=active_zoom();
+  u32 min_ms=z>=6?0u:(z==5?250u:500u);
+  if(min_ms&&rp_follow_at&&(u32)(now-rp_follow_at)<min_ms&&dlat<=8&&dlon<=8)return;
+  cam_lat=clat;cam_lon=clon;
+  rp_follow_at=now;
+  return;
+ }
+
+ if(rp_mode!=RP_MODE_ROUTE||rp_recalc||!trip.active||trip.count<=trip.active_idx)return;
+ /* Future stop -> stop legs retain their static leg framing as-is. */
+ int cur_leg=rp_future&&rp_leg>trip.active_idx?rp_leg:trip.active_idx;
+ if(cur_leg!=trip.active_idx)return;
+ struct PreviewBounds bounds;
+ if(!rp_active_leg_bounds(rp_main.selected,1,clat,clon,&bounds))return;
+ int vw,vh,cx,cy;
+ rp_route_viewport(&vw,&vh,&cx,&cy,now);
+ rp_follow_bounds_camera(bounds,vw,vh,cx,cy,moving,now);
+}
+
 static void rp_focus_mode1_place(u32 now){
  if(rp_mode!=RP_MODE_IDLE||!rp_drawer_open)return;
+ int had_pin=rp_pin_valid;
  if(rp_drawer==RP_DRAWER_RECENTS&&nrecents>0){
   if(rp_drawer_focus>=nrecents)rp_drawer_focus=0;
   rp_frame_place(recents[rp_drawer_focus].lat,recents[rp_drawer_focus].lon,rp_drawer,now);
@@ -1167,6 +1381,7 @@ static void rp_focus_mode1_place(u32 now){
   rp_frame_place(nearby_pois[rp_drawer_focus].lat,nearby_pois[rp_drawer_focus].lon,rp_drawer,now);
  }else{
   rp_pin_valid=0;
+  if(had_pin)rp_frame_car_idle();
  }
 }
 
@@ -1225,6 +1440,12 @@ static void rp_enter(u32 now){
   return;
  }
  now=hud_now_ms();
+ if(!rp_active)rp_idle_zoom=clamp_view_zoom(pref.autozoom?speed_auto_zoom():manual_zoom);
+ memzero(rp_alt_head,sizeof(rp_alt_head));
+ memzero(rp_alt_on_route,sizeof(rp_alt_on_route));
+ memzero(rp_alt_proj_lat,sizeof(rp_alt_proj_lat));
+ memzero(rp_alt_proj_lon,sizeof(rp_alt_proj_lon));
+ rp_manual_zoom=0;rp_follow_at=0;
  rp_begin_session(RP_MODE_ROUTE,now);
  rp_pick_mode=RP_PICK_NONE;rp_pick_return_route=0;rp_pin_valid=0;
  if(!was_recalc){
@@ -1259,6 +1480,7 @@ static void rp_open_hub(u32 now){
  rp_begin_session(RP_MODE_IDLE,now);
  rp_idle_focus=0;rp_nearby_in_list=0;rp_pick_mode=RP_PICK_NONE;rp_pick_return_route=0;rp_pin_valid=0;
  enter_freecam();
+ rp_idle_zoom=active_zoom();rp_manual_zoom=0;rp_follow_at=0;
  rp_prepare(now);
 }
 
@@ -1758,8 +1980,9 @@ static void rp_service(u32 now){
   }
   return;
  }
+ if(rp_mode==RP_MODE_IDLE){rp_follow_car_camera(now);return;}
  if(rp_mode!=RP_MODE_ROUTE)return;
- if(!trip.active){rp_mode=RP_MODE_IDLE;rp_set_drawer_kind(RP_DRAWER_NONE,0,now);rp_prepare(now);return;}
+ if(!trip.active){rp_mode=RP_MODE_IDLE;rp_set_drawer_kind(RP_DRAWER_NONE,0,now);rp_frame_car_idle();rp_prepare(now);return;}
  if(!rp_recalc&&rp_incident_serial!=lt_serial){rp_recalculate();return;}
  if(rp_recalc){
   if(route_status==R_READY){rp_enter(now);return;}
@@ -1778,7 +2001,9 @@ static void rp_service(u32 now){
  if(rp_update_pending&&rp_requested_leg()<0){rp_update_pending=0;rp_confirm(now);return;}
  if(rp_countdown_active&&!time_before_u32(now,rp_countdown_end)){
   rp_confirm(now);
+  return;
  }
+ if(!rp_frame_pending)rp_follow_car_camera(now);
 }
 
 /* Sub-popover action builder for stops and places. */
@@ -1871,7 +2096,7 @@ static int rp_key_sub(int code,u32 now){
     rp_count=0;rp_selected=0;rp_leg=-1;
     if(rp_future){s_munmap(rp_future,sizeof(*rp_future)*TRIP_MAX_TARGETS);rp_future=0;}
     if(!freecam)enter_freecam();
-    else freecam_stop_framing();
+    else rp_frame_car_idle();
     rp_prepare(now);rp_serial++;render_background_dirty=1;
    }
    return 1;
@@ -1965,7 +2190,12 @@ static int rp_key_drawer(int code,u32 now){
  if(code==K_SR||code==K_ESC){
   freecam_stop_framing();
   int z=active_zoom(),lo=mapok?(int)mh.minlvl:0,next=z+(code==K_SR?1:-1);
-  if(next>=lo&&next<=MAX_EXPLORE_ZOOM){freecam_zoom=next;render_background_dirty=1;}
+  if(next>=lo&&next<=MAX_EXPLORE_ZOOM){
+   freecam_zoom=next;
+   if(rp_mode==RP_MODE_IDLE&&!rp_pin_valid)rp_idle_zoom=next;
+   else rp_manual_zoom=1;
+   render_background_dirty=1;
+  }
   return 1;
  }
  if(rp_drawer==RP_DRAWER_OPTIONS){
@@ -2042,15 +2272,19 @@ static int rp_key_drawer(int code,u32 now){
  static const int tab_order[4]={RP_DRAWER_RECENTS,RP_DRAWER_FAVES,RP_DRAWER_NEARBY,RP_DRAWER_MORE};
  if(code==K_BACK){
   if(rp_drawer==RP_DRAWER_NEARBY&&rp_nearby_in_list){
+   int had_pin=rp_pin_valid;
    rp_nearby_in_list=0;rp_drawer_focus=nearby_category;rp_pin_valid=0;
    struct HudBox dock={RP_MARGIN,RP_DOCK_Y,W-2*RP_MARGIN,RP_DOCK_HEIGHT,256};
    rp_drawer_rect_from=rp_drawer_glided_box(rp_drawer,dock,now);
    rp_drawer_rect_to=rp_drawer_target_box(rp_drawer,dock,now);
    rp_drawer_rect_seen=1;rp_drawer_x_at=now;
+   if(had_pin)rp_frame_car_idle();
    rp_prepare(now);rp_serial++;render_background_dirty=1;
    return 1;
   }
+  int had_pin=rp_pin_valid;
   rp_set_drawer_kind(RP_DRAWER_NONE,0,now);
+  if(had_pin)rp_frame_car_idle();
   return 1;
  }
  if(code==K_LEFT||code==K_RIGHT){
@@ -2157,6 +2391,7 @@ static int rp_key(int code,u32 now){
   if(code==K_BACK){
    if(rp_explore_from_hub){
     rp_mode=RP_MODE_IDLE;rp_idle_focus=RP_IDLE_EXPLORE;
+    rp_frame_car_idle();
     rp_set_crosshair(0,now);rp_prepare(now);rp_serial++;render_background_dirty=1;
    }else rp_exit_to_driving(now);
    return 1;
@@ -2234,7 +2469,7 @@ static int rp_key(int code,u32 now){
   if(code==K_SR||code==K_ESC){
    freecam_stop_framing();
    int z=active_zoom(),lo=mapok?(int)mh.minlvl:0,next=z+(code==K_SR?1:-1);
-   if(next>=lo&&next<=MAX_EXPLORE_ZOOM){freecam_zoom=next;render_background_dirty=1;}
+   if(next>=lo&&next<=MAX_EXPLORE_ZOOM){freecam_zoom=next;rp_idle_zoom=next;render_background_dirty=1;}
    return 1;
   }
   if(code==K_ENTER||code==K_UP){
@@ -2281,7 +2516,12 @@ static int rp_key(int code,u32 now){
  if(code==K_SR||code==K_ESC){
   freecam_stop_framing();
   int z=active_zoom(),lo=mapok?(int)mh.minlvl:0,next=z+(code==K_SR?1:-1);
-  if(next>=lo&&next<=MAX_EXPLORE_ZOOM){freecam_zoom=next;render_background_dirty=1;}
+  if(next>=lo&&next<=MAX_EXPLORE_ZOOM){
+   freecam_zoom=next;
+   if(rp_mode==RP_MODE_IDLE&&!rp_pin_valid)rp_idle_zoom=next;
+   else rp_manual_zoom=1;
+   render_background_dirty=1;
+  }
   return 1;
  }
  struct RouteOptions*options=rp_view();
@@ -2368,8 +2608,33 @@ static int rp_leg_polyline(int leg,const s32**lat,const s32**lon,int*n){
  return 0;
 }
 
-static void rp_stroke_polyline(const s32*lat,const s32*lon,int n,int z,u16 col,int wid){
+static int rp_leg_draw_span(int leg,const s32**lat,const s32**lon,int*n,int*has_head,s32*head_lat,s32*head_lon){
+ *has_head=0;
+ if(leg<trip.active_idx||leg>=trip.count)return 0;
+ if(leg==trip.active_idx){
+  if(!rp_main.count)return 0;
+  int sel=rp_main.selected;
+  const struct RouteAlt*a=&rp_main.alt[sel];
+  if(a->pt_n<2)return 0;
+  int h=(int)rp_alt_head[sel];
+  if(h>=(int)a->pt_n-1)h=(int)a->pt_n-2;
+  if(rp_alt_on_route[sel]){
+   *has_head=1;*head_lat=rp_alt_proj_lat[sel];*head_lon=rp_alt_proj_lon[sel];
+   *lat=&a->pt_lat[h+1];*lon=&a->pt_lon[h+1];*n=(int)a->pt_n-(h+1);
+  }else{
+   *lat=&a->pt_lat[h];*lon=&a->pt_lon[h];*n=(int)a->pt_n-h;
+  }
+  return 1;
+ }
+ return rp_leg_polyline(leg,lat,lon,n);
+}
+
+static void rp_stroke_polyline_head(int has_head,s32 head_lat,s32 head_lon,const s32*lat,const s32*lon,int n,int z,u16 col,int wid){
  int x[255],y[255],k=0;
+ if(has_head){
+  map_project_q8(head_lat,head_lon,z,&x[k],&y[k]);
+  k++;
+ }
  for(int i=0;i<n;i++){
   if(!(i&31))render_checkpoint();
   map_project_q8(lat[i],lon[i],z,&x[k],&y[k]);
@@ -2490,32 +2755,32 @@ static void rp_draw_routes(int z){
    map_mask_select(3);
    for(int leg=trip.active_idx;leg<trip.count;leg++){
     if(leg==cur_leg)continue;
-    const s32*lat,*lon;int n;
-    if(!rp_leg_polyline(leg,&lat,&lon,&n))continue;
-    rp_stroke_polyline(lat,lon,n,z,col,wid);
+    const s32*lat,*lon;int n,has_head;s32 hla,hlo;
+    if(!rp_leg_draw_span(leg,&lat,&lon,&n,&has_head,&hla,&hlo))continue;
+    rp_stroke_polyline_head(has_head,hla,hlo,lat,lon,n,z,col,wid);
    }
    map_mask_end();
   }
   for(int leg=trip.active_idx;leg<trip.count;leg++){
    if(leg==cur_leg)continue;
-   const s32*lat,*lon;int n;
-   if(!rp_leg_polyline(leg,&lat,&lon,&n))continue;
-   if(leg==trip.active_idx)rp_draw_endpoint_dot(lat[0],lon[0],z,C_ROUTE_FUTURE,0,0);
+   const s32*lat,*lon;int n,has_head;s32 hla,hlo;
+   if(!rp_leg_draw_span(leg,&lat,&lon,&n,&has_head,&hla,&hlo))continue;
+   if(leg==trip.active_idx)rp_draw_endpoint_dot(has_head?hla:lat[0],has_head?hlo:lon[0],z,C_ROUTE_FUTURE,0,0);
    int is_final=(leg==trip.count-1);
    int is_via=(trip.target[leg].flags&TRIP_TGT_VIA)&&!is_final;
    rp_draw_endpoint_dot(lat[n-1],lon[n-1],z,C_ROUTE_FUTURE,is_final,is_via);
   }
  }
 
- const s32*lat,*lon;int n;
- if(!rp_leg_polyline(cur_leg,&lat,&lon,&n))return;
+ const s32*lat,*lon;int n,has_head;s32 hla,hlo;
+ if(!rp_leg_draw_span(cur_leg,&lat,&lon,&n,&has_head,&hla,&hlo))return;
  map_mask_begin(MAP_MASK_ROUTE_CASING);map_mask_select(0);
- rp_stroke_polyline(lat,lon,n,z,C_ROUTE_CASING,rw4+rcas4*2);
+ rp_stroke_polyline_head(has_head,hla,hlo,lat,lon,n,z,C_ROUTE_CASING,rw4+rcas4*2);
  map_mask_end();
  map_mask_begin(2);map_mask_select(0);
- rp_stroke_polyline(lat,lon,n,z,C_ROUTE,rw4);
+ rp_stroke_polyline_head(has_head,hla,hlo,lat,lon,n,z,C_ROUTE,rw4);
  map_mask_end();
- rp_draw_endpoint_dot(lat[0],lon[0],z,C_ROUTE,0,0);
+ rp_draw_endpoint_dot(has_head?hla:lat[0],has_head?hlo:lon[0],z,C_ROUTE,0,0);
  rp_draw_endpoint_dot(lat[n-1],lon[n-1],z,C_ROUTE,1,0);
 }
 

@@ -3,6 +3,22 @@
 This history records implemented changes for each release.
 Release dates are added when a version is published; older versions are not reconstructed from incomplete notes.
 
+## Version 4.0.1 - Moving Animation Pre-Processing, Live-Follow Trips Preview & Shutdown Summary Fixes
+
+Bug-fix release for **ClioPlay 4.0** and **ClioPlay Link** — **100% compatible with existing `2.1.8–4.0.0` maps (`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`)** and saved user data:
+
+- **Pre-Processed Moving-Car Trips Preview & v4.0 Animations (`explore_frames.h`, `overlay_frames.h`, `frame_renderer.h`):**
+  - Jointly pre-processes camera and frosted-glass overlay frames before playback so entering Trips Preview, opening/gliding drawers, lane guidance, shutdown trip summary, QR sync pill, sheets, and popups play out smoothly once ready even while driving.
+  - Stopped 10 Hz moving telemetry (`visual_snap`, `route_head`, street HUD) from aborting pre-processed camera and overlay batches mid-flight and throttled idle overview map redraws cleanly.
+- **Trips Preview Camera Continuously Follows Car (`route_preview.h`, `clio040.c`, `frame_renderer.h`):**
+  - After the Trips Preview entry animation finishes (and pausing cleanly during any subsequent drawer/menu/pill animation), the camera continuously follows the live car without re-triggering 500 ms framing transitions.
+  - With no route selected (`Idle Hub`), the car stays dead-centre (with `Q4` sub-pixel stability at close zooms, calm hold on parked GPS jitter, manual-zoom preservation, nearby `car + pin` framing within 60 km, and smooth return to the car when closing place drawers, leaving Explore, or cancelling a route).
+  - With an active route shown (`car → stop/destination`), tracks progress along the active leg, trims the driven route tail behind the car, and silently updates camera centre and zoom (with 12.5% zoom-in hysteresis, manual-zoom respect, off-route framing, and open `Trip` drawer clearance) to keep the remaining `car → stop/destination` route centred; future `stop → stop` legs and manual **Explore** panning remain unchanged.
+- **Fixed Shutdown Trip Summary Rapid Appear/Disappear Loop (`trip_summary.h`, `clio040.c`):**
+  - Fixed a rapid loop when arriving at a destination and immediately turning the car off with the key while `vehicle_can.user_state == 1` (radio still awake), preserved `completed = 1` on post-arrival shutdown receipts, cleared arrived trips cleanly, and carried `power_edge` into same-tick `ts_service()`.
+- **Regression Tests (`src/tests/frame-renderer.c`, `src/tests/route-alternatives.c`, `src/tests/trip-summary.c`):**
+  - Added moving-car animation pre-processing, live car-follow camera (idle, active leg, future `stop → stop` leg, off-route, Explore, manual zoom), and post-arrival key-off shutdown loop regression tests.
+
 ## Version 4.0.0 - Unified Live-Map Hub, Sleek Diversions, Live Weather/Closures, GPX Scenic Drives, OEM Highway Signboards & Shutdown Summary
 
 Major release across **ClioPlay** and **ClioPlay Link** — **100% compatible with existing `2.1.8–3.0.2` maps (`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`)** and saved user data (existing `trip.dat` `CTR4` migrates seamlessly to `CTR5`):

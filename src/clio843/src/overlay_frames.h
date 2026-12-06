@@ -13,7 +13,7 @@ static struct {
  unsigned built,shown,batch_count;
  u32 model,due,start,paint_ms,batch_ms,attempt_end,attempt_input,batch_qr;
  int follow,alloc_failed;
- int batch_page,batch_modal,batch_camera;
+ int batch_page,batch_modal,batch_camera,batch_allow_moving,batch_rp_active,batch_rp_mode,batch_ts;
 } overlay;
 
 static void render_paint_overlay(u32 now,u8*rows){
@@ -59,7 +59,7 @@ static u32 overlay_model(void){
   }
  }
  if(rp_exit.active){OVERLAY_HASH(rp_exit);}
- OVERLAY_HASH(lg_hud_at);
+ OVERLAY_HASH(lg_hud_at);OVERLAY_HASH(ts_opened_ms);OVERLAY_HASH(qr_pill_started_ms);
  OVERLAY_HASH(overlay_input_serial);OVERLAY_HASH(hud_glass_background);OVERLAY_HASH(qr_pill_serial);OVERLAY_HASH(rp_serial);OVERLAY_HASH(ts_serial);OVERLAY_HASH(lt_serial);OVERLAY_HASH(lw_state.serial);
  OVERLAY_HASH(hud_tween);OVERLAY_HASH(hud_status_layout);OVERLAY_HASH(hud_progress_at);
  OVERLAY_HASH(hud_playback);OVERLAY_HASH(bt_transport_press);OVERLAY_HASH(hud_speed_at);
@@ -122,10 +122,16 @@ static int overlay_eligible(void){
   renderer.page==screen&&route_status!=R_CALC&&
   !boot_fade.image&&!renderer.last_fade&&!explore.frames&&!freecam_transition_active()&&!renderer.camera_pending;
 }
+static int overlay_batch_moving_allowed(u32 now){
+ return rp_active||rp_exit.active||freecam||sheet_page||sheet_old_page||sheet_from_box.a||
+  ts_active||qr_pill_presenting()||modal!=MOD_NONE||popup.from.a||popup.to.a||lg_hud_animating(now);
+}
 static int overlay_batch_current(void){
- return overlay_eligible()&&!renderer.moving&&overlay.attempt_input==overlay_input_serial&&
+ return overlay_eligible()&&(!renderer.moving||overlay.batch_allow_moving)&&
+  overlay.attempt_input==overlay_input_serial&&
   overlay.batch_page==sheet_page&&overlay.batch_modal==modal&&overlay.batch_camera==camera_visible&&
-  overlay.batch_qr==qr_pill_serial;
+  overlay.batch_qr==qr_pill_serial&&overlay.batch_rp_active==rp_active&&
+  overlay.batch_rp_mode==rp_mode&&overlay.batch_ts==ts_active;
 }
 static void overlay_cancel_batch(u32 now){
  overlay_invalidate();renderer.ui.next=now;renderer.model_pending=1;
@@ -204,6 +210,8 @@ static u32 overlay_transition_remaining(u32 now){
   }
  }
  if(lg_hud_from!=lg_hud_to)overlay_extend(now,lg_hud_at,LG_HUD_FADE_MS,&remaining);
+ if(ts_active)overlay_extend(now,ts_opened_ms,320u,&remaining);
+ if(qr_pill_presenting())overlay_extend(now,qr_pill_started_ms,240u,&remaining);
  for(int id=0;id<HC_COUNT;id++){
   const struct HudTween*t=&hud_tween[id];
   if(!t->seen||(!t->from.a&&!t->target.box.a))continue;
@@ -213,6 +221,7 @@ static u32 overlay_transition_remaining(u32 now){
  if(hud_tween[HC_STATUS].from.a||hud_tween[HC_STATUS].target.box.a)
   overlay_extend(now,hud_status_layout.at,320,&remaining);
  overlay_extend(now,hud_speed_at,360,&remaining);
+ overlay_extend(now,hud_camera_at,360,&remaining);
  if(hud_pulse_live(&bt_transport_press,now))
   overlay_extend(now,bt_transport_press.changed,BT_PRESS_MS,&remaining);
  if(sheet_page||sheet_from_box.a){
@@ -241,7 +250,8 @@ static int overlay_batch_step(u32 now,int interrupted){
    return 0;
   }
  }else{
-  if(interrupted||!overlay_eligible()||renderer.moving||overlay.alloc_failed||!render_transition_active(now))return 0;
+  int allow_moving=overlay_batch_moving_allowed(now);
+  if(interrupted||!overlay_eligible()||(renderer.moving&&!allow_moving)||overlay.alloc_failed||!render_transition_active(now))return 0;
   u32 remaining=overlay_transition_remaining(now);
   if(!remaining||remaining>OVERLAY_MAX_TRANSITION_MS)return 0;
   u32 end=now+remaining;
@@ -251,6 +261,7 @@ static int overlay_batch_step(u32 now,int interrupted){
   overlay_invalidate();
   overlay.start=now;
   overlay.batch_page=sheet_page;overlay.batch_modal=modal;overlay.batch_camera=camera_visible;overlay.batch_qr=qr_pill_serial;
+  overlay.batch_allow_moving=allow_moving;overlay.batch_rp_active=rp_active;overlay.batch_rp_mode=rp_mode;overlay.batch_ts=ts_active;
   overlay.batch_ms=remaining;
   overlay.batch_count=(remaining+FRAME_UI_MS-1u)/FRAME_UI_MS;
  }

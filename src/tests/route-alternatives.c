@@ -683,9 +683,182 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  route_cancel();rp_close();
 }
 
+static void test_preview_camera_follows_car(void){
+ u32 now=90000u;
+ hud_capture_clock=1;hud_capture_ms=now;
+ apply_palette(0);
+ mapok=1;mh.minlvl=0;mh.maxlvl=6;
+ pref.autozoom=0;manual_zoom=7;
+ pref.avoid_motorways=0;pref.avoid_tolls=0;pref.avoid_ferries=0;
+ pref.gps_hud=0;pref.top_swap=0;
+ clear_trip();rp_close();recenter_map();
+ set_pos(5498000,-170000,300);
+
+ /* 1. Idle Trips Preview (no route selected): entry animation is NOT disturbed
+  *    by live movement; once finished, camera tracks the car cleanly in centre. */
+ rp_open_hub(now);
+ assert(rp_active&&rp_mode==RP_MODE_IDLE&&freecam&&freecam_transition_active());
+ s32 entry_lat=cam_lat,entry_lon=cam_lon;
+ set_pos(5498250,-169600,300);
+ rp_service(now+100u);
+ assert(cam_lat==entry_lat&&cam_lon==entry_lon); /* blocked while entering */
+
+ now+=FREECAM_ORIENT_ANIM_MS;hud_capture_ms=now;
+ freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
+ menu_presented_at=now;
+ assert(!freecam_transition_active()&&!rp_overlay_animating(now));
+ rp_service(now);
+ assert(cam_lat==5498250&&cam_lon==-169600&&!freecam_transition_active());
+ assert(rp_car_follow_active());
+
+ /* Fractional Q4 visual snap stays locked dead-centre at (MAP_ANCHOR_X, FREECAM_ANCHOR_Y). */
+ visual_snap.dlat4=6;visual_snap.dlon4=-5;
+ int cx=0,cy=0;
+ display_car_screen_xy(active_zoom(),&cx,&cy);
+ assert(cx==MAP_ANCHOR_X&&cy==FREECAM_ANCHOR_Y);
+ visual_snap.dlat4=0;visual_snap.dlon4=0;
+
+ /* Continued driving keeps car centred; manual zoom is preserved. */
+ assert(rp_key(K_SR,now)&&active_zoom()==8&&rp_idle_zoom==8);
+ now+=100u;hud_capture_ms=now;
+ set_pos(5498400,-169300,320);
+ rp_service(now);
+ assert(cam_lat==5498400&&cam_lon==-169300&&active_zoom()==8&&!freecam_transition_active());
+
+ /* Parked tiny GPS jitter (< ~9 m) holds calm without chasing noise. */
+ now+=100u;hud_capture_ms=now;
+ set_pos(5498402,-169298,0);
+ rp_service(now);
+ assert(cam_lat==5498400&&cam_lon==-169300);
+
+ /* Opening a Recent place frames the place; pressing BACK smoothly glides back
+  * to the live car at rp_idle_zoom and resumes following once settled. */
+ nrecents=0;add_recent("Manchester Airport",5335370,-227490);
+ rp_idle_focus=RP_IDLE_RECENTS;
+ now+=100u;hud_capture_ms=now;
+ assert(rp_key(K_ENTER,now)&&rp_drawer_open&&rp_pin_valid);
+ freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
+ assert(cam_lat<5400000);
+ now+=FREECAM_ORIENT_ANIM_MS;hud_capture_ms=now;menu_presented_at=now;
+ assert(rp_key(K_BACK,now)&&!rp_drawer_open&&!rp_pin_valid);
+ assert(cam_lat==5498402&&cam_lon==-169298&&freecam_zoom==8);
+ freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
+ now+=FREECAM_ORIENT_ANIM_MS;hud_capture_ms=now;menu_presented_at=now;
+
+ /* Entering Explore and panning manually must NOT yank camera back to the car;
+  * pressing BACK back to Idle Hub recentres onto the car. */
+ rp_idle_focus=RP_IDLE_EXPLORE;
+ assert(rp_key(K_ENTER,now)&&rp_mode==RP_MODE_EXPLORE);
+ assert(rp_key(K_RIGHT,now));
+ s32 exp_lat=cam_lat,exp_lon=cam_lon;
+ assert(exp_lon>-169298);
+ now+=400u;hud_capture_ms=now;menu_presented_at=now;
+ set_pos(5499000,-168000,350);
+ rp_service(now);
+ assert(cam_lat==exp_lat&&cam_lon==exp_lon); /* Explore stays manually panned */
+ assert(rp_key(K_BACK,now)&&rp_mode==RP_MODE_IDLE);
+ assert(cam_lat==5499000&&cam_lon==-168000&&freecam_zoom==8);
+ rp_close();recenter_map();
+
+ /* 2. Active route (RP_MODE_ROUTE): car->stop leg updates camera to keep
+  *    remaining route centred and trims driven tail, while stop->stop future
+  *    leg keeps static framing untouched. */
+ now+=1000u;hud_capture_ms=now;
+ set_pos(5498000,-170000,400);
+ memzero(&trip,sizeof(trip));
+ trip.active=1;trip.count=2;trip.active_idx=0;
+ trip.target[0]=(struct TripTarget){5498000,-158000,"Stop One",0};
+ trip.target[1]=(struct TripTarget){5499500,-153000,"Final Dest",0};
+ route_status=R_READY;route_head=0;route_n=4;
+ route_lat[0]=5498000;route_lon[0]=-170000;route_seg_cost[0]=0;route_seg_m[0]=0;route_seg_arc[0]=ROUTE_NOARC;
+ route_lat[1]=5498000;route_lon[1]=-166000;route_seg_cost[1]=900;route_seg_m[1]=2800;route_seg_arc[1]=ROUTE_NOARC;
+ route_lat[2]=5498000;route_lon[2]=-162000;route_seg_cost[2]=900;route_seg_m[2]=2800;route_seg_arc[2]=ROUTE_NOARC;
+ route_lat[3]=5498000;route_lon[3]=-158000;route_seg_cost[3]=900;route_seg_m[3]=2800;route_seg_arc[3]=ROUTE_NOARC;
+ route_result_cost=2700;route_result_m=8400;
+ trip_plan_reset();
+ trip_future_lat[0]=5498000;trip_future_lon[0]=-158000;
+ trip_future_lat[1]=5499500;trip_future_lon[1]=-153000;
+ trip_future_used=2;
+ trip_legs[1]=(struct TripLeg){TLEG_READY,5498000,-158000,5499500,-153000,1200,3600,0,2};
+
+ rp_enter(now);
+ assert(rp_active&&rp_mode==RP_MODE_ROUTE&&rp_leg==0&&freecam_transition_active());
+ s32 init_lon=cam_lon;
+ int init_z=freecam_zoom;
+ assert(init_lon>-164500&&init_lon<-163500); /* midpoint of -170000..-158000 */
+
+ /* Moving during entry animation does NOT touch cam_lon yet. */
+ set_pos(5498000,-168000,400);
+ rp_service(now+100u);
+ assert(cam_lon==init_lon);
+
+ /* Finish entry animation -> moving halfway along Leg 0 recentres around -161000
+  * and trims the driven route tail behind the car. */
+ now+=FREECAM_ORIENT_ANIM_MS;hud_capture_ms=now;
+ freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
+ menu_presented_at=now;
+ set_pos(5498000,-164000,400);
+ rp_service(now);
+ assert(!freecam_transition_active());
+ assert(rp_alt_on_route[0]&&rp_alt_head[0]==1);
+ assert(cam_lon>-161500&&cam_lon<-160500&&cam_lon>init_lon);
+
+ /* Verify rendered active leg no longer draws stale tail at -169000 while still
+  * drawing the remaining car->stop path around -161000. */
+ fill(0,0,W,H,C_MAP_BG);
+ int rz=active_zoom();
+ draw_route_overlay(rz);
+ int tx,ty,rx,ry;
+ map_project_q8(5498000,-169000,rz,&tx,&ty);tx>>=8;ty>>=8;
+ map_project_q8(5498000,-161000,rz,&rx,&ry);rx>>=8;ry>>=8;
+ int hit_tail=0,hit_rem=0;
+ for(int dy=-3;dy<=3;dy++)for(int dx=-3;dx<=3;dx++){
+  if(tx+dx>=0&&tx+dx<W&&ty+dy>=0&&ty+dy<H&&fb[(ty+dy)*W+(tx+dx)]==C_ROUTE)hit_tail++;
+  if(rx+dx>=0&&rx+dx<W&&ry+dy>=0&&ry+dy<H&&fb[(ry+dy)*W+(rx+dx)]==C_ROUTE)hit_rem++;
+ }
+ assert(hit_tail==0&&hit_rem>0);
+
+ /* Approaching Stop One shrinks the remaining leg and zooms in smoothly. */
+ now+=600u;hud_capture_ms=now;menu_presented_at=now;
+ set_pos(5498000,-159500,350);
+ rp_service(now);
+ assert(cam_lon>-159000&&cam_lon<-158500&&freecam_zoom>init_z);
+
+ /* Off-route movement (>250 m south) keeps both live car and remaining route centred. */
+ s32 before_off_lat=cam_lat;
+ now+=600u;hud_capture_ms=now;menu_presented_at=now;
+ set_pos(5497000,-159500,350);
+ rp_service(now);
+ assert(!rp_alt_on_route[0]&&cam_lat<before_off_lat);
+
+ /* Manual zoom in RP_MODE_ROUTE is preserved while car-follow still recentres. */
+ int z_before_man=freecam_zoom;
+ assert(rp_key(K_ESC,now)&&freecam_zoom==z_before_man-1&&rp_manual_zoom==1);
+ now+=600u;hud_capture_ms=now;menu_presented_at=now;
+ set_pos(5498000,-159000,350);
+ rp_service(now);
+ assert(freecam_zoom==z_before_man-1&&rp_alt_on_route[0]);
+
+ /* Switching to future Leg 1 (stop -> stop) must keep static framing untouched
+  * even when the car moves dramatically. */
+ rp_fill_future_primary(&rp_future[1],1);
+ assert(rp_key(K_DOWN,now)&&rp_leg==1);
+ freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
+ now+=FREECAM_ORIENT_ANIM_MS;hud_capture_ms=now;menu_presented_at=now;
+ s32 stop_lat=cam_lat,stop_lon=cam_lon;int stop_z=freecam_zoom;
+ set_pos(5495000,-172000,500);
+ now+=600u;hud_capture_ms=now;menu_presented_at=now;
+ rp_service(now);
+ assert(cam_lat==stop_lat&&cam_lon==stop_lon&&freecam_zoom==stop_z);
+
+ /* Cancelling trip drops back to Idle Hub and smoothly glides onto the car. */
+ rp_close();recenter_map();clear_trip();hud_capture_clock=0;
+}
+
 int main(int argc,char**argv){
  test_unified_hub_and_smooth_transitions();
  test_preview_ui_and_flows();
+ test_preview_camera_follows_car();
  if(argc>=2)test_real_flag_preserving_ch(argv[1],argc>=3?argv[2]:0,argc>=4?argv[3]:0);
  puts("Route alternatives, Flag-Preserving CH avoids, soft fallback, Add-Stop preview & hands-free countdown passed.");
  return 0;

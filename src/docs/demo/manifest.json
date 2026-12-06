@@ -29,11 +29,11 @@
     "clio843/src/traffic.h": "e36a7d38f30fa34a97be98349061d04cc63fb75216a03faa0598476090c15574",
     "clio843/src/map_raster.h": "4c1aace78fa67e7cd10fcbd598e99e6f2b48d6ced349d04513ad6a32225d22c2",
     "clio843/src/global_regions.h": "00772a81c56fefdcf466ce0594c05a9d62983861a6f81be872fb7e474956d647",
-    "clio843/src/overlay_frames.h": "aa253c91a0b875d81391339ed70dd1867c221fd8de718b57be2154210d5edde3",
+    "clio843/src/overlay_frames.h": "90400974a33997b5533c87e849fe8138d569986d295eae09fa37e116e718c40f",
     "clio843/src/weather_icons.h": "a92708ec8d9cf1fb8cdd403969f290bb2dde5ea3aeccdb8c46632bc0038c0fc4",
     "clio843/src/boot_transition.h": "8ea391927a52cf8eaa9f010a70b8f8e012b768346ca9cd297110e40e6a850007",
     "clio843/src/menu_sheet.h": "6b3ac4e58b3d808fe674170e9df976a2b1cf7102010b09ffd2e5f11e8cae5020",
-    "clio843/src/release_version.h": "dc48d1c75a55668ccd34365694c5aa09bf626b935f887c6b31f48197cb302b13",
+    "clio843/src/release_version.h": "0fa3666d1c3141936a093432d17b21118af7a078a4ff17a1936b013393125034",
     "clio843/src/vehicle_icon.h": "dfcb48775858684a323506e4cb6f61eba56ce3d8c7507a5ef86b58d917f24b4a",
     "clio843/src/poi_icons.h": "4d9ae8f57e3fdf141dc21ad2e06ba9d90c7c5e4058b584fa47d614fdc265b4c8",
     "clio843/src/cliospl.c": "1f5997f67763684230b05c3baee00b83ef147557ac5fd2a6bc41a23722a271cd",
@@ -48,13 +48,13 @@
     "clio843/src/nav_roundabout.h": "470390303a8f18184a020710012ea0353d0425c26a1381bbaa4064ca2d7f39be",
     "clio843/src/gps_panel.h": "b5eab8452dc36ddb6a08f379a70e3785867246b6f9afdb2c0a20ac4f341e383d",
     "clio843/src/mobility.h": "1d273f5222008c317917874383a259480e0495aa28a4e7e9485b88b9c1129a2a",
-    "clio843/src/route_preview.h": "764d462121cd39607f5a0e08cdafb879d7aafff4d289db287abaebc5ba72e459",
+    "clio843/src/route_preview.h": "3564caf87b3fa1097751c7a68514f2cda4f5d6d0f542533063c473a5e6824265",
     "clio843/src/hud_turn_masks.h": "14ff4606db601d4376a3790b13213f2f175c611eedf63f91e4e05111862ce493",
     "clio843/src/menu_layout.h": "880e08409ea997dcf61ba40f391b20fa49c0740040ec99f0ceb893bf811ea7fd",
     "clio843/src/global_cameras.h": "3fc1b2aab42a5c72905f4be5a72e0f022a1190d7ca8a910903bb8dadb32ecb52",
     "clio843/src/urban_speed_defaults.h": "a719a3d065f16bc39727b01d7ed73f412beeb4d8703b5bde73a8c6ff1c35ac10",
     "clio843/src/cswd.c": "707aa0a1fdcd8048d2fa252a14ce32176fae347d512e11869f2905a69380530c",
-    "clio843/src/clio040.c": "147f8eb69ffa52df6708ec42d1538c031e6186b5be69e671085111b479984871",
+    "clio843/src/clio040.c": "8be3225e6fff93d88e6fda0c0eaa4f052eb0686a19b2928ba78d25d77b3a1597",
     "clio843/src/road_layout.h": "a80fe8f1a22c65331ef0b2ded1473b080145a938f7cabbd655ce0f5f1c016935",
     "clio843/src/qr_sync.h": "16740049812c6138ba07fd4f33ee98e287ad7ec97d61eecf062d718f9dc88440",
     "clio843/src/arm_runtime.h": "d29e9228583e93e3007b37d42554b916ebef5c9c00c91db71310cd89eaf28bb8",
@@ -64,11 +64,11 @@
     "clio843/src/audio_chime.h": "05059a11671957e575fd6d623a66eccbc130237980145a539f55e34d95d41fc8",
     "clio843/src/utf8.h": "e6e172fb98b7f4c9e958322d13296190fd003025562c05146bcc9a3d50af8b7c",
     "clio843/src/unicode_support.c": "43a20e8dde712fbdb5e087062ad68d3ae5aec704c1ab864dec9c57a99fd54b77",
-    "clio843/src/frame_renderer.h": "bbbae9b3069428a83f4dad4118fd9ec2d8cc5a16388d71c4d819985e837b9bc7",
-    "clio843/src/explore_frames.h": "840171782ef5b622da6746457e771303adc469fb13d43df4642efeea765fd0b8",
+    "clio843/src/frame_renderer.h": "9ab507f7c5e1083a16a95ebd6c5748f044168deafa285656ab7cd06985ce0139",
+    "clio843/src/explore_frames.h": "80ee1834dfe757c5e7ff3403fc7ebac4bffd185f4d87dd318dbe09a9d3053534",
     "clio843/src/boot_theme.h": "9fb627cdc3384a088a1ba09c699b6e8d42df19a421e09b004dbb5d400442d03a",
     "clio843/src/ui_translations.h": "5d601e06981cdd17aaaadb0a9ae2ce520661883bb1d223702f45332e7351e894",
-    "clio843/src/trip_summary.h": "b77e4ffde42e0f751018cf843cc0f5e26cddf8dc8df9a49be6f0d657c1175138",
+    "clio843/src/trip_summary.h": "766a834c79be9f64f12596e4c42837ed7821e2835ec93d8e51935273d9f65ede",
     "clio843/src/nearby_pois.h": "62740cab3f07a380e7ef6c37a87ebfbd6432f6a0baa9e401a18e2a3987a4f844",
     "clio843/src/keyboard-data/layouts.h": "22a3c1a36371612cf10b9db2811812d6320eef8065df4cd7586d4088ea25a6de",
     "clio843/src/keyboard-data/pinyin.h": "790948587decc97f934f36a06c1bf35ce537c96bfd2d18c833da5b94323b0001",
@@ -419,10 +419,10 @@
     "clio843/src/vendor/harfbuzz/src/hb-ft.h": "6f727829c7b2b73482fc44b5852e5f6fef4bf5f8803618fe29acba8c1cd46d66",
     "clio843/src/vendor/harfbuzz/src/hb-buffer-verify.cc": "ef30b4ce521a4554d40bbe850f728e4d447d99e0d1827692b2ebf5fee73cb402",
     "clio843/src/vendor/harfbuzz/src/hb-ot-shaper-arabic.cc": "7ef3512719efb9591dd05c82f161c2df07852a80563c0f4f901e8dde6e1370e9",
-    "clio843/src/vendor/harfbuzz/src/graph/gsubgpos-context.cc": "bc55f636037c8474ac74982b148783ae3c1d5b4407360bf62694af44e009c415",
-    "clio843/src/vendor/harfbuzz/src/wasm/graphite/shape.cc": "940a17b02f33fe97154ab79f9eedb8c3a47df611e011e0c877002a21c86ea755",
     "clio843/src/vendor/harfbuzz/src/wasm/sample/c/shape-fallback.cc": "bf24e6cd4ce83cc61f47cd0e8fc0d407e848663c6f786bbd90b874c7ca1189a4",
     "clio843/src/vendor/harfbuzz/src/wasm/sample/c/shape-ot.cc": "9ac5d6267bc92a35a7fda2b8949232de4104a6148824d25aadced3a4bda3665c",
+    "clio843/src/vendor/harfbuzz/src/wasm/graphite/shape.cc": "940a17b02f33fe97154ab79f9eedb8c3a47df611e011e0c877002a21c86ea755",
+    "clio843/src/vendor/harfbuzz/src/graph/gsubgpos-context.cc": "bc55f636037c8474ac74982b148783ae3c1d5b4407360bf62694af44e009c415",
     "clio843/src/vendor/harfbuzz/src/OT/Var/VARC/VARC.cc": "67b9899f76918440bfe468a05eb67b18955bd9b62eabe705c1e9a7b2c2bcc8d5",
     "clio843/src/vendor/sheenbidi/Source/SheenBidi.c": "14f1708e5afda180ee89f263d2833ecebc8c92be33ee79a62eb860d950419ae2",
     "clio843/src/vendor/sheenbidi/Source/Core/List.c": "559c1cb2711199b3b4559277fe0fef01fd06a889710b56eacee6c8447970d950",
@@ -524,9 +524,9 @@
     "clio843/src/vendor/sheenbidi/Headers/SheenBidi/SheenBidi.h": "44a644a72edf2300838d32c3e32aa14a7cb66b584fb9da643b8311aa21991cbe"
   },
   "executables": {
-    "clio040": "c38b480052d3e2717d16203015cd63fb756543ed7a26d66bec4098b460cec589",
-    "cliospl": "4aa388d923bf749d09871d1b1d90247d52ac7af79a66b513c974f1660eeb17ad",
-    "clioa2dp": "cccc57862d1565aeb1812a99e78fd94e326e3b673f3319bafe97ecc4945f5b00"
+    "clio040": "0ff2642c2a1baeeae4ee12704a94ba1201572cc0563a3f25cd2ad0878b831f69",
+    "cliospl": "a5afb37d1425ba1bff93a303c7cd6733695b87249cb193a1d5311b3404788aec",
+    "clioa2dp": "a685ea7e0cffbaf9750b26f37c4db4aa8a6f0723ba5310fa8b46a80f7fd1d8b0"
   },
   "generator_inputs": {
     "tools/render_previews.py": "da6f068ed98aafaf8d34daab23164643bef48c43843822129b3c1d188adaed85",
@@ -3090,7 +3090,7 @@
       "routing_provenance": "Real Manchester CPR2 route demonstrating v4.0 frosted-glass country-tinted OEM highway signboards in the bottom-centre HC_ROAD slot (suppressing road name, 4 s road-name hold lifecycle, seamless Day Blue -> Green switch, speed camera priority takeover, Night Blue glass, and smooth fade-out), lane guidance strip, and strictly inset white directional turn chevrons."
     },
     "v400-route-preview.gif": {
-      "sha256": "75fe987ce9ecb5983fb2bf4ad195251c0ba51a74ff29eee5db84c94a65d0cce6",
+      "sha256": "1ab56dfcde5348c82e34b4bde444bb7ae51308868d960a6bdcfcc2e04e9c7377",
       "frames": 91,
       "duration_ms": 11000,
       "reserved_pointer_colours": [
@@ -3122,31 +3122,31 @@
         },
         {
           "frame": "day/preview-v400-route-preview-0450.png",
-          "rgb565_sha256": "26fbde2c40973e512fe1ba34ca18a32b51e85ea0a0b7174244d5378e8feccd7d"
+          "rgb565_sha256": "db537c266a30a9b9235d79ee46ea15596b1ca6c1af6c86f0b3491006d24c8174"
         },
         {
           "frame": "day/preview-v400-route-preview-0500.png",
-          "rgb565_sha256": "1a9ef936ccd79c9716ebd174f694dba7fc2fda93e88fa64fb79c2579a25e9539"
+          "rgb565_sha256": "236e71687ba912c27027506d5d44ce828364032db843486b6774e958e9c17b98"
         },
         {
           "frame": "day/preview-v400-route-preview-0550.png",
-          "rgb565_sha256": "38775b91808d46a209e0168185f50b7954b0071c2d1e438c68e64f44583ed083"
+          "rgb565_sha256": "5ba84c1b62278d1a05acaba3d6e6b9355e8b60411331729624b5dfbd5a5a8d62"
         },
         {
           "frame": "day/preview-v400-route-preview-0600.png",
-          "rgb565_sha256": "c4b5f7db33f3de30f748badb249b114f46e4c957ec285c63a6d27194d85b8a23"
+          "rgb565_sha256": "797f936765914a6077820067aa05262c8f5efb0d78a6ca926755702b8a339e82"
         },
         {
           "frame": "day/preview-v400-route-preview-0650.png",
-          "rgb565_sha256": "7f71897e1f04ffcf81d7b46131f1b7d9a1fbabb695a5e8298c5c62a5c7735cb6"
+          "rgb565_sha256": "0c06d5a27f45ac21c53f80e14a301e50880024308b2109a07b6fbdd6adc46910"
         },
         {
           "frame": "day/preview-v400-route-preview-0700.png",
-          "rgb565_sha256": "4ebba59438769f08b41f7956ce5db82b64f132a3b4ef6e1f80c858c1fad89e71"
+          "rgb565_sha256": "0139baf166abfc609d3a796c4872da8051e08030aa0fc5c8d3ab3de3c3af7447"
         },
         {
           "frame": "day/preview-v400-route-preview-0750.png",
-          "rgb565_sha256": "35c1e74766afa9ac51a1053d20ffa01a52c6cc23b23721c80d6de2ea9ef60d15"
+          "rgb565_sha256": "aaf6ca9ade22367da48812b8c7322249d1637715360adf371cae65c09ecc2767"
         },
         {
           "frame": "day/preview-v400-route-preview-0800.png",
@@ -3950,7 +3950,7 @@
       "routing_provenance": "Real Central London route comparing a manually blocked road, historical traffic and a preferred route. OK on the driving prompt frames the comparison, and OK on the highlighted bypass returns to driving."
     },
     "v400-trip-summary.gif": {
-      "sha256": "db26b0cb898406f2dc1c652a3dc984549ef7e57e76f331e84764e1f588ea2aee",
+      "sha256": "d129819f1cc500870bc7849c595bdd31776e12d3660c27b7ce8f0f68c52ad9b0",
       "frames": 49,
       "duration_ms": 8800,
       "reserved_pointer_colours": [
@@ -4038,139 +4038,139 @@
         },
         {
           "frame": "night/preview-v400-trip-summary-1600.png",
-          "rgb565_sha256": "d6fb5a83a96c4fce364b682d62a579d53dfa52f36a1f2284f513b5c64317b747"
+          "rgb565_sha256": "2625128ae112dafd14fde5e74741585ec81bc5fa6031fda004ed5a1de2e335d8"
         },
         {
           "frame": "night/preview-v400-trip-summary-1650.png",
-          "rgb565_sha256": "e85f3d1c5c06dfb123dcb63add2da40bc39bdd072c1f016387d6d14ab946c278"
+          "rgb565_sha256": "c37b639d3fbaa75492c060ac8f0c5ed97f545b16f8692f4ec586092cb6c8b6ea"
         },
         {
           "frame": "night/preview-v400-trip-summary-1700.png",
-          "rgb565_sha256": "9586a4c4867807d2a20b765d00acab0b631f78d2ae6345917618246bcd0a08f3"
+          "rgb565_sha256": "5d9c7c3227ae44e7835d67ae678133cd408ae459d0de83f1252285d3bee08414"
         },
         {
           "frame": "night/preview-v400-trip-summary-1750.png",
-          "rgb565_sha256": "32f0f6b4705086ea121e5ef898db6696eb0b12f8b7d0c5442d0d40712933d236"
+          "rgb565_sha256": "1d1f212c6032dabf489935650251b5247c64015f8f3e97d51b072382d367bfb4"
         },
         {
           "frame": "night/preview-v400-trip-summary-1800.png",
-          "rgb565_sha256": "9f7082087046d8620ad9a533def57144e51a20eb16848f344943227e335da95e"
+          "rgb565_sha256": "2c7d76634bfbc485e946614eab25017bcb886d142302d41c1823b6673115b677"
         },
         {
           "frame": "night/preview-v400-trip-summary-1850.png",
-          "rgb565_sha256": "672bf812ddb2f62ecf0466124a3c58cf59e68b8ea9e70751ab6a608535d08213"
+          "rgb565_sha256": "653cd83e35c52867854cc5474cb582ababda6ed8780b1992d52b7eb07caa36a2"
         },
         {
           "frame": "night/preview-v400-trip-summary-1900.png",
-          "rgb565_sha256": "0b6777921a342895cf7c36fd95695eeb936e884e7aadbe112fe8c564d6bf844b"
+          "rgb565_sha256": "2279ae4301dabc23cba8f4811a1ead1979ffd76a5de5e29b6ad8e40d4b7bc0e9"
         },
         {
           "frame": "night/preview-v400-trip-summary-1950.png",
-          "rgb565_sha256": "09625afc0de57fb636cf66ac4d37359b8a18a7ea615c10ebbc8c5764ca63178c"
+          "rgb565_sha256": "2693bb72098df4ae5a77cbbeb62d6ee5fc2fda899e89160d018167c64e9fdd0d"
         },
         {
           "frame": "night/preview-v400-trip-summary-2000.png",
-          "rgb565_sha256": "dd21aad70bcd388b7d23ba913f9fd7e5f543c4af75b744970881793bc905dbc9"
+          "rgb565_sha256": "14352269b6f2b683fa7313e0c8b3edf387228dddde737a7b30e616f971bb1c9f"
         },
         {
           "frame": "night/preview-v400-trip-summary-2050.png",
-          "rgb565_sha256": "8e4be25d708e61e044a5e496dc7957f2a9c69b2b29005d7452d9f426d15a286a"
+          "rgb565_sha256": "528d0b8b222b1a42f075fd56176491e771b49f5f789b86776bf4c5c61f410cea"
         },
         {
           "frame": "night/preview-v400-trip-summary-2300.png",
-          "rgb565_sha256": "6dd4afbe0047ff9ecf46a5bb31be1e55856ace11df1d89ee460b7fe19bc0a7af"
+          "rgb565_sha256": "c0b833153835971633ab0cfa739407bcaf1d1430f761bc8359619a0f425b8036"
         },
         {
           "frame": "night/preview-v400-trip-summary-2350.png",
-          "rgb565_sha256": "d7d69c460a06a9be7abdd3cc7cfa7ce95feaeef2cbe9d26a490ae130d7510deb"
+          "rgb565_sha256": "fd7614af4e8029a1a5878e29f4fe80eef43e49a631a85e1532ca09eca2dc9871"
         },
         {
           "frame": "night/preview-v400-trip-summary-2400.png",
-          "rgb565_sha256": "0b3cc93fde3970304a26f53680c8f3eb1aa1e845ba2f2aeaa8dbce23feb1c2be"
+          "rgb565_sha256": "3e2498c2b1d7c3805916236e71ad6d3cb64807dd7fc5dfaff7725a919978d91b"
         },
         {
           "frame": "night/preview-v400-trip-summary-2450.png",
-          "rgb565_sha256": "fdf3afb749c41bcf7bc680ef4f6d62a47a45d31e1f1aa306ac2577b9d17f7593"
+          "rgb565_sha256": "26d249d7808c8383cd1eea91ae8a0930b18a3ff6efb840c49b576d56f137251d"
         },
         {
           "frame": "night/preview-v400-trip-summary-2500.png",
-          "rgb565_sha256": "4de62335b5dcb2df71cdf222494cb4fc3c4b8efde718436c9b18477d0a63996e"
+          "rgb565_sha256": "317ef297e39b703b89d0d29448e8ab67934f876c46d3ad48feef78df29723647"
         },
         {
           "frame": "night/preview-v400-trip-summary-2550.png",
-          "rgb565_sha256": "4828ca55bfea5c3e6727698ca7ba630b036cd0d1dc049c580a76e821d2736b62"
+          "rgb565_sha256": "7e52b48b3a532b851b5ee2ba29b32133088c8ec71763f39e381b31644733ea4a"
         },
         {
           "frame": "night/preview-v400-trip-summary-2600.png",
-          "rgb565_sha256": "976800272c399420ba39b19dacade86cf2f53f9c2326fe5c3ae775b4288d22ee"
+          "rgb565_sha256": "078d091dd021030ff038db68682dd4ea4479f000bd7e34329b6b957a481b2f2a"
         },
         {
           "frame": "night/preview-v400-trip-summary-2650.png",
-          "rgb565_sha256": "9241c6825961f41c93e703372376bc673fd91f0c1427e62ce93eeee7a3d651d3"
+          "rgb565_sha256": "3937ae0f9f51b77c6cc8b4db344870c252242f82a29d5bf78c58454ae73a8684"
         },
         {
           "frame": "night/preview-v400-trip-summary-3600.png",
-          "rgb565_sha256": "0304ce3ad008d4132358f4318bd02953b3f44ec63341379d708046ba8674a5d4"
+          "rgb565_sha256": "d8163f9c4c0d05de7f6c6539c16c3efa3b1069a0fe478347e13b7b65c5d831c0"
         },
         {
           "frame": "night/preview-v400-trip-summary-3650.png",
-          "rgb565_sha256": "c9e85eb6594bf48fbc89df3fa71c30f8aabdfe9676ec892659d7799d3ec50e47"
+          "rgb565_sha256": "b1ef2e40878caf40a8ed88384e6a79f864bbb1b78b6ca95f2f23935138ba2920"
         },
         {
           "frame": "night/preview-v400-trip-summary-3700.png",
-          "rgb565_sha256": "d605840f5433df1dc9146ee84748cd679d87e162caf7bb2d1f87937c9370b75d"
+          "rgb565_sha256": "363668cffcc2eaec11fee92ff68848a9c234426413e5a80544216c963313d9b9"
         },
         {
           "frame": "night/preview-v400-trip-summary-3750.png",
-          "rgb565_sha256": "bab4ab8ba5479c56fa9d93fe092a7c0698d93f6266d2a0bcc14d48e0c5aefe21"
+          "rgb565_sha256": "bff843699d2e68ada49c46a8a345fc18fca602b413d91152438de9100e4bb5d3"
         },
         {
           "frame": "night/preview-v400-trip-summary-3800.png",
-          "rgb565_sha256": "cce368cd52bd2dfcb226f44bda2274b51a0de308cbe16512612a4b9c344979c1"
+          "rgb565_sha256": "a7991da4dcc43ddcb205da30bf23c993d7f03a9b6c1fe69cb1839c9ffe8413e8"
         },
         {
           "frame": "night/preview-v400-trip-summary-3850.png",
-          "rgb565_sha256": "c34e3753342d586cfbdbbe4085783019c10eca4a48878e4acf4be176ac88b712"
+          "rgb565_sha256": "de90c66d2270fdada0084877148cfe438653e462faea409d59b111ca05fe4a6d"
         },
         {
           "frame": "night/preview-v400-trip-summary-3900.png",
-          "rgb565_sha256": "54e187a46b8180ae4190b80ad34ccccf95535232571584cf9e4b35944beb6b0d"
+          "rgb565_sha256": "aec8a7bbfc5134f48e8c225bf6a4c00c9f9f6d3d728d050cfbb1801edede2af4"
         },
         {
           "frame": "night/preview-v400-trip-summary-3950.png",
-          "rgb565_sha256": "aae24c689c3802e2a9ccc00b852bc4731738595553ff6edc25ff372baaa81617"
+          "rgb565_sha256": "0304ce3ad008d4132358f4318bd02953b3f44ec63341379d708046ba8674a5d4"
         },
         {
           "frame": "night/preview-v400-trip-summary-5200.png",
-          "rgb565_sha256": "5a334ca9105e40329fc3fe54b9e0c362ddfb6e37335b8d0546c30e0667b8c528"
+          "rgb565_sha256": "5852f1a46e4cd3faf24c2497967a4096b761d29c845f9cbee000a7edccc9bfa9"
         },
         {
           "frame": "night/preview-v400-trip-summary-5250.png",
-          "rgb565_sha256": "a8680dca1d203ce952a8be5ee893f062ca7981e64f4adb45ae1e2a712af7fa18"
+          "rgb565_sha256": "2054ceb6b97acdae79cc1e30b8c95c76c6400ef3f1a9b24fb21ba4a3e6ba22ed"
         },
         {
           "frame": "night/preview-v400-trip-summary-5300.png",
-          "rgb565_sha256": "9e9171986222297255b16ba3dd7424379f5cf041828c1d4f34e38aa441372167"
+          "rgb565_sha256": "60c1022026dab7ba65db48f76e06ee1446b63afc37a4ba7d8086e758ec19e56c"
         },
         {
           "frame": "night/preview-v400-trip-summary-5350.png",
-          "rgb565_sha256": "927fcaecaef8104fe21511655e4f0cdcc269bd8fd69b941eb9eeb8fbb41b5338"
+          "rgb565_sha256": "ea42a2c57c10e20cc5ff00557dc9ee8397c538b3f2f629f9c969804d019c5d9a"
         },
         {
           "frame": "night/preview-v400-trip-summary-5400.png",
-          "rgb565_sha256": "be0861c3b3210f75ef7b2ee2d5fcf6bdc152ff535fb25f2bfe9deabf8dc914e1"
+          "rgb565_sha256": "7f33c23f8145f838adb0561bd77aedeb8445119a2bf7aecea53977e2b004c6b1"
         },
         {
           "frame": "night/preview-v400-trip-summary-5450.png",
-          "rgb565_sha256": "fab9f3070bf7bb51ed597454e7fcdbb89ef32d892c32e6d2b01692d29c29c097"
+          "rgb565_sha256": "7ca0b47fe791cc654c063b1ea05088b2bc8b7671790af1d70209ac1068802d35"
         },
         {
           "frame": "night/preview-v400-trip-summary-5500.png",
-          "rgb565_sha256": "ec6a556eb9e66c1c7870f41821b37407003f5d068485f95c6df46993dd2218d9"
+          "rgb565_sha256": "8d5a834aacedcea49623ac2271aa44f0aee1753b1f87d4a43f8e5f8cd96fe396"
         },
         {
           "frame": "night/preview-v400-trip-summary-5550.png",
-          "rgb565_sha256": "e02fc58a5d8ae366f674ef92c8feda41c64ebdd6e7b8f07c39e53c0f0ac41d60"
+          "rgb565_sha256": "5a334ca9105e40329fc3fe54b9e0c362ddfb6e37335b8d0546c30e0667b8c528"
         },
         {
           "frame": "night/preview-v400-trip-summary-6800.png",

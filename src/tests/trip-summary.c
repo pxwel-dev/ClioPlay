@@ -180,6 +180,33 @@ int main(void){
  vehicle_can.user_state=1;
  assert(!ts_service(sb+12600u,1)&&!ts_active);
 
+ /* 7b. Arrival + immediate key-off while UserPerceivedState is still 1 (radio awake):
+  * MUST stay open cleanly (never rapid-close/reopen loop), clear completed arrived trip,
+  * preserve completed=1, still cancel on onoff clear >= 600ms or genuine 0->1 wakeup edge. */
+ u32 arr_t=sb+20000u;
+ trip.active=1;trip.count=1;trip.active_idx=0;trip.paused=1;
+ modal=MOD_ARRIVED_DEST;
+ ts_finalize_receipt(arr_t,1);
+ vehicle_can.user_valid=1;vehicle_can.user_state=1;
+ assert(ts_begin_shutdown(arr_t+200u));
+ assert(ts_active&&ts_mode==TS_SHUTDOWN&&modal==MOD_NONE&&!trip.active&&ts_last.completed==1);
+ for(u32 dt=100u;dt<=4000u;dt+=100u){
+  int onoff=((dt%200u)==0)?1:0;
+  assert(ts_service(arr_t+200u+dt,onoff)==0);
+  assert(ts_active&&ts_mode==TS_SHUTDOWN);
+ }
+ /* Turning key back on (onoff clear >= 600ms) still cancels shutdown cleanly. */
+ assert(ts_service(arr_t+4300u,0)==0&&ts_active);
+ assert(ts_service(arr_t+5000u,0)==0&&!ts_active);
+ /* If CAN later drops user_state 1->0 and then wakes 0->1, shutdown cancels cleanly too. */
+ vehicle_can.user_valid=1;vehicle_can.user_state=1;
+ assert(ts_begin_shutdown(arr_t+6000u)&&ts_active);
+ assert(ts_service(arr_t+6100u,1)==0&&ts_active);
+ vehicle_can.user_state=0;
+ assert(ts_service(arr_t+6200u,1)==0&&ts_active&&ts_saw_user_off);
+ vehicle_can.user_state=1;
+ assert(ts_service(arr_t+6300u,1)==0&&!ts_active);
+
  /* 8. Settings -> System has 4 rows including Trip summary (row 22). */
  assert(settings_groups[4].count==4&&settings_row(P_SET_SYSTEM,1)==22);
 

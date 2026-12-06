@@ -1,4 +1,4 @@
-# ClioPlay 4.0.0 user guide
+# ClioPlay 4.0.1 user guide
 
 ClioPlay brings offline OpenStreetMap navigation and optional phone integration
 to the non-live Carminat TomTom. **MAP** opens a live map with trip and route
@@ -6,7 +6,7 @@ controls, and **MENU** opens Settings directly. ClioPlay Link can send trips and
 scenic drives, sync saved places and settings, and supply live weather and closures you mark
 with **Tap-to-Block**.
 
-Existing Global maps from 2.1.8–3.0.2 can be reused. Rebuild maps to add route
+Existing Global maps from 2.1.8–4.0.0 can be reused. Rebuild maps to add route
 avoidance metadata or generate the optional `guidance.cpg` sidecar for highway
 signboards and lane guidance. For installation, version history and development
 see the [project README](../README.md), [changelog](docs/changelog.md) and

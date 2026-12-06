@@ -166,6 +166,90 @@ static void prepared_overlay_checks(void){
  route_status=R_CALC;at(132727,0);
  assert(!overlay.frames&&renderer.ui_period==FRAME_CALC_MAP_MS&&render_stats.overlay_frames==shown);
 
+ /* Moving-car Trips Preview & new v4.0 animations must pre-process and play
+  * out smoothly once ready without being aborted by 10 Hz moving telemetry. */
+ {
+  u32 mv=150000u;
+  setup(R_IDLE,mv);gps.fix=1;gps.mph10=400;
+  for(u32 t=mv;t<mv+200u;t+=50u)at(t,t%100u==0);
+  /* Enter Trips Preview hub while moving + mutating car/visual_snap mid-prep.
+   * Calling rp_service() every tick must NOT disturb cam_lat/cam_lon or abort
+   * pre-processing; once entry finishes, rp_service() smoothly tracks the car. */
+  hud_capture_ms=mv+250u;key_handle(K_MAP);
+  assert(rp_active&&freecam&&freecam_transition_active());
+  s32 entry_cam_lat=cam_lat,entry_cam_lon=cam_lon;
+  u32 map_before=render_stats.maps;
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+   u32 t=mv+251u+i*30u;
+   track_lat=(s32)(i+1)*12;track_lon=-(s32)(i+1)*8;
+   track_lat4=track_lat*16;track_lon4=track_lon*16;track_q4_valid=1;
+   track_sync_lat=track_lat;track_sync_lon=track_lon;
+   visual_snap.dlat4=(int)(i+1)*3;visual_snap.dlon4=-(int)(i+1)*2;
+   hud_capture_ms=t;rp_service(t);
+   assert(cam_lat==entry_cam_lat&&cam_lon==entry_cam_lon);
+   at(t,1);
+   assert(explore.built==i+1&&explore.shown==0);
+  }
+  assert(!explore_preparing());
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+   u32 t=renderer.ui.next;
+   hud_capture_ms=t;rp_service(t);
+   assert(cam_lat==entry_cam_lat&&cam_lon==entry_cam_lon);
+   at(t,1);
+   assert(render_stats.rotations==i+1);
+  }
+  assert(!explore.frames&&!freecam_transition_active()&&render_stats.maps==map_before);
+  /* Immediately after entry finishes, rp_service() follows the moving car cleanly. */
+  u32 flw=renderer.ui.next+50u;
+  hud_capture_ms=flw;rp_service(flw);
+  assert(cam_lat==q4_to_unit_round(display_car_lat4())&&cam_lon==lon_delta(q4_to_unit_round(display_car_lon4())));
+  at(flw,1);assert(render_stats.maps==map_before+1);
+  /* Opening a drawer inside Trips Preview while moving pre-processes in overlay.batch
+   * while rp_service() pauses car-follow so the drawer animation is never aborted. */
+  u32 dr=flw+50u;
+  hud_capture_ms=dr;overlay_input_serial++;
+  rp_set_drawer_kind(RP_DRAWER_MORE,1,dr);
+  s32 dr_cam_lat=cam_lat,dr_cam_lon=cam_lon;
+  u32 shown_dr=render_stats.presents,maps_dr=render_stats.maps;
+  rp_service(dr);assert(cam_lat==dr_cam_lat&&cam_lon==dr_cam_lon);
+  at(dr,1);
+  unsigned dr_count=overlay.batch_count;
+  assert(dr_count>=5&&overlay.built==1&&render_stats.presents==shown_dr);
+  for(unsigned i=1;i<dr_count;i++){
+   u32 t=dr+i*20u;
+   track_lat+=10;track_lat4=track_lat*16;track_sync_lat=track_lat;
+   visual_snap.dlat4+=4;
+   hud_capture_ms=t;rp_service(t);
+   assert(cam_lat==dr_cam_lat&&cam_lon==dr_cam_lon);
+   at(t,1);
+   assert(overlay.built==i+1&&overlay.shown==0&&render_stats.presents==shown_dr);
+  }
+  for(unsigned i=0;i<dr_count;i++){
+   u32 t=overlay.due;
+   hud_capture_ms=t;rp_service(t);
+   assert(cam_lat==dr_cam_lat&&cam_lon==dr_cam_lon);
+   at(t,1);
+   assert(render_stats.presents==shown_dr+i+1);
+  }
+  assert(!overlay.batch_count&&render_stats.maps==maps_dr);
+  /* Once drawer animation finishes, car-follow resumes immediately. */
+  u32 post_dr=hud_capture_ms+50u;
+  hud_capture_ms=post_dr;rp_service(post_dr);
+  assert(cam_lat==q4_to_unit_round(display_car_lat4()));
+  /* Shutdown Trip Summary entrance also pre-processes while moving. */
+  rp_close();recenter_map();
+  u32 ts_t=160000u;
+  setup(R_IDLE,ts_t);gps.fix=1;gps.mph10=380;
+  ts_live.started=1;ts_live.cur.dist_m=1200u;ts_live.cur.dur_s=120u;ts_live.cur.valid=1;
+  at(ts_t,1);
+  hud_capture_ms=ts_t+100u;
+  assert(ts_open(TS_SHUTDOWN,ts_t+100u));
+  u32 ts_shown=render_stats.presents;
+  at(ts_t+100u,1);
+  assert(overlay.batch_count==7&&overlay.built==1&&render_stats.presents==ts_shown);
+  ts_close();
+ }
+
  /* Transport feedback runs longer than a sheet transition. */
  setup(R_IDLE,135000);gps.fix=1;set_band("CD");
  btui.connected=btui.playing=bt_control_mode=1;btui.dur=120;btui.pos=15;

@@ -7,10 +7,11 @@ struct RenderMapScene {
  int zoom,close_road_hud;
  u32 state[32];
 };
+#define FRAME_PREVIEW_MAP_MS 1000u
 static struct {
  struct FrameClock ui;
  struct RenderMapScene scene;
- u32 map_at,check_at,present_at;
+ u32 map_at,preview_map_at,check_at,present_at;
  int valid,page,theme,building,pending,model_pending,initialized,last_route,camera_pending;
  int last_fade,moving;
  u8 last_overlay[H];
@@ -126,7 +127,18 @@ static int render_same_scene(const struct RenderMapScene*a,const struct RenderMa
  for(unsigned i=0;i<sizeof(a->state)/sizeof(a->state[0]);i++)if(a->state[i]!=b->state[i])return 0;
  return 1;
 }
+/* Structural map comparison for held/pre-processed transitions: ignores
+ * transient live-car motion telemetry (visual snap, route head, street HUD,
+ * focus serial) so moving cars never abort pre-processed camera/overlay batches. */
+static int render_explore_same_scene(const struct RenderMapScene*a,const struct RenderMapScene*b){
+ if(a->zoom!=b->zoom)return 0;
+ static const u8 idx[]={0,1,2,3,6,7,8,9,11,14,15,17,23,24,25,26,27,28,30,31};
+ for(unsigned i=0;i<sizeof(idx);i++)if(a->state[idx[i]]!=b->state[idx[i]])return 0;
+ return 1;
+}
 
+static void render_prepare(u32 now);
+static void render_paint_overlay(u32 now,u8*rows);
 #include "explore_frames.h"
 
 static int render_transition_active(u32 now){
@@ -165,36 +177,60 @@ static void render_prepare(u32 now){
 }
 #include "overlay_frames.h"
 
+static int render_camera_follow_blocked(u32 now){
+ return freecam_transition_active()||explore.frames!=0||overlay.batch_count!=0||
+        rp_overlay_animating(now)||menu_animating(now)||popup_animating(now)||
+        qr_pill_animating(now)||ts_animation_active(now)||renderer.camera_pending;
+}
+
 static void render_present(void){
  if(!renderer.valid||renderer.page!=screen||renderer.theme!=theme_resolved)return;
  u32 begin=hud_now_ms();
  int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,oa=hud_ink_alpha;
  render_fb=&display_fb;clip_x=clip_y=0;clip_right=W;clip_bottom=H;hud_ink_alpha=16;
  int fading=boot_fade.image!=0;
- int full=renderer.pending||fading||renderer.last_fade;
- if(full)render_copy(fb,*render_front);
- else render_restore_rows();
- /* Read the presentation clock after restoring the backdrop. */
- u32 now=hud_now_ms();renderer.present_at=now;
- const struct OverlayFrame*prepared=overlay.batch_count?overlay_take(full):0;
- int batched=prepared!=0;
- if(!batched){
-  render_prepare(now);popup_prepare(now);
-  prepared=overlay_take(full);
- }
+ int explore_idx=explore.presenting>0?explore.presenting-1:-1;
+ explore.presenting=0;
+ int full=renderer.pending||fading||renderer.last_fade||explore_idx>=0;
  u8 current[H]={0};
- u32 paint_at=now;
- if(prepared){
-  struct FrameBand band;
-  for(int row=0;frame_band_next(prepared->rows,row,&band);row=band.end){
-   unsigned start=(unsigned)band.first*W;
-   render_copy_pixels(fb+start,prepared->pixels+start,(unsigned)(band.end-band.first)*W);
+ u32 paint_at=0;
+ int batched=0;
+ u32 now=0;
+ if(explore_idx>=0){
+  render_copy(fb,explore.frames[explore_idx]);
+  now=hud_now_ms();renderer.present_at=now;
+  for(int row=0;row<H;row++)current[row]=explore.rows[explore_idx][row];
+  hud_diversion_invited=explore.diversion[explore_idx];
+  hud_suggestion_invited=explore.suggestion[explore_idx];
+  hud_parking_invited=explore.parking[explore_idx];
+  hud_stop_invited=explore.stop[explore_idx];
+  hud_suggestion_place=explore.place[explore_idx];
+  paint_at=explore.frame_at[explore_idx];
+  batched=1;
+ }else{
+  if(full)render_copy(fb,*render_front);
+  else render_restore_rows();
+  /* Read the presentation clock after restoring the backdrop. */
+  now=hud_now_ms();renderer.present_at=now;
+  const struct OverlayFrame*prepared=overlay.batch_count?overlay_take(full):0;
+  batched=prepared!=0;
+  if(!batched){
+   render_prepare(now);popup_prepare(now);
+   prepared=overlay_take(full);
   }
-  for(int row=0;row<H;row++)current[row]=prepared->rows[row];
-  hud_diversion_invited=prepared->diversion;hud_suggestion_invited=prepared->suggestion;
-  hud_parking_invited=prepared->parking;hud_stop_invited=prepared->stop;
-  hud_suggestion_place=prepared->place;paint_at=prepared->at;
- }else render_paint_overlay(now,current);
+  paint_at=now;
+  if(prepared){
+   struct FrameBand band;
+   for(int row=0;frame_band_next(prepared->rows,row,&band);row=band.end){
+    unsigned start=(unsigned)band.first*W;
+    render_copy_pixels(fb+start,prepared->pixels+start,(unsigned)(band.end-band.first)*W);
+   }
+   for(int row=0;row<H;row++)current[row]=prepared->rows[row];
+   hud_diversion_invited=prepared->diversion;hud_suggestion_invited=prepared->suggestion;
+   hud_parking_invited=prepared->parking;hud_stop_invited=prepared->stop;
+   hud_suggestion_place=prepared->place;paint_at=prepared->at;
+  }else render_paint_overlay(now,current);
+ }
  menu_note_presented(paint_at);popup.presented_at=paint_at;
  boot_fade_apply(now);
  u8 dirty[H];
@@ -221,8 +257,8 @@ static void render_present(void){
  }
 }
 static void render_checkpoint(void){
- /* During calculation, spend this time finishing the one 5 Hz frame. */
- if(route_status==R_CALC||overlay.batch_count||!renderer.building||!renderer.valid||renderer.page!=screen||renderer.theme!=theme_resolved)return;
+ /* During calculation or pre-processing, spend time finishing the batch. */
+ if(route_status==R_CALC||overlay.batch_count||explore_preparing()||!renderer.building||!renderer.valid||renderer.page!=screen||renderer.theme!=theme_resolved)return;
  u32 now=hud_now_ms();if(!frame_due(now,renderer.check_at))return;
  renderer.check_at=now+2u;
  if(!frame_due(now,renderer.ui.next))return;
@@ -298,8 +334,22 @@ static void render_runtime_step(u32 now,int model_changed){
  int snap_settling=!freecam&&active_zoom()>=6&&visual_snap_settling();
  int invalid=!renderer.valid||renderer.theme!=theme_resolved;
  int camera_due=renderer.camera_pending&&ui_due;
- int scene_changed=!render_same_scene(&renderer.scene,&scene)||renderer.moving!=moving;
- int live_map_due=(moving||track_live||snap_settling)&&(map_due||render_background_dirty);
+ int hold_scene=freecam||overlay.batch_count||ts_active;
+ int scene_changed=hold_scene
+  ? !render_explore_same_scene(&renderer.scene,&scene)
+  : (!render_same_scene(&renderer.scene,&scene)||renderer.moving!=moving);
+ int live_map_due=0;
+ if(overlay.batch_count||ts_active){
+  live_map_due=0;
+ }else if(freecam){
+  if(rp_car_follow_active()&&active_zoom()>=6){
+   live_map_due=(moving||track_settling||visual_snap_settling())&&!render_transition_active(now)&&(map_due||render_background_dirty);
+  }else{
+   live_map_due=moving&&!render_transition_active(now)&&frame_due(now,renderer.preview_map_at);
+  }
+ }else{
+  live_map_due=(moving||track_live||snap_settling)&&(map_due||render_background_dirty);
+ }
  int showing_queued=queued&&!explore_preparing()&&ui_due;
  if(showing_queued){
   explore_show_frame();
@@ -308,17 +358,20 @@ static void render_runtime_step(u32 now,int model_changed){
    (scene_changed||live_map_due||camera_due)))){
   render_background();
   renderer.scene=render_map_scene();renderer.moving=moving;
+  renderer.preview_map_at=hud_now_ms()+FRAME_PREVIEW_MAP_MS;
   if(camera_due)render_stats.rotations++;else render_stats.maps++;
- }else if(!queued&&!renderer.camera_pending&&!moving&&!track_live&&!snap_settling)render_background_dirty=0;
+ }else if(!queued&&!renderer.camera_pending&&(freecam||ts_active||(!moving&&!track_live&&!snap_settling)))render_background_dirty=0;
  if(map_due)renderer.map_at=frame_after(renderer.map_at,now,period);
  now=hud_now_ms();
  if(overlay_batch_step(now,route_changed||batch_interrupted))return;
- /* If a camera frame becomes due during this step, present it with
-  * its background on the next step instead of redrawing the old pose. */
- if(frame_due(now,renderer.ui.next)&&(!queued||explore_preparing()||showing_queued)){
+ /* Hold presentation while pre-processing a camera sequence so all frames
+  * play out together once ready; present prepared camera frames in order. */
+ if(frame_due(now,renderer.ui.next)&&(!queued||showing_queued)){
   if(overlay.batch_count||renderer.pending||renderer.model_pending||render_animation_active(now))render_present();
   if(showing_queued&&!freecam_transition_active()){
    explore_dispose();
+   renderer.scene=render_map_scene();
+   renderer.preview_map_at=hud_now_ms()+FRAME_PREVIEW_MAP_MS;
    frame_advance_ui(&renderer.ui,hud_now_ms(),renderer.ui_period);
   }else if(showing_queued||(overlay.batch_count&&overlay.follow)){
    /* Present each prepared frame in order. A late write lengthens the

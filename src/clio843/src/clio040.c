@@ -1371,10 +1371,11 @@ struct VisualRoadSnap {
 static struct VisualRoadSnap visual_snap;
 static int visual_snap_frozen=0;
 static void visual_snap_reset(void){memzero(&visual_snap,sizeof(visual_snap));}
+static int rp_car_follow_active(void);
 static s32 display_car_lat4(void){return car_lat4()+visual_snap.dlat4;}
 static s32 display_car_lon4(void){return lon_delta4(car_lon4()+visual_snap.dlon4);}
-static s32 display_view_lat4(void){return freecam||freecam_framing()?view_lat()*16:display_car_lat4();}
-static s32 display_view_lon4(void){return freecam||freecam_framing()?view_lon()*16:display_car_lon4();}
+static s32 display_view_lat4(void){return (freecam||freecam_framing())&&!rp_car_follow_active()?view_lat()*16:display_car_lat4();}
+static s32 display_view_lon4(void){return (freecam||freecam_framing())&&!rp_car_follow_active()?view_lon()*16:display_car_lon4();}
 static int view_course_valid(void){if(freecam_returning())return freecam_course_valid;return freecam?freecam_course_valid:display_course_valid;}
 static int view_course(void){if(freecam_returning()&&freecam_course_valid)return freecam_course;return freecam&&freecam_course_valid?freecam_course:map_course();}
 static int view_rotates(void){return view_course_valid();}
@@ -1951,6 +1952,7 @@ static void rp_close(void);
 static void rp_arm(int reason,const struct TripState*prev,int from_phone);
 static int rp_overlay_animating(u32 now);
 static int rp_exit_active(void);
+static int render_camera_follow_blocked(u32 now);
 #ifdef HOST_TEST
 static void rp_settle_for_capture(u32 now);
 #endif
@@ -3565,20 +3567,41 @@ static void preview_bounds_extend(struct PreviewBounds*b,s32 lat,s32 lon){
  if(lat<b->min_lat)b->min_lat=lat;if(lat>b->max_lat)b->max_lat=lat;
  if(dl<b->min_lon)b->min_lon=dl;if(dl>b->max_lon)b->max_lon=dl;
 }
-static void preview_frame_bounds_at(struct PreviewBounds b,int width_px,int height_px,int centre_x,int centre_y){
- s32 lat=b.min_lat+(b.max_lat-b.min_lat)/2;
- s32 lon=lon_delta(b.base_lon+b.min_lon+(b.max_lon-b.min_lon)/2);
- s32 lat_span=b.max_lat-b.min_lat,lon_span=lon_scale(b.max_lon-b.min_lon,coslat_q15(lat));
+static int preview_fit_zoom(s32 lat_span,s32 lon_span,int width_px,int height_px){
  int lo=mapok?(int)mh.minlvl:0,z=MAX_EXPLORE_ZOOM;
  for(;z>lo;z--){
   int sh=14-z;
   if((((long long)lon_span*256)>>sh)<=width_px&&(((long long)lat_span*256)>>sh)<=height_px)break;
+ }
+ return z;
+}
+static void preview_bounds_camera_at(struct PreviewBounds b,int width_px,int height_px,int centre_x,int centre_y,int fixed_z,int cur_z,s32*out_lat,s32*out_lon,int*out_z){
+ s32 lat=b.min_lat+(b.max_lat-b.min_lat)/2;
+ s32 lon=lon_delta(b.base_lon+b.min_lon+(b.max_lon-b.min_lon)/2);
+ s32 lat_span=b.max_lat-b.min_lat,lon_span=lon_scale(b.max_lon-b.min_lon,coslat_q15(lat));
+ int lo=mapok?(int)mh.minlvl:0,z;
+ if(fixed_z>=0){
+  z=fixed_z;if(z<lo)z=lo;if(z>MAX_EXPLORE_ZOOM)z=MAX_EXPLORE_ZOOM;
+ }else{
+  int fit=preview_fit_zoom(lat_span,lon_span,width_px,height_px);
+  if(cur_z>=0){
+   if(fit<cur_z)z=fit;
+   else if(fit>cur_z){
+    int in_z=preview_fit_zoom(lat_span,lon_span,(width_px*7)/8,(height_px*7)/8);
+    z=in_z>cur_z?in_z:cur_z;
+   }else z=cur_z;
+  }else z=fit;
  }
  int dx=MAP_ANCHOR_X-centre_x;
  u32 offset=udiv32((u32)iabs32(dx)*(128u<<(14-z)),(u32)coslat_q15(lat));
  lon=lon_delta(lon+(dx<0?-(s32)offset:(s32)offset));
  lat-=((FREECAM_ANCHOR_Y-centre_y)*(1<<(14-z))+128)>>8;
  if(lat< -8500000)lat=-8500000;if(lat>8500000)lat=8500000;
+ *out_lat=lat;*out_lon=lon;*out_z=z;
+}
+static void preview_frame_bounds_at(struct PreviewBounds b,int width_px,int height_px,int centre_x,int centre_y){
+ s32 lat,lon;int z;
+ preview_bounds_camera_at(b,width_px,height_px,centre_x,centre_y,-1,-1,&lat,&lon,&z);
  enter_freecam_at(lat,lon,z);
 }
 
@@ -5811,7 +5834,9 @@ static void run(void){
   int wdfd=(int)s_open(WD_PATH,O_WRONLY_,0);debug_log(STATE_LOG,"CLIOPLAY GLOBAL " CLIOPLAY_VERSION " START");debug_log(STATE_LOG,qadjmode==7?(qadj_map_ok?"QAD7 PACKET+MMAP QUERY ENABLED":"QAD7 PAGED QUERY ENABLED"):"QADJ FAST QUERY FALLBACK CPR2");{char mb[96];mb[0]=0;appendstr(mb,sizeof(mb),"MMAP QAD=");append_int(mb,sizeof(mb),qadj_map_ok);appendstr(mb,sizeof(mb)," GEOM=");append_int(mb,sizeof(mb),route_geom_map_ok);debug_log(STATE_LOG,mb);}u32 tick=0,next_model=s_now_ms(),next_input=next_model;render_runtime_reset(next_model);
   for(;;){
     u32 now=s_now_ms();int model_due=frame_due(now,next_model);
+    int power_edge=0;
     if(ts_mode!=TS_SHUTDOWN&&power_requested()){
+      power_edge=1;
       boot_fade_cancel();debug_log(STATE_LOG,"POWER REQUEST");
       shutdown_flush_all(now);
       if(!pref.trip_summary||!ts_begin_shutdown(now)){shutdown_finish(wdfd);return;}
@@ -5832,8 +5857,8 @@ static void run(void){
       if((tick%10)==0)update_road_context();
       phone_destination_apply();qr_pill_service(s_now_ms());rp_service(s_now_ms());lt_service(s_now_ms());trip_service();arrival_modal_service();
       if(ts_active){
-        int onoff_now=0;
-        if(ts_mode==TS_SHUTDOWN){onoff_now=power_onoff_peek();if(onoff_now)power_clear_onoff();}
+        int onoff_now=power_edge;
+        if(ts_mode==TS_SHUTDOWN&&!onoff_now){onoff_now=power_onoff_peek();if(onoff_now)power_clear_onoff();}
         if(ts_service(s_now_ms(),onoff_now)){shutdown_finish(wdfd);return;}
       }
       if(bt_control_mode&&(screen!=SCR_MAP||modal!=MOD_NONE||freecam||!bt_controls_available()))bt_control_mode=0;

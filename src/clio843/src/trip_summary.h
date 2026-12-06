@@ -54,7 +54,7 @@ static struct {
 
 static struct TripReceipt ts_last;
 static int ts_active=0,ts_mode=TS_NONE,ts_focus=0,ts_exit_now=0;
-static int ts_scan_paused=0,ts_scan_last_idx=-1,ts_standby_shown=0;
+static int ts_scan_paused=0,ts_scan_last_idx=-1,ts_standby_shown=0,ts_saw_user_off=0;
 static u32 ts_opened_ms=0,ts_deadline_ms=0,ts_scan_paused_rem=0,ts_scan_last_ms=0;
 static u32 ts_clear_since=0,ts_synced_at=0,ts_serial=0;
 
@@ -181,7 +181,7 @@ static void ts_finalize_receipt(u32 now,int completed){
  if(ts_live.cur.dur_s<ts_live.cur.moving_s)ts_live.cur.dur_s=ts_live.cur.moving_s;
  if(!ts_live.cur.dur_s)ts_live.cur.dur_s=1u;
  ts_live.cur.avg_mph10=ts_compute_avg_mph10(ts_live.cur.dist_m,ts_live.cur.dur_s);
- ts_live.cur.completed=completed?1u:0u;
+ if(completed)ts_live.cur.completed=1u;
  if(gps.fix){ts_live.cur.end_lat=gps.lat;ts_live.cur.end_lon=gps.lon;ts_live.cur.has_coords=1;}
  u32 ep=mob_time(now);
  if(ep==MOB_UNKNOWN&&gps.year>=2000&&gps.mon>=1&&gps.day>=1&&gps.hour>=0){
@@ -235,7 +235,7 @@ static void ts_close(void){
  if(!ts_active)return;
  ts_active=0;ts_mode=TS_NONE;ts_focus=0;ts_exit_now=0;
  ts_scan_paused=0;ts_scan_last_idx=-1;ts_scan_paused_rem=0;ts_scan_last_ms=0;
- ts_clear_since=0;ts_synced_at=0;
+ ts_clear_since=0;ts_synced_at=0;ts_saw_user_off=0;
  qr_pill_dismiss();
  ts_serial++;
  render_background_dirty=1;
@@ -249,10 +249,15 @@ static int ts_open(int mode,u32 now){
   if(ts_live_meaningful())ts_finalize_receipt(now,ts_last.completed);
   if(!ts_last.valid)return 0;
  }
+ int arrived_dest=(modal==MOD_ARRIVED_DEST);
  ts_active=1;ts_mode=mode;ts_focus=0;ts_exit_now=0;
+ ts_saw_user_off=(vehicle_can.user_valid&&vehicle_can.user_state!=1)?1:0;
  if(rp_active)rp_exit_to_driving(now);
  else{rp_close();leave_freecam();}
- if(mode!=TS_REVIEW)trip_discard_draft();
+ if(mode!=TS_REVIEW){
+  trip_discard_draft();
+  if(arrived_dest)clear_trip();
+ }
  diversion_preview_clear();
  if(sheet_page)menu_close(now);
  coordinates_active=0;dest_pick_action=trip_pick_mode=DEST_PICK_NONE;
@@ -272,6 +277,7 @@ static int ts_open(int mode,u32 now){
 static int ts_begin_shutdown(u32 now){
  if(!ts_active)return ts_open(TS_SHUTDOWN,now);
  ts_mode=TS_SHUTDOWN;ts_exit_now=0;ts_clear_since=0;
+ if(vehicle_can.user_valid&&vehicle_can.user_state!=1)ts_saw_user_off=1;
  ts_deadline_ms=now+TS_SHUTDOWN_MS;
  ts_scan_paused_rem=TS_SHUTDOWN_MS;
  ts_serial++;
@@ -301,7 +307,13 @@ static int ts_key(int code,u32 now){
 static int ts_service(u32 now,int onoff_active){
  if(!ts_active)return 0;
  if(ts_mode==TS_SHUTDOWN&&ts_exit_now)return 1;
- if(ts_mode!=TS_REVIEW&&vehicle_can.user_valid&&vehicle_can.user_state==1){ts_close();return 0;}
+ if(ts_mode==TS_SHUTDOWN&&vehicle_can.user_valid&&vehicle_can.user_state!=1)ts_saw_user_off=1;
+ /* Key-off shutdown often asserts /proc/barcelona/onoff while PAC03700
+  * UserPerceivedState is still 1 (radio/display still awake). Only cancel
+  * TS_SHUTDOWN on UserPerceivedState==1 after a genuine 0->1 wakeup edge,
+  * otherwise wait for onoff to stay clear >= TS_CANCEL_CLEAR_MS. */
+ if(ts_mode==TS_STANDBY&&vehicle_can.user_valid&&vehicle_can.user_state==1){ts_close();return 0;}
+ if(ts_mode==TS_SHUTDOWN&&ts_saw_user_off&&vehicle_can.user_valid&&vehicle_can.user_state==1){ts_close();return 0;}
  /* Wait for a continuous clear interval so brief gaps in the kernel latch
   * do not cancel shutdown during the countdown or QR confirmation. */
  if(ts_mode==TS_SHUTDOWN){
