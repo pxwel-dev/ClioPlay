@@ -221,6 +221,22 @@ int main(void){
  FILE*f=fopen(LASTTRIP_PATH,"r+b");assert(f);fseek(f,10,SEEK_SET);fputc(0xff,f);fclose(f);
  ts_load();assert(!ts_last.valid);
 
+ /* The shutdown flush closes history. Ticking the countdown used to open
+  * history.dat again, pinning the card when Fast wake tried to unmount it. */
+ u32 history_off_t=arr_t+6500u;
+ pref.learn_history=1;
+ mobility_service(history_off_t-100u);
+ assert(mob_recording&&mob_raw_fd>=0);
+ shutdown_flush_all(history_off_t);
+ assert(!mob_recording&&mob_raw_fd<0);
+ assert(ts_begin_shutdown(history_off_t));
+ mobility_service(history_off_t+100u);
+ assert(!mob_recording&&mob_raw_fd<0);
+ ts_close();
+ mobility_service(history_off_t+200u);
+ assert(mob_recording&&mob_raw_fd>=0);
+ mob_stop_recording();
+
  puts("Trip summary: telemetry, persistence/CRC, CS1 TLV 0x05, Model 29 safe shutdown/standby & QR sync passed.");
  return 0;
 }

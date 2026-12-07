@@ -59,18 +59,75 @@ static void render_restore_rows(void){
 
 static int frame_fb_fd=-1,frame_fb_ready=0,frame_fb_verified=0,frame_fb_legacy=0;
 
-static int frame_fb_write(int first,int end){
- unsigned offset=(unsigned)first*W*sizeof(u16),bytes=(unsigned)(end-first)*W*sizeof(u16);
+/* Navcore's ttgfb exposes two RGB565 pages through the Linux framebuffer ABI.
+ * Use the inactive page for camera frames while the LCD scans the current one. */
+enum {FB_GET_MODE=0x4600,FB_GET_FIXED=0x4602,FB_PAN=0x4606,FB_ACTIVATE_VBLANK=16};
+struct FrameFbMode {
+ u32 width,height,virtual_width,virtual_height,x_offset,y_offset,bits,grayscale;
+ u32 colour_fields[12],nonstandard,activate,fields[18];
+};
+struct FrameFbFixed {
+ char id[16];
+ u32 memory,length,type,type_aux,visual;
+ u16 xpan,ypan,ywrap,pad;
+ u32 stride,fields[5];
+};
+_Static_assert(sizeof(struct FrameFbMode)==160,"framebuffer mode ABI");
+_Static_assert(sizeof(struct FrameFbFixed)==68,"ARM framebuffer fixed-info ABI");
+static struct FrameFbMode frame_fb_mode;
+static int frame_fb_pan_support,frame_fb_page;
+#ifdef HOST_TEST
+static long (*frame_fb_test_ioctl)(int,u32,long);
+#endif
+static long frame_fb_ioctl(u32 req,void *arg){
+#ifdef HOST_TEST
+ if(frame_fb_test_ioctl)return frame_fb_test_ioctl(frame_fb_fd,req,(long)arg);
+#endif
+ return s_ioctl(frame_fb_fd,req,(long)arg);
+}
+static int frame_fb_probe_pan(void){
+ if(frame_fb_pan_support)return frame_fb_pan_support>0;
+ struct FrameFbFixed f={0};
+ struct FrameFbMode m={0};
+ frame_fb_pan_support=-1;
+ if(frame_fb_ioctl(FB_GET_MODE,&m)!=0||frame_fb_ioctl(FB_GET_FIXED,&f)!=0)return 0;
+ if(m.width!=W||m.height!=H||m.virtual_width!=W||m.virtual_height<2*H||
+    m.x_offset||m.y_offset||m.bits!=16||m.nonstandard||f.type||
+    f.stride!=W*sizeof(u16)||f.length<sizeof(fb)*2u||!f.ypan||H%f.ypan)return 0;
+ frame_fb_mode=m;
+ frame_fb_pan_support=1;
+ return 1;
+}
+static int frame_fb_write_page(int page,int first,int end){
+ unsigned offset=(unsigned)page*sizeof(fb)+(unsigned)first*W*sizeof(u16);
+ unsigned bytes=(unsigned)(end-first)*W*sizeof(u16);
  if(s_lseek(frame_fb_fd,(long)offset,SEEK_SET_)!=(long)offset)return 0;
  long written=s_write(frame_fb_fd,fb+first*W,bytes);
  if(written>0)render_stats.fb_bytes+=(u32)written;
  return written==(long)bytes;
 }
+static int frame_fb_write(int first,int end){
+ return frame_fb_write_page(frame_fb_page,first,end);
+}
+static int frame_fb_flip(int page){
+ if(!frame_fb_write_page(page,0,H))return 0;
+ struct FrameFbMode m=frame_fb_mode;
+ m.y_offset=(u32)page*H;
+ m.activate=FB_ACTIVATE_VBLANK;
+ if(frame_fb_ioctl(FB_PAN,&m)!=0)return 0;
+ frame_fb_page=page;
+ frame_fb_ready=1;
+ return 1;
+}
+static int frame_fb_restore_first_page(void){
+ return !frame_fb_page||(frame_fb_fd>=0&&frame_fb_flip(0));
+}
 /* Check the full first partial update, including untouched rows. A driver
  * which ignores the seek or cannot verify readback uses the legacy write. */
 static int frame_fb_check(void){
  u16 pixels[2048];
- if(s_lseek(frame_fb_fd,0,SEEK_SET_)!=0)return 0;
+ long offset=(long)frame_fb_page*(long)sizeof(fb);
+ if(s_lseek(frame_fb_fd,offset,SEEK_SET_)!=offset)return 0;
  for(unsigned i=0;i<FB_PIX;i+=2048u){
   unsigned n=FB_PIX-i;if(n>2048u)n=2048u;
   if(s_read(frame_fb_fd,pixels,n*sizeof(*pixels))!=(long)(n*sizeof(*pixels)))return 0;
@@ -78,10 +135,17 @@ static int frame_fb_check(void){
  }
  return 1;
 }
-static void frame_fb_present(int full,const u8*rows){
+static int frame_fb_present(int full,const u8*rows,int camera){
  if(!frame_fb_legacy){
   if(frame_fb_fd<0)frame_fb_fd=(int)s_open(FB_PATH,O_RDWR_|O_CREAT_,0666);
   if(frame_fb_fd>=0){
+   if(camera&&frame_fb_probe_pan()){
+    if(frame_fb_flip(1-frame_fb_page))return 1;
+    frame_fb_pan_support=-1;
+   }else if(!camera&&frame_fb_page){
+    if(frame_fb_restore_first_page())return 1;
+    full=1;
+   }
    if(!full&&frame_fb_ready){
     struct FrameBand bands[8],b;
     unsigned n=0,coverage=0;
@@ -90,23 +154,26 @@ static void frame_fb_present(int full,const u8*rows){
      bands[n++]=b;
      coverage+=(unsigned)(b.end-b.first);
     }
-    if(!n)return;
+    if(!n)return 1;
     /* Wide coverage costs nearly a full transfer. Use a single write. */
     if(!full&&coverage<=H*3u/4u){
      unsigned i=0;
      for(;i<n;i++)if(!frame_fb_write(bands[i].first,bands[i].end))break;
      if(i==n&&(frame_fb_verified||frame_fb_check())){
-      frame_fb_verified=1;render_stats.fb_partial++;return;
+      frame_fb_verified=1;render_stats.fb_partial++;return 1;
      }
      /* A failed band may have reached the display. Restore the whole frame. */
-    }else if(frame_fb_write(0,H))return;
-   }else if(frame_fb_write(0,H)){frame_fb_ready=1;return;}
+    }else if(frame_fb_write(0,H))return 1;
+   }else if(frame_fb_write(0,H)){frame_fb_ready=1;return 1;}
+   if(frame_fb_page)return 0;
    s_close(frame_fb_fd);frame_fb_fd=-1;
   }
   frame_fb_legacy=1;
  }
  frame_fb_ready=0;
- if(fb_flush())render_stats.fb_bytes+=sizeof(fb);
+ if(!fb_flush())return 0;
+ render_stats.fb_bytes+=sizeof(fb);
+ return 1;
 }
 
 /* Keep labels steady through HUD animation. Close views refresh once when the
@@ -201,6 +268,8 @@ static void render_present(void){
  int fading=boot_fade.image!=0;
  int explore_idx=explore.presenting>0?explore.presenting-1:-1;
  explore.presenting=0;
+ int camera=explore_idx>=0||(!renderer.camera_deferred&&
+             (renderer.camera_pending||freecam_transition_active()));
  int full=renderer.pending||fading||renderer.last_fade||explore_idx>=0;
  u8 current[H]={0};
  u32 paint_at=0;
@@ -250,9 +319,20 @@ static void render_present(void){
  }
  renderer.last_fade=fading;
  u32 flush_at=pref.debug?hud_now_ms():0;
- frame_fb_present(full,dirty);
+ int shown=frame_fb_present(full||camera,dirty,camera);
+ if(shown&&startup_timing.active&&!startup_timing.fade_shown&&screen==SCR_MAP&&mapok){
+  u32 presented=s_now_ms();
+  if(!startup_timing.map_shown){
+   startup_timing.map_shown=1;
+   startup_timing_mark("MAP_VISIBLE",presented);
+  }
+  if(!boot_fade.image){
+   startup_timing.fade_shown=1;
+   startup_timing_mark("MAP_CLEAR",presented);
+  }
+ }
  clip_x=ox;clip_y=oy;clip_right=orr;clip_bottom=ob;hud_ink_alpha=oa;
- renderer.pending=0;
+ renderer.pending=!shown;
  renderer.hud_input_serial=overlay_input_serial;
  renderer.hud_rp_serial=rp_serial;
  if(!batched)renderer.model_pending=0;
@@ -271,7 +351,9 @@ static void render_present(void){
 }
 static void render_checkpoint(void){
  /* During calculation or pre-processing, spend time finishing the batch. */
- if(route_status==R_CALC||overlay.batch_count||explore_preparing()||!renderer.building||!renderer.valid||renderer.page!=screen||renderer.theme!=theme_resolved)return;
+ if(route_status==R_CALC||overlay.batch_count||explore_preparing()||renderer.camera_pending||
+    freecam_transition_active()||!renderer.building||!renderer.valid||
+    renderer.page!=screen||renderer.theme!=theme_resolved)return;
  u32 now=hud_now_ms();if(!frame_due(now,renderer.check_at))return;
  renderer.check_at=now+2u;
  if(!frame_due(now,renderer.ui.next))return;

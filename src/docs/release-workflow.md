@@ -182,7 +182,8 @@ publication pending; do not manually change provenance hashes.
 For maintainers preparing a runtime release, update the
 [canonical changelog](changelog.md), [README template](repository-readme.md),
 [user guide](../README.md) and any other affected documentation. Finish the
-version, rebuild and full preview steps above before refreshing the publication.
+version and rebuild steps above, then regenerate the previews or choose to
+retain the existing captures before refreshing the publication.
 For documentation-only changes, if the existing binaries and previews are
 already current, skip the rebuild and preview steps.
 
@@ -191,6 +192,13 @@ python3 tools/refresh_latest.py
 python3 tools/refresh_latest.py --check
 python3 tools/verify_ci.py
 ```
+
+If a release deliberately retains the previous publication's captures, use
+`python3 tools/refresh_latest.py --reuse-previews` for the first refresh.
+This verifies the original capture manifest and GIF files and records which
+release supplied them in `latest.json`. Subsequent refreshes of that version
+carry the record forward while the capture manifest stays the same. Note any
+visible differences in the [preview catalogue](demo/README.md).
 
 In a portable Git checkout (with `latest.json` in the parent directory), the
 exporter refreshes the repository root in place. It exports managed sources,
@@ -218,7 +226,7 @@ hardware testing separately.
 | Change since the last successful build/release | ARM rebuild | Full GIF generation | Publication refresh and full checks |
 | --- | --- | --- | --- |
 | Documentation only | No | No | Yes, if publishing |
-| Runtime source or release version | Yes | Yes, if publishing | Yes, if publishing |
+| Runtime source or release version | Yes | Yes, or explicitly reuse the previous captures | Yes, if publishing |
 | Preview generator or demo content only | No, unless build inputs also changed | Yes, if publishing | Yes, if publishing |
 | Publication tooling or packaging metadata only | No, unless build inputs changed | No, unless preview inputs changed | Yes, if publishing |
 

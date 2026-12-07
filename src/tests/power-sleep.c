@@ -22,9 +22,120 @@ static void read_prefs_raw(char *buf, size_t cap){
  fclose(f);
 }
 
+static int hw_switch_off, hw_reset_error, hw_read_error, hw_calls;
+
+static long test_hw_ioctl(int fd, u32 request, long arg){
+ assert(fd == 3);
+ if(hw_calls++ == 0){
+  assert(request == CLIO_IOW_RESET_ONOFF && arg == 0);
+  return hw_reset_error;
+ }
+ assert(hw_calls == 2 && request == CLIO_IOR_HWSTATUS && arg != 0);
+ ((u16 *)arg)[1] = (u16)hw_switch_off;
+ return hw_read_error;
+}
+
+static void test_suspend_closes_atlas_maps(void){
+ int created_root=mkdir(ATLAS_ROOT,0777)==0;
+ assert(created_root||errno==EEXIST);
+ atlas_nr=2;
+ atlas_ready=1;
+ int descriptors[2];
+ for(int region=0;region<2;region++){
+  struct AtlasRegion *entry=&atlas_regions[region];
+  copystr(entry->path,sizeof(entry->path),region==0?"tstwake0":"tstwake1");
+  entry->west=region*16384;
+  entry->east=entry->west+16384;
+  entry->south=0;
+  entry->north=16384;
+  char path[256];
+  atlas_path(path,sizeof(path),(unsigned)region,"");
+  assert(mkdir(path,0777)==0);
+  atlas_path(path,sizeof(path),(unsigned)region,"map.cpm");
+  FILE *file=fopen(path,"wb");
+  assert(file);
+  struct CpmHeader header={.magic={'C','P','M','5'},.ver=5,.maxlvl=6,.count=1,
+                           .index_off=sizeof(header),.data_off=sizeof(header)+sizeof(struct CpmIndex)};
+  struct CpmIndex index={.tx=region,.len=8};
+  u8 data[8]={(u8)(region+1)};
+  assert(fwrite(&header,sizeof(header),1,file)==1);
+  assert(fwrite(&index,sizeof(index),1,file)==1);
+  assert(fwrite(data,sizeof(data),1,file)==1 && fclose(file)==0);
+  struct Tile *tile=get_tile(0,region,0);
+  assert(tile && tile->data[0]==region+1);
+  descriptors[region]=atlas_map_fd[region];
+  assert(fcntl(descriptors[region],F_GETFD)>=0);
+ }
+
+ atlas_unload();
+ for(int region=0;region<2;region++){
+  assert(fcntl(descriptors[region],F_GETFD)==-1 && errno==EBADF);
+  assert(atlas_map_fd[region]==-1 && atlas_map_id[region]==-1);
+ }
+
+ /* A wake reload must open the map again even when the tile was cached. */
+ atlas_nr=2;
+ atlas_ready=1;
+ assert(get_tile(0,0,0) && atlas_map_fd[0]>=0 && atlas_map_id[0]==0);
+ for(int region=0;region<2;region++){
+  char path[256];
+  atlas_path(path,sizeof(path),(unsigned)region,"map.cpm");
+  assert(s_unlink(path)==0);
+  atlas_path(path,sizeof(path),(unsigned)region,"");
+  assert(rmdir(path)==0);
+ }
+ atlas_unload();
+ if(created_root)assert(rmdir(ATLAS_ROOT)==0);
+}
+
+static void test_wake_restores_the_map_before_gps(void){
+ mapok=1;
+ mh.minlat=5000000; mh.maxlat=6000000;
+ mh.minlon=-300000; mh.maxlon=-100000;
+ lastfix_valid=1;
+ lastfix_lat=5497548; lastfix_lon=-164050; lastfix_course=70;
+ gps.fix=1; gps.mph10=380; gps.hour=13;
+ gps_fix_ms=100; gps_gst_ms=100;
+ track_q4_valid=track_was_moving=track_settling=1;
+ visual_snap.dlat4=32;
+
+ sleep_restore_parked_view();
+ update_smooth_track(); /* The runtime updates the model before its first frame. */
+ assert(!gps.fix && gps.mph10==0 && gps.hour==-1 && gps_fix_ms==0 && gps_gst_ms==0);
+ assert(track_valid && view_lat()==lastfix_lat && view_lon()==lastfix_lon);
+ assert(display_course_valid && map_course()==lastfix_course);
+ assert(!track_q4_valid && !track_was_moving && !track_settling && visual_snap.dlat4==0);
+
+ /* With no saved fix, use the installed map's midpoint and keep GPS invalid. */
+ lastfix_valid=0;
+ sleep_restore_parked_view();
+ assert(track_valid && !gps.fix && view_lat()==5500000 && view_lon()==-200000);
+ assert(!display_course_valid);
+
+ mapok=0;
+ sleep_restore_parked_view();
+ assert(!track_valid && !gps.fix);
+}
+
 int main(void){
  char b[96], raw[1024];
  mkdir(CLIO_HOST_ROOT "clio843", 0777);
+ test_suspend_closes_atlas_maps();
+ test_wake_restores_the_map_before_gps();
+
+ /* Model 29 samples the ignition via reset, then reads that sample. */
+ hw_switch_off = 1;
+ assert(sleep_hw_switch_state(3, test_hw_ioctl) == 1 && hw_calls == 2);
+ hw_calls = 0;
+ hw_switch_off = 0;
+ assert(sleep_hw_switch_state(3, test_hw_ioctl) == 0 && hw_calls == 2);
+ hw_calls = 0;
+ hw_reset_error = -5;
+ assert(sleep_hw_switch_state(3, test_hw_ioctl) == -5 && hw_calls == 1);
+ hw_calls = 0;
+ hw_reset_error = 0;
+ hw_read_error = -5;
+ assert(sleep_hw_switch_state(3, test_hw_ioctl) == -5 && hw_calls == 2);
 
  /* 1. Defaults: Fast wake is opt-in (Off), timeout defaults to 1d (1440m). */
  s_unlink(PREF_PATH);
@@ -33,6 +144,24 @@ int main(void){
  assert(pref.sleep_timeout == 1440);
  assert(strcmp(setting_value(24, b), "Off") == 0);
  assert(strcmp(setting_value(25, b), "1d") == 0);
+
+ /* Wake checkpoints only exist in Debug, and replace the previous record. */
+ const char *card_binary = CLIO_HOST_ROOT "clio843/clio040";
+ const char *status_path = CLIO_HOST_ROOT "clio843/wake.txt";
+ assert(!pref.debug);
+ FILE *stub = fopen(card_binary, "wb");
+ assert(stub && fclose(stub) == 0);
+ assert(sleep_record_status(CLIO_HOST_ROOT, "Preparing to suspend.", 0) == 0);
+ assert(!path_exists(status_path));
+ pref.debug=1;
+ assert(sleep_record_status(CLIO_HOST_ROOT, "Preparing to suspend.", 0) == 0);
+ assert(sleep_record_status(CLIO_HOST_ROOT, "Suspend failed.", -5) == 0);
+ FILE *status = fopen(status_path, "rb");
+ assert(status && fgets(b, sizeof(b), status) && fclose(status) == 0);
+ assert(strcmp(b, "Suspend failed. (code -5)\n") == 0);
+ assert(!path_exists(CLIO_HOST_ROOT "clio843/wake.tmp"));
+ assert(s_unlink(card_binary) == 0 && s_unlink(status_path) == 0);
+ pref.debug=0;
 
  /* 2. Clamping & overflow-safe prefs.ini parser (hard cap 7d = 10080m). */
  assert(sleep_timeout_clamp(-100) == 15);

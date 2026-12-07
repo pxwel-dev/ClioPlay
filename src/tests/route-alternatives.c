@@ -299,13 +299,12 @@ static void test_preview_ui_and_flows(void){
  pref.top_swap=0;hud_clock_prepare(morph_at+RP_PILL_POS_MS);
  rp_prepare(morph_at+RP_PILL_POS_MS);
 
- /* Cycle dock cleanly with global wrap-around: Route 0 -> Route 1 -> Trip -> Options -> Start -> Route 0! */
+ /* Route tabs confirm directly. The dock wraps through Trip and Options. */
  assert(rp_key(K_RIGHT,now+120u)&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_TRIP);
  assert(rp_key(K_RIGHT,now+130u)&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_OPTIONS);
- assert(rp_key(K_RIGHT,now+140u)&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_START);
- assert(rp_key(K_RIGHT,now+150u)&&rp_focus_zone==RP_ZONE_ROUTES&&rp_selected==0);
- assert(rp_key(K_LEFT,now+160u)&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_START);
- assert(rp_key(K_LEFT,now+170u)&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_OPTIONS);
+ assert(!rp_show_confirm_button());
+ assert(rp_key(K_RIGHT,now+140u)&&rp_focus_zone==RP_ZONE_ROUTES&&rp_selected==0);
+ assert(rp_key(K_LEFT,now+160u)&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_OPTIONS);
  assert(rp_key(K_LEFT,now+180u)&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_TRIP);
 
  /* Open Trip rising drawer: test 1-press Up wrap-around to always-pinned footer,
@@ -489,7 +488,7 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  assert((route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
  menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);
  key_handle(K_ENTER);
- assert(rp_active&&rp_count>=2&&rp_selected==0&&rp_action_focus==RP_ACT_START&&!rp_countdown_active);
+ assert(rp_active&&rp_count>=2&&rp_selected==0&&rp_focus_zone==RP_ZONE_ROUTES&&!rp_show_confirm_button());
  key_handle(K_BACK);
  assert(!rp_active&&route_status==R_READY&&(route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
  clear_trip();
@@ -512,7 +511,6 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  assert(rp_alt[1].cost_ds>=rp_alt[0].cost_ds);
  /* Select Alt 1 and confirm -> unpacks Alt 1 cleanly into active route! */
  u32 want_alt1_cost=rp_alt[1].ch_cost;
- assert(rp_key(K_RIGHT,now+100u)&&rp_focus_zone==RP_ZONE_ROUTES&&rp_selected==0);
  assert(rp_key(K_RIGHT,now+150u)&&rp_selected==1);
  assert(rp_key(K_ENTER,now+200u)&&!rp_active);
  assert(route_status==R_READY&&route_n>=2&&route_result_cost==want_alt1_cost);

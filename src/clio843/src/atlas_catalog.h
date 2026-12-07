@@ -39,10 +39,13 @@ static int load_atlas(void){if(atlas_attempted)return atlas_ready;atlas_attempte
  if(!atlas_nr||atlas_nr>ATLAS_MAX_REGIONS||atlas_nn>ATLAS_MAX_NODES||atlas_ne>1000000u||atlas_nm>ATLAS_MAX_REGIONS*ATLAS_MAX_ATTACH||rd32u(h+48)>ATLAS_MAX_ATTACH||atlas_ro!=64||atlas_no!=atlas_ro+atlas_nr*80||atlas_eo!=atlas_no+atlas_nn*24||atlas_mo!=atlas_eo+atlas_ne*24||atlas_bytes!=atlas_mo+atlas_nm*32||atlas_bytes>32u*1024u*1024u||s_lseek(atlasfd,0,2)!=(long)atlas_bytes)goto bad;
  atlas_data=(u8*)s_mmap2(0,atlas_bytes,PROT_READ_,MAP_PRIVATE_,atlasfd,0);if(!atlas_data)goto bad;
  memzero(atlas_regions,sizeof(atlas_regions));for(u32 i=0;i<atlas_nr;i++){struct AtlasRegion*r=&atlas_regions[i];for(unsigned j=0;j<80;j++)((u8*)r)[j]=atlas_data[atlas_ro+i*80u+j];if(!r->path[0]||r->path[23]||r->name[23]||r->west>=r->east||r->south>=r->north||r->count>ATLAS_MAX_ATTACH||r->first>atlas_nm||r->count>atlas_nm-r->first)goto bad;for(unsigned j=0;r->path[j];j++)if(!((r->path[j]>='a'&&r->path[j]<='z')||(r->path[j]>='0'&&r->path[j]<='9')||r->path[j]=='_'||r->path[j]=='-'))goto bad;}
- atlas_ready=1;int owner=atlas_owner(gps.lat,gps.lon);atlas_set_paths(owner>=0?owner:0);return 1;
+ atlas_ready=1;
+ int owner=gps.fix?atlas_owner(gps.lat,gps.lon):lastfix_valid?atlas_owner(lastfix_lat,lastfix_lon):-1;
+ atlas_set_paths(owner>=0?owner:0);return 1;
  bad:if(atlas_data){s_munmap(atlas_data,atlas_bytes);atlas_data=0;}s_close(atlasfd);atlasfd=-1;atlas_nr=atlas_nn=atlas_ne=atlas_nm=0;return 0;
 }
 static void atlas_unload(void){
+ atlas_map_cache_clear();
  if(atlas_data){s_munmap(atlas_data,atlas_bytes);atlas_data=0;}
  if(atlasfd>=0){s_close(atlasfd);atlasfd=-1;}
  atlas_bytes=atlas_nr=atlas_nn=atlas_ne=atlas_nm=atlas_ro=atlas_no=atlas_eo=atlas_mo=0;

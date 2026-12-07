@@ -890,6 +890,20 @@ struct RpMode2Layout {
  int div_x,info_x,info_w;
  char start_lbl[32];
 };
+static int rp_choice_tabs(void){
+ return !rp_recalc&&!rp_update_pending&&rp_view()->count>1?rp_view()->count:0;
+}
+static int rp_show_confirm_button(void){
+ return rp_countdown_active||!rp_choice_tabs();
+}
+static void rp_fix_dock_focus(void){
+ if(!rp_show_confirm_button()&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_START)
+  rp_focus_zone=RP_ZONE_ROUTES;
+ else if(!rp_choice_tabs()&&rp_focus_zone==RP_ZONE_ROUTES){
+  rp_focus_zone=RP_ZONE_ACTIONS;
+  rp_action_focus=RP_ACT_START;
+ }
+}
 static void rp_mode2_layout(struct HudBox dock,u32 now,struct RpMode2Layout*L){
  memzero(L,sizeof(*L));
  const char*base_lbl=(rp_reason==RP_REASON_START)?"Start":(rp_reason==RP_REASON_BROWSE?"Done":"Update");
@@ -905,13 +919,14 @@ static void rp_mode2_layout(struct HudBox dock,u32 now,struct RpMode2Layout*L){
   appendstr(L->start_lbl,sizeof(L->start_lbl)," (");append_int(L->start_lbl,sizeof(L->start_lbl),(int)rem_s);appendstr(L->start_lbl,sizeof(L->start_lbl),"s)");
  }
  int sw=width(L->start_lbl,1)+18;if(sw<62)sw=62;if(sw>104)sw=104;
+ if(!rp_show_confirm_button())sw=0;
  const char*opt_lbl=ui_tr("Options");
  int ow=width(opt_lbl,0)+14;if(ow<56)ow=56;if(ow>80)ow=80;
  const char*trip_lbl=ui_tr("Trip");
  int tw=width(trip_lbl,0)+14;if(tw<48)tw=48;if(tw>74)tw=74;
  int by=dock.y+6,bh=31;
  int sx=dock.x+dock.w-8-sw;
- int ox=sx-5-ow;
+ int ox=sx-(sw?5:0)-ow;
  int tx=ox-5-tw;
  L->trip_btn=(struct HudBox){tx,by,tw,bh,dock.a};
  L->opt_btn=(struct HudBox){ox,by,ow,bh,dock.a};
@@ -2500,6 +2515,7 @@ static int rp_key_drawer(int code,u32 now){
 static int rp_key(int code,u32 now){
  if(!rp_active)return 0;
  rp_countdown_active=0;
+ if(rp_mode==RP_MODE_ROUTE)rp_fix_dock_focus();
  if(rp_sub_open)return rp_key_sub(code,now);
  if(rp_drawer_open)return rp_key_drawer(code,now);
 
@@ -2708,8 +2724,8 @@ static int rp_key(int code,u32 now){
  struct RouteOptions*options=rp_view();
  if(code==K_LEFT||code==K_ROTCCW||code==K_RIGHT||code==K_ROTCW){
   int delta=(code==K_LEFT||code==K_ROTCCW)?-1:1;
-  int nroutes=(!rp_recalc&&!rp_update_pending&&options->count>1)?options->count:0;
-  int total=nroutes+3;
+  int nroutes=rp_choice_tabs();
+  int total=nroutes+2+rp_show_confirm_button();
   int slot=(rp_focus_zone==RP_ZONE_ROUTES&&nroutes)?options->selected:(nroutes+rp_action_focus);
   slot=wrap_focus(slot,delta,total);
   int was=options->selected;
@@ -3262,6 +3278,7 @@ static struct HudBox rp_pill_target_box(const struct RpPillContent*c){
 }
 
 static void rp_prepare(u32 now){
+ if(rp_active&&rp_mode==RP_MODE_ROUTE)rp_fix_dock_focus();
  if(rp_exit.active&&now-rp_exit.at>=RP_EXIT_MS){
   memzero(&rp_exit,sizeof(rp_exit));
  }
@@ -3791,9 +3808,11 @@ static void rp_draw_overlay(u32 now){
  hud_ink_alpha=alpha;
  box_text(L.opt_btn.x+2,L.opt_btn.y,L.opt_btn.w-4,L.opt_btn.h,0,ui_tr("Options"),opt_f?C_ACTIVE_TEXT:C_WHITE);
 
- menu_tile(L.start_btn.x,L.start_btn.y,L.start_btn.w,L.start_btn.h,start_f,alpha);
- hud_ink_alpha=alpha;
- box_text(L.start_btn.x+3,L.start_btn.y,L.start_btn.w-6,L.start_btn.h,1,L.start_lbl,start_f?C_ACTIVE_TEXT:C_WHITE);
+ if(L.start_btn.w){
+  menu_tile(L.start_btn.x,L.start_btn.y,L.start_btn.w,L.start_btn.h,start_f,alpha);
+  hud_ink_alpha=alpha;
+  box_text(L.start_btn.x+3,L.start_btn.y,L.start_btn.w-6,L.start_btn.h,1,L.start_lbl,start_f?C_ACTIVE_TEXT:C_WHITE);
+ }
 
  const struct RouteOptions*options=rp_view();
  const struct RouteAlt*cur=&options->alt[options->selected];

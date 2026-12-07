@@ -51,8 +51,9 @@ do not establish that correspondence. See the
 Binary: `legacy-binaries/clioaux-init`, also embedded byte-for-byte in the
 `card-template/ttn` shell script. Original source name: `clioaux_init.c`.
 
-The bootstrap decodes this ARM helper into RAM, checks its checksum and runs it
-once before the splash and Bluetooth startup. It checks the model and codec
+The bootstrap shows the splash, then decodes this ARM helper into RAM, checks
+its checksum and runs it once. Bluetooth waits for the helper while the map
+starts in parallel. It checks the model and codec
 through `/proc/barcelona/`, requiring model ID 29 and a readable codec type
 before making writes. It opens the hardware/audio devices and applies the
 established AUX sequence: volume zero, navigation/internal unmute, codec register

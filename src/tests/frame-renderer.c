@@ -112,6 +112,52 @@ static void framebuffer_checks(void){
  assert(frame_fb_legacy&&frame_fb_fd<0);
  assert_device_frame();
 }
+static int fb_test_scan_page,fb_test_flips,fb_test_reject_flip;
+static u16 fb_test_scanned_pixel;
+static long fake_pan_device(int fd,u32 request,long arg){
+ if(request==FB_GET_MODE){
+  *(struct FrameFbMode*)arg=(struct FrameFbMode){.width=W,.height=H,.virtual_width=W,.virtual_height=H*2,.bits=16};
+  return 0;
+ }
+ if(request==FB_GET_FIXED){
+  *(struct FrameFbFixed*)arg=(struct FrameFbFixed){.stride=W*2,.length=2*sizeof(fb),.ypan=1};
+  return 0;
+ }
+ assert(request==FB_PAN);
+ const struct FrameFbMode*m=(const struct FrameFbMode*)arg;
+ int page=(int)m->y_offset/H;
+ assert((page==0||page==1)&&page!=fb_test_scan_page&&m->activate==FB_ACTIVATE_VBLANK);
+ u16 old;
+ assert(pread(fd,&old,sizeof(old),(off_t)fb_test_scan_page*sizeof(fb))==sizeof(old));
+ assert(old==fb_test_scanned_pixel);
+ assert(pread(fd,written_frame,sizeof(written_frame),(off_t)page*sizeof(fb))==sizeof(written_frame));
+ assert(!memcmp(written_frame,display_fb,sizeof(written_frame)));
+ if(fb_test_reject_flip)return -1;
+ fb_test_scanned_pixel=written_frame[0];
+ fb_test_scan_page=page;
+ fb_test_flips++;
+ return 0;
+}
+static void camera_page_checks(void){
+ u8 rows[H]={0};
+ frame_fb_legacy=0;
+ frame_fb_pan_support=0;
+ frame_fb_test_ioctl=fake_pan_device;
+ const u16 old=rgb(0,12,0),next=rgb(225,84,42),last=rgb(40,104,225);
+ for(int i=0;i<FB_PIX;i++)display_fb[i]=old;
+ assert(frame_fb_present(1,rows,0));
+ fb_test_scanned_pixel=old;
+ for(int i=0;i<FB_PIX;i++)display_fb[i]=next;
+ assert(frame_fb_present(1,rows,1)&&frame_fb_page==1&&fb_test_flips==1);
+ for(int i=0;i<FB_PIX;i++)display_fb[i]=last;
+ assert(frame_fb_present(1,rows,0)&&frame_fb_page==0&&fb_test_flips==2);
+ assert_device_frame();
+ for(int i=0;i<FB_PIX;i++)display_fb[i]=old;
+ fb_test_reject_flip=1;
+ assert(frame_fb_present(1,rows,1)&&frame_fb_page==0&&fb_test_flips==2&&frame_fb_pan_support<0);
+ assert_device_frame();
+ frame_fb_test_ioctl=0;
+}
 static void prepared_overlay_checks(void){
  for(int family=0;family<3;family++){
   u32 start=120000u+3000u*(u32)family;
@@ -846,6 +892,7 @@ int main(void){
  long fd=s_open(STATE_LOG,O_RDONLY_,0);assert(fd>=0);char log[400]={0};assert(s_read((int)fd,log,sizeof(log)-1)>0);s_close((int)fd);
  assert(strstr(log,"FRAME 5S HUD=")&&strstr(log,"FB_PARTIAL=")&&strstr(log,"MAXFLUSH_MS=")&&strstr(log,"OVERLAY_ABORT="));s_unlink(STATE_LOG);pref.debug=0;
  framebuffer_checks();
+ camera_page_checks();
  prepared_overlay_checks();
  hud_priority_before_map_checks();
  memory_and_overlay_model_checks();

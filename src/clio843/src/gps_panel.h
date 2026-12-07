@@ -122,18 +122,15 @@ static void gps_dial(int cx,int cy,int r,int heading,int dim){
  label(cx-pad-mw.l,cy-mw.h/2-mw.t,0,"W",c_o,0);
  if(heading<0)return;
  u16 red=gps_needle_colour();
- int tip=r8-30,base=r8*26/100,half=r8*24/100,thick=r8*10/100,tail=r8*34/100;
- int tx,ty,mx,my,lx,ly,rx,ry,ex,ey,fx,fy,q[8];
+ int tip=r8-30,base=r8*10/100,half=r8*10/100,tail=r8*30/100;
+ int tx,ty,mx,my,lx,ly,rx,ry,ex,ey;
  gps_polar(cx8,cy8,tip,heading,&tx,&ty);gps_polar(cx8,cy8,base,heading,&mx,&my);
  gps_polar(mx,my,half,heading+90,&lx,&ly);gps_polar(mx,my,half,heading-90,&rx,&ry);
- gps_polar(cx8,cy8,tail,heading+180,&ex,&ey);gps_polar(cx8,cy8,base+thick*2,heading,&fx,&fy);
- gps_polar(ex,ey,thick,heading+90,&q[0],&q[1]);gps_polar(fx,fy,thick,heading+90,&q[2],&q[3]);
- gps_polar(fx,fy,thick,heading-90,&q[4],&q[5]);gps_polar(ex,ey,thick,heading-90,&q[6],&q[7]);
- gps_quad(q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],red,15);
- gps_triangle(tx,ty,lx,ly,rx,ry,red,15);
+ gps_polar(cx8,cy8,tail,heading+180,&ex,&ey);
+ gps_quad(tx,ty,lx,ly,ex,ey,rx,ry,red,15);
  /* Subtle centre pivot cap. */
- gps_ring(cx8,cy8,20,0,theme_resolved?C_WHITE:rgb(42,58,76),14);
- gps_ring(cx8,cy8,9,0,well,15);
+ gps_ring(cx8,cy8,13,0,theme_resolved?C_WHITE:rgb(42,58,76),14);
+ gps_ring(cx8,cy8,5,0,well,15);
 }
 
 /* Miniature live compass badge (14x14 px) for the compact popup strip. */
@@ -146,7 +143,7 @@ static void gps_dial_mini(int cx,int cy,int r,int heading,int dim){
  gps_ring(cx8,cy8,r8,r8-10,bezel,15);
  gps_ring(cx8,cy8-r8+4,7,0,dim?C_BORDER:hud_status_colour(HUD_ERROR,C_WHITE),15);
  if(heading<0)return;
- int tip=r8-12,tail=r8*46/100,half=r8*36/100;
+ int tip=r8-12,tail=r8*35/100,half=r8*24/100;
  int tx,ty,bx,by,lx,ly,rx,ry;
  gps_polar(cx8,cy8,tip,heading,&tx,&ty);
  gps_polar(cx8,cy8,tail,heading+180,&bx,&by);

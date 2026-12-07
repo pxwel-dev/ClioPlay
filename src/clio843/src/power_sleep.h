@@ -226,9 +226,75 @@ static int sleep_should_prompt_resume_trip(int rtc_ok, u32 sleep_sec, u32 wake_s
  return (wake_sec - sleep_sec) >= (u32)SLEEP_ROUTE_RESUME_THRESHOLD_S ? 1 : 0;
 }
 
+/* Reset samples the physical switch on model 29. A /proc/barcelona/onoff
+ * acknowledgement between reset and read would erase that sample. */
+static inline int sleep_hw_switch_state(int hwfd, long (*driver_ioctl)(int, u32, long)){
+ u16 hw[4] = {0, 0, 0, 0};
+ long result = driver_ioctl(hwfd, CLIO_IOW_RESET_ONOFF, 0);
+ if(result < 0) return (int)result;
+ result = driver_ioctl(hwfd, CLIO_IOR_HWSTATUS, (long)hw);
+ if(result < 0) return (int)result;
+ return (hw[1] & 1u) != 0;
+}
+
 #endif /* POWER_SLEEP_CORE_H */
 
-#if defined(POWER_SLEEP_RUNTIME) && !defined(HOST_TEST)
+#if defined(POWER_SLEEP_RUNTIME)
+/* Save a Debug checkpoint independently of the per-boot log. Write it while
+ * the original card is mounted, with no open SD descriptor during sleep. */
+static int sleep_write_status(const char *sd_root, const char *status, int result){
+ if(!pref.debug)return 0;
+ char binary[160] = {0}, path[160] = {0}, temp[160] = {0}, line[128] = {0};
+ appendstr(binary, sizeof(binary), sd_root);
+ appendstr(binary, sizeof(binary), "/clio843/clio040");
+ if(!path_exists(binary)) return -2; /* ENOENT */
+ appendstr(path, sizeof(path), sd_root);
+ /* The head unit rejected the longer name with ENAMETOOLONG. Both paths
+  * use a single 8.3 filename component, including the atomic staging file. */
+ appendstr(path, sizeof(path), "/clio843/wake.txt");
+ appendstr(temp, sizeof(temp), sd_root);
+ appendstr(temp, sizeof(temp), "/clio843/wake.tmp");
+ appendstr(line, sizeof(line), status);
+ if(result){
+  appendstr(line, sizeof(line), " (code ");
+  append_int(line, sizeof(line), result);
+  appendstr(line, sizeof(line), ")");
+ }
+ appendstr(line, sizeof(line), "\n");
+ unsigned bytes = slen(line);
+ long fd = s_open(temp, O_WRONLY_|O_CREAT_|O_TRUNC_, 0666);
+ if(fd < 0) return (int)fd;
+ long written = s_write((int)fd, line, bytes);
+ long closed = s_close((int)fd);
+ long rc = written < 0 ? written : closed;
+ if(rc == 0){
+  rc = written == (long)bytes ? s_rename(temp, path) : -5; /* EIO on a short write */
+ }
+ if(rc != 0) s_unlink(temp);
+ return (int)rc;
+}
+static int sleep_record_status(const char *sd_root, const char *status, int result){
+ if(!pref.debug)return 0;
+ int rc=sleep_write_status(sd_root,status,result);
+ if(rc==0)s_sync();
+ return rc;
+}
+
+static void sleep_restore_parked_view(void){
+ /* Render from the saved position as on cold boot. Only a new GPS fix can
+  * restore the live marker, speed and position-dependent guidance. */
+ memzero(&gps, sizeof(gps));
+ gps.hour = -1;
+ gps_fix_ms = gps_gst_ms = 0;
+ track_valid = 0;
+ track_course = -1;
+ display_course = -1;
+ display_course_valid = 0;
+ seed_boot_map_view();
+ visual_snap_reset();
+}
+
+#ifndef HOST_TEST
 static int sleep_read_sd_root(char *out, unsigned cap){
  if(!out || cap < 2) return 0;
  out[0] = 0;
@@ -242,34 +308,59 @@ static int sleep_read_sd_root(char *out, unsigned cap){
  return out[0] == '/';
 }
 
-static int sleep_can_suspend(char *sd_root, unsigned cap){
- if(!pref.fast_wake) return 0;
- if(!path_exists(CLIO_RAMRUN_PATH)) return 0;
- if(!path_exists(CLIO_SLEEP_HELPER_PATH)) return 0;
- return sleep_read_sd_root(sd_root, cap);
-}
-
-static int sleep_run_cmd(const char *arg, int wdfd){
+static long sleep_spawn_cmd(const char *arg, int wdfd){
  long pid = s_fork();
- if(pid < 0) return -1;
  if(pid == 0){
   const char *argv[4] = {"/bin/sh", CLIO_SLEEP_HELPER_PATH, arg, 0};
   const char *envp[2] = {"PATH=/bin:/sbin:/usr/bin:/usr/sbin", 0};
+  if(wdfd>=0)s_close(wdfd);
+  if(csw.fd>=0)s_close(csw.fd);
+  for(int i=0;i<9;i++)if(vehicle.listen[i]>=0)s_close(vehicle.listen[i]);
   s_execve("/bin/sh", argv, envp);
   s_exit(127);
  }
+ return pid;
+}
+
+static int sleep_child_result(int status){
+ return (status&0x7f)==0?(status>>8)&0xff:-1;
+}
+
+static int sleep_wait_cmd(int pid,int wdfd){
  for(int i = 0; i < 300; i++){
   if(wdfd >= 0 && (i % 10) == 0) s_write(wdfd, "W", 1);
   int status = 0;
   long r = s_wait4((int)pid, &status, 1 /* WNOHANG */);
-  if(r == pid){
-   if((status & 0x7f) == 0) return (status >> 8) & 0xff;
-   return -1;
-  }
-  if(r < 0 && r != -4) return -1;
+  if(r == pid)return sleep_child_result(status);
+  if(r < 0 && r != -4) return (int)r;
   s_nanosleep(0, 50000000L);
  }
- return -1;
+ return -110; /* ETIMEDOUT */
+}
+
+static int sleep_run_cmd(const char *arg,int wdfd){
+ long pid=sleep_spawn_cmd(arg,wdfd);
+ return pid<0?(int)pid:sleep_wait_cmd((int)pid,wdfd);
+}
+
+static int sleep_resume_pid;
+static void sleep_poll_resume_services(void){
+ if(!sleep_resume_pid)return;
+ int status=0;
+ long result=s_wait4(sleep_resume_pid,&status,1);
+ if(result==0||result==-4)return;
+ sleep_resume_pid=0;
+ startup_timing_mark(result>0&&sleep_child_result(status)==0?
+                     "SERVICES_RESTORED":"SERVICES_FAILED",s_now_ms());
+}
+
+/* A second power-off can arrive while AUX or the stock resume script is
+ * still running. Do not unmount beneath either helper. */
+static int sleep_finish_resume_services(int wdfd){
+ if(!sleep_resume_pid)return 0;
+ int result=sleep_wait_cmd(sleep_resume_pid,wdfd);
+ sleep_resume_pid=0;
+ return result;
 }
 
 static int sleep_rtc_read(struct clio_rtc_time *out){
@@ -308,14 +399,14 @@ static int sleep_arm_rtc_suicide(int hwfd, int timeout_mins, int *rtc_ok_out, u3
  return 1;
 }
 
-static int sleep_hw_switch_is_off(int hwfd){
- if(hwfd < 0) return 1;
- u16 hw[4] = {0, 0, 0, 0};
- if(s_ioctl(hwfd, CLIO_IOR_HWSTATUS, (long)hw) < 0) return 1;
- return (hw[1] & 1u) != 0;
+static int sleep_fail_after_unmount(const char *sd_root, int wdfd, const char *status, int result){
+ /* A missing or changed card keeps the last status recorded before unmount. */
+ if(sleep_run_cmd("remount", wdfd) == 0) sleep_record_status(sd_root, status, result);
+ return 0;
 }
 
 static void sleep_close_sd_resources(void){
+ mob_stop_recording();
  atlas_cancel();
  if(route_status == R_CALC) route_status = R_IDLE;
  lg_close();
@@ -340,31 +431,66 @@ static void sleep_close_sd_resources(void){
  * must fall through to normal shutdown/reboot. */
 static int sleep_enter_and_resume(int wdfd){
  char sd_root[128];
- if(!sleep_can_suspend(sd_root, sizeof(sd_root))) return 0;
-
+ if(!pref.fast_wake) return 0;
+ s_unlink("./clio843/wkstep.txt");
+ s_unlink("./clio843/wake.log");
  debug_log(STATE_LOG, "FAST WAKE SUSPEND BEGIN");
+ /* The current directory is still the live card. Record the attempt before
+  * waiting on services or touching the display and map resources. */
+ int status_rc = sleep_record_status(".", "Preparing to suspend. No SD unmount was recorded.", 0);
+ if(status_rc < 0){
+  char message[80] = {0};
+  appendstr(message, sizeof(message), "FAST WAKE STATUS WRITE FAILED code=");
+  append_int(message, sizeof(message), status_rc);
+  debug_log(STATE_LOG, message);
+ }
+ if(!path_exists(CLIO_RAMRUN_PATH) || !path_exists(CLIO_SLEEP_HELPER_PATH)){
+  sleep_record_status(".", "Fast wake unavailable. RAM runtime or sleep helper is missing.", 0);
+  return 0;
+ }
+ if(!sleep_read_sd_root(sd_root, sizeof(sd_root))){
+  sleep_record_status(".", "Fast wake unavailable. The SD card mount point is unknown.", 0);
+  return 0;
+ }
+
  bt_write_small(SHUTDOWN_PATH, "1\n");
  bt_write_small(BT_ACTIVE_PATH, "0\n");
+ if(sleep_finish_resume_services(wdfd)!=0){
+  sleep_record_status(".", "Previous wake services did not finish before shutdown.", 0);
+  return 0;
+ }
  shutdown_wait_boot_locks(wdfd);
+ if(path_exists(AUX_INIT_LOCK_PATH)){
+  sleep_record_status(".","Cold boot audio setup was still running at power-off.",0);
+  return 0;
+ }
  if(wdfd >= 0) s_write(wdfd, "W", 1);
+ debug_log(STATE_LOG, "FAST WAKE BOOT LOCK WAIT FINISHED");
 
  live_info_clear_stale();
  if(prefs_dirty) save_prefs();
  save_trip();
  ts_save();
- s_sync();
+ debug_log(STATE_LOG, "FAST WAKE TRIP STATE SAVED");
 
- /* Blank panel & drop backlight before hardware sleep. */
+ /* Prepare and write the wake frame with the backlight dark. A display
+  * controller that retains its scanout can reveal it as soon as it wakes. */
  write_int_file(BL_VAL, 0);
- fill(0, 0, W, H, 0);
+ if(!frame_fb_restore_first_page()){
+  sleep_record_status(".", "Could not reset the framebuffer before suspend.", 0);
+  return 0;
+ }
  if(frame_fb_fd >= 0){
-  s_lseek(frame_fb_fd, 0, SEEK_SET_);
-  s_write(frame_fb_fd, fb, sizeof(fb));
   s_close(frame_fb_fd);
   frame_fb_fd = -1;
- }else{
+ }
+ frame_fb_pan_support=0;
+ boot_fade_prepare_wake(theme_resolved);
+ if(!boot_fade_show_splash()){
+  fill(0, 0, W, H, 0);
   fb_flush();
  }
+ debug_log(STATE_LOG, "FAST WAKE DISPLAY BLANKED");
 
  /* Close non-SD devices that reset across suspend; keep vehicle listeners &
   * CSW FIFO in tmpfs so restarted vehicledaemon reconnects immediately. */
@@ -378,88 +504,111 @@ static int sleep_enter_and_resume(int wdfd){
  /* Release every SD card mapping, fd, and working directory before unmount. */
  int saved_atlas_region = atlas_route_region;
  sleep_close_sd_resources();
- s_sync();
- if(s_chdir("/") < 0) return 0;
+ debug_log(STATE_LOG, "FAST WAKE SD RESOURCES CLOSED");
+ /* Persist this checkpoint while the current card path still works. The
+  * helper also flushes pending writes before actually unmounting. */
+ sleep_record_status(".", "Ready to unmount the SD card. No resume was recorded.", 0);
+ long rc = s_chdir("/");
+ if(rc < 0){
+  sleep_record_status(sd_root, "Could not leave the SD card before unmount.", (int)rc);
+  return 0;
+ }
 
  /* Tear down BT + vehicledaemon (stock /etc/rc.suspend) and unmount SD card. */
- if(sleep_run_cmd("suspend", wdfd) != 0) return 0;
+ rc = sleep_run_cmd("suspend", wdfd);
+ if(rc != 0){
+  const char *status = "The suspend helper failed.";
+  if(rc == 1) status = "The SD card stayed mounted. See wake.log for details.";
+  else if(rc == 3) status = "Could not save the SD card signature before unmount.";
+  else if(rc == 4) status = "The vehicle daemon did not stop before SD unmount.";
+  else if(rc == 5) status = "TomTom's vehicle suspend tasks failed.";
+  sleep_record_status(sd_root, status, (int)rc);
+  return 0;
+ }
 
  /* Arm RTC suicide alarm before entering S3C2443 SLEEP. Refuse to sleep if
   * the suicide alarm cannot be armed (car battery protection). */
  long hwfd = s_open(CLIO_HWSTATUS_PATH, O_RDWR_, 0);
- if(hwfd < 0) return 0;
+ if(hwfd < 0) return sleep_fail_after_unmount(sd_root, wdfd, "Could not open the hardware status device.", (int)hwfd);
  int rtc_ok = 0;
  u32 sleep_sec = 0;
  if(!sleep_arm_rtc_suicide((int)hwfd, pref.sleep_timeout, &rtc_ok, &sleep_sec)){
   s_close((int)hwfd);
-  return 0;
+  return sleep_fail_after_unmount(sd_root, wdfd, "Could not arm the RTC power-off alarm.", 0);
  }
 
- /* Confirm powerhold rail is enabled and reset latched on/off state. */
+ /* Keep the power rail enabled and sample the ignition as PNDNavigator does. */
  bt_write_small(CLIO_POWERHOLD_PATH, "enabled");
- (void)s_ioctl((int)hwfd, CLIO_IOW_RESET_ONOFF, 0);
- power_clear_onoff();
  if(wdfd >= 0) s_write(wdfd, "W", 1);
 
- /* Match PNDNavigator Model 29 check: only enter SLEEP if switch is still OFF. */
- int suspend_ok = 1;
- if(sleep_hw_switch_is_off((int)hwfd)){
+ int switch_state = sleep_hw_switch_state((int)hwfd, s_ioctl);
+ long suspend_result = 0;
+ if(switch_state > 0){
   long pfd = s_open(CLIO_POWER_STATE_PATH, O_WRONLY_, 0);
-  if(pfd < 0){
-   suspend_ok = 0;
-  }else{
-   long wr = s_write((int)pfd, "mem", 3);
+  suspend_result = pfd;
+  if(pfd >= 0){
+   suspend_result = s_write((int)pfd, "mem", 3);
    s_close((int)pfd);
-   if(wr < 0) suspend_ok = 0;
   }
  }
 
  /* Woke up from S3C2443 SLEEP (or skipped sleep because switch turned ON). */
+ u32 woke_at=s_now_ms();
+ startup_timing_begin(woke_at,1);
  if(wdfd >= 0) s_write(wdfd, "W", 1);
  (void)s_ioctl((int)hwfd, CLIO_IOW_RTCALARM_SUICIDE, 0);
  (void)s_ioctl((int)hwfd, CLIO_IOW_RESET_ONOFF, 0);
  power_clear_onoff();
  s_close((int)hwfd);
- if(!suspend_ok) return 0;
+ if(switch_state < 0) return sleep_fail_after_unmount(sd_root, wdfd, "Could not read the ignition state.", switch_state);
+ if(switch_state > 0 && suspend_result != 3){
+  return sleep_fail_after_unmount(sd_root, wdfd, "The kernel did not accept the suspend request.", (int)suspend_result);
+ }
 
+ /* The kernel may have reset the display. Enable the backlight only after
+  * the splash is in the framebuffer, ahead of any card or service I/O. */
+ int splash_shown=0;
+ if(boot_fade.image){
+  write_int_file(BL_VAL, 0);
+  splash_shown=boot_fade_show_splash();
+  if(splash_shown)apply_brightness();
+  else boot_fade_cancel();
+ }
+
+ u32 splash_at=s_now_ms();
  struct clio_rtc_time wake_rtc;
  u32 wake_sec = 0;
  int wake_rtc_ok = rtc_ok && sleep_rtc_read(&wake_rtc) && sleep_rtc_to_epoch(&wake_rtc, &wake_sec);
 
  s_unlink(SHUTDOWN_PATH);
- /* Remount SD card, verify card wasn't swapped/updated, re-init AUX codec,
-  * run stock /etc/rc.resume (vehicledaemon + warm GPS), and restart BT. */
- if(sleep_run_cmd("resume", wdfd) != 0) return 0;
-
- if(s_chdir(sd_root) < 0) return 0;
-#if CLIO_UNICODE
- cliou_load("./clio843/maps/fonts.cpf");
-#endif
- load_map();
- if(atlas_ready && saved_atlas_region >= 0 && saved_atlas_region < (int)atlas_nr && saved_atlas_region != atlas_route_region){
-  if(atlas_set_paths(saved_atlas_region)) load_map();
+ /* Verify the original card before either navigation or the stock services
+  * can touch it. Restore the services from RAM while the map is opened. */
+ if(sleep_run_cmd("resume-card",wdfd)!=0)return 0;
+ u32 card_at=s_now_ms();
+ s_unlink(BT_CMD_PATH);
+ s_unlink(BT_NAV_PATH);
+ bt_write_small(BT_ACTIVE_PATH,"0\n");
+ bt_active_written=0;
+ long services=sleep_spawn_cmd("resume-services",wdfd);
+ if(services<0){
+  sleep_record_status(sd_root,"Could not start vehicle services after resume.",(int)services);
+  return 0;
  }
- load_timezones();
- load_regions();
- load_cameras();
- load_route_data();
- if(!mapok) return 0;
+ sleep_resume_pid=(int)services;
 
- /* Fresh drive state on wake: preserve lastfix for instant map center while
-  * warm GPS reacquires, clear stale weather/phone/summary state. */
- memzero(&gps, sizeof(gps));
- gps.hour = -1; gps.min = 0;
- track_valid = 0; track_q4_valid = 0; track_was_moving = 0; track_settling = 0; track_course = -1;
- visual_snap_reset();
+ rc = s_chdir(sd_root);
+ if(rc < 0){
+  sleep_record_status(sd_root, "Could not reopen the SD card after resume.", (int)rc);
+  return 0;
+ }
+ startup_timing_mark("KERNEL_RETURN",woke_at);
+ startup_timing_mark(splash_shown?"SPLASH_VISIBLE":"SPLASH_UNAVAILABLE",splash_at);
+ startup_timing_mark("CARD_VERIFIED",card_at);
+ sleep_restore_parked_view();
  live_info_clear_stale();
  ts_reset_for_wake();
 
  u32 wnow = s_now_ms();
- if(pref.learn_history){
-  mob_session_begin(wnow, lastfix_valid, lastfix_lat, lastfix_lon);
-  frequent_arm_startup();
- }
-
  rp_close();
  leave_freecam();
  diversion_preview_clear();
@@ -471,7 +620,7 @@ static int sleep_enter_and_resume(int wdfd){
 
  int prompt_trip = 0;
  if(trip.active){
-  prompt_trip = sleep_should_prompt_resume_trip(wake_rtc_ok, sleep_sec, wake_sec);
+  prompt_trip = switch_state > 0 && sleep_should_prompt_resume_trip(wake_rtc_ok, sleep_sec, wake_sec);
   if(prompt_trip){
    modal = MOD_RESUME_TRIP;
    modal_choice = 0;
@@ -482,27 +631,41 @@ static int sleep_enter_and_resume(int wdfd){
  }else{
   modal = MOD_NONE;
  }
+ startup_timing.route_pending=trip.active;
 
- s_unlink(BT_CMD_PATH);
- s_unlink(BT_NAV_PATH);
- bt_write_small(BT_ACTIVE_PATH, "0\n");
- bt_active_written = 0;
- open_inputs();
  clock_next_ms = 0;
  vehicle.retry_at = wnow;
  refresh_theme();
  apply_brightness();
- render_background_dirty = 1;
+#if CLIO_UNICODE
+ cliou_load("./clio843/maps/fonts.cpf");
+#endif
+ if(!startup_present_map(saved_atlas_region,1)){
+  sleep_record_status(sd_root,"Could not reload the map after resume.",0);
+  return 0;
+ }
+ startup_load_navigation();
+ if(pref.learn_history){
+  mob_session_begin(wnow,lastfix_valid,lastfix_lat,lastfix_lon);
+  frequent_arm_startup();
+ }
+ open_inputs();
+ startup_timing_mark("INPUT_LOOP_READY",s_now_ms());
 
- if(pref.debug){
-  char msg[96];
-  msg[0] = 0;
+ char msg[96] = {0};
+ if(switch_state == 0){
+  appendstr(msg, sizeof(msg), "Ignition came back on before suspend. Navigation restored.");
+ }else{
   appendstr(msg, sizeof(msg), "FAST WAKE RESUME OK SLEPT=");
   append_int(msg, sizeof(msg), wake_rtc_ok && wake_sec >= sleep_sec ? (int)(wake_sec - sleep_sec) : -1);
   appendstr(msg, sizeof(msg), " PROMPT=");
   append_int(msg, sizeof(msg), prompt_trip);
-  debug_log(STATE_LOG, msg);
  }
+ debug_log(STATE_LOG, msg);
+ /* The next normal flush or suspend persists this diagnostic. Avoid a
+  * whole-system sync while the user is waiting for the input loop. */
+ sleep_write_status(sd_root,msg,0);
  return 1;
 }
-#endif /* POWER_SLEEP_RUNTIME && !HOST_TEST */
+#endif /* !HOST_TEST */
+#endif /* POWER_SLEEP_RUNTIME */

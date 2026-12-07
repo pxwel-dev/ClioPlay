@@ -1,4 +1,4 @@
-# ClioPlay user guide
+# ClioPlay 4.2.0 user guide
 
 ClioPlay uses offline OpenStreetMap data on the non-live Carminat TomTom.
 **MAP** opens route and trip controls, and **MENU** opens Settings.
@@ -47,16 +47,15 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
 
 ## Behaviour
 
-- **Boot:** the logo and wordmark sit on a soft, frosted day/night backdrop while
-  services and data load. Once
-  the first UI frame is ready, the splash cross-fades into the live display over
-  about half a second. Map/model/input services continue normally; pressing a
-  control reveals the UI immediately. The transition targets 20 FPS, or 5 FPS
-  during route calculation. It adds no readiness wait or artificial loading stage.
+- **Boot:** the day/night splash appears while audio, vehicle services and map
+  data load. ClioPlay opens the map at the last saved position and uses the first
+  available frame immediately. The map finishes fading in over about a quarter
+  of a second. Pressing a control reveals the UI immediately.
 - **Fast wake (opt-in Suspend-to-RAM):** disabled by default (`fastwake=0` in
   `prefs.ini`). When enabled in **Settings → System → Fast wake**, turning off
   the ignition places the Carminat head unit into Linux Suspend-to-RAM instead of
-  a full shutdown, waking back to the live map in seconds. Startup copies the
+  a full shutdown. On wake, ClioPlay verifies the original SD card, then
+  restores the map and vehicle services in parallel. Startup copies the
   small runtime binaries into RAM (`/tmp/clioplay-bin/`) so ClioPlay can close
   open map/font files, stop Bluetooth helpers, and cleanly unmount the SD card
   before suspending. Before entering sleep, ClioPlay arms the hardware RTC wake
@@ -70,7 +69,9 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
   cold reboot. Waking within 30 minutes continues an active route directly;
   waking after 30 minutes or more prompts **Resume saved trip?**. Hardware
   sleep/wake timing, standby draw and audio/Bluetooth resume require physical
-  head-unit testing.
+  head-unit testing. With Debug enabled, `state.log` records `STARTUP COLD` and
+  `STARTUP WAKE` timings for map presentation, input and route readiness.
+  Wake checkpoints and their archived copies are also limited to Debug mode.
 
 - **Driving display:** the map fills the screen. The clock shows the outside
   temperature when a valid reading is available. Audio, volume, connection and
@@ -306,8 +307,8 @@ styling, transitions and temporary display time.
 
 In Explore, press **OK** to open the bottom point confirmation. Choose **Route
 here**, or choose between **Add as stop** and **Route as new** during an active
-trip. The route frames on the map while it calculates. Use **Start** or
-**Update** when offered to return to driving with guidance. **BACK** closes the
+trip. The route frames on the map while it calculates. Press **OK** on a route
+choice, or use **Start** or **Update** when offered to return to driving with guidance. **BACK** closes the
 point confirmation while preserving the Explore view.
 
 #### Auto zoom and close-up street names
@@ -337,8 +338,10 @@ grace period and then eases back to the GPS-based position, even while parked.
 - **With an active route**, press **MAP** to frame the route. Use **Left / Right**
   to compare available alternatives and select **Trip** or **Options**.
   **Trip** lists itinerary legs with their ETAs. Select a leg to frame it, then
-  choose an alternative if one is available. **Start** or **Update** applies
-  the itinerary together. An itinerary can contain up to 24 targets, including
+  choose an alternative if one is available. Press **OK** on the selected route
+  to apply the whole itinerary. The **Start** or **Update** button is available
+  when the route tabs are unavailable or a start countdown is active.
+  An itinerary can contain up to 24 targets, including
   the destination and silent via-points sent from ClioPlay Link.
 - The **Trip** drawer keeps **Add stop**, **New** and **Cancel** at the bottom.
   **Add stop** opens the saved-place and Nearby choices. **More** provides

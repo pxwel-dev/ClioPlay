@@ -1,5 +1,8 @@
 # ClioPlay UI previews
 
+ClioPlay 4.2.0 uses the existing 4.1.1 captures. The compass needle and Trips
+Preview controls can look slightly different on the current build.
+
 ## Featured previews
 
 Start with the GIFs on the [main README](../../../README.md#ui-previews), or

@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 from prepare_vendor import VENDOR
 from publication import PREVIEW_GIFS
+from release_version import validate_version
 
 def sha(path):
     digest = hashlib.sha256()
@@ -78,24 +79,37 @@ def verify_text_and_links(folder, paths):
             'owned_documentation_links': 'verified local targets'}
 
 
-def verify_previews(source, readme):
+def verify_previews(source, readme, retained=None):
     demo = source / 'docs/demo'
-    manifest = json.loads((demo / 'manifest.json').read_text())
+    manifest_path = demo / 'manifest.json'
+    manifest = json.loads(manifest_path.read_text())
     previews = manifest['previews']
     if manifest['schema'] != 'clioplay-readme-previews-1' or set(previews) != set(PREVIEW_GIFS):
         raise ValueError('Missing or unexpected README previews')
     native_paths = {p.relative_to(source).as_posix() for p in (source / 'clio843/src').rglob('*')
                     if p.is_file() and p.suffix in ('.c', '.h', '.cc') and 'recovered' not in p.parts}
-    if set(manifest['native_sources']) != native_paths:
+    if retained is not None:
+        if (not isinstance(retained, dict) or set(retained) != {'for_version', 'from_version', 'manifest_sha256'}
+                or not isinstance(retained['from_version'], str)
+                or retained['for_version'] != (source / 'VERSION').read_text().strip()
+                or retained['manifest_sha256'] != sha(manifest_path)):
+            raise ValueError('Retained preview record does not match the release and original manifest')
+        validate_version(retained['from_version'])
+    if retained is None and set(manifest['native_sources']) != native_paths:
         raise ValueError('Preview native source list changed; run tools/render_previews.py')
     for group in ('native_sources', 'generator_inputs'):
         for relative, digest in manifest[group].items():
             path = Path(relative)
-            if path.is_absolute() or '..' in path.parts or sha(source / path) != digest:
+            if (path.is_absolute() or '..' in path.parts or '\\' in relative
+                    or not re.fullmatch(r'[0-9a-f]{64}', digest)):
+                raise ValueError('Invalid preview source record: ' + relative)
+            if retained is None and sha(source / path) != digest:
                 raise ValueError('Preview input changed; run tools/render_previews.py: ' + relative)
     programs = manifest['executables']
     if set(programs) != {'clio040', 'cliospl', 'clioa2dp'} or any(
-            sha(source / 'clio843' / name) != digest for name, digest in programs.items()):
+            not re.fullmatch(r'[0-9a-f]{64}', digest) or
+            (retained is None and sha(source / 'clio843' / name) != digest)
+            for name, digest in programs.items()):
         raise ValueError('Preview executables are stale; run tools/render_previews.py')
     for name, report in previews.items():
         # The demo index is the complete catalogue; the root README is a subset.
@@ -115,7 +129,7 @@ def verify_previews(source, readme):
             for name, report in previews.items()}
 
 
-def verify_tree(folder):
+def verify_tree(folder, retained_previews=None):
     folder = Path(folder)
     source = folder / 'src'
     manifest = folder / 'latest.json'
@@ -123,7 +137,10 @@ def verify_tree(folder):
         raise ValueError('Companion website must stay outside the ClioPlay publication')
     if (folder/'SD-CARD').exists() or (source/'sd-card').exists():
         raise ValueError('Obsolete update overlay in clean-install publication')
-    managed = json.loads(manifest.read_text())['files'] if manifest.exists() else None
+    publication = json.loads(manifest.read_text()) if manifest.exists() else None
+    managed = publication['files'] if publication else None
+    if publication:
+        retained_previews = publication.get('retained_previews')
     if managed:
         for name in managed:
             p=PurePosixPath(name)
@@ -178,13 +195,14 @@ def verify_tree(folder):
         raise ValueError('Missing available hidd upstream source')
     if not (source / 'clio843/src/recovered/focusd.ghidra.c').is_file():
         raise ValueError('Missing available focusd reference')
-    preview_report = verify_previews(source, (folder / 'README.md').read_text())
+    preview_report = verify_previews(source, (folder / 'README.md').read_text(), retained_previews)
     return {'source_files': sum(str(p.relative_to(folder)).startswith('src/') for p in paths),
             'text_and_links': text_report,
             'runtime_source_inputs': 'all present and match supplied build reports',
             'bootstrap': 'default scripts, focusd, hidd and extracted AUX verified',
             'vendor_and_personal_data': 'excluded from managed publication files',
             'framebuffer_previews': preview_report,
+            'framebuffer_preview_provenance': retained_previews or 'matches current renderer',
             'git_publication': verify_git_candidates(folder, managed) if managed else 'staged export; no Git index',
             'hardware': 'not tested'}
 
