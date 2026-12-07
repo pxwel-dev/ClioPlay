@@ -517,12 +517,20 @@ menus and Explore rotation. This leaves more CPU time for routing. New input and
 status changes queue for the next frame; input, GPS and audio services keep running.
 On completion, failure or cancellation, normal presentation resumes immediately.
 Outside calculation, live and prepared animations and steady HUD updates target
-20 FPS. The compositor draws over the latest finished map. While parked, it
-holds the current map until the scene changes and prepares finite pill, popup
-and menu transitions before displaying them. The extra preparation adds a
-short delay. Routine playback and clock updates let the queued transition
-finish. Unchanged screens hold their last image. When the framebuffer driver
-supports partial writes, only the changed overlay rows are sent.
+20 FPS. The compositor draws over the latest finished map. Whenever an action
+triggers both a HUD/menu transition and a map camera transition (such as
+entering or leaving Trips Preview, opening or switching drawers, framing a
+saved place or leg, or opening Settings), the fast overlay animation is always
+prepared and played first while the map camera holds its current pose; the
+multi-frame map rotation or route/pin framing runs afterwards over the settled
+HUD. Interrupting a running camera transition with a menu, drawer or alert
+pauses the map at its displayed pose, plays the HUD animation first, and then
+finishes the remaining camera frames. While parked, it holds the current map
+until the scene changes and prepares finite pill, popup and menu transitions
+before displaying them. The extra preparation adds a short delay. Routine
+playback and clock updates let the queued transition finish. Unchanged screens
+hold their last image. When the framebuffer driver supports partial writes,
+only the changed overlay rows are sent.
 
 Frosted surfaces combine complete 8 × 8 backdrop areas with a separable
 1–2–1 blend over neighbouring areas in both axes, softening detail over a

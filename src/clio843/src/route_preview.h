@@ -1611,6 +1611,7 @@ static void rp_open_parking(u32 now){
   rp_sug_cost_ds=lw_adjust_eta_ds(rp_sug_leg[0].cost_ds,now);
   rp_sug_dist_m=rp_sug_leg[0].dist_m;
  }
+ now=hud_now_ms();
  rp_set_drawer_kind(RP_DRAWER_NONE,0,now);
  rp_begin_session(RP_MODE_SUGGEST,now);
  rp_frame_suggest();
@@ -1651,6 +1652,7 @@ static void rp_open_stop(u32 now){
    rp_sug_cost_ds=lw_adjust_eta_ds(rp_sug_leg[0].cost_ds,now);
   }
  }
+ now=hud_now_ms();
  rp_set_drawer_kind(RP_DRAWER_NONE,0,now);
  rp_begin_session(RP_MODE_SUGGEST,now);
  rp_frame_suggest();
@@ -2468,6 +2470,7 @@ static int rp_key_drawer(int code,u32 now){
    struct HudBox dock={RP_MARGIN,RP_DOCK_Y,W-2*RP_MARGIN,RP_DOCK_HEIGHT,256};
    rp_drawer_rect_from=rp_drawer_glided_box(rp_drawer,dock,now);
    nearby_scan(rp_drawer_focus);
+   now=hud_now_ms();
    rp_nearby_in_list=1;rp_drawer_focus=0;
    rp_drawer_rect_to=rp_drawer_target_box(rp_drawer,dock,now);
    rp_drawer_rect_seen=1;rp_drawer_x_at=now;
@@ -2548,6 +2551,7 @@ static int rp_key(int code,u32 now){
   if(code==K_ENTER){
    rp_explore_name[0]=0;
    ml_resolve_point_name((struct MobPoint){cam_lat,cam_lon},0,rp_explore_name,sizeof(rp_explore_name));
+   now=hud_now_ms();
    rp_explore_confirm=1;rp_explore_focus=0;
    rp_set_crosshair(0,now);rp_prepare(now);rp_serial++;return 1;
   }

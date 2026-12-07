@@ -9,11 +9,41 @@ static void setup(int status,u32 now){
  hud_capture_clock=1;hud_capture_ms=now;screen=SCR_MAP;modal=MOD_NONE;pref.debug=0;pref.language=0;
  mapok=0;gps.fix=0;gps.mph10=0;track_valid=1;gps.hour=12;gps.min=35;car.tempok=0;
  track_lat=track_lon=gps.lat=gps.lon=0;track_course=display_course=70;display_course_valid=1;
+ visual_snap_reset();
  trip.active=0;route_status=hud_observed_route=status;route_n=0;freecam=freecam_preview_framed=0;map_tilt_q8=256;freecam_anim_mode=FC_ANIM_NONE;
  bt_control_mode=0;hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
  hud_reset_animations();render_runtime_reset(now);apply_palette(1);
 }
 static void at(u32 now,int model){hud_capture_ms=now;render_runtime_step(now,model);}
+/* Drive a Phase 1 HUD overlay batch to completion while verifying that no map
+ * camera frames or background redraws preempt the HUD animation. */
+static u32 run_hud_phase(u32 start,int model,int with_rp_service,s32 lock_lat,s32 lock_lon){
+ u32 maps_before=render_stats.maps,rots_before=render_stats.rotations;
+ u32 ov_before=render_stats.overlay_frames;
+ u32 t=start;
+ if(with_rp_service){hud_capture_ms=t;rp_service(t);assert(cam_lat==lock_lat&&cam_lon==lock_lon);}
+ at(t,model);
+ unsigned count=overlay.batch_count;
+ assert(count>0&&overlay.built==1&&!explore.frames&&render_stats.rotations==rots_before&&render_stats.maps==maps_before);
+ for(unsigned i=1;i<count;i++){
+  t+=10u;
+  if(with_rp_service){
+   track_lat+=6;track_lon-=4;track_lat4=track_lat*16;track_lon4=track_lon*16;track_q4_valid=1;
+   track_sync_lat=track_lat;track_sync_lon=track_lon;visual_snap.dlat4+=2;
+   hud_capture_ms=t;rp_service(t);assert(cam_lat==lock_lat&&cam_lon==lock_lon);
+  }
+  at(t,model);
+  assert(overlay.built==i+1&&overlay.shown==0&&!explore.frames&&render_stats.rotations==rots_before&&render_stats.maps==maps_before);
+ }
+ for(unsigned i=0;i<count;i++){
+  t=overlay.due;
+  if(with_rp_service){hud_capture_ms=t;rp_service(t);assert(cam_lat==lock_lat&&cam_lon==lock_lon);}
+  at(t,model);
+  assert(render_stats.overlay_frames==ov_before+i+1&&!explore.frames&&render_stats.rotations==rots_before&&render_stats.maps==maps_before);
+ }
+ assert(!overlay.batch_count);
+ return t;
+}
 enum {COMPOSITE_FRAMES=36};
 static u16 full_frames[COMPOSITE_FRAMES][FB_PIX];
 static u16 written_frame[FB_PIX];
@@ -173,14 +203,18 @@ static void prepared_overlay_checks(void){
   setup(R_IDLE,mv);gps.fix=1;gps.mph10=400;
   for(u32 t=mv;t<mv+200u;t+=50u)at(t,t%100u==0);
   /* Enter Trips Preview hub while moving + mutating car/visual_snap mid-prep.
-   * Calling rp_service() every tick must NOT disturb cam_lat/cam_lon or abort
-   * pre-processing; once entry finishes, rp_service() smoothly tracks the car. */
+   * HUD entry (dock + pill + driving pill fade-out) runs FIRST over the static
+   * map; only after the HUD settles does the 10-frame camera rotation prepare
+   * and play. Calling rp_service() every tick must NOT disturb cam_lat/cam_lon
+   * during either phase; once both finish, rp_service() tracks the car cleanly. */
   hud_capture_ms=mv+250u;key_handle(K_MAP);
   assert(rp_active&&freecam&&freecam_transition_active());
   s32 entry_cam_lat=cam_lat,entry_cam_lon=cam_lon;
   u32 map_before=render_stats.maps;
+  u32 hud_done=run_hud_phase(mv+251u,1,1,entry_cam_lat,entry_cam_lon);
+  assert(renderer.camera_deferred&&render_runtime_deadline(hud_done)==hud_done);
   for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
-   u32 t=mv+251u+i*30u;
+   u32 t=hud_done+1u+i*30u;
    track_lat=(s32)(i+1)*12;track_lon=-(s32)(i+1)*8;
    track_lat4=track_lat*16;track_lon4=track_lon*16;track_q4_valid=1;
    track_sync_lat=track_lat;track_sync_lon=track_lon;
@@ -260,6 +294,266 @@ static void prepared_overlay_checks(void){
  assert(overlay.batch_count==9&&overlay.batch_count==OVERLAY_FRAME_COUNT&&overlay.batch_ms==BT_PRESS_MS);
 }
 
+static void hud_priority_before_map_checks(void){
+ /* 1. Active Route Trips Preview (RP_MODE_ROUTE): HUD dock + pill + driving
+  *    pill fade-out complete FIRST before the 10-frame route framing runs;
+  *    exiting back to driving plays HUD exit + driving pill fade-in FIRST. */
+ {
+  u32 t=220000u;
+  setup(R_READY,t);gps.fix=1;gps.mph10=0;pref.autozoom=0;manual_zoom=7;
+  gps.lat=track_lat=5498000;gps.lon=track_lon=-170000;
+  memzero(&trip,sizeof(trip));trip.active=1;trip.count=1;trip.active_idx=0;
+  trip.target[0]=(struct TripTarget){5498000,-158000,"Dest",0};
+  route_head=0;route_n=3;
+  route_lat[0]=5498000;route_lon[0]=-170000;route_seg_cost[0]=0;route_seg_m[0]=0;route_seg_arc[0]=ROUTE_NOARC;
+  route_lat[1]=5498000;route_lon[1]=-164000;route_seg_cost[1]=900;route_seg_m[1]=2800;route_seg_arc[1]=ROUTE_NOARC;
+  route_lat[2]=5498000;route_lon[2]=-158000;route_seg_cost[2]=900;route_seg_m[2]=2800;route_seg_arc[2]=ROUTE_NOARC;
+  route_result_cost=1800;route_result_m=5600;
+  for(u32 x=t;x<t+700u;x++)at(x,x%100u==0);
+  assert(!overlay.batch_count);
+  u32 enter_t=t+750u;hud_capture_ms=enter_t;
+  key_handle(K_MAP);
+  assert(rp_active&&rp_mode==RP_MODE_ROUTE&&freecam&&freecam_anim_mode==FC_ANIM_FRAME_ROUTE);
+  u32 maps_before=render_stats.maps;
+  u32 hud_done=run_hud_phase(enter_t+1u,1,0,0,0);
+  assert(map_tilt_q8==256&&view_lat()==5498000&&view_lon()==-170000);
+  assert(renderer.camera_deferred&&render_runtime_deadline(hud_done)==hud_done);
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+   at(hud_done+1u+i,0);assert(explore.built==i+1&&explore.shown==0);
+  }
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+   at(renderer.ui.next,0);assert(render_stats.rotations==i+1);
+  }
+  assert(!explore.frames&&!freecam_transition_active()&&map_tilt_q8==0&&render_stats.maps==maps_before);
+  assert(view_lat()==cam_lat&&view_lon()==cam_lon);
+  /* Exit back to driving: HUD exit + driving pill fade-in play FIRST. */
+  u32 exit_t=renderer.ui.next+50u;hud_capture_ms=exit_t;
+  key_handle(K_MAP);
+  assert(!rp_active&&rp_exit.active&&!freecam&&freecam_anim_mode==FC_ANIM_FRAME_CAR);
+  u32 exit_hud=run_hud_phase(exit_t+1u,1,0,0,0);
+  assert(map_tilt_q8==0&&render_stats.rotations==EXPLORE_FRAME_COUNT);
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+   at(exit_hud+1u+i,0);assert(explore.built==i+1);
+  }
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+   at(renderer.ui.next,0);assert(render_stats.rotations==EXPLORE_FRAME_COUNT+i+1);
+  }
+  assert(!explore.frames&&!freecam_transition_active()&&map_tilt_q8==256&&view_course()==70);
+  rp_close();clear_trip();
+ }
+
+ /* 2. Trips Preview drawers (open Recents -> glide Favourites -> scroll DOWN ->
+  *    close BACK): every drawer/pill HUD animation plays FIRST before pin/car framing. */
+ {
+  u32 t=240000u;
+  setup(R_IDLE,t);gps.fix=1;pref.autozoom=0;manual_zoom=7;
+  gps.lat=track_lat=5498000;gps.lon=track_lon=-170000;
+  nrecents=2;
+  recents[0]=(struct SavedPlace){5499500,-165000,"Airport"};
+  recents[1]=(struct SavedPlace){5496500,-174000,"Central"};
+  nfaves=2;
+  faves[0]=(struct SavedPlace){5501000,-162000,"Home"};
+  faves[1]=(struct SavedPlace){5495000,-178000,"Work"};
+  for(u32 x=t;x<t+700u;x++)at(x,x%100u==0);
+  assert(!overlay.batch_count);
+  hud_capture_ms=t+750u;key_handle(K_MAP);
+  u32 p=run_hud_phase(t+751u,1,0,0,0);
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++)at(p+1u+i,0);
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++)at(renderer.ui.next,0);
+  assert(!freecam_transition_active()&&rp_mode==RP_MODE_IDLE&&!rp_drawer_open);
+
+  const int keys[4]={K_ENTER,K_RIGHT,K_DOWN,K_BACK};
+  for(int step=0;step<4;step++){
+   u32 kt=renderer.ui.next+50u;hud_capture_ms=kt;
+   u32 rots_before=render_stats.rotations;
+   key_handle(keys[step]);
+   assert(freecam_anim_mode==FC_ANIM_FRAME_ROUTE);
+   u32 h_done=run_hud_phase(kt+1u,1,0,0,0);
+   assert(render_stats.rotations==rots_before&&!explore.frames&&renderer.camera_deferred);
+   for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+    at(h_done+1u+i,0);assert(explore.built==i+1);
+   }
+   for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++)at(renderer.ui.next,0);
+   assert(!freecam_transition_active()&&render_stats.rotations==rots_before+EXPLORE_FRAME_COUNT);
+  }
+  assert(!rp_drawer_open&&!rp_pin_valid&&view_lat()==5498000&&view_lon()==-170000);
+  rp_close();recenter_map();
+ }
+
+ /* 3. Cancelling during Phase 1 (MAP -> BACK, or open Recents -> BACK) avoids
+  *    rendering a single map camera frame when the camera has not moved yet. */
+ {
+  u32 t=260000u;
+  setup(R_IDLE,t);gps.fix=1;pref.autozoom=0;manual_zoom=7;
+  gps.lat=track_lat=5498000;gps.lon=track_lon=-170000;
+  for(u32 x=t;x<t+700u;x++)at(x,x%100u==0);
+  assert(!overlay.batch_count);
+  hud_capture_ms=t+750u;key_handle(K_MAP);
+  assert(rp_active&&freecam_transition_active());
+  at(t+751u,1);at(t+761u,1);
+  assert(overlay.batch_count&&renderer.camera_deferred&&render_stats.rotations==0);
+  hud_capture_ms=t+770u;key_handle(K_BACK);
+  assert(!rp_active&&!freecam&&!freecam_transition_active()&&map_tilt_q8==256);
+  at(t+770u,1);
+  u32 done=run_hud_phase(t+771u,1,0,0,0);
+  at(done+1u,0);
+  assert(render_stats.rotations==0&&!explore.frames&&!freecam_transition_active());
+  /* Same zero-map-frame cancel for opening Recents drawer then BACK during Phase 1. */
+  nrecents=1;recents[0]=(struct SavedPlace){5499500,-165000,"Airport"};
+  hud_capture_ms=done+100u;key_handle(K_MAP);
+  u32 h=run_hud_phase(done+101u,1,0,0,0);
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++)at(h+1u+i,0);
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++)at(renderer.ui.next,0);
+  u32 rots=render_stats.rotations;
+  u32 open_t=renderer.ui.next+50u;hud_capture_ms=open_t;key_handle(K_ENTER);
+  assert(rp_drawer_open&&freecam_transition_active());
+  at(open_t+1u,1);assert(overlay.batch_count&&renderer.camera_deferred);
+  hud_capture_ms=open_t+10u;key_handle(K_BACK);
+  assert(!rp_drawer_open&&!freecam_transition_active());
+  at(open_t+10u,1);
+  u32 close_done=run_hud_phase(open_t+11u,1,0,0,0);
+  at(close_done+1u,0);
+  assert(render_stats.rotations==rots&&!explore.frames&&!freecam_transition_active());
+  rp_close();recenter_map();
+ }
+
+ /* 4a. Pressing MENU while Phase 2 camera frames are preparing pauses explore
+  *     with zero extra map draws, plays Settings FIRST, then resumes all 10 frames. */
+ {
+  u32 t=280000u;
+  setup(R_IDLE,t);gps.fix=1;for(u32 x=t;x<t+700u;x++)at(x,x%100u==0);
+  assert(!overlay.batch_count);
+  hud_capture_ms=t+750u;key_handle(K_MAP);
+  u32 h=run_hud_phase(t+751u,1,0,0,0);
+  u32 maps_before=render_stats.maps;
+  for(unsigned i=0;i<3;i++){at(h+1u+i,0);assert(explore.built==i+1&&explore.shown==0);}
+  hud_capture_ms=h+10u;key_handle(K_MENU);
+  assert(sheet_page==P_SETTINGS);
+  u32 set_done=run_hud_phase(h+10u,1,0,0,0);
+  assert(render_stats.maps==maps_before&&render_stats.rotations==0&&renderer.camera_deferred&&renderer.camera_deferred_elapsed==0);
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+   at(set_done+1u+i,0);assert(explore.built==i+1&&explore.count==EXPLORE_FRAME_COUNT);
+  }
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++)at(renderer.ui.next,0);
+  assert(!explore.frames&&!freecam_transition_active()&&map_tilt_q8==0&&sheet_page==P_SETTINGS);
+  menu_close(hud_capture_ms);rp_close();recenter_map();
+ }
+
+ /* 4b. Pressing MENU mid-playback (explore.shown==3) holds the exact displayed
+  *     mid-rotation pose with 1 clean background, plays Settings FIRST, then
+  *     builds and plays only the remaining 7 camera frames cleanly. */
+ {
+  u32 t=300000u;
+  setup(R_IDLE,t);gps.fix=1;for(u32 x=t;x<t+700u;x++)at(x,x%100u==0);
+  assert(!overlay.batch_count);
+  hud_capture_ms=t+750u;key_handle(K_MAP);
+  u32 h=run_hud_phase(t+751u,1,0,0,0);
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++)at(h+1u+i,0);
+  for(unsigned i=0;i<3;i++)at(renderer.ui.next,0);
+  assert(explore.shown==3&&render_stats.rotations==3);
+  int mid_tilt=map_tilt_q8,mid_course=freecam_course;
+  assert(mid_tilt>0&&mid_tilt<256);
+  u32 maps_before=render_stats.maps;
+  u32 mt=renderer.ui.next-20u;hud_capture_ms=mt;key_handle(K_MENU);
+  at(mt,1);
+  assert(!explore.frames&&renderer.camera_deferred&&renderer.camera_deferred_elapsed==150u);
+  assert(render_stats.maps==maps_before+1&&map_tilt_q8==mid_tilt&&freecam_course==mid_course);
+  assert(render_runtime_deadline(mt)==mt);
+  u32 set_done=run_hud_phase(mt+1u,1,0,0,0);
+  assert(map_tilt_q8==mid_tilt&&freecam_course==mid_course&&render_stats.rotations==3);
+  assert(renderer.camera_deferred&&render_runtime_deadline(set_done)==set_done);
+  for(unsigned i=0;i<7;i++){
+   at(set_done+1u+i,0);assert(explore.built==i+1&&explore.count==7&&explore.start_ms==150u);
+  }
+  assert(!explore_preparing());
+  for(unsigned i=0;i<7;i++){
+   at(renderer.ui.next,0);assert(render_stats.rotations==3u+i+1u);
+  }
+  assert(!explore.frames&&!freecam_transition_active()&&map_tilt_q8==0&&freecam_course==0&&sheet_page==P_SETTINGS);
+  menu_close(hud_capture_ms);rp_close();recenter_map();
+ }
+
+ /* 5. Pure focus move on Idle Hub dock during explore_preparing() (no tween,
+  *    same map scene) presents the moved focus immediately in 1 frame, then resumes. */
+ {
+  u32 t=320000u;
+  setup(R_IDLE,t);gps.fix=1;for(u32 x=t;x<t+700u;x++)at(x,x%100u==0);
+  assert(!overlay.batch_count);
+  hud_capture_ms=t+750u;key_handle(K_MAP);
+  u32 h=run_hud_phase(t+751u,1,0,0,0);
+  for(unsigned i=0;i<2;i++)at(h+1u+i,0);
+  assert(explore_preparing()&&explore.built==2&&explore.shown==0);
+  u32 pres_before=render_stats.presents,maps_before=render_stats.maps;
+  hud_capture_ms=h+5u;key_handle(K_RIGHT);
+  assert(rp_idle_focus==1);
+  at(h+5u,0);
+  assert(!explore.frames&&renderer.camera_deferred&&render_stats.presents==pres_before+1&&render_stats.maps==maps_before);
+  assert(renderer.hud_rp_serial==rp_serial&&render_runtime_deadline(h+5u)==h+5u);
+  at(h+6u,0);
+  assert(explore_preparing()&&explore.built==1&&explore.count==EXPLORE_FRAME_COUNT);
+  rp_close();recenter_map();
+ }
+
+ /* 6. Pressing MENU while driving at 40 mph on a map_due tick animates Settings
+  *    FIRST with zero map redraws until the menu transition finishes. */
+ {
+  u32 t=340000u;
+  setup(R_IDLE,t);gps.fix=1;gps.mph10=400;
+  for(u32 x=t;x<t+700u;x++)at(x,x%100u==0);
+  assert(!overlay.batch_count);
+  u32 due=renderer.map_at;
+  hud_capture_ms=due;key_handle(K_MENU);
+  u32 maps_before=render_stats.maps;
+  u32 set_done=run_hud_phase(due,1,0,0,0);
+  assert(render_stats.maps==maps_before&&sheet_page==P_SETTINGS);
+  /* Moving map resumes cleanly after Settings settles. */
+  at(renderer.map_at,1);
+  assert(render_stats.maps==maps_before+1);
+  menu_close(hud_capture_ms);
+ }
+
+ /* 7. Continuous non-finite HUD states (playing BT progress bar, sustained
+  *    overspeed warning) never block Phase 2 camera animations after HUD settles. */
+ {
+  u32 t=360000u;
+  setup(R_IDLE,t);gps.fix=1;gps.mph10=900;roadctx.valid=1;roadctx.speed=30;roadctx.speed_flags=2;
+  set_band("CD");btui.connected=btui.playing=bt_control_mode=1;btui.pos=20;btui.dur=180;
+  copystr(btui.title,sizeof(btui.title),"Steady Track");
+  for(u32 x=t;x<t+900u;x++)at(x,x%100u==0);
+  assert(!overlay.batch_count&&hud_speed_over);
+  hud_capture_ms=t+950u;key_handle(K_MAP);
+  u32 h=run_hud_phase(t+951u,1,0,0,0);
+  assert(renderer.camera_deferred&&render_runtime_deadline(h)==h);
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
+   at(h+1u+i,0);assert(explore.built==i+1);
+  }
+  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++)at(renderer.ui.next,0);
+  assert(!explore.frames&&!freecam_transition_active()&&map_tilt_q8==0);
+  rp_close();recenter_map();
+ }
+
+ /* 8. OOM fallback (overlay.alloc_failed=1): HUD still plays live at 20 FPS
+  *    FIRST before the camera rotation starts. */
+ {
+  u32 t=380000u;
+  setup(R_IDLE,t);gps.fix=1;for(u32 x=t;x<t+700u;x++)at(x,x%100u==0);
+  assert(!overlay.batch_count);
+  overlay.alloc_failed=1;
+  u32 enter_t=t+750u;hud_capture_ms=enter_t;key_handle(K_MAP);
+  u32 pres_before=render_stats.presents;
+  for(u32 x=enter_t;x<enter_t+320u;x+=50u){
+   at(x,1);
+   assert(!explore.frames&&renderer.camera_deferred&&map_tilt_q8==256&&render_stats.rotations==0);
+  }
+  assert(render_stats.presents>pres_before);
+  /* Present final settled HUD frame at +320 ms, then Phase 2 camera starts. */
+  at(enter_t+350u,1);
+  assert(menu_presented_at==enter_t+350u);
+  at(enter_t+351u,0);
+  assert(explore_preparing()&&explore.built==1);
+  rp_close();recenter_map();
+ }
+}
 static void memory_and_overlay_model_checks(void){
  /* Pure /proc kB parser handles Linux 2.6 /proc/self/status and /proc/meminfo. */
  const char*status_sample="Name:\tclio040\nState:\tR (running)\nVmPeak:\t   28416 kB\nVmSize:\t   26112 kB\nVmRSS:\t    7428 kB\nVmData:\t    6144 kB\n";
@@ -392,19 +686,25 @@ int main(void){
  gps.mph10=0;at(41700,1);assert(render_stats.maps==++parked_draws);
  at(41800,1);assert(render_stats.maps==parked_draws);
 
- /* Prepare every camera background before showing any, even with audio
+ /* HUD animations always play FIRST before map camera transitions. After the
+  * HUD settles, prepare every camera frame before showing any, even with audio
   * notices active. Late screen service consumes exactly one queued frame. */
  assert(EXPLORE_FRAME_COUNT==10);
  for(int leaving=0;leaving<2;leaving++){
-  u32 start=46000u+(u32)leaving*2000u;
+  u32 start=46000u+(u32)leaving*3000u;
   setup(R_IDLE,start);gps.fix=1;pref.autozoom=1;
   if(leaving){freecam=1;freecam_course_valid=1;freecam_course=0;map_tilt_q8=0;}
   set_band("FM");car.volume[0]=0;set_volume(16);
   at(start,1);u32 term=hud_audio.until;
   u16 (*held)[FB_PIX]=render_front;
   key_handle(K_MAP);
+  /* Phase 1: HUD completes first with camera frozen at start tilt. */
+  u32 hud_done=run_hud_phase(start+1u,1,0,0,0);
+  assert(render_front==held&&map_tilt_q8==(leaving?0:256)&&render_stats.rotations==0);
+  assert(renderer.camera_deferred&&render_runtime_deadline(hud_done)==hud_done);
+  /* Phase 2: Camera sequence prepares and plays smoothly over settled HUD. */
   for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
-   at(start+1u+i*40u,1);
+   at(hud_done+1u+i*40u,1);
    assert(explore.built==i+1&&explore.shown==0&&render_front==held);
    assert(map_tilt_q8==(leaving?0:256)&&render_stats.rotations==0);
   }
@@ -425,13 +725,15 @@ int main(void){
   assert(hud_audio.until==term&&render_stats.maps==1);
   at(renderer.ui.next,1);assert(render_stats.maps==1);
  }
- /* Route framing uses the same queue while centre and scale ease with tilt. */
- setup(R_IDLE,49000);gps.fix=1;pref.autozoom=0;manual_zoom=8;
- at(49000,1);
+ /* Route framing plays HUD fade-out first, then eases centre, zoom and tilt. */
+ setup(R_IDLE,52000);gps.fix=1;pref.autozoom=0;manual_zoom=8;
+ at(52000,1);
  enter_freecam_at(300,600,5);
  assert(view_lat()==0&&view_lon()==0&&freecam_render_zoom(active_zoom())==8);
+ u32 fr_done=run_hud_phase(52001u,0,0,0,0);
+ assert(view_lat()==0&&view_lon()==0&&freecam_render_zoom(active_zoom())==8);
  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
-  at(49001u+i,0);
+  at(fr_done+1u+i,0);
   assert(explore.built==i+1&&view_lat()==0&&view_lon()==0);
  }
  int last_zoom=8*256;
@@ -447,7 +749,8 @@ int main(void){
  assert(!explore.frames&&!freecam_transition_active());
  assert(view_lat()==300&&view_lon()==600&&active_zoom()==5&&map_tilt_q8==0);
  leave_freecam();assert(!freecam&&freecam_anim_mode==FC_ANIM_FRAME_CAR);
- u32 returning_at=hud_capture_ms;
+ u32 returning_at=run_hud_phase(hud_capture_ms+1u,0,0,0,0);
+ assert(view_lat()==300&&view_lon()==600);
  for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++){
   at(returning_at+1u+i,0);
   assert(explore.built==i+1&&view_lat()==300&&view_lon()==600);
@@ -460,20 +763,24 @@ int main(void){
  assert(!explore.frames&&!freecam_transition_active());
  assert(view_lat()==0&&view_lon()==0&&active_zoom()==8&&map_tilt_q8==256&&view_course()==70);
 
- /* Panning during preparation discards the stale sequence and goes live.
+ /* Panning during map preparation discards the stale sequence and goes live.
   * A new route calculation also releases the queue and keeps the 5 Hz cap. */
  for(int calculating=0;calculating<2;calculating++){
-  setup(R_IDLE,51000);gps.fix=1;at(51000,1);key_handle(K_UP);
-  at(51001,1);assert(explore_preparing()&&freecam_buffered);
-  hud_capture_ms=51002;
+  u32 base=56000u+(u32)calculating*2000u;
+  setup(R_IDLE,base);gps.fix=1;at(base,1);key_handle(K_UP);
+  u32 hud_end=run_hud_phase(base+1u,1,0,0,0);
+  at(hud_end+1u,1);assert(explore_preparing()&&freecam_buffered);
+  hud_capture_ms=hud_end+2u;
   if(calculating)route_status=R_CALC;else key_handle(K_RIGHT);
-  at(51002,1);
+  at(hud_end+2u,1);
   assert(!explore.frames&&!freecam_buffered&&freecam_transition_active());
   if(calculating)assert(renderer.ui_period==FRAME_CALC_MAP_MS);
  }
- /* Reversing during playback starts from the last displayed angle. */
- setup(R_IDLE,54000);gps.fix=1;at(54000,1);key_handle(K_MAP);
- for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++)at(54001u+i,0);
+ /* Reversing during playback without a HUD change starts from the last
+  * displayed angle and prepares immediately with zero extra HUD delay. */
+ setup(R_IDLE,60000);gps.fix=1;at(60000,1);key_handle(K_MAP);
+ u32 rev_hud=run_hud_phase(60001u,0,0,0,0);
+ for(unsigned i=0;i<EXPLORE_FRAME_COUNT;i++)at(rev_hud+1u+i,0);
  at(renderer.ui.next,0);assert(explore.shown==1);
  int displayed=freecam_course;
  hud_capture_ms+=210u;leave_freecam();assert(freecam_anim_from==displayed);
@@ -540,8 +847,10 @@ int main(void){
  assert(strstr(log,"FRAME 5S HUD=")&&strstr(log,"FB_PARTIAL=")&&strstr(log,"MAXFLUSH_MS=")&&strstr(log,"OVERLAY_ABORT="));s_unlink(STATE_LOG);pref.debug=0;
  framebuffer_checks();
  prepared_overlay_checks();
+ hud_priority_before_map_checks();
  memory_and_overlay_model_checks();
  puts("Partial framebuffer output matches full presentation across pills, menus, popups, and map changes; a failed band restores the full frame.");
  puts("Prepared overlays and Explore play at 20 Hz without dropping queued frames, with immediate input, camera and route interrupts.");
+ puts("HUD animations always complete before map camera transitions across Trips Preview, drawers, menus, OOM fallback and mid-playback interrupts.");
  puts("Frame renderer: 20 Hz transitions and steady HUD, 10 Hz live maps, whole-UI 5 Hz calculation cap, routing budget, clean background yields, independent Explore and debug-only profiles passed.");
 }

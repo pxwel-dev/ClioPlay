@@ -3529,6 +3529,13 @@ static void enter_freecam_at(s32 lat,s32 lon,int z){
  driving_info_ok_armed=0;
  freecam=1;freecam_zoom=z;zoom_override=-1;ml_zoom_cancel_override();
  cam_lat=lat;cam_lon=lon;
+ if(freecam_anim_from==0&&freecam_anim_tilt_from==0&&
+    freecam_frame_from_lat==lat&&freecam_frame_from_lon==lon&&
+    freecam_frame_from_zoom_q8==z*256){
+  freecam_anim_mode=FC_ANIM_NONE;freecam_anim_at=0;freecam_anim_serial++;freecam_buffered=0;
+  render_background_dirty=1;
+  return;
+ }
  freecam_anim_mode=FC_ANIM_FRAME_ROUTE;freecam_anim_at=now;freecam_anim_serial++;freecam_buffered=0;
  render_background_dirty=1;
 }
@@ -3598,17 +3605,29 @@ static void leave_freecam(void){
  /* Confirmation may arrive before Explore has finished entering. Reverse from
   * the current camera pose instead of snapping to north-up or driving tilt. */
  u32 now=hud_now_ms();freecam_orientation_anim_update(now);
- if(freecam_preview_framed){
+ int framed=freecam_preview_framed;
+ if(framed){
   freecam_frame_from_lat=freecam_frame_lat=view_lat();
   freecam_frame_from_lon=freecam_frame_lon=view_lon();
   if(!freecam_framing())freecam_frame_zoom_q8=active_zoom()*256;
   freecam_frame_from_zoom_q8=freecam_frame_zoom_q8;
  }
- freecam=0;freecam_course_valid=1;
- freecam_anim_mode=freecam_preview_framed?FC_ANIM_FRAME_CAR:FC_ANIM_TO_CAR;
- freecam_preview_framed=0;
+ freecam=0;freecam_preview_framed=0;
+ zoom_override=-1;ml_zoom_cancel_override();if(pref.autozoom)auto_zoom_level=-1;
+ int target_c=map_course();if(target_c<0||target_c>=360)target_c=0;
+ int cur_c=freecam_course_valid?freecam_course:target_c;
+ int at_car=!framed||(freecam_frame_from_lat==q4_to_unit_round(display_car_lat4())&&
+  freecam_frame_from_lon==lon_delta(q4_to_unit_round(display_car_lon4()))&&
+  freecam_frame_from_zoom_q8==active_zoom()*256);
+ if(map_tilt_q8==256&&cur_c==target_c&&at_car){
+  freecam_course_valid=0;freecam_anim_mode=FC_ANIM_NONE;freecam_anim_at=0;
+  freecam_anim_serial++;freecam_buffered=0;
+  return;
+ }
+ freecam_course_valid=1;
+ freecam_anim_mode=framed?FC_ANIM_FRAME_CAR:FC_ANIM_TO_CAR;
  freecam_anim_from=freecam_course;freecam_anim_tilt_from=map_tilt_q8;
- freecam_anim_at=now;freecam_anim_serial++;freecam_buffered=0;zoom_override=-1;ml_zoom_cancel_override();if(pref.autozoom)auto_zoom_level=-1;
+ freecam_anim_at=now;freecam_anim_serial++;freecam_buffered=0;
 }
 static void toggle_freecam(void){if(freecam_transition_active())return;if(freecam)leave_freecam();else enter_freecam();}
 struct FreecamPose {int course,valid,tilt,mode; s32 lat,lon; int zoom_q8;};

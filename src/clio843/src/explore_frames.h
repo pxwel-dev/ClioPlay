@@ -19,8 +19,8 @@ static struct {
  struct SavedPlace place[EXPLORE_FRAME_COUNT];
  struct RenderMapScene scene;
  struct ExploreView view;
- u32 attempted_serial,at,input_serial,qr;
- unsigned built,shown;
+ u32 attempted_serial,at,hud_at,input_serial,qr;
+ unsigned built,shown,start_ms,count;
  int heading,presenting,home_ready,page,modal,camera,ts;
 } explore;
 /* Only set during a background draw. A cooperative HUD yield temporarily
@@ -44,10 +44,10 @@ static void explore_set_view(struct ExploreView v){
  display_course=v.display_course;display_course_valid=v.display_course_valid;
  nav_card_x=v.card_x;nav_card_y=v.card_y;nav_card_w=v.card_w;nav_card_h=v.card_h;
 }
-static int explore_preparing(void){return explore.frames&&explore.built<EXPLORE_FRAME_COUNT;}
+static int explore_preparing(void){return explore.frames&&explore.built<explore.count;}
 static void explore_dispose(void){
  if(!explore.frames)return;
- if(explore.home_ready&&explore.shown==EXPLORE_FRAME_COUNT){
+ if(explore.home_ready&&explore.shown==explore.count){
   render_copy(*explore.home,*render_work);
  }else if(explore.shown){
   render_background_dirty=1;
@@ -55,9 +55,9 @@ static void explore_dispose(void){
  render_front=explore.home;
  hud_glass_background_changed();
  s_munmap(explore.frames,EXPLORE_FRAME_COUNT*sizeof(*explore.frames));
- explore.frames=0;explore.presenting=0;explore.home_ready=0;freecam_buffered=0;
+ explore.frames=0;explore.presenting=0;explore.home_ready=0;explore.start_ms=0;explore.count=0;freecam_buffered=0;
 }
-static int explore_sync(u32 now,int calculating,const struct RenderMapScene*scene){
+static int explore_sync(u32 now,int calculating,const struct RenderMapScene*scene,u32 start_ms){
  if(explore.frames){
   int ui_changed=explore.input_serial!=overlay_input_serial||explore.page!=sheet_page||
    explore.modal!=modal||explore.camera!=camera_visible||explore.qr!=qr_pill_serial||explore.ts!=ts_active;
@@ -65,20 +65,29 @@ static int explore_sync(u32 now,int calculating,const struct RenderMapScene*scen
   else if(calculating||renderer.theme!=theme_resolved||ui_changed||!render_explore_same_scene(&explore.scene,scene)){
    /* A pan, zoom, input, camera alert, route or theme change must take effect
     * on the live map. Continue the rotation from the point already shown. */
-   freecam_anim_at=now-explore.shown*FRAME_UI_MS;
+   u32 done_ms=explore.start_ms+explore.shown*FRAME_UI_MS;
+   if(done_ms>FREECAM_ORIENT_ANIM_MS)done_ms=FREECAM_ORIENT_ANIM_MS;
+   freecam_anim_at=now-done_ms;
    explore_dispose();
   }else return 1;
  }
  if(!freecam_transition_active()||explore.attempted_serial==freecam_anim_serial)return 0;
  explore.attempted_serial=freecam_anim_serial;
  if(calculating||!renderer.valid||renderer.theme!=theme_resolved||boot_fade.image)return 0;
+ if(start_ms>=FREECAM_ORIENT_ANIM_MS)return 0;
+ u32 rem=FREECAM_ORIENT_ANIM_MS-start_ms;
+ unsigned count=(rem+FRAME_UI_MS-1u)/FRAME_UI_MS;
+ if(count<1u)count=1u;
+ if(count>EXPLORE_FRAME_COUNT)count=EXPLORE_FRAME_COUNT;
  explore.frames=s_mmap2(0,EXPLORE_FRAME_COUNT*sizeof(*explore.frames),
                        PROT_READ_|PROT_WRITE_,MAP_PRIVATE_|MAP_ANONYMOUS_,-1,0);
  if(!explore.frames)return 0;
- /* Prepare HUD / Trips Preview / menu / popup tweens at t=0 before sampling frames. */
- render_prepare(now);popup_prepare(now);
+ /* Prepare HUD / Trips Preview / menu / popup tweens at the settled HUD clock before sampling frames. */
+ u32 hud_at=frame_due(menu_presented_at,now)?menu_presented_at:now;
+ render_prepare(hud_at);popup_prepare(hud_at);
  explore.home=render_front;explore.scene=*scene;explore.view=explore_view();explore.heading=map_course();
- explore.built=explore.shown=0;explore.at=now;explore.presenting=0;explore.home_ready=0;
+ explore.built=explore.shown=0;explore.start_ms=start_ms;explore.count=count;
+ explore.at=now;explore.hud_at=hud_at;explore.presenting=0;explore.home_ready=0;
  explore.input_serial=overlay_input_serial;explore.page=sheet_page;explore.modal=modal;
  explore.camera=camera_visible;explore.qr=qr_pill_serial;explore.ts=ts_active;
  freecam_buffered=1;renderer.camera_pending=0;
@@ -96,16 +105,18 @@ static void explore_build_frame(void){
  struct ExploreView live=explore_view();
  explore_live=&live;
  explore_set_view(explore.view);
- explore.pose[i]=freecam_sample_pose((i+1u)*FRAME_UI_MS,explore.heading);
+ u32 pose_ms=explore.start_ms+(i+1u)*FRAME_UI_MS;
+ if(pose_ms>FREECAM_ORIENT_ANIM_MS)pose_ms=FREECAM_ORIENT_ANIM_MS;
+ explore.pose[i]=freecam_sample_pose(pose_ms,explore.heading);
  freecam_set_pose(explore.pose[i]);
  renderer.building=1;visual_snap_frozen=1;render_fb=&explore.frames[i];
  draw_map_at_zoom(explore.scene.zoom);
  visual_snap_frozen=0;renderer.building=0;
- if(i==EXPLORE_FRAME_COUNT-1u){
+ if(i==explore.count-1u){
   render_copy(*render_work,explore.frames[i]);
   explore.home_ready=1;
  }
- u32 sample=explore.at+(i+1u)*FRAME_UI_MS;
+ u32 sample=explore.hud_at+(i+1u)*FRAME_UI_MS;
  explore.frame_at[i]=sample;
  memzero(explore.rows[i],sizeof(explore.rows[i]));
  int x=clip_x,y=clip_y,right=clip_right,bottom=clip_bottom,ink=hud_ink_alpha;
@@ -123,7 +134,7 @@ static void explore_build_frame(void){
  render_fb=&display_fb;
  hud_glass_background_changed();
  explore_set_view(live);explore_live=0;
- if(++explore.built==EXPLORE_FRAME_COUNT){
+ if(++explore.built==explore.count){
   u32 done=hud_now_ms(),elapsed=done-explore.at;
   if(elapsed>render_stats.explore_prep_ms)render_stats.explore_prep_ms=elapsed;
   renderer.ui.next=done;

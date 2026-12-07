@@ -120,11 +120,12 @@ static void overlay_release(void){
 static int overlay_eligible(void){
  return renderer.valid&&!renderer.pending&&!renderer.building&&renderer.theme==theme_resolved&&
   renderer.page==screen&&route_status!=R_CALC&&
-  !boot_fade.image&&!renderer.last_fade&&!explore.frames&&!freecam_transition_active()&&!renderer.camera_pending;
+  !boot_fade.image&&!renderer.last_fade&&!explore.frames&&(!freecam_transition_active()||renderer.camera_deferred)&&!renderer.camera_pending;
 }
 static int overlay_batch_moving_allowed(u32 now){
- return rp_active||rp_exit.active||freecam||sheet_page||sheet_old_page||sheet_from_box.a||
-  ts_active||qr_pill_presenting()||modal!=MOD_NONE||popup.from.a||popup.to.a||lg_hud_animating(now);
+ return rp_active||rp_exit.active||freecam||freecam_transition_active()||
+  sheet_page||menu_animating(now)||
+  ts_active||qr_pill_presenting()||modal!=MOD_NONE||popup_animating(now)||lg_hud_animating(now);
 }
 static int overlay_batch_current(void){
  return overlay_eligible()&&(!renderer.moving||overlay.batch_allow_moving)&&
@@ -238,6 +239,19 @@ static u32 overlay_transition_remaining(u32 now){
   }
  }
  return remaining;
+}
+static u32 overlay_hud_clock(u32 now){
+ return !overlay.batch_count&&overlay.attempt_input==overlay_input_serial&&frame_due(menu_presented_at,now)
+  ? menu_presented_at : now;
+}
+static int overlay_batch_pending(u32 now){
+ if(overlay.batch_count||!overlay_eligible()||overlay.alloc_failed)return 0;
+ if(renderer.moving&&!overlay_batch_moving_allowed(now))return 0;
+ if(!render_transition_active(now))return 0;
+ u32 remaining=overlay_transition_remaining(now);
+ if(!remaining||remaining>OVERLAY_MAX_TRANSITION_MS)return 0;
+ u32 end=now+remaining;
+ return !(overlay.attempt_end==end&&overlay.attempt_input==overlay_input_serial);
 }
 
 /* On a held map, finish a finite transition before presenting its first

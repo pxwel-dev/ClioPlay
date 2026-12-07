@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 4.1.1
+
+This software update keeps existing Global maps from 2.1.8 through 4.1.0
+(`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`, optional `CPG1`) and preserves your saved
+data.
+
+### ClioPlay
+
+- Prioritised HUD and menu animations ahead of map camera transitions and background redraws: entering or leaving Trips Preview, opening/gliding/closing drawers (Recents, Favourites, Nearby, Trip, Options), reviewing diversions/suggestions, opening Settings or popups while driving, and focus updates now prepare and play their fast overlay animations first before heavy multi-frame map rotation or route/pin framing starts.
+- Interrupting an in-progress map animation with a menu, drawer or alert pauses the map cleanly at its displayed pose (avoiding any snap backward), plays the interrupting HUD animation first, and then resumes only the remaining camera frames.
+- Cancelling a Trips Preview entry or drawer before the map animation begins now completes with zero extra map frames, and keypresses prepare HUD updates immediately on the 33 ms input tick instead of waiting for the 100 ms model tick.
+
 ## Version 4.1.0
 
 This software update keeps existing Global maps from 2.1.8 through 4.0.2

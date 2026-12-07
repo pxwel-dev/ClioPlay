@@ -12,7 +12,9 @@ static struct {
  struct FrameClock ui;
  struct RenderMapScene scene;
  u32 map_at,preview_map_at,check_at,present_at;
+ u32 camera_deferred_serial,camera_deferred_elapsed,hud_input_serial,hud_rp_serial;
  int valid,page,theme,building,pending,model_pending,initialized,last_route,camera_pending;
+ int camera_deferred,explore_resume_dirty,last_freecam;
  int last_fade,moving;
  u8 last_overlay[H];
  u32 map_period,ui_period;
@@ -119,7 +121,7 @@ static struct RenderMapScene render_map_scene(void){
   (u32)offer,offer?traffic_offer_serial:0,offer?traffic_saving:0,offer?(u32)pref.language:0,
   (u32)visual_snap.dlat4,(u32)visual_snap.dlon4,
   (u32)cam_m,cam_m?camera_current.id:0,cam_m?(u32)(camera_average|(camera_is_overspeed()<<1)):0,
-  (u32)rp_active,(u32)rp_mode,(u32)rp_recalc,(u32)rp_count,(u32)rp_selected,rp_serial,(u32)(rp_div_focus|(rp_sug_focus<<1)|(rp_sug_kind<<2)),(u32)rp_pin_valid
+  (u32)rp_active,(u32)rp_mode,(u32)rp_recalc,(u32)rp_count,(u32)rp_selected,rp_active?rp_serial:0,(u32)(rp_div_focus|(rp_sug_focus<<1)|(rp_sug_kind<<2)),(u32)rp_pin_valid
  }};
 }
 static int render_same_scene(const struct RenderMapScene*a,const struct RenderMapScene*b){
@@ -151,7 +153,7 @@ static int render_transition_active(u32 now){
   }
   if(hud_speed_over||now-hud_speed_at<360u||hud_status_frame_at-hud_speed_at<360u||
      hud_camera_over||now-hud_camera_at<360u||hud_status_frame_at-hud_camera_at<360u||
-     (freecam_transition_active()&&!explore_preparing()))return 1;
+     (freecam_transition_active()&&!explore_preparing()&&!renderer.camera_deferred))return 1;
   if(hud_pulse_live(&bt_transport_press,now))return 1;
  }
  return 0;
@@ -177,8 +179,16 @@ static void render_prepare(u32 now){
 }
 #include "overlay_frames.h"
 
+static int render_hud_animating_finite(u32 now){
+ if(overlay.batch_count)return 1;
+ u32 clock=overlay_hud_clock(now);
+ if(overlay_transition_remaining(clock)>0)return 1;
+ if(rp_overlay_animating(clock)||menu_animating(clock)||popup_animating(clock)||
+    lg_hud_animating(clock)||ts_animation_active(clock))return 1;
+ return 0;
+}
 static int render_camera_follow_blocked(u32 now){
- return freecam_transition_active()||explore.frames!=0||overlay.batch_count!=0||
+ return freecam_transition_active()||renderer.camera_deferred||explore.frames!=0||overlay.batch_count!=0||
         rp_overlay_animating(now)||menu_animating(now)||popup_animating(now)||
         qr_pill_animating(now)||ts_animation_active(now)||renderer.camera_pending;
 }
@@ -243,7 +253,10 @@ static void render_present(void){
  frame_fb_present(full,dirty);
  clip_x=ox;clip_y=oy;clip_right=orr;clip_bottom=ob;hud_ink_alpha=oa;
  renderer.pending=0;
- if(!batched)renderer.model_pending=menu_pending=0;
+ renderer.hud_input_serial=overlay_input_serial;
+ renderer.hud_rp_serial=rp_serial;
+ if(!batched)renderer.model_pending=0;
+ if(!batched||!overlay.batch_count)menu_pending=0;
  render_stats.presents++;
  u32 done=hud_now_ms(),elapsed=done-begin;
  if(elapsed>render_stats.max_present_ms)render_stats.max_present_ms=elapsed;
@@ -290,6 +303,7 @@ static void render_runtime_reset(u32 now){
  frame_fb_ready=0;
  hud_glass_background_changed();popup_reset();
  renderer.initialized=1;renderer.page=-1;renderer.theme=-1;renderer.map_at=now;renderer.ui.next=now;
+ renderer.hud_input_serial=overlay_input_serial;renderer.hud_rp_serial=rp_serial;renderer.last_freecam=freecam;
  renderer.last_route=route_status;renderer.map_period=route_status==R_CALC?FRAME_CALC_MAP_MS:FRAME_MAP_MS;
  renderer.ui_period=frame_ui_period(route_status==R_CALC);renderer.present_at=now-FRAME_MAP_MS;render_background_dirty=1;render_fb=&display_fb;
 }
@@ -302,7 +316,9 @@ static void render_runtime_step(u32 now,int model_changed){
  }
  renderer.last_route=route_status;
  renderer.ui_period=frame_ui_period(calculating);
- renderer.model_pending|=route_changed||model_changed||render_background_dirty;
+ int input_changed=renderer.hud_input_serial!=overlay_input_serial||renderer.hud_rp_serial!=rp_serial||
+  menu_pending||renderer.last_freecam!=freecam;
+ renderer.model_pending|=route_changed||model_changed||render_background_dirty||input_changed;
  u32 period=calculating?FRAME_CALC_MAP_MS:FRAME_MAP_MS;
  if(period!=renderer.map_period){renderer.map_period=period;renderer.map_at=now;}
  int map_due=frame_due(now,renderer.map_at);
@@ -316,23 +332,69 @@ static void render_runtime_step(u32 now,int model_changed){
   popup_prepare(now);
   if(renderer.model_pending||!renderer.valid||renderer.page!=screen||renderer.theme!=theme_resolved)render_prepare(now);
  }
+ renderer.last_freecam=freecam;
  if(renderer.valid&&renderer.theme==theme_resolved)renderer.page=screen;
  struct RenderMapScene scene=render_map_scene();
- /* A rotating map cannot reuse prepared overlay pixels. Reclaim their
-  * buffer before allocating the camera's sequence. */
- if(overlay.frames&&freecam_transition_active())overlay_release();
- int queued=explore_sync(now,calculating,&scene);
- if(queued)render_background_dirty=0;
- else{
-  int was_rotation=freecam_transition_active();
-  freecam_orientation_anim_update(now);
-  if(was_rotation)renderer.camera_pending=1;
+ int invalid=!renderer.valid||renderer.theme!=theme_resolved;
+ int hud_can_lead=!calculating&&!invalid&&!boot_fade.image&&!renderer.last_fade;
+ int hud_finite=hud_can_lead&&render_hud_animating_finite(now);
+ int explore_ui_dirty=explore.frames&&render_explore_same_scene(&explore.scene,&scene)&&
+  (explore.input_serial!=overlay_input_serial||explore.page!=sheet_page||
+   explore.modal!=modal||explore.camera!=camera_visible||explore.qr!=qr_pill_serial||explore.ts!=ts_active);
+ int hud_input_dirty=hud_can_lead&&freecam_transition_active()&&!overlay.batch_count&&
+  ((!explore.frames&&(renderer.hud_input_serial!=overlay_input_serial||
+    renderer.hud_rp_serial!=rp_serial||menu_pending))||explore_ui_dirty);
+ int hud_camera_defer=hud_finite||hud_input_dirty;
+ int hud_map_defer=hud_can_lead&&(overlay.batch_count||(hud_finite&&overlay_batch_moving_allowed(now))||
+  (hud_camera_defer&&freecam_transition_active()));
+ /* Prioritize HUD animations ahead of camera transitions: pause/defer the map
+  * animation at its displayed pose until the fast overlay pass completes. */
+ u32 resume_elapsed=0;
+ if(!freecam_transition_active()){
+  renderer.camera_deferred=0;renderer.camera_deferred_elapsed=0;renderer.explore_resume_dirty=0;
+ }else if(hud_camera_defer){
+  if(explore.frames){
+   int same_serial=explore.attempted_serial==freecam_anim_serial;
+   u32 shown_ms=same_serial?(explore.start_ms+explore.shown*FRAME_UI_MS):0u;
+   if(shown_ms>FREECAM_ORIENT_ANIM_MS)shown_ms=FREECAM_ORIENT_ANIM_MS;
+   int had_shown=explore.shown>0;
+   renderer.camera_deferred=1;
+   renderer.camera_deferred_serial=freecam_anim_serial;
+   renderer.camera_deferred_elapsed=shown_ms;
+   explore_dispose();
+   if(had_shown)renderer.explore_resume_dirty=1;
+   explore.attempted_serial=freecam_anim_serial-1u;
+  }else if(!renderer.camera_deferred||renderer.camera_deferred_serial!=freecam_anim_serial){
+   renderer.camera_deferred=1;
+   renderer.camera_deferred_serial=freecam_anim_serial;
+   renderer.camera_deferred_elapsed=0;
+  }
+  freecam_anim_at=now-renderer.camera_deferred_elapsed;
+  freecam_buffered=1;
+  renderer.camera_pending=0;
+ }else if(renderer.camera_deferred){
+  resume_elapsed=renderer.camera_deferred_serial==freecam_anim_serial?renderer.camera_deferred_elapsed:0u;
+  renderer.camera_deferred=0;renderer.camera_deferred_elapsed=0;renderer.explore_resume_dirty=0;
+  freecam_anim_at=now-resume_elapsed;
+  freecam_buffered=0;
+ }
+ int queued=0;
+ if(!renderer.camera_deferred){
+  /* A rotating map cannot reuse prepared overlay pixels. Reclaim their
+   * buffer before allocating the camera's sequence. */
+  if(overlay.frames&&freecam_transition_active())overlay_release();
+  queued=explore_sync(now,calculating,&scene,resume_elapsed);
+  if(queued)render_background_dirty=0;
+  else{
+   int was_rotation=freecam_transition_active();
+   freecam_orientation_anim_update(now);
+   if(was_rotation)renderer.camera_pending=1;
+  }
  }
  int ui_due=frame_due(now,renderer.ui.next);
  int moving=gps.fix&&gps.mph10>=5; /* Under half a mile per hour, hold the parked view. */
  int track_live=!freecam&&gps.fix&&track_settling;
  int snap_settling=!freecam&&active_zoom()>=6&&visual_snap_settling();
- int invalid=!renderer.valid||renderer.theme!=theme_resolved;
  int camera_due=renderer.camera_pending&&ui_due;
  int hold_scene=freecam||overlay.batch_count||ts_active;
  int scene_changed=hold_scene
@@ -351,23 +413,27 @@ static void render_runtime_step(u32 now,int model_changed){
   live_map_due=(moving||track_live||snap_settling)&&(map_due||render_background_dirty);
  }
  int showing_queued=queued&&!explore_preparing()&&ui_due;
+ int resume_clean=renderer.explore_resume_dirty;
  if(showing_queued){
   explore_show_frame();
   renderer.scene=scene;renderer.moving=moving;
- }else if(!queued&&(invalid||((!renderer.camera_pending||ui_due)&&
+ }else if(!queued&&(invalid||resume_clean||(!hud_map_defer&&(!renderer.camera_pending||ui_due)&&
    (scene_changed||live_map_due||camera_due)))){
   render_background();
+  renderer.explore_resume_dirty=0;
   renderer.scene=render_map_scene();renderer.moving=moving;
   renderer.preview_map_at=hud_now_ms()+FRAME_PREVIEW_MAP_MS;
+  if(resume_clean)renderer.ui.next=hud_now_ms();
   if(camera_due)render_stats.rotations++;else render_stats.maps++;
- }else if(!queued&&!renderer.camera_pending&&(freecam||ts_active||(!moving&&!track_live&&!snap_settling)))render_background_dirty=0;
+ }else if(!queued&&!hud_map_defer&&!renderer.camera_pending&&(freecam||ts_active||(!moving&&!track_live&&!snap_settling)))render_background_dirty=0;
  if(map_due)renderer.map_at=frame_after(renderer.map_at,now,period);
  now=hud_now_ms();
  if(overlay_batch_step(now,route_changed||batch_interrupted))return;
+ if(hud_input_dirty&&!frame_due(now,renderer.ui.next))renderer.ui.next=now;
  /* Hold presentation while pre-processing a camera sequence so all frames
   * play out together once ready; present prepared camera frames in order. */
  if(frame_due(now,renderer.ui.next)&&(!queued||showing_queued)){
-  if(overlay.batch_count||renderer.pending||renderer.model_pending||render_animation_active(now))render_present();
+  if(hud_input_dirty||overlay.batch_count||renderer.pending||renderer.model_pending||render_animation_active(now))render_present();
   if(showing_queued&&!freecam_transition_active()){
    explore_dispose();
    renderer.scene=render_map_scene();
@@ -382,11 +448,17 @@ static void render_runtime_step(u32 now,int model_changed){
   if(overlay.follow){overlay.due=renderer.ui.next;overlay.follow=0;}
  }
  if(explore_preparing())explore_build_frame();
- else overlay_prepare_one(hud_now_ms());
+ else{
+  u32 after=hud_now_ms();
+  if(!overlay_batch_pending(after)&&!(renderer.camera_deferred&&!render_hud_animating_finite(after)))
+   overlay_prepare_one(after);
+ }
 }
 static u32 render_runtime_deadline(u32 now){
  if(route_status==R_CALC)return renderer.ui.next;
- if(explore_preparing()||(overlay.batch_count&&overlay.built<overlay.batch_count)||overlay_has_work(now))return now;
+ if(explore_preparing()||(overlay.batch_count&&overlay.built<overlay.batch_count)||
+    overlay_batch_pending(now)||overlay_has_work(now)||
+    (!overlay.batch_count&&renderer.camera_deferred&&!render_hud_animating_finite(now)))return now;
  if(overlay.batch_count)return overlay.due;
  if(explore.frames)return renderer.ui.next;
  u32 next=!renderer.camera_pending&&!freecam_transition_active()?renderer.map_at:now+FRAME_MODEL_MS;
