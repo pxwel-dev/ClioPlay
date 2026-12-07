@@ -91,8 +91,8 @@ int main(int argc,char**argv){assert(argc==3&&load_font()&&cliou_load(argv[1]));
   for(int state=0;state<3;state++){
    hud_reset_animations();screen=SCR_MAP;bt_control_mode=state==1;draw();hud_settle_for_capture(hud_now_ms());draw();
    assert(hud_tween[HC_STATUS].target.suggestion_serial==mob_suggest_serial);
-   assert(streq(hud_tween[HC_STATUS].target.traffic_hint,ui_tr(state==1?"BACK to review":"OK to review")));
-   assert(!!hud_suggestion_shortcut_ready()==(state!=1));
+   assert(streq(hud_tween[HC_STATUS].target.traffic_hint,ui_tr("OK to review")));
+   assert(hud_suggestion_shortcut_ready());
    if(state==2){key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0);draw();menu_settle(hud_now_ms());draw();}
    char file[640];snprintf(file,sizeof(file),"%s/%s-%s-suggestion-%d.rgb565",argv[2],ui_language_codes[lang],night?"night":"day",state);
    FILE*f=fopen(file,"wb");assert(f);fwrite(fb,1,sizeof(fb),f);fclose(f);frames++;

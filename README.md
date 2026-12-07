@@ -8,9 +8,20 @@
 
 See turn-by-turn guidance, route planning and phone sync in action. The clips use real UK maps. [More previews and capture notes](src/docs/demo/README.md)
 
-| Motorway signs and lane guidance | Send a trip from your phone |
-| --- | --- |
-| ![Motorway signs and lane arrows around Manchester in Day and Night modes](src/docs/demo/v400-navigation-lanes.gif) | <img src="src/docs/demo/v300-clioplay-link.gif" alt="ClioPlay Link sends a trip and syncs with the car" width="391"> |
+<table width="100%">
+  <thead>
+    <tr>
+      <th width="50%">Motorway signs and lane guidance</th>
+      <th width="50%">Send a trip from your phone</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td width="50%"><img src="src/docs/demo/v400-navigation-lanes.gif" alt="Motorway signs and lane arrows around Manchester in Day and Night modes"></td>
+      <td width="50%"><img src="src/docs/demo/v300-clioplay-link.gif" alt="ClioPlay Link sends a trip and syncs with the car"></td>
+    </tr>
+  </tbody>
+</table>
 
 | Compare routes and manage stops | Save a trip summary to your phone |
 | --- | --- |
@@ -26,7 +37,7 @@ See turn-by-turn guidance, route planning and phone sync in action. The clips us
 
 | Bluetooth music and steering-wheel controls | Automatic Day and Night themes |
 | --- | --- |
-| <img src="src/docs/demo/bluetooth.gif" alt="Bluetooth track information and playback controls" width="391"> | ![The theme and brightness respond to the headlights while driving in Edinburgh](src/docs/demo/v224-ml-adaptive-hud.gif) |
+| ![Bluetooth track information and playback controls](src/docs/demo/bluetooth.gif) | ![The theme and brightness respond to the headlights while driving in Edinburgh](src/docs/demo/v224-ml-adaptive-hud.gif) |
 
 | Find fuel and review familiar stops | Slowdown and ice warnings |
 | --- | --- |
@@ -46,9 +57,9 @@ The map shows the next turn and, when it comes up quickly, the manoeuvre after i
 
 If you turn on **Learn driving history**, ClioPlay learns from the roads you actually drive. Over time it can suggest a familiar route or parking spot and warn about delays it has seen before. The learning runs on the head unit and the history stays on the SD card. You choose when to sync a summary to your phone. [How driving history works](src/docs/intelligent-navigation.md)
 
-### Music and trip summaries
+### Music, trip summaries and Fast wake
 
-Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The car's controls still handle volume. At the end of a drive, **Trip Summary** can show distance, time and speed. Scan its QR code with Link to keep a trip receipt on your phone. [Audio and phone controls](src/README.md#remote-and-console-controls)
+Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The car's controls still handle volume. At the end of a drive, **Trip Summary** can show distance, time and speed; scan its QR code with Link to keep a trip receipt on your phone. Turn on opt-in **Fast wake** in **Settings → System** to put the head unit into low-power Suspend-to-RAM at ignition-off for faster restarts, with an automatic **Sleep timeout** (up to 7 days) that completes a full power-off to protect the car battery. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
 
 ## Compatibility
 
@@ -78,12 +89,12 @@ The installer verifies the required TomTom firmware download. It backs up files 
 
 ## Use your remote or console
 
-- **MAP** opens the map with route options. **DEST** does the same on the console.
+- **MAP** opens the map with route options, restores Auto zoom, or returns to driving.
 - **MENU** opens Settings. **Settings → Bluetooth → Pair new phone** is available on Bluetooth-equipped units.
 - An arrow key opens Explore. Use **OK** to select a point on the map.
-- On the driving map, press **OK** once for road and journey information or twice within four seconds for the GPS panel.
+- On the Bluetooth remote, press **OK** once on the driving map for road and journey information (or twice within four seconds for the GPS panel), and press **BACK** to toggle persistent **BT CTRL**.
 
-On the console, **LIGHT** cycles the theme, **INFO** shows the road name and ETA, and **REPEAT** toggles the GPS panel. Turn the knob to zoom the map or scroll through a list. [Remote and console controls](src/README.md#remote-and-console-controls)
+On the console, **DEST** opens Explore directly, **INFO** toggles persistent **BT CTRL**, **REPEAT** toggles the GPS panel (and shows the road name and ETA when turned on), and **LIGHT** cycles the theme. Press the knob once for road and journey information, or turn it to zoom the map or scroll through a list. [Remote and console controls](src/README.md#remote-and-console-controls)
 
 ## Status and development
 

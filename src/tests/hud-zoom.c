@@ -77,17 +77,30 @@ static void driving_info(void){
   if(expect_name)assert(streq(name->target.title,"Quayside")&&hud_pose(name,15160).a>0);
   assert(hud_navigation.kind==(guidance?HUD_JOURNEY:HUD_NONE));
   if(guidance)assert(card()->kind==HUD_JOURNEY&&streq(card()->tag,"ETA")&&hud_tween[HC_ROAD].target.kind);
-  /* Console INFO extends the driving-info display without opening GPS. */
+#ifdef CLIO_CONSOLE_TEST
+  /* On console, REPEAT (K_CONSOLE_GPS) toggles GPS HUD and pulses road/ETA when turning on;
+   * double knob press does NOT toggle GPS HUD. */
+  pref.gps_hud=0;
+  prepare(16000);key_handle(K_CONSOLE_GPS);prepare(16000);hud_driver_prepare(19999);
+  assert(screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL&&!!name->target.box.a==expect_name);
+  hud_driver_prepare(20000);assert(!name->target.box.a);
+  assert(!!hud_tween[HC_ROAD].target.box.a==guidance);
+  prepare(20200);key_handle(K_CONSOLE_GPS);assert(!pref.gps_hud&&gps_hud_mode()==GPS_HUD_OFF);
+  prepare(20500);key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
+  prepare(21500);key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
+#else
+  /* Console INFO action (remappable) extends driving-info display without opening GPS. */
   prepare(16000);key_handle(K_CONSOLE_INFO);prepare(16000);hud_driver_prepare(19999);
   assert(screen==SCR_MAP&&!!name->target.box.a==expect_name);
   hud_driver_prepare(20000);assert(!name->target.box.a);
   assert(!!hud_tween[HC_ROAD].target.box.a==guidance);
-  /* Pressing OK twice within 4 s toggles the live GPS HUD on/off on the map. */
+  /* Pressing remote OK twice within 4 s toggles the live GPS HUD on/off on the map. */
   pref.gps_hud=0;
   prepare(20500);key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
   prepare(21500);key_handle(K_ENTER);assert(screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL);
   prepare(22500);key_handle(K_ENTER);assert(screen==SCR_MAP&&pref.gps_hud);
   prepare(23000);key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud&&gps_hud_mode()==GPS_HUD_OFF);
+#endif
  }
  camera_clear();roadctx=(struct RoadCtx){0};
 }

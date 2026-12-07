@@ -334,5 +334,8 @@
   "Remove": "हटाएँ",
   "No favourites": "कोई पसंदीदा नहीं",
   "No nearby places": "आस-पास कोई स्थान नहीं",
-  "Recent": "हाल का"
+  "Recent": "हाल का",
+  "Fast wake": "त्वरित चालू",
+  "Sleep timeout": "स्लीप सीमा",
+  "Suspend": "स्लीप"
 }

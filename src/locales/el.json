@@ -334,5 +334,8 @@
   "Remove": "Αφαίρεση",
   "No favourites": "Χωρίς αγαπημένα",
   "No nearby places": "Χωρίς κοντινά μέρη",
-  "Recent": "Πρόσφατο"
+  "Recent": "Πρόσφατο",
+  "Fast wake": "Γρήγορη εκκίνηση",
+  "Sleep timeout": "Όριο αναστολής",
+  "Suspend": "Αναστολή"
 }

@@ -1,5 +1,22 @@
 # Changelog
 
+## Version 4.1.0
+
+This software update keeps existing Global maps from 2.1.8 through 4.0.2
+(`CPM5`, `CPR2 v5`, `QAD7`, `CPC1`, optional `CPG1`) and preserves your saved
+data.
+
+### ClioPlay
+
+- Added opt-in **Fast wake** in **Settings → System** (off by default). When enabled on compatible non-live Carminat units, ignition-off puts the head unit into hardware Suspend-to-RAM instead of a full cold shutdown, waking straight back into the live map in seconds.
+- Added **Sleep timeout** in **Settings → System** (default **1d**, adjustable from **15m** up to a hard **7d** cap; **Left / Right** steps finely and **OK** cycles presets). Before suspending, ClioPlay arms the hardware RTC wake alarm so a parked car automatically completes a full power-off once the limit is reached to protect the vehicle battery. Out-of-range `sleeptimeout` values in `prefs.ini` are clamped back to `15–10080` minutes and written back on load.
+- When **Fast wake** is enabled, the power-off **Trip Summary** action button displays **Suspend** (with countdown) instead of **Shut down** across all 18 languages.
+- Waking within 30 minutes resumes an active route automatically; waking after 30 minutes or more shows the **Resume saved trip?** prompt as on a normal boot.
+- Startup stages the runtime binaries into RAM (`/tmp/clioplay-bin/`) so the SD card unmounts cleanly before sleep, detects SD card changes on wake (rebooting cleanly to reload the new card), restores audio/AUX and Bluetooth services on resume, and automatically falls back to a full shutdown if SD unmount or RTC alarm arming fails.
+- Removed a redundant 3-second Bluetooth controller wait during cold boot on Model 29 hardware.
+- Made **BT CTRL** persistent (`btctrl` in `prefs.ini`, like `gpshud`): it steps aside automatically during Settings, MAP hub, Explore, modals, QR sync and FM/AUX playback, resumes automatically when you return to the driving map with Bluetooth audio active, and lets temporary driving banners (diversions, usual parking/stops, destination predictions and phone undo) appear and take **OK** priority while visible.
+- Streamlined the physical Renault armrest console bindings to remove redundancies while leaving the Bluetooth remote unchanged: **DEST** opens Explore directly (even while BT CTRL is on), **INFO** toggles persistent **BT CTRL** (freeing **BACK** so extra presses exiting menus never disable BT CTRL), **REPEAT** toggles the live **GPS** HUD and pulses road name/ETA when turned on, and double knob press no longer toggles GPS on the console (single knob press still shows road name and ETA). Added `BT`/`BTCTRL` and `EXPLORE` actions for `cswmap.ini`.
+
 ## Version 4.0.2
 
 This software update keeps existing Global maps from 2.1.8 through 4.0.1

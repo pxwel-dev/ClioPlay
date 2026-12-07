@@ -28,7 +28,9 @@ factory Bluetooth also need testing on individual vehicles.
 ## Startup and card paths
 
 `ttn` finds the mounted card containing `clio843/clio040`, changes to its root,
-and prepares `/dev/input/CswEvent0` before Focus/vehicle startup. Existing FIFOs
+stages the runtime executables into RAM (`/tmp/clioplay-bin/`) so opt-in Fast
+wake can unmount the SD card cleanly before Suspend-to-RAM, and prepares
+`/dev/input/CswEvent0` before Focus/vehicle startup. Existing FIFOs
 are retained, and non-FIFO nodes are not replaced. Native card paths are relative
 to that working directory; missing mount aliases are supplied without replacing
 populated directories or mounts. Diagnostics use the existing Debug-only logs.

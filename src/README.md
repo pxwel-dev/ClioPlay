@@ -53,6 +53,24 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
   about half a second. Map/model/input services continue normally; pressing a
   control reveals the UI immediately. The transition targets 20 FPS, or 5 FPS
   during route calculation. It adds no readiness wait or artificial loading stage.
+- **Fast wake (opt-in Suspend-to-RAM):** disabled by default (`fastwake=0` in
+  `prefs.ini`). When enabled in **Settings → System → Fast wake**, turning off
+  the ignition places the Carminat head unit into Linux Suspend-to-RAM instead of
+  a full shutdown, waking back to the live map in seconds. Startup copies the
+  small runtime binaries into RAM (`/tmp/clioplay-bin/`) so ClioPlay can close
+  open map/font files, stop Bluetooth helpers, and cleanly unmount the SD card
+  before suspending. Before entering sleep, ClioPlay arms the hardware RTC wake
+  alarm using **Settings → System → Sleep timeout** (`sleeptimeout` in minutes,
+  default `1440` = `1d`, hard-capped to `15..10080` = `15m..7d`; out-of-range
+  manual edits to `prefs.ini` are clamped and rewritten on load) so a parked
+  head unit automatically powers down completely after the configured limit to
+  protect the vehicle battery. If RAM staging, SD unmount, or RTC alarm arming
+  fails, ClioPlay automatically falls back to a normal full shutdown. If the SD
+  card is swapped while asleep, wake detects the change and triggers a clean
+  cold reboot. Waking within 30 minutes continues an active route directly;
+  waking after 30 minutes or more prompts **Resume saved trip?**. Hardware
+  sleep/wake timing, standby draw and audio/Bluetooth resume require physical
+  head-unit testing.
 
 - **Driving display:** the map fills the screen. The clock shows the outside
   temperature when a valid reading is available. Audio, volume, connection and
@@ -170,16 +188,16 @@ ClioPlay Link sync. ClioPlay enables Bluetooth features based on
 | Console control | Action |
 | --- | --- |
 | Top-left / top-right soft buttons | Same as remote soft-left / soft-right: zoom, delete, next or space according to the current page. |
-| BACK | Same as remote BACK, including BT CTRL on the driving map. |
-| INFO | Briefly show the current road name and, during guidance, the journey estimate. |
+| BACK | Go back or cancel (does not toggle BT CTRL on the driving map, so extra presses exiting menus never turn off persistent BT CTRL). |
+| INFO | Toggle persistent **BT CTRL** on or off (saved in `prefs.ini`; steps aside in menus, MAP hub, Explore, modals and non-BT sources, and resumes automatically on the driving map). |
 | MENU | Open or close Settings. |
 | LIGHT | Cycle Day, Night and Auto. |
-| REPEAT | Toggle the live expandable GPS HUD in the clock pill on or off. |
-| DEST | Open or close the MAP hub, unless an active dialog owns the controls. |
-| MAP | Restore Auto zoom after a temporary adjustment, open the MAP hub, or return to driving. |
+| REPEAT | Toggle the live expandable **GPS** HUD in the clock pill on or off (and briefly show the current road name and ETA when turned on). |
+| DEST | Open or close Explore directly on the map (including while BT CTRL is enabled), unless an active dialog owns the controls. |
+| MAP | Restore Auto zoom after a temporary adjustment, open the MAP hub, or return to driving (identical to the Bluetooth remote). |
 | Joystick | The existing arrow actions, including Explore panning. |
 | Knob rotation | Zoom the map; previous/next track in BT CTRL; scroll menus; select dialog choices; traverse keyboard and coordinate keypad keys. |
-| Knob press | OK/confirm; play/pause in BT CTRL. |
+| Knob press | OK/confirm; play/pause in BT CTRL; single press on the driving map briefly shows the road name and ETA (double knob press does not toggle GPS). |
 
 Duplicate evdev knob events are ignored only after a valid console FIFO record
 has been received. An open but idle FIFO does not claim the controls. Without
@@ -191,12 +209,14 @@ Default mappings work without a configuration file. For overrides, copy
 [the contributed example](card-template/cswmap.example.ini) to the card as
 `clio843/cswmap.ini` (or `cswmap.ini` in the card root, which takes precedence).
 The example contains the contributor’s conservative bindings; it disables LIGHT
-and REPEAT and maps DEST to MENU. Change `btn6=THEME`, `btn7=GPS`, `btn8=TRIP`
-and `btn4=INFO` to keep the integrated defaults. Actions accept upper/lower case;
-`ROTNEXT`/`ROTPREV` or `knob+`/`knob-` select contextual knob movement.
-`GPS` toggles the live GPS HUD in the clock pill on or off (default on `btn7` /
-REPEAT; can be moved to another button or replaced with `INFO` or `NONE`).
-`NONE` disables a control. Add `verbose=1` for interpreted console-field logging
+and REPEAT and maps DEST to MENU. Change `btn4=BT`, `btn6=THEME`, `btn7=GPS`
+and `btn8=EXPLORE` to keep the integrated defaults. Actions accept upper/lower
+case; `ROTNEXT`/`ROTPREV` or `knob+`/`knob-` select contextual knob movement.
+`BT` (alias `BTCTRL`) toggles persistent **BT CTRL** (default on `btn4` / INFO),
+`GPS` toggles the live GPS HUD and pulses road/ETA when turned on (default on
+`btn7` / REPEAT), and `EXPLORE` opens Explore directly (default on `btn8` /
+DEST). `INFO` (road/ETA only) and `TRIP` (MAP hub toggle) also remain available
+for custom `cswmap.ini` overrides. `NONE` disables a control. Add `verbose=1` for interpreted console-field logging
 while Debug is enabled. File edits, including same-size edits, reload within
 five seconds; invalid/oversize files keep the last valid bindings. Deleting the
 file restores defaults. Long-press mapping is optional and remains unverified;
@@ -255,10 +275,10 @@ bindings; the defaults provide complete remote-equivalent control.
 
 | Button | Driving map | Map browsing | BT CTRL on the driving map |
 | --- | --- | --- | --- |
-| **MAP** | Restore Auto zoom after a temporary adjustment, or open the MAP hub. | Return to driving from Explore or a preview. | Leave BT CTRL and restore Auto zoom or open the MAP hub. |
-| **MENU** | Open Settings. | Fold open drawers and open Settings over the current map. | Open Settings. |
-| **BACK** | Enter BT CTRL when Bluetooth audio is selected and a phone is connected. | | Leave BT CTRL. |
-| **Centre / OK** | Press once to briefly show the current road name and (during guidance) ETA and remaining distance; press again within 4 seconds to toggle the live expandable **GPS** HUD on or off. | Open the route or add-stop prompt for the point under the crosshair. | Play or pause. |
+| **MAP** | Restore Auto zoom after a temporary adjustment, or open the MAP hub. | Return to driving from Explore or a preview. | Restore Auto zoom or open the MAP hub (BT CTRL steps aside and resumes on return). |
+| **MENU** | Open Settings. | Fold open drawers and open Settings over the current map. | Open Settings (BT CTRL steps aside and resumes on return). |
+| **BACK** | On the Bluetooth remote, toggle persistent **BT CTRL** when Bluetooth audio is selected and a phone is connected. On the console, **INFO** toggles BT CTRL so extra **BACK** presses never turn it off. | Exit Explore or point confirmation. | On the Bluetooth remote, turn off BT CTRL. |
+| **Centre / OK** | Press once to briefly show the current road name and (during guidance) ETA and remaining distance; on the Bluetooth remote, press again within 4 seconds to toggle the live expandable **GPS** HUD on or off (use **REPEAT** on the console). | Open the route or add-stop prompt for the point under the crosshair. | Play or pause (temporary **OK to review** driving banners and phone-undo prompts take priority while visible). |
 | **Up / Down** | Enter map browsing and pan. | Pan up or down. | |
 | **Left / Right** | Enter map browsing and pan. | Pan left or right. | Previous or next track. |
 | **Left / right soft keys** | Zoom out or in. With Auto zoom enabled, this sets a temporary override. | Zoom out or in. | Zoom out or in on the driving map. |
@@ -266,13 +286,18 @@ bindings; the defaults provide complete remote-equivalent control.
 With Auto zoom enabled, the soft keys temporarily adjust the driving zoom and
 show **Manual zoom**. **MAP** restores Auto zoom without entering Explore; a
 subsequent **MAP** opens the hub. Arrow keys can enter Explore and pan directly,
-including from temporary manual zoom. **OK** briefly shows the road name in
-the centre pill and, during guidance, the journey estimate in the status pill;
-pressing **OK** a second time within 4 seconds toggles the live expandable
-**GPS** HUD in the clock pill on or off (even with no GPS fix or active route,
-while keeping existing **OK to review** invitations, Explore selection and
-**BT CTRL** playback priority intact). The state is saved in `prefs.ini`.
-The estimate also appears when a route calculation or reroute finishes.
+including from temporary manual zoom (on the console, **DEST** also opens Explore
+directly, even while **BT CTRL** is active). **OK** briefly shows the road name
+in the centre pill and, during guidance, the journey estimate in the status
+pill; on the Bluetooth remote, pressing **OK** a second time within 4 seconds
+toggles the live expandable **GPS** HUD in the clock pill on or off (on the
+console, **REPEAT** toggles the GPS HUD directly). **BT CTRL** persists as
+`btctrl` in `prefs.ini` just like `gpshud`: it steps aside automatically during
+Settings, MAP hub, Explore, modals, QR sync and FM/AUX audio, resumes when you
+return to the driving map with Bluetooth audio active, and lets temporary
+driving banners (diversions, usual parking/stops, destination predictions and
+phone undo) appear and take **OK** priority while visible. The estimate also
+appears when a route calculation or reroute finishes.
 
 Explore shows one entry notice. Zooming and panning within Explore neither replay
 that notice nor extend it. Leaving Explore shows **Auto zoom**, or **Manual zoom**
@@ -326,16 +351,18 @@ grace period and then eases back to the GPS-based position, even while parked.
 - From ClioPlay Link, start **Sync from car** to show the optical QR in driving
   mode or MAP. Open sheets and drawers fold away before the code appears.
   A powered-off session with enough driving to record a trip opens **Trip
-  Summary** with its own QR. Scanning pauses the shutdown countdown.
+  Summary** with its own QR, showing **Shut down** normally or **Suspend** when
+  **Fast wake** is enabled. Scanning pauses the countdown.
 
 On desktop, `python3 tools/favourites_tool.py` inspects, exports and imports
 `faves.dat` and `recent.dat` via CSV, JSON and GPX.
 
 ### GPS panel
 
-Press **OK** twice within 4 seconds on the driving map, or press **REPEAT** on
-the console, to enable or disable GPS details. ClioPlay saves this preference as
-`gpshud` in `prefs.ini` and chooses the height automatically.
+Press **OK** twice within 4 seconds on the driving map (Bluetooth remote), or
+press **REPEAT** on the console, to enable or disable GPS details. ClioPlay
+saves this preference as `gpshud` in `prefs.ini` and chooses the height
+automatically.
 
 | Layout | When it appears | What it shows |
 | --- | --- | --- |
@@ -381,9 +408,11 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Driving history | Intelligent diversions | Toggle historical traffic and diversion offers. | Toggle. |
 | Driving history | Clear driving history | | Open deletion confirmation. |
 | System | Language | Cycle backwards or forwards. | Open the language chooser. |
+| System | Trip summary | Toggle the summary at power-off (shows **Suspend** when **Fast wake** is on). | Toggle. |
 | System | Clock | Set a manual UTC offset in 15-minute steps. | Toggle automatic and manual time. |
-| System | Trip summary | Toggle the summary at power-off. | |
-| System | Debug log | Toggle on or off. | |
+| System | Fast wake | Toggle opt-in Suspend-to-RAM at ignition-off. | Toggle. |
+| System | Sleep timeout | Step the automatic deep-sleep power-off limit (`15m`–`7d`). | Cycle quick presets (`15m`, `1h`, `6h`, `12h`, `1d`, `3d`, `7d`). |
+| System | Debug log | Toggle on or off. | Toggle. |
 
 The release version is shown at the bottom of Settings.
 
@@ -440,7 +469,8 @@ Host fixtures do not establish complete country-scale coverage. Geographic metad
 is not a legal boundary survey; Auto units retain a manual override. Dateline-spanning/planet extracts and
 latitudes beyond ±85° remain unsupported.
 
-**Vehicle validation remains open:** boot, physical remote, AUX/radio, Bluetooth,
+**Vehicle validation remains open:** boot, Fast wake (Suspend-to-RAM and RTC
+sleep timeout), physical remote, AUX/radio, Bluetooth,
 frame timing and memory need the actual head unit. The legacy
 `focusd`/embedded AUX helpers remain binary-only; their original C source has not
 been recovered. Their hashes and role are documented in

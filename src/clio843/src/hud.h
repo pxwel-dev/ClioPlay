@@ -233,15 +233,15 @@ static void hud_suggestion_title(char*out,unsigned cap,const struct SavedPlace*p
 }
 static int hud_suggestion_shortcut_ready(void){
  struct SavedPlace p;
- return screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&!(bt_control_mode&&bt_controls_available())&&hud_suggestion_invited&&
+ return screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&hud_suggestion_invited&&
   hud_suggestion_invited==mob_suggest_serial&&suggested_place(&p)&&suggestion_same(&p,&hud_suggestion_place);
 }
 static int hud_parking_shortcut_ready(void){
- return screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&!(bt_control_mode&&bt_controls_available())&&
+ return screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&
   trip.active&&route_status==R_READY&&ml_park_valid&&hud_parking_invited&&hud_parking_invited==ml_park_serial;
 }
 static int hud_stop_shortcut_ready(void){
- return screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&!(bt_control_mode&&bt_controls_available())&&
+ return screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&
   trip.active&&trip.count==1&&route_status==R_READY&&ml_stop_valid&&hud_stop_invited&&hud_stop_invited==ml_stop_serial;
 }
 /* The invitation is always one row. Measure the two independently shaped
@@ -250,8 +250,8 @@ static int hud_stop_shortcut_ready(void){
 static int hud_diversion_line_width(const char*title,const char*hint){
  return width(title,0)+HUD_DIVERSION_GAP+width(hint,0);
 }
-static void hud_draw_invitation_line(int x,int y,int w,const char*title,int media,int inv_kind){
- const char*hint=ui_tr(media?"BACK to review":"OK to review");
+static void hud_draw_invitation_line(int x,int y,int w,const char*title,int inv_kind){
+ const char*hint=ui_tr("OK to review");
  int tw=width(title,0),hw=width(hint,0);
  int lvl=HUD_SUCCESS;
  /* During the normal entrance tween the full actionable line may not yet
@@ -266,7 +266,7 @@ static void hud_draw_invitation_line(int x,int y,int w,const char*title,int medi
  int rtl=ui_language_rtl();
  compact_fit(x+(rtl?hw+HUD_DIVERSION_GAP:0),y,tw,0,title,hud_status_colour(lvl,C_WHITE));
  compact_fit(x+(rtl?0:tw+HUD_DIVERSION_GAP),y,hw,0,hint,C_ACCENT);
- if(hud_ink_alpha>=8&&!media){
+ if(hud_ink_alpha>=8){
   if(inv_kind==HUD_INV_SUGGESTION){struct SavedPlace p;if(suggested_place(&p)){hud_suggestion_place=p;hud_suggestion_invited=mob_suggest_serial;}}
   else if(inv_kind==HUD_INV_PARKING)hud_parking_invited=ml_park_serial;
   else if(inv_kind==HUD_INV_STOP)hud_stop_invited=ml_stop_serial;
@@ -274,10 +274,10 @@ static void hud_draw_invitation_line(int x,int y,int w,const char*title,int medi
  }
 }
 static int hud_diversion_shortcut_ready(void){
- return screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&!(bt_control_mode&&bt_controls_available())&&traffic_offer_valid()&&
+ return screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&traffic_offer_valid()&&
   hud_diversion_invited&&hud_diversion_invited==traffic_offer_serial;
 }
-static void hud_traffic_compose(struct HudCard*c,int map,int media){
+static void hud_traffic_compose(struct HudCard*c,int map){
  if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||route_status!=R_READY)return;
  int offered=traffic_offer_valid();
  if(!pref.learn_history||!pref.diversions)return;
@@ -286,32 +286,32 @@ static void hud_traffic_compose(struct HudCard*c,int map,int media){
  if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=offered?HUD_SUCCESS:HUD_WARNING;}
  else copystr(c->traffic_title,sizeof(c->traffic_title),title);
  if(offered){
-  copystr(c->traffic_hint,sizeof(c->traffic_hint),ui_tr(media?"BACK to review":"OK to review"));c->traffic_serial=traffic_offer_serial;
+  copystr(c->traffic_hint,sizeof(c->traffic_hint),ui_tr("OK to review"));c->traffic_serial=traffic_offer_serial;
  }else copystr(c->traffic_detail,sizeof(c->traffic_detail),ui_tr("Based on driving history"));
 }
-static void hud_parking_compose(struct HudCard*c,int map,int media){
+static void hud_parking_compose(struct HudCard*c,int map){
  if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||!trip.active||route_status!=R_READY||!pref.learn_history||!pref.destination_predictions||!ml_park_valid)return;
  const char*title=ui_tr("Usual parking available");
  if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=HUD_SUCCESS;}
  else copystr(c->traffic_title,sizeof(c->traffic_title),title);
- copystr(c->traffic_hint,sizeof(c->traffic_hint),ui_tr(media?"BACK to review":"OK to review"));
+ copystr(c->traffic_hint,sizeof(c->traffic_hint),ui_tr("OK to review"));
  c->parking_serial=ml_park_serial;
 }
-static void hud_stop_compose(struct HudCard*c,int map,int media){
+static void hud_stop_compose(struct HudCard*c,int map){
  if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||!trip.active||trip.count!=1||route_status!=R_READY||!pref.learn_history||!pref.destination_predictions||!ml_stop_valid)return;
  const char*title=ui_tr("Usual stop available");
  if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=HUD_SUCCESS;}
  else copystr(c->traffic_title,sizeof(c->traffic_title),title);
- copystr(c->traffic_hint,sizeof(c->traffic_hint),ui_tr(media?"BACK to review":"OK to review"));
+ copystr(c->traffic_hint,sizeof(c->traffic_hint),ui_tr("OK to review"));
  c->stop_serial=ml_stop_serial;
 }
-static void hud_suggestion_compose(struct HudCard*c,int map,int media){
+static void hud_suggestion_compose(struct HudCard*c,int map){
  struct SavedPlace p;
  if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||!suggested_place(&p))return;
  char*title=c->kind?c->traffic_title:c->title;
  hud_suggestion_title(title,193,&p);
  if(!c->kind){c->kind=HUD_TRAFFIC;c->ink|=HUD_SUCCESS;}
- copystr(c->traffic_hint,sizeof(c->traffic_hint),ui_tr(media?"BACK to review":"OK to review"));
+ copystr(c->traffic_hint,sizeof(c->traffic_hint),ui_tr("OK to review"));
  c->suggestion_serial=mob_suggest_serial;
 }
 static void hud_prepare(int z,u32 now,int map){
@@ -343,7 +343,7 @@ static void hud_prepare(int z,u32 now,int map){
   else if(route_status>=R_NOFILE)hud_pulse_at(&hud_navigation,HUD_FAILURE,now,4200);
   else if(route_status==R_IDLE&&(hud_navigation.kind==HUD_JOURNEY||hud_navigation.kind==HUD_FAILURE))hud_navigation.kind=HUD_NONE;
  }
- int media=map&&!freecam&&bt_control_mode&&bt_controls_available();
+ int media=map&&screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&bt_control_mode&&bt_controls_available();
  int nav=hud_navigation.kind;
  int urgent=route_status==R_CALC?HUD_CALC:(nav==HUD_FAILURE?HUD_FAILURE:HUD_NONE);
  if(media){
@@ -404,24 +404,24 @@ static void hud_prepare(int z,u32 now,int map){
  }
  hud_status_observe(map,now);
  hud_status_compose(&c,now);
- if(map&&screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&!media&&!trip_stage.active&&phone_undo_active(now)){
+ if(map&&screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&!trip_stage.active&&phone_undo_active(now)){
   const char*title=ui_tr("Route replaced");
   const char*hint=ui_tr(phone_undo_can_add?"OK: Add stop / BACK: Undo":"BACK: Undo");
   if(!c.kind){c.kind=HUD_SYSTEM;copystr(c.title,sizeof(c.title),title);c.ink|=HUD_SUCCESS;}
   else copystr(c.traffic_title,sizeof(c.traffic_title),title);
   copystr(c.traffic_detail,sizeof(c.traffic_detail),hint);
  }else{
-  hud_traffic_compose(&c,map,media);
+  hud_traffic_compose(&c,map);
   if(!c.traffic_serial&&!c.traffic_title[0]&&c.kind!=HUD_TRAFFIC){
-   hud_parking_compose(&c,map,media);
-   if(!c.parking_serial)hud_stop_compose(&c,map,media);
-   if(!c.parking_serial&&!c.stop_serial)hud_suggestion_compose(&c,map,media);
+   hud_parking_compose(&c,map);
+   if(!c.parking_serial)hud_stop_compose(&c,map);
+   if(!c.parking_serial&&!c.stop_serial)hud_suggestion_compose(&c,map);
   }
  }
- if(!c.suggestion_serial||media||hud_suggestion_invited!=c.suggestion_serial)hud_suggestion_invited=0;
- if(!c.traffic_serial||media||hud_diversion_invited!=c.traffic_serial)hud_diversion_invited=0;
- if(!c.parking_serial||media||hud_parking_invited!=c.parking_serial)hud_parking_invited=0;
- if(!c.stop_serial||media||hud_stop_invited!=c.stop_serial)hud_stop_invited=0;
+ if(!c.suggestion_serial||hud_suggestion_invited!=c.suggestion_serial)hud_suggestion_invited=0;
+ if(!c.traffic_serial||hud_diversion_invited!=c.traffic_serial)hud_diversion_invited=0;
+ if(!c.parking_serial||hud_parking_invited!=c.parking_serial)hud_parking_invited=0;
+ if(!c.stop_serial||hud_stop_invited!=c.stop_serial)hud_stop_invited=0;
  if(!c.tag[0]&&!c.title[0]&&!c.badge[0]&&!c.flags)c.kind=HUD_NONE;
  if(map&&rp_active){
   hud_diversion_invited=hud_suggestion_invited=hud_parking_invited=hud_stop_invited=0;
@@ -705,7 +705,7 @@ static void hud_draw_turn_small(int x,int y,const struct HudCard*c){
 static void hud_draw_transport(int x,int w,int y,u32 now,int playing,int play_fade){
  int previous_x=x+w/4,play_x=x+w/2,next_x=x+3*w/4;
  u16 previous_ink=C_MUTED,next_ink=C_MUTED;
- if(bt_control_mode&&hud_pulse_live(&bt_transport_press,now)){
+ if(bt_control_mode&&bt_controls_available()&&hud_pulse_live(&bt_transport_press,now)){
   enum {PRESS_RISE_MS=45,PRESS_HOLD_MS=140};
   u32 age=now-bt_transport_press.changed;
   int glow=hud_ease(age,PRESS_RISE_MS)>>4;
@@ -749,7 +749,6 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
   compact_fit(tx,small_y,tw,0,c->tag,C_CYAN);tx+=tw;
   if(c->title[0]){hud_rect_ink(tx+5,small_y+1,1,11,C_BORDER);tx+=12;}
  }
- int media=bt_control_mode&&bt_controls_available();
  int live=next->traffic_serial&&next->traffic_serial==traffic_offer_serial&&traffic_offer_valid()&&screen==SCR_MAP&&!freecam&&modal==MOD_NONE;
  int current=live&&c->traffic_serial==next->traffic_serial;
  struct SavedPlace suggested;
@@ -764,7 +763,7 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
  int inv_kind=current?HUD_INV_DIVERSION:suggestion_current?HUD_INV_SUGGESTION:parking_current?HUD_INV_PARKING:HUD_INV_STOP;
  int any_inv=c->traffic_serial||c->suggestion_serial||c->parking_serial||c->stop_serial;
  if(c->kind==HUD_TRAFFIC&&any_inv){
-  if(inv_current)hud_draw_invitation_line(tx,small_y,end-tx,c->title,media,inv_kind);
+  if(inv_current)hud_draw_invitation_line(tx,small_y,end-tx,c->title,inv_kind);
  }else{
   if(c->flags&HUD_WEATHER_ICON){
    lw_draw_icon(tx,title_y+1,lw_banner_icon_cond(),hud_ink_alpha);
@@ -820,7 +819,7 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
   if(traffic_lines[i][0]&&(!c->traffic_serial||current)&&(!c->suggestion_serial||suggestion_current)&&(!c->parking_serial||parking_current)&&(!c->stop_serial||stop_current)){
    hud_ink_alpha=hud_status_row_ink(streq(traffic_old[i],traffic_next[i])?full:fade,room);
    if(hud_ink_alpha){
-    if(i==0&&inv_current)hud_draw_invitation_line(x+10,row-2,w-20,traffic_lines[i],media,inv_kind);
+    if(i==0&&inv_current)hud_draw_invitation_line(x+10,row-2,w-20,traffic_lines[i],inv_kind);
     else compact_fit(x+10,row-2,w-20,0,traffic_lines[i],i==0?C_WARN:C_MUTED);
    }
   }

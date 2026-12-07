@@ -334,5 +334,8 @@
   "Remove": "Verwijderen",
   "No favourites": "Geen favorieten",
   "No nearby places": "Geen plaatsen in de buurt",
-  "Recent": "Recent"
+  "Recent": "Recent",
+  "Fast wake": "Snel ontwaken",
+  "Sleep timeout": "Slaaplimiet",
+  "Suspend": "Slaapstand"
 }

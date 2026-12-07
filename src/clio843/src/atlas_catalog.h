@@ -42,6 +42,12 @@ static int load_atlas(void){if(atlas_attempted)return atlas_ready;atlas_attempte
  atlas_ready=1;int owner=atlas_owner(gps.lat,gps.lon);atlas_set_paths(owner>=0?owner:0);return 1;
  bad:if(atlas_data){s_munmap(atlas_data,atlas_bytes);atlas_data=0;}s_close(atlasfd);atlasfd=-1;atlas_nr=atlas_nn=atlas_ne=atlas_nm=0;return 0;
 }
+static void atlas_unload(void){
+ if(atlas_data){s_munmap(atlas_data,atlas_bytes);atlas_data=0;}
+ if(atlasfd>=0){s_close(atlasfd);atlasfd=-1;}
+ atlas_bytes=atlas_nr=atlas_nn=atlas_ne=atlas_nm=atlas_ro=atlas_no=atlas_eo=atlas_mo=0;
+ atlas_ready=0;atlas_attempted=0;atlas_graph_validated=0;
+}
 static int atlas_active=0,atlas_probe=0;
 static s32 atlas_dest_lat=0,atlas_dest_lon=0,atlas_origin_lat=0,atlas_origin_lon=0;
 static int atlas_request(s32 lat,s32 lon);

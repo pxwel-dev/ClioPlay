@@ -1457,7 +1457,7 @@ static void rp_begin_session(int mode,u32 now){
  }
  rp_active=1;
  rp_mode=mode;
- bt_control_mode=0;modal=MOD_NONE;
+ modal=MOD_NONE;
  if(sheet_page)menu_close(now);
  screen=SCR_MAP;
  rp_set_crosshair(mode==RP_MODE_EXPLORE&&!rp_explore_confirm,now);
@@ -1556,6 +1556,22 @@ static void rp_enter_explore_from_hub(u32 now){
  rp_set_crosshair(1,now);
  rp_prepare(now);
  rp_serial++;render_background_dirty=1;
+}
+
+static void rp_open_explore_direct(u32 now){
+ if(!gps.fix&&!freecam&&!track_valid)return;
+ driving_info_ok_armed=0;
+ if(rp_active){
+  rp_enter_explore_from_hub(now);
+  rp_explore_from_hub=0;
+  return;
+ }
+ rp_begin_session(RP_MODE_EXPLORE,now);
+ rp_explore_from_hub=0;rp_explore_confirm=0;rp_explore_focus=0;rp_explore_name[0]=0;
+ rp_pick_mode=RP_PICK_NONE;rp_pick_return_route=0;rp_pin_valid=0;
+ enter_freecam();
+ rp_set_crosshair(1,now);
+ rp_prepare(now);
 }
 
 static void rp_open_diversion(int from_map,u32 now){

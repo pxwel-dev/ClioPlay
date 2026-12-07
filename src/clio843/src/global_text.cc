@@ -7,18 +7,18 @@
 #include <SheenBidi/SheenBidi.h>
 #include <stdint.h>
 #include <string.h>
-struct NativeFont {uint32_t mo,ml,glyphs,io;hb_face_t*face;hb_font_t*font[3];};
+struct NativeFont {uint32_t mo,ml,glyphs,io;void*map_ptr;hb_face_t*face;hb_font_t*font[3];};
 static NativeFont fonts[32];static uint32_t font_n=0,font_data=0,font_bytes=0;static int font_fd=-1;
 static uint32_t ticks=1,missing=0,shapes=0;
 static uint16_t r16(const uint8_t*p){return uint16_t(p[0]|uint16_t(p[1])<<8);}
 static uint32_t r32(const uint8_t*p){return uint32_t(p[0])|uint32_t(p[1])<<8|uint32_t(p[2])<<16|uint32_t(p[3])<<24;}
 static int raster_face(int face){return face<=0?0:face==1?1:2;}
 static int sizes[3]={11,13,15};
-extern "C" int cliou_load(const char*path){if(font_n)return 1;int fd=cliou_open(path);if(fd<0)return 0;uint8_t h[32];int bytes=cliou_size(fd);if(bytes<32||!cliou_read(fd,0,h,32)||memcmp(h,"CPF1",4)||r16(h+4)!=1||r16(h+6)!=48)return 0;uint32_t n=r32(h+8),meta=r32(h+12),ix=r32(h+16),data=r32(h+20);if(!n||n>32||meta!=32+n*48||ix<meta||data<ix||data>uint32_t(bytes))return 0;
- for(uint32_t i=0;i<n;i++){uint8_t b[48];if(!cliou_read(fd,32+i*48,b,48))return 0;NativeFont&f=fonts[i];f.mo=r32(b+32);f.ml=r32(b+36);f.glyphs=r32(b+40);f.io=r32(b+44);if(!f.ml||f.mo<meta||f.mo>ix||f.ml>ix-f.mo||!f.glyphs||f.glyphs>65535||f.io<ix||f.io>data||f.glyphs*36>data-f.io)return 0;}
+extern "C" int cliou_load(const char*path){if(font_n)return 1;int fd=cliou_open(path);if(fd<0)return 0;uint8_t h[32];int bytes=cliou_size(fd);if(bytes<32||!cliou_read(fd,0,h,32)||memcmp(h,"CPF1",4)||r16(h+4)!=1||r16(h+6)!=48){cliou_close(fd);return 0;}uint32_t n=r32(h+8),meta=r32(h+12),ix=r32(h+16),data=r32(h+20);if(!n||n>32||meta!=32+n*48||ix<meta||data<ix||data>uint32_t(bytes)){cliou_close(fd);return 0;}
+ for(uint32_t i=0;i<n;i++){uint8_t b[48];if(!cliou_read(fd,32+i*48,b,48)){cliou_close(fd);return 0;}NativeFont&f=fonts[i];memset(&f,0,sizeof(f));f.mo=r32(b+32);f.ml=r32(b+36);f.glyphs=r32(b+40);f.io=r32(b+44);if(!f.ml||f.mo<meta||f.mo>ix||f.ml>ix-f.mo||!f.glyphs||f.glyphs>65535||f.io<ix||f.io>data||f.glyphs*36>data-f.io){cliou_close(fd);return 0;}}
  font_fd=fd;font_n=n;font_data=data;font_bytes=uint32_t(bytes);return 1;}
 extern "C" int cliou_ready(void){return font_n!=0;}
-static hb_font_t*get_font(unsigned id,int face){if(id>=font_n)return nullptr;NativeFont&f=fonts[id];if(f.font[face])return f.font[face];if(!f.face){const char*p=static_cast<const char*>(cliou_map(font_fd,f.mo,f.ml));if(!p)return nullptr;hb_blob_t*b=hb_blob_create(p,f.ml,HB_MEMORY_MODE_READONLY,nullptr,nullptr);f.face=hb_face_create(b,0);hb_blob_destroy(b);if(!f.face)return nullptr;}hb_font_t*font=hb_font_create(f.face);if(!font)return nullptr;hb_ot_font_set_funcs(font);hb_font_set_scale(font,sizes[face]*64,sizes[face]*64);f.font[face]=font;return font;}
+static hb_font_t*get_font(unsigned id,int face){if(id>=font_n)return nullptr;NativeFont&f=fonts[id];if(f.font[face])return f.font[face];if(!f.face){void*mp=cliou_map(font_fd,f.mo,f.ml);const char*p=static_cast<const char*>(mp);if(!p)return nullptr;hb_blob_t*b=hb_blob_create(p,f.ml,HB_MEMORY_MODE_READONLY,nullptr,nullptr);f.face=hb_face_create(b,0);hb_blob_destroy(b);if(!f.face){cliou_unmap(mp,f.mo,f.ml);return nullptr;}f.map_ptr=mp;}hb_font_t*font=hb_font_create(f.face);if(!font)return nullptr;hb_ot_font_set_funcs(font);hb_font_set_scale(font,sizes[face]*64,sizes[face]*64);f.font[face]=font;return font;}
 struct Positioned {uint16_t font,glyph;int16_t x,y;};
 struct Shape {char text[193];uint32_t stamp;int face,width,count,bounds_valid,l,t,r,b;Positioned glyph[192];};
 static Shape cache[48];
@@ -58,3 +58,16 @@ extern "C" int cliou_width(const char*text,int face){Shape*s=shape(text,face);re
 extern "C" void cliou_draw(int x,int y,int face,const char*text,unsigned short colour,int limit){Shape*s=shape(text,face);if(!s)return;int base=y+sizes[s->face];for(int i=0;i<s->count;i++){const Positioned&g=s->glyph[i];Bitmap*b=bitmap(g.font,s->face,g.glyph);if(!b)continue;int xx=x+g.x+b->left,yy=base-g.y-b->top;for(int row=0;row<b->h;row++)for(int col=0;col<b->w;col++){if(limit>0&&xx+col>=x+limit)continue;int n=row*b->w+col,a=(b->data[n/2]>>((n&1)*4))&15;if(a)cliou_pixel(xx+col,yy+row,colour,a);}}}
 extern "C" unsigned cliou_missing(void){return missing;}
 extern "C" unsigned cliou_shapes(void){return shapes;}
+extern "C" void cliou_unload(void){
+ for(uint32_t i=0;i<font_n;i++){
+  NativeFont&f=fonts[i];
+  for(int k=0;k<3;k++){if(f.font[k]){hb_font_destroy(f.font[k]);f.font[k]=nullptr;}}
+  if(f.face){hb_face_destroy(f.face);f.face=nullptr;}
+  if(f.map_ptr){cliou_unmap(f.map_ptr,f.mo,f.ml);f.map_ptr=nullptr;}
+  memset(&f,0,sizeof(f));
+ }
+ if(font_fd>=0){cliou_close(font_fd);font_fd=-1;}
+ font_n=font_data=font_bytes=0;
+ memset(cache,0,sizeof(cache));
+ memset(bitmaps,0,sizeof(bitmaps));
+}

@@ -1363,6 +1363,18 @@
     "Recent": [
       "Récent",
       "Reciente"
+    ],
+    "Fast wake": [
+      "Réveil rapide",
+      "Inicio rápido"
+    ],
+    "Sleep timeout": [
+      "Délai de veille",
+      "Límite de reposo"
+    ],
+    "Suspend": [
+      "Mettre en veille",
+      "Suspender"
     ]
   },
   "language_names": {

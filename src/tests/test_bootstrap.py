@@ -246,10 +246,79 @@ exit 1
                 self.assertEqual((work/'onoff').read_text(), '0\n' if trigger == 'sentinel' else '3\n')
 
     def test_runtime_card_paths_do_not_require_mount_aliases(self):
-        for name in ('clio040.c','cliospl.c','clioa2dp.c','global_regions.h','atlas_catalog.h','global_clock.h'):
+        for name in ('clio040.c','cliospl.c','clioa2dp.c','global_regions.h','atlas_catalog.h','global_clock.h','power_sleep.h'):
             source=(ROOT/'clio843/src'/name).read_text()
             self.assertNotIn('/mnt/sdcard/',source,name)
             self.assertNotIn('/media/sdcard/',source,name)
+
+    def test_cliosleep_helper_guards_unmount_and_detects_card_changes(self):
+        source = (ROOT/'card-template/ttn').read_text()
+        helper = source.split("cat <<'CLIO_SLEEP_EOF' > \"$DIR/cliosleep.sh\" 2>/dev/null || return 1\n", 1)[1]
+        helper = helper.split("\nCLIO_SLEEP_EOF\n", 1)[0] + "\n"
+        with tempfile.TemporaryDirectory(prefix='clioplay-sleep-test-') as folder:
+            work = Path(folder)
+            rambin = work/'rambin'; rambin.mkdir()
+            sd = work/'sd'; (sd/'clio843').mkdir(parents=True)
+            backup = work/'sd-backup'
+            executable(sd/'clio843/clio040', 'exit 0\n')
+            (sd/'ttn').write_text('v1\n')
+            (work/'sdroot').write_text(str(sd) + '\n')
+            executable(work/'killall', 'exit 0\n')
+            executable(work/'pidof', 'exit 1\n')
+            executable(work/'hciconfig', 'exit 0\n')
+            executable(work/'sync', 'exit 0\n')
+            executable(work/'rc.suspend', 'echo RC_SUSPEND >> "$TEST_WORK/events"\n')
+            executable(work/'rc.resume', 'echo RC_RESUME >> "$TEST_WORK/events"\n')
+            executable(work/'auxinit', 'echo AUX_INIT >> "$TEST_WORK/events"\n')
+            executable(rambin/'btstart.sh', 'echo BT_RESUME >> "$TEST_WORK/events"\n')
+            patched = (
+                helper
+                .replace('export PATH=/bin:/sbin:/usr/bin:/usr/sbin', f'export PATH="{work}:/bin:/usr/bin"')
+                .replace('/proc/barcelona/export_hw_var', str(work/'no-hw-var'))
+                .replace('RAMBIN=/tmp/clioplay-bin', f'RAMBIN="{rambin}"')
+                .replace('/tmp/clsdroot', str(work/'sdroot'))
+                .replace('/tmp/clsdstamp', str(work/'sdstamp'))
+                .replace('/tmp/clbthelper.pid', str(work/'btpid'))
+                .replace('/tmp/clioaux-init', str(work/'auxinit'))
+                .replace('/tmp/cldebug', str(work/'debug'))
+                .replace('/etc/rc.suspend', str(work/'rc.suspend'))
+                .replace('/etc/rc.resume', str(work/'rc.resume'))
+                .replace('/bin/umount-suspend', str(work/'umount-suspend'))
+                .replace('/bin/mount-resume', str(work/'mount-resume'))
+            )
+            script = rambin/'cliosleep.sh'
+            script.write_text(patched); script.chmod(0o755)
+            env = {**os.environ, 'TEST_WORK': str(work)}
+
+            # 1) If unmount fails (SD still visible), suspend MUST fail (exit 1).
+            executable(work/'umount-suspend', 'exit 0\n')
+            rc_busy = subprocess.run(['/bin/sh', str(script), 'suspend'], env=env).returncode
+            self.assertEqual(rc_busy, 1)
+
+            # 2) Clean unmount + unchanged card remount -> resume succeeds (exit 0) and restores AUX/vehicle/BT.
+            executable(work/'umount-suspend', f'mv "{sd}" "{backup}"\n')
+            executable(work/'mount-resume', f'mv "{backup}" "{sd}"\n')
+            (work/'events').write_text('')
+            rc_sus = subprocess.run(['/bin/sh', str(script), 'suspend'], env=env).returncode
+            self.assertEqual(rc_sus, 0)
+            rc_res = subprocess.run(['/bin/sh', str(script), 'resume'], env=env).returncode
+            self.assertEqual(rc_res, 0)
+            # Give background btstart.sh a moment to log.
+            import time
+            for _ in range(50):
+                if 'BT_RESUME' in (work/'events').read_text():
+                    break
+                time.sleep(0.01)
+            events = (work/'events').read_text().splitlines()
+            self.assertEqual(events[:3], ['RC_SUSPEND', 'AUX_INIT', 'RC_RESUME'])
+            self.assertIn('BT_RESUME', events)
+
+            # 3) If SD card was modified while asleep -> resume returns exit 2 (cold reboot).
+            rc_sus2 = subprocess.run(['/bin/sh', str(script), 'suspend'], env=env).returncode
+            self.assertEqual(rc_sus2, 0)
+            (backup/'ttn').write_text('v2-updated-while-asleep\n')
+            rc_res2 = subprocess.run(['/bin/sh', str(script), 'resume'], env=env).returncode
+            self.assertEqual(rc_res2, 2)
 
 
 if __name__ == '__main__':

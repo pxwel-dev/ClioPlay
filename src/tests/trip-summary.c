@@ -108,9 +108,16 @@ int main(void){
   assert(ts_service(sd_t+dt,onoff)==0);
   assert(ts_active&&ts_mode==TS_SHUTDOWN);
  }
- /* Render Day & Night cards (verify zero OOB/UBSan). */
+ /* Render Day & Night cards (verify zero OOB/UBSan, both Shut down & Suspend labels). */
+ pref.fast_wake=0;
+ assert(strcmp(ts_shutdown_action_label(),"Shut down")==0);
  apply_palette(0);fill(0,0,W,H,C_MAP_BG);ts_draw(sd_t+5000u);
  apply_palette(1);fill(0,0,W,H,C_MAP_BG);ts_draw(sd_t+5000u);
+ pref.fast_wake=1;
+ assert(strcmp(ts_shutdown_action_label(),"Suspend")==0);
+ apply_palette(0);fill(0,0,W,H,C_MAP_BG);ts_draw(sd_t+5000u);
+ apply_palette(1);fill(0,0,W,H,C_MAP_BG);ts_draw(sd_t+5000u);
+ pref.fast_wake=0;
 
  /* Default shutdown window is 30s (still active at 25s). */
  assert(ts_service(sd_t+25000u,1)==0&&ts_active&&!ts_scan_paused);
@@ -207,8 +214,8 @@ int main(void){
  vehicle_can.user_state=1;
  assert(ts_service(arr_t+6300u,1)==0&&!ts_active);
 
- /* 8. Settings -> System has 4 rows including Trip summary (row 22). */
- assert(settings_groups[4].count==4&&settings_row(P_SET_SYSTEM,1)==22);
+ /* 8. Settings -> System has 6 rows including Trip summary (row 22), Fast wake (24), Sleep timeout (25). */
+ assert(settings_groups[4].count==6&&settings_row(P_SET_SYSTEM,1)==22&&settings_row(P_SET_SYSTEM,3)==24&&settings_row(P_SET_SYSTEM,4)==25);
 
  /* 9. Corrupt lasttrip.dat rejected safely. */
  FILE*f=fopen(LASTTRIP_PATH,"r+b");assert(f);fseek(f,10,SEEK_SET);fputc(0xff,f);fclose(f);

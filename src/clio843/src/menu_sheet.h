@@ -5,7 +5,7 @@ enum {P_CLOSED,P_HOME,P_SETTINGS,P_TRIP,P_PLACES,P_NEARBY,P_NEARBY_LIST,P_STOP,P
 /* Settings IDs remain stable; categories only control navigation and presentation. */
 static const struct {const char*title;int count,rows[8];} settings_groups[]={
  {"Display",6,{0,1,17,18,8,9}}, {"HUD layout",2,{10,11}}, {"Navigation",8,{2,3,4,16,19,20,21,23}},
- {"Driving history",4,{12,13,14,15}}, {"System",4,{7,22,5,6}}
+ {"Driving history",4,{12,13,14,15}}, {"System",6,{7,22,5,24,25,6}}
 };
 enum {SETTINGS_GROUP_COUNT=sizeof(settings_groups)/sizeof(settings_groups[0])};
 static int settings_has_bt(void){return hw_bluetooth_enabled!=0;}
@@ -164,7 +164,7 @@ static void frequent_startup_service(u32 now,int fresh){
  if(mob_rmc_speed>10){frequent_still=0;return;}
  if(!frequent_still||now-frequent_last_at>2500u||mob_dist(frequent_still_point,mob_rmc_point)>20u){frequent_still=1;frequent_still_at=now;frequent_still_point=mob_rmc_point;frequent_last_at=now;return;}
  frequent_last_at=now;
- if(now-frequent_still_at<3000u||ts_active||qr_pill_presenting()||screen!=SCR_MAP||sheet_page!=P_CLOSED||modal!=MOD_NONE||freecam||bt_control_mode||boot_fade.image||!gps.fix||mob_time(now)==MOB_UNKNOWN)return;
+ if(now-frequent_still_at<3000u||ts_active||qr_pill_presenting()||screen!=SCR_MAP||sheet_page!=P_CLOSED||modal!=MOD_NONE||freecam||boot_fade.image||!gps.fix||mob_time(now)==MOB_UNKNOWN)return;
  struct MobPoint p;frequent_boot_pending=0;
  if(!mob_frequent_destination(mob_time(now),mob_rmc_point,&p)||!frequent_current(p,now)||!mob_fave_mark(p))return;
  confirm_frequent=p;confirm_kind=5;sheet_depth=0;menu_change(P_CONFIRM,1,now);menu_pending=1;
@@ -265,7 +265,7 @@ static void menu_key(int code,u32 now){
  }
  if(code==K_MENU){
   if(sheet_page==P_SETTINGS&&sheet_depth==0){menu_close(now);return;}
-  coordinates_active=0;kbd_picker=0;sheet_depth=0;bt_control_mode=0;menu_change(P_SETTINGS,0,now);return;
+  coordinates_active=0;kbd_picker=0;sheet_depth=0;menu_change(P_SETTINGS,0,now);return;
  }
  if(sheet_page==P_NAME){
   pk_prepare();
@@ -363,6 +363,7 @@ static void menu_key(int code,u32 now){
   int row=settings_row(sheet_page,sheet_focus);
   if(row==7){language_keyboard=0;menu_push(P_LANG,pref.language,now);}
   else if(row==15){confirm_kind=2;menu_push(P_CONFIRM,1,now);}
+  else if(row==25){setting_adjust(K_ENTER,now);}
   else if(row>=12){setting_adjust(K_RIGHT,now);}
   else setting_adjust(K_ENTER,now);return;
  }
@@ -982,7 +983,7 @@ static void menu_open(int p,int selected,u32 now){
  driving_info_ok_armed=0;
  if(!hw_bluetooth_enabled&&(p==P_PHONE||p==P_PHONE_ACTIONS||p==P_PAIR))p=P_SETTINGS;
  if(p!=P_COORD&&p!=P_REVIEW)coordinates_active=0;
- bt_control_mode=0;sheet_depth=0;
+ sheet_depth=0;
  if(p==P_NAME){keyboard_origin=kbd_action;pk_reset();pk_prepare();}
  if(p==P_PHONE){sheet_stack_page[0]=P_SETTINGS;sheet_stack_focus[0]=0;sheet_depth=1;}
  else if(settings_group(p)>=0){sheet_stack_page[0]=P_SETTINGS;sheet_stack_focus[0]=settings_group(p)+settings_has_bt();sheet_depth=1;}

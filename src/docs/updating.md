@@ -93,17 +93,20 @@ The update backup contains its own checksums and version information.
 
 ## 4. Compatibility
 
-ClioPlay 4.0.2 reuses Global navigation packs from 2.1.8–4.0.1 with CPM5 display
+ClioPlay 4.1.0 reuses Global navigation packs from 2.1.8–4.0.2 with CPM5 display
 maps, CPR2 v5 routing and version-2 bundle or atlas manifests. QAD7 remains the
 optional route acceleration sidecar. Exact motorway, toll and ferry avoidance
 uses matching shortcut metadata on rebuilt maps. To add highway signboards and
 lane guidance, build an optional `guidance.cpg` for the matching routing graph.
 
-The updater preserves the card's data files. The 4.0.2 runtime reads CTR4
+The updater preserves the card's data files. The 4.1.0 runtime reads CTR4
 itineraries and saves them as CTR5 when it next writes the trip. Saved places
 remain CLP2. Keep the original card backup if you may roll back to a version
 that reads CTR4 only. A trip summary receipt is stored separately in
-`lasttrip.dat`.
+`lasttrip.dat`. Opt-in **Fast wake** remains off by default after updating until
+enabled in **Settings → System** (with a configurable 15-minute to 7-day **Sleep
+timeout**). If you remove or update the SD card while a unit is suspended in Fast
+wake, waking detects the card change and performs a clean cold reboot.
 
 When replacing navigation packs, use the [fresh install guide](../README.md#set-up-a-card).
 You can use `python3 tools/replay_history.py` to rebuild the local learned model

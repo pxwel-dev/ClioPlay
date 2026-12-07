@@ -160,7 +160,7 @@ static int render_animation_active(u32 now){
  if(render_transition_active(now)||
     (rp_active&&rp_countdown_active)||
     (ts_active&&(ts_mode==1||ts_mode==2))||
-    (screen==SCR_MAP&&bt_control_mode&&hud_playback.valid&&(hud_playback.playing||now-hud_playback.at<320u))||
+    (screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&bt_control_mode&&bt_controls_available()&&hud_playback.valid&&(hud_playback.playing||now-hud_playback.at<320u))||
     (screen==SCR_MAP&&hud_camera_bar.valid&&now-hud_camera_bar.at<320u))return 1;
  /* Value-only updates share the HUD cadence until their last fade frame.
   * An idle display still holds its last image without repainting it. */

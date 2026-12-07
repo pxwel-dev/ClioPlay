@@ -7,6 +7,9 @@
 #include <string.h>
 #ifdef CLIO_CONSOLE_TEST
 #include "fixtures/console-input.h"
+#define BT_TOGGLE_KEY K_CONSOLE_BT
+#else
+#define BT_TOGGLE_KEY K_BACK
 #endif
 static void file(const char*p,const char*s){FILE*f=fopen(p,"w");assert(f);assert(fputs(s,f)>=0&&fclose(f)==0);}
 static struct HudCard*prepare(void){hud_prepare(5,hud_capture_ms,screen==SCR_MAP);return &hud_tween[HC_STATUS].target;}
@@ -44,23 +47,30 @@ int main(void){
  u32 until=hud_source.until;hud_capture_ms+=500;metadata("Phone track",65);
  struct HudCard*c=prepare();assert(streq(c->tag,"AUX")&&!c->title[0]&&hud_source.until==until);gate(0);
  assert(!bt_controls_available()&&!hud_playback.valid);
- key_handle(K_BACK);prepare();assert(!bt_control_mode&&!(c->flags&HUD_KEYS));
+ key_handle(BT_TOGGLE_KEY);prepare();assert(!bt_control_mode&&!(c->flags&HUD_KEYS));
  /* A live CD event enables native integration even before a volume value exists. */
  assert(!car.volume[0]);set_band("CD");rebuild_source();bt_source_service();prepare();
  assert(streq(c->tag,"BT")&&bt_controls_available());gate(1);
- key_handle(K_BACK);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS)&&(c->flags&HUD_PLAYBACK));
+#ifdef CLIO_CONSOLE_TEST
+ /* On the console, BACK never toggles BT CTRL; INFO (K_CONSOLE_BT) owns it. */
+ key_handle(K_BACK);prepare();assert(!bt_control_mode&&!(c->flags&HUD_KEYS));
+#endif
+ key_handle(BT_TOGGLE_KEY);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS)&&(c->flags&HUD_PLAYBACK));
+#ifdef CLIO_CONSOLE_TEST
+ key_handle(K_BACK);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS));
+#endif
  /* No readable source permits independent BT, without inventing a volume. */
  baseline();bt_source_service();prepare();
  assert(streq(c->tag,"BT")&&!c->title[0]&&!c->badge[0]&&!bt_controls_available());gate(1);
  metadata("Independent phone track",12);prepare();
  assert(streq(c->title,"Independent phone track")&&bt_controls_available()&&hud_playback.valid&&!c->badge[0]);gate(1);
- key_handle(K_BACK);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS)&&(c->flags&HUD_PLAYBACK));
+ key_handle(BT_TOGGLE_KEY);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS)&&(c->flags&HUD_PLAYBACK));
  key_handle(K_LEFT);command(" PREV\n");assert(bt_transport_press.kind==BT_TRANSPORT_PREVIOUS);
  key_handle(K_RIGHT);command(" NEXT\n");assert(bt_transport_press.kind==BT_TRANSPORT_NEXT);
  key_handle(K_ENTER);command(" PAUSE\n");assert(bt_playback_request==0);
  key_handle(K_ENTER);command(" PLAY\n");assert(bt_playback_request==1);
  u32 sequence=bt_cmd_seq;key_handle(K_UP);key_handle(K_DOWN);assert(bt_cmd_seq==sequence&&!car.volume[0]);
- key_handle(K_BACK);prepare();assert(!bt_control_mode);
+ key_handle(BT_TOGGLE_KEY);prepare();assert(!bt_control_mode);
  /* A previous radio/volume record does not disable BT or leak stale labels. */
  baseline();copystr(af.band,sizeof(af.band),"FM");copystr(car.source,sizeof(car.source),"FM Old station");
  copystr(car.volume,sizeof(car.volume),"VOL 99");bt_source_service();prepare();
@@ -69,14 +79,16 @@ int main(void){
  assert(streq(c->tag,"BT")&&streq(c->title,"Connected phone track")&&bt_controls_available()&&hud_playback.valid);gate(1);
  until=hud_source.until;
  for(int i=0;i<5;i++){hud_capture_ms+=100;process_audio_source("UNKNOWN");bt_source_service();prepare();assert(hud_source.until==until);gate(1);}
- key_handle(K_BACK);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS));
- /* A later valid radio source takes priority over the fallback. */
+ key_handle(BT_TOGGLE_KEY);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS));
+ /* Persistent BT CTRL steps aside on FM/menus and resumes automatically on return to BT driving. */
  set_band("CD");rebuild_source();bt_source_service();assert(bt_controls_available());gate(1);
  set_band("FM");rebuild_source();bt_source_service();prepare();
- assert(streq(c->tag,"FM")&&!bt_controls_available()&&!(c->flags&HUD_KEYS));gate(0);
- /* Losing the radio feed returns to BT once, with menu metadata available. */
+ assert(streq(c->tag,"FM")&&!bt_controls_available()&&bt_control_mode&&!(c->flags&HUD_KEYS));gate(0);
+ /* Losing the radio feed returns to BT once, with menu metadata available and BT CTRL dormant in Settings. */
  process_audio_source("UNKNOWN");bt_source_service();screen=SCR_SET;metadata("Independent menu track",0);prepare();
- assert(streq(c->tag,"BT")&&streq(c->title,"Independent menu track")&&bt_controls_available());gate(1);
+ assert(streq(c->tag,"BT")&&streq(c->title,"Independent menu track")&&bt_controls_available()&&bt_control_mode&&!(c->flags&HUD_KEYS));gate(1);
+ screen=SCR_MAP;prepare();
+ assert(bt_control_mode&&(c->flags&HUD_KEYS));
  /* Menus observe the same AUX rule, including unknown phone metadata. */
  set_band("AUX");rebuild_source();bt_source_service();screen=SCR_SET;metadata("Menu track",0);prepare();
  assert(streq(c->tag,"AUX")&&!c->title[0]&&!(c->flags&HUD_KEYS));gate(0);

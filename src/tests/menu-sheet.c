@@ -236,8 +236,20 @@ static void gps_panel(void){
  pref.gps_hud=0;assert(gps_hud_mode()==GPS_HUD_OFF);
  gps_hud_toggle();assert(pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_FULL);
  gps_hud_toggle();assert(!pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_OFF);
- /* Double-OK on the driving map toggles the GPS HUD within 4 s, even with no fix/route. */
+ /* Double-OK on the driving map toggles the GPS HUD within 4 s on the Bluetooth remote;
+  * on the physical console, REPEAT (K_CONSOLE_GPS) owns GPS and double knob press stays road/ETA only. */
  hud_capture_clock=1;
+#ifdef CLIO_CONSOLE_TEST
+ for(int has_fix=0;has_fix<2;has_fix++){
+  reset();pref.gps_hud=0;key_handle(K_MAP);assert(screen==SCR_MAP);
+  gps.fix=has_fix;trip.active=has_fix;route_status=has_fix?R_READY:R_IDLE;
+  roadctx.valid=has_fix;copystr(roadctx.street,sizeof(roadctx.street),has_fix?"Quayside":"");
+  hud_capture_ms=20000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
+  hud_capture_ms=21000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
+  hud_capture_ms=22000;key_handle(K_CONSOLE_GPS);assert(screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL);
+  hud_capture_ms=23000;key_handle(K_CONSOLE_GPS);assert(!pref.gps_hud&&gps_hud_mode()==GPS_HUD_OFF);
+ }
+#else
  for(int has_fix=0;has_fix<2;has_fix++){
   reset();pref.gps_hud=0;key_handle(K_MAP);assert(screen==SCR_MAP);
   gps.fix=has_fix;trip.active=has_fix;route_status=has_fix?R_READY:R_IDLE;
@@ -257,6 +269,7 @@ static void gps_panel(void){
  hud_capture_ms=40000;key_handle(K_ENTER);assert(pref.gps_hud);
  hud_capture_ms=40500;key_handle(K_CONSOLE_THEME);
  hud_capture_ms=41000;key_handle(K_ENTER);assert(pref.gps_hud);
+#endif
  /* Existing OK priorities (OK-to-review invitation, BT CTRL, Explore) always win. */
  reset();pref.gps_hud=0;key_handle(K_MAP);gps.fix=track_valid=1;gps.lat=track_lat=5497800;gps.lon=track_lon=-161700;
  trip.active=trip.count=0;pref.learn_history=pref.destination_predictions=1;mob_declined_n=0;

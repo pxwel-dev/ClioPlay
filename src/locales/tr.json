@@ -334,5 +334,8 @@
   "Remove": "Kaldır",
   "No favourites": "Favori yok",
   "No nearby places": "Yakında yer yok",
-  "Recent": "Son"
+  "Recent": "Son",
+  "Fast wake": "Hızlı uyanma",
+  "Sleep timeout": "Uyku sınırı",
+  "Suspend": "Uyku modu"
 }

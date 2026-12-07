@@ -1,6 +1,6 @@
 #!/bin/sh
 # ClioPlay bootstrap.
-CLIOPLAY_VERSION=4.0.2
+CLIOPLAY_VERSION=4.1.0
 # Persistent logs exist only when prefs.ini has debug=1.
 # Resolve the actual card before any executable, preference or log lookup.
 find_card(){
@@ -58,7 +58,7 @@ log(){
 log "CLIOPLAY $CLIOPLAY_VERSION START"
 
 # Clear volatile state from any previous runtime without touching audlast.dat.
-rm -f /tmp/cfready /tmp/cfstate /tmp/cfbus /tmp/cpaudio /tmp/cfout /tmp/clvd /tmp/clbt /tmp/clshutdown /tmp/clbtinit /tmp/clvinit >/dev/null 2>&1
+rm -f /tmp/cfready /tmp/cfstate /tmp/cfbus /tmp/cpaudio /tmp/cfout /tmp/clvd /tmp/clbt /tmp/clshutdown /tmp/clbtinit /tmp/clvinit /tmp/clramrun /tmp/clsdroot /tmp/clsdstamp /tmp/clbthelper.pid >/dev/null 2>&1
 
 # 1) Initialize physical AUX with the complete working 03 sequence.
 # Native ioctls run once in the foreground; no navigation prime or timed wait.
@@ -164,12 +164,133 @@ if boot_shutting_down; then
   exec "$SD"/clio843/clio040
 fi
 
+# Stage small runtime binaries into RAM tmpfs (~1.5 MB) so opt-in Fast Wake
+# (Suspend-to-RAM) can cleanly unmount the SD card with zero mapped SD files.
+# Falls back transparently to SD execution if /tmp staging fails.
+RAMBIN=""
+printf '%s\n' "$SD" > /tmp/clsdroot 2>/dev/null
+stage_ram_runtime(){
+  DIR=/tmp/clioplay-bin
+  rm -rf "$DIR" >/dev/null 2>&1
+  mkdir -p "$DIR" 2>/dev/null || return 1
+  for BIN in clio040 focusd hidd clioa2dp btstart.sh; do
+    if [ -f "$SD/clio843/$BIN" ]; then
+      cp "$SD/clio843/$BIN" "$DIR/$BIN" 2>/dev/null || return 1
+      chmod 755 "$DIR/$BIN" 2>/dev/null || return 1
+    fi
+  done
+  [ -x "$DIR/clio040" ] || return 1
+  cat <<'CLIO_SLEEP_EOF' > "$DIR/cliosleep.sh" 2>/dev/null || return 1
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+[ -r /proc/barcelona/export_hw_var ] && . /proc/barcelona/export_hw_var
+RAMBIN=/tmp/clioplay-bin
+SD=$(cat /tmp/clsdroot 2>/dev/null)
+[ -n "$SD" ] || exit 1
+STAMP=/tmp/clsdstamp
+
+card_stamp(){
+  for F in clio843/clio040 ttn clio843/btstart.sh clio843/maps/atlas.cpa clio843/maps/map.cpm clio843/maps/route.cpr; do
+    if [ -e "$SD/$F" ]; then
+      ls -l "$SD/$F" 2>/dev/null
+    else
+      echo "MISSING:$F"
+    fi
+  done
+}
+
+case "$1" in
+  suspend)
+    card_stamp > "$STAMP" 2>/dev/null
+    if [ -r /tmp/clbthelper.pid ]; then
+      HPID=$(cat /tmp/clbthelper.pid 2>/dev/null)
+      [ -n "$HPID" ] && kill "$HPID" >/dev/null 2>&1
+      rm -f /tmp/clbthelper.pid
+    fi
+    killall clioa2dp >/dev/null 2>&1
+    killall hidd >/dev/null 2>&1
+    W=0
+    while [ $W -lt 5 ]; do
+      if ! pidof clioa2dp >/dev/null 2>&1 && ! pidof hidd >/dev/null 2>&1; then break; fi
+      sleep 1
+      W=`expr $W + 1`
+    done
+    if [ "${hw_btusb:-0}" = "0" ]; then
+      hciconfig hci0 down >/dev/null 2>&1
+      killall hciattach >/dev/null 2>&1
+    fi
+    if [ -x /etc/rc.suspend ]; then
+      /etc/rc.suspend >/dev/null 2>&1
+    else
+      killall -TERM vehicledaemon >/dev/null 2>&1
+    fi
+    sync
+    if [ -x /bin/umount-suspend ]; then
+      /bin/umount-suspend >/dev/null 2>&1
+    else
+      umount "$SD" >/dev/null 2>&1
+    fi
+    if [ -e "$SD/clio843/clio040" ]; then
+      exit 1
+    fi
+    exit 0
+    ;;
+  resume)
+    if [ -x /bin/mount-resume ]; then
+      /bin/mount-resume >/dev/null 2>&1 || exit 2
+    fi
+    if [ ! -x "$SD/clio843/clio040" ]; then
+      exit 2
+    fi
+    if [ -r "$STAMP" ]; then
+      OLD_STAMP=$(cat "$STAMP" 2>/dev/null)
+      NEW_STAMP=$(card_stamp)
+      if [ "$OLD_STAMP" != "$NEW_STAMP" ]; then
+        exit 2
+      fi
+    fi
+    if [ -x /tmp/clioaux-init ]; then
+      /tmp/clioaux-init >/dev/null 2>&1
+    fi
+    if [ -x /etc/rc.resume ]; then
+      /etc/rc.resume >/dev/null 2>&1
+    else
+      /bin/vehicledaemon </dev/null >/dev/null 2>&1 &
+    fi
+    DEBUG=0
+    [ -r /tmp/cldebug ] && [ "$(cat /tmp/cldebug 2>/dev/null)" = "1" ] && DEBUG=1
+    if [ -x "$RAMBIN/btstart.sh" ]; then
+      CLIO_DEBUG=$DEBUG CLIO_BIN="$RAMBIN" CLIO_SD="$SD" /bin/sh "$RAMBIN/btstart.sh" </dev/null >/dev/null 2>&1 &
+    fi
+    exit 0
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+CLIO_SLEEP_EOF
+  chmod 755 "$DIR/cliosleep.sh" 2>/dev/null || return 1
+  : > /tmp/clramrun 2>/dev/null || return 1
+  RAMBIN="$DIR"
+  return 0
+}
+if stage_ram_runtime; then
+  log "RAM RUNTIME STAGED ($RAMBIN)"
+else
+  rm -rf /tmp/clioplay-bin /tmp/clramrun >/dev/null 2>&1
+  log "RAM RUNTIME FALLBACK (DIRECT SD)"
+fi
+
 # 2) Start Bluetooth immediately after AUX initialization. This is
 # intentionally BEFORE Focus/vehicle/GPS readiness so HCI/HID/A2DP setup and
 # saved-phone reconnect can proceed in parallel with vehicle/GPS acquisition.
 # btstart launches the Renault HID listener without waiting for the remote to
 # wake, and publishes /tmp/clbtrdy once the Bluetooth core is ready to reconnect.
-CLIO_DEBUG=$DEBUG /bin/sh "$SD"/clio843/btstart.sh </dev/null >/dev/null 2>&1 &
+if [ -n "$RAMBIN" ] && [ -x "$RAMBIN/btstart.sh" ]; then
+  CLIO_DEBUG=$DEBUG CLIO_BIN="$RAMBIN" CLIO_SD="$SD" /bin/sh "$RAMBIN/btstart.sh" </dev/null >/dev/null 2>&1 &
+else
+  CLIO_DEBUG=$DEBUG /bin/sh "$SD"/clio843/btstart.sh </dev/null >/dev/null 2>&1 &
+fi
 log "BT START REQUESTED EARLY (GPS-INDEPENDENT)"
 
 # The physical console producer requires its consumer FIFO to exist first.
@@ -178,7 +299,11 @@ setup_console_fifo /dev/input/CswEvent0 >/dev/null 2>&1
 # 3) Replace the Focus endpoint, then reconnect the stock vehicle daemon.
 # focusd publishes /tmp/cfstate plus a volatile /tmp/cfbus event stream.
 killall focusd >/dev/null 2>&1
-"$SD"/clio843/focusd </dev/null >/dev/null 2>&1 &
+if [ -n "$RAMBIN" ] && [ -x "$RAMBIN/focusd" ]; then
+  (cd / && "$RAMBIN/focusd" </dev/null >/dev/null 2>&1) &
+else
+  "$SD"/clio843/focusd </dev/null >/dev/null 2>&1 &
+fi
 log "FOCUS START REQUESTED"
 start_vehicle(){
 vehicle_shutting_down(){
@@ -231,4 +356,7 @@ start_vehicle </dev/null >/dev/null 2>&1 &
 # owns audlast.dat persistence and later publishes /tmp/clbt solely as the
 # Bluetooth-audio source gate; it is not a reconnect readiness dependency.
 log "UI EXEC (FOCUS/VEHICLE STARTUP IN PARALLEL)"
+if [ -n "$RAMBIN" ] && [ -x "$RAMBIN/clio040" ]; then
+  exec "$RAMBIN/clio040"
+fi
 exec "$SD"/clio843/clio040

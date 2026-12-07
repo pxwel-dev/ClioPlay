@@ -261,7 +261,7 @@ static int ts_open(int mode,u32 now){
  diversion_preview_clear();
  if(sheet_page)menu_close(now);
  coordinates_active=0;dest_pick_action=trip_pick_mode=DEST_PICK_NONE;
- modal=MOD_NONE;screen=SCR_MAP;bt_control_mode=driving_info_ok_armed=0;
+ modal=MOD_NONE;screen=SCR_MAP;driving_info_ok_armed=0;
  /* Encode the receipt and committed trip after closing any route draft. */
  (void)phone_qr_command('S',0);
  ts_scan_paused=0;ts_scan_last_idx=-1;ts_scan_paused_rem=0;ts_scan_last_ms=0;
@@ -282,6 +282,15 @@ static int ts_begin_shutdown(u32 now){
  ts_scan_paused_rem=TS_SHUTDOWN_MS;
  ts_serial++;
  return 1;
+}
+
+static void ts_reset_for_wake(void){
+ ts_close();
+ memzero(&ts_live,sizeof(ts_live));
+ ts_standby_shown=0;
+ ts_saw_user_off=0;
+ ts_clear_since=0;
+ ts_synced_at=0;
 }
 
 static int ts_key(int code,u32 now){
@@ -393,6 +402,10 @@ static int ts_animation_active(u32 now){
  return ts_active&&now-ts_opened_ms<320u;
 }
 
+static const char* ts_shutdown_action_label(void){
+ return ui_tr(pref.fast_wake?"Suspend":"Shut down");
+}
+
 static void ts_draw(u32 now){
  if(!ts_active)return;
  const struct TripReceipt*r=ts_current_receipt();
@@ -440,7 +453,7 @@ static void ts_draw(u32 now){
  int by=b.y+178,bh=30;
  if(ts_mode==TS_SHUTDOWN){
   char sd_lbl[48]="";
-  copystr(sd_lbl,sizeof(sd_lbl),ui_tr("Shut down"));
+  copystr(sd_lbl,sizeof(sd_lbl),ts_shutdown_action_label());
   if(!ts_scan_paused&&qr_pill_active!=2&&time_before_u32(now,ts_deadline_ms)){
    u32 rem_s=udiv32(ts_deadline_ms-now+999u,1000u);
    appendstr(sd_lbl,sizeof(sd_lbl)," (");append_int(sd_lbl,sizeof(sd_lbl),(int)rem_s);appendstr(sd_lbl,sizeof(sd_lbl),"s)");

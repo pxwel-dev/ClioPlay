@@ -334,5 +334,8 @@
   "Remove": "삭제",
   "No favourites": "즐겨찾기 없음",
   "No nearby places": "주변 장소 없음",
-  "Recent": "최근"
+  "Recent": "최근",
+  "Fast wake": "빠른 깨우기",
+  "Sleep timeout": "절전 제한",
+  "Suspend": "절전"
 }

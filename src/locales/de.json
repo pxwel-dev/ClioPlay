@@ -334,5 +334,8 @@
   "Remove": "Entfernen",
   "No favourites": "Keine Favoriten",
   "No nearby places": "Keine Orte in der Nähe",
-  "Recent": "Zuletzt"
+  "Recent": "Zuletzt",
+  "Fast wake": "Schnellstart",
+  "Sleep timeout": "Ruhezeitlimit",
+  "Suspend": "Ruhezustand"
 }

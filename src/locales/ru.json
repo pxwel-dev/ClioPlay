@@ -334,5 +334,8 @@
   "Remove": "Удалить",
   "No favourites": "Нет избранного",
   "No nearby places": "Поблизости ничего нет",
-  "Recent": "Недавнее"
+  "Recent": "Недавнее",
+  "Fast wake": "Быстрый выход из сна",
+  "Sleep timeout": "Лимит сна",
+  "Suspend": "Сон"
 }

@@ -1,14 +1,22 @@
 #!/bin/sh
 # ClioPlay Bluetooth bootstrap.
-CLIOPLAY_VERSION=4.0.2
+CLIOPLAY_VERSION=4.1.0
 # Launch the Renault HID listener, then start phone setup immediately. The
 # remote can connect whenever a button wakes it. Phone pairing uses TomTom's
 # factory blueserver/hcid runtime pairing gate; hcid/hidd are never restarted for pairing.
 SD=${0%/*}
 [ "$SD" = "$0" ] && SD=./clio843
 SD=`cd "$SD" && pwd` || exit 1
-cd "$SD/.." || exit 1
-LOG=$SD/bt.log
+BIN=${CLIO_BIN:-$SD}
+if [ -n "$CLIO_SD" ]; then
+  CARD="$CLIO_SD"
+elif [ -r /tmp/clsdroot ]; then
+  CARD=`cat /tmp/clsdroot 2>/dev/null`
+else
+  CARD=`cd "$SD/.." && pwd` || exit 1
+fi
+cd / >/dev/null 2>&1 || exit 1
+LOG=$CARD/clio843/bt.log
 DEBUG=${CLIO_DEBUG:-0}
 HREQ=/tmp/clbthci
 # Volatile boot barrier: never accept a marker left by an earlier launch.
@@ -67,21 +75,27 @@ if [ -r /proc/barcelona/export_hw_var ]; then
   . /proc/barcelona/export_hw_var
 fi
 
-# ---- KNOWN-GOOD CLIOPLAY HID BOOT PATH (kept intentionally unchanged) ----
+# ---- KNOWN-GOOD CLIOPLAY HID BOOT PATH ----
 READY=0
-N=0
-while [ $N -lt 3 ]; do
-  if shutting_down; then
-    log "BT START ABORTED (SHUTDOWN)"
-    exit 0
-  fi
-  if hciconfig hci0 2>/dev/null | grep -q "UP"; then
-    READY=1
-    break
-  fi
-  sleep 1
-  N=`expr $N + 1`
-done
+# Stock Carminat Model 29 /etc/rc never starts /etc/rc.bluetooth, so probe once
+# instead of waiting 3 seconds for a stock stack that will not appear.
+if [ "${hw_modelid}" = "29" ]; then
+  if hciconfig hci0 2>/dev/null | grep -q "UP"; then READY=1; fi
+else
+  N=0
+  while [ $N -lt 3 ]; do
+    if shutting_down; then
+      log "BT START ABORTED (SHUTDOWN)"
+      exit 0
+    fi
+    if hciconfig hci0 2>/dev/null | grep -q "UP"; then
+      READY=1
+      break
+    fi
+    sleep 1
+    N=`expr $N + 1`
+  done
+fi
 
 if shutting_down; then
   log "BT START ABORTED (SHUTDOWN)"
@@ -91,11 +105,14 @@ fi
 if [ "$READY" != "1" ]; then
   log "BT FULL INIT"
   : > "$BT_INIT_LOCK" 2>/dev/null
+  HAD_BT=0
+  if pidof hidd hciattach sdpd hcid blueserver.a >/dev/null 2>&1; then HAD_BT=1; fi
   killall hidd >/dev/null 2>&1
   killall hciattach >/dev/null 2>&1
+  killall blueserver.a >/dev/null 2>&1
   killall sdpd >/dev/null 2>&1
   killall hcid >/dev/null 2>&1
-  sleep 1
+  if [ "$HAD_BT" = "1" ]; then sleep 1; fi
   if shutting_down; then
     rm -f "$BT_INIT_LOCK" >/dev/null 2>&1
     log "BT FULL INIT ABORTED (SHUTDOWN)"
@@ -104,8 +121,8 @@ if [ "$READY" != "1" ]; then
 
   sed "s/@DEVNAME@/${hw_btname}/;s/@DEVCLASS@/${hw_btclass}/" \
     /etc/bluetooth/hcid.conf.template > /etc/bluetooth/hcid.conf
-  hcid >> "$OUT" 2>&1 || log "HCID FAIL"
-  sdpd >> "$OUT" 2>&1 || log "SDPD FAIL"
+  hcid </dev/null >/dev/null 2>&1 || log "HCID FAIL"
+  sdpd </dev/null >/dev/null 2>&1 || log "SDPD FAIL"
 
   if [ "${hw_btusb}" != "0" ]; then
     insmod ohci-hcd.ko >> "$OUT" 2>&1
@@ -114,7 +131,7 @@ if [ "$READY" != "1" ]; then
 
   if [ "${hw_btusb}" = "0" ]; then
     csrinit bcsp /dev/bt ${hw_btspeed} ${hw_btclock} >> "$OUT" 2>&1 || log "CSR FAIL"
-    hciattach /dev/bt bcsp ${hw_btspeed} >> "$OUT" 2>&1 || log "HCIATT FAIL"
+    hciattach /dev/bt bcsp ${hw_btspeed} </dev/null >/dev/null 2>&1 || log "HCIATT FAIL"
   else
     csrinit usb /dev/bt ${hw_btspeed} ${hw_btclock} >> "$OUT" 2>&1 || \
       csrinit bcsp /dev/bt ${hw_btspeed} ${hw_btclock} >> "$OUT" 2>&1
@@ -132,7 +149,7 @@ fi
 
 # This is the critical remote path from the original working CLIOPLAY script.
 if ! pidof hidd >/dev/null 2>&1; then
-  "$SD/hidd" --server -n >> "$OUT" 2>&1 &
+  "${BIN:-$SD}/hidd" --server -n </dev/null >/dev/null 2>&1 &
   log "HIDD STARTED"
 else
   log "HIDD ALREADY"
@@ -151,7 +168,7 @@ if shutting_down; then
   exit 0
 fi
 if ! pidof sdpd >/dev/null 2>&1; then
-  sdpd >> "$OUT" 2>&1 &
+  sdpd </dev/null >/dev/null 2>&1 &
   sleep 1
   log "SDPD STARTED LATE"
 fi
@@ -165,7 +182,7 @@ fi
 # Starting this does not reset hci0 or touch hidd.
 if ! pidof blueserver.a >/dev/null 2>&1; then
   rm -f /var/run/bluesock >/dev/null 2>&1
-  /bin/blueserver.a /var/run/bluesock >> "$OUT" 2>&1 &
+  /bin/blueserver.a /var/run/bluesock </dev/null >/dev/null 2>&1 &
   sleep 1
   log "BLUESERVER STARTED LATE"
 else
@@ -197,7 +214,7 @@ if shutting_down; then
 fi
 rm -f /tmp/clbtstat /tmp/clbtmeta /tmp/clbtdevices /tmp/clbtcmd "$HREQ" >/dev/null 2>&1
 if ! pidof clioa2dp >/dev/null 2>&1; then
-  "$SD/clioa2dp" </dev/null >> "$OUT" 2>&1 &
+  (cd "$CARD" && exec "${BIN:-$SD}/clioa2dp" </dev/null >/dev/null 2>&1) &
   sleep 1
   log "CLIOA2DP STARTED"
 else
@@ -212,7 +229,13 @@ fi
 # clioa2dp has already sent TomTom's factory PAIRING ENABLE|<fixed PIN 0000> command over
 # /var/run/bluesock.  *_FALLBACK reproduces blueserver's SIGUSR/client_pin
 # actions only if that factory socket is unavailable.
+if [ -r /tmp/clbthelper.pid ]; then
+  OLD_HPID=`cat /tmp/clbthelper.pid 2>/dev/null`
+  [ -n "$OLD_HPID" ] && kill "$OLD_HPID" >/dev/null 2>&1
+  rm -f /tmp/clbthelper.pid >/dev/null 2>&1
+fi
 (
+  trap 'rm -f /tmp/clbthelper.pid >/dev/null 2>&1' 0
   while pidof clioa2dp >/dev/null 2>&1; do
     if shutting_down; then break; fi
     if [ -s "$HREQ" ]; then
@@ -281,6 +304,7 @@ fi
     sleep 1
   done
 ) </dev/null >/dev/null 2>&1 &
+echo $! > /tmp/clbthelper.pid 2>/dev/null
 
 # HID/remote startup, hcid, sdpd, A2DP registration and command helper
 # have all been launched by this point. The daemon separately waits only for
@@ -300,5 +324,5 @@ fi
 
 log "CLIOPLAY $CLIOPLAY_VERSION BT READY"
 if [ "$DEBUG" = "1" ]; then
-  "$SD/hidd" --show >> "$OUT" 2>&1
+  "${BIN:-$SD}/hidd" --show >> "$OUT" 2>&1
 fi

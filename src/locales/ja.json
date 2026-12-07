@@ -334,5 +334,8 @@
   "Remove": "削除",
   "No favourites": "お気に入りなし",
   "No nearby places": "周辺に場所なし",
-  "Recent": "履歴"
+  "Recent": "履歴",
+  "Fast wake": "クイック起動",
+  "Sleep timeout": "スリープ上限",
+  "Suspend": "スリープ"
 }

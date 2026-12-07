@@ -334,5 +334,8 @@
   "Remove": "הסר",
   "No favourites": "אין מועדפים",
   "No nearby places": "אין מקומות בקרבת מקום",
-  "Recent": "אחרון"
+  "Recent": "אחרון",
+  "Fast wake": "התעוררות מהירה",
+  "Sleep timeout": "מגבלת שינה",
+  "Suspend": "שינה"
 }

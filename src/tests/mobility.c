@@ -161,8 +161,11 @@ static void prediction_ui(void){
  nfaves=1;nrecents=0;faves[0].lat=pred_north.lat;faves[0].lon=pred_north.lon;copystr(faves[0].name,sizeof(faves[0].name),"Work");
  hw_bluetooth_enabled=btui.connected=1;set_band("CD");btui.playing=1;bt_control_mode=1;hud_reset_animations();
  assert(!hud_suggestion_shortcut_ready());prediction_draw();
- assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"BACK to review"));assert(!hud_suggestion_shortcut_ready());
- key_handle(K_ENTER);assert(bt_transport_press.kind==BT_TRANSPORT_PLAY_PAUSE&&screen==SCR_MAP&&!trip.active);
+ /* Persistent BT CTRL lets temporary driving banners show "OK to review" and take OK priority,
+  * while keeping bt_control_mode persisted after reviewing or returning to driving. */
+ assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"OK to review"));assert(hud_suggestion_shortcut_ready());
+ key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0&&menu_suggestion_current()&&bt_control_mode);
+ key_handle(K_BACK);assert(screen==SCR_MAP&&mob_suggest_valid&&!mob_declined_n&&!trip.active&&bt_control_mode);
  key_handle(K_BACK);assert(!bt_control_mode);prediction_draw();assert(hud_suggestion_shortcut_ready());
  key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0&&menu_suggestion_current());
  key_handle(K_BACK);assert(screen==SCR_MAP&&mob_suggest_valid&&!mob_declined_n&&!trip.active);
@@ -213,9 +216,11 @@ static void frequent_places(void){
  for(unsigned i=1;i<=5;i++)frequent_tick(now+i*1000,e+i,50);assert(sheet_page==P_CLOSED&&!mob_fave_prompted(pred_north));
  frequent_fixture(now,e,1);nfaves=1;faves[0].lat=pred_north.lat+10;faves[0].lon=pred_north.lon;
  frequent_wait(now,e);assert(sheet_page==P_CLOSED&&!mob_fave_prompted(pred_north));
- frequent_fixture(now,e,1);bt_control_mode=1;frequent_wait(now,e);assert(sheet_page==P_CLOSED&&!mob_fave_prompted(pred_north));
- bt_control_mode=0;frequent_tick(now+6000,e+6,0);assert(sheet_page==P_CONFIRM&&confirm_kind==5&&sheet_focus==1);
- key_handle(K_ENTER);assert(screen==SCR_MAP&&nfaves==0&&mob_fave_prompted(pred_north)&&mob.n==5&&mob.serial==5&&!trip.active);
+ /* Startup frequent-place confirmation appears even with persistent BT CTRL on and preserves it. */
+ frequent_fixture(now,e,1);bt_control_mode=1;frequent_wait(now,e);
+ assert(sheet_page==P_CONFIRM&&confirm_kind==5&&sheet_focus==1&&bt_control_mode);
+ key_handle(K_ENTER);assert(screen==SCR_MAP&&bt_control_mode&&nfaves==0&&mob_fave_prompted(pred_north)&&mob.n==5&&mob.serial==5&&!trip.active);
+ bt_control_mode=0;
  mob_fave_reset();assert(!mob_fave_prompted(pred_north));mob_fave_load();assert(mob_fave_prompted(pred_north));
  mob_session_begin(now+10000,1,pred_north.lat,pred_north.lon);frequent_arm_startup();frequent_wait(now+10000,e+10);assert(sheet_page==P_CLOSED);
  frequent_fixture(now,e,1);nrecents=1;recents[0].lat=pred_north.lat+20;recents[0].lon=pred_north.lon;copystr(recents[0].name,sizeof(recents[0].name),"Work");
@@ -443,17 +448,19 @@ static void two_diversions(void){
  hud_observed_route=R_READY;hud_navigation.kind=HUD_NONE;hud_reset_animations();
  assert(bt_controls_available());bt_control_mode=1;hud_capture_ms+=500;
  hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
- assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"BACK to review"));
- assert(hud_tween[HC_STATUS].target.flags&HUD_KEYS);assert(!hud_diversion_shortcut_ready());
+ assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"OK to review"));
+ assert(hud_tween[HC_STATUS].target.flags&HUD_KEYS);assert(hud_diversion_shortcut_ready());
  /* The one-line invitation does not grow, collapse or replay after time. */
  struct HudCard initial=hud_tween[HC_STATUS].target;
  assert(streq(initial.traffic_title,"Traffic diversion available")&&!initial.traffic_detail[0]);
  hud_capture_ms+=60000u;hud_prepare(5,hud_now_ms(),1);
  assert(hud_tween[HC_STATUS].target.box.h==initial.box.h);
- assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"BACK to review"));
+ assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"OK to review"));
  hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
- assert(!hud_diversion_shortcut_ready());
- key_handle(K_ENTER);assert(screen==SCR_MAP&&bt_control_mode&&traffic_offer_valid()&&bt_transport_press.kind==BT_TRANSPORT_PLAY_PAUSE);
+ assert(hud_diversion_shortcut_ready());
+ /* OK opens Diversion Preview directly even while persistent BT CTRL is on, and returning keeps BT CTRL active. */
+ key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_DIVERSION&&bt_control_mode);
+ key_handle(K_BACK);assert(!rp_active&&screen==SCR_MAP&&bt_control_mode);
  key_handle(K_BACK);assert(!bt_control_mode&&screen==SCR_MAP);
  hud_capture_ms+=500;hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
  assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"OK to review"));
