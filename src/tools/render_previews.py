@@ -291,8 +291,7 @@ def main():
                 'drive both Turn cards across chained normal turns and roundabouts.'),
             'v224-ml-eta-and-habits.gif': (
                 'Real Central London (Westminster to Paddington via Mayfair) spur-free '
-                'route and legal parallel-street usual-route alternative (Park Street and '
-                'Bryanston Street bypassing the Oxford Street dogleg) from the installed '
+                'route and a dynamically discovered legal usual-route alternative from the installed '
                 'CPR2 routing graph with zero historical traffic congestion, driven by '
                 'production unguided ml_pref_arcs search and calibrated '
                 'ETA variance (active route stays normal route colour with no yellow bypass).'),

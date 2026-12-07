@@ -328,7 +328,7 @@ V400_ROUTE_PREVIEW_EVENTS = (
     (7200, 'key_handle(K_ENTER);preview_v400_finish_recalc();assert(rp_active&&pref.avoid_motorways);'),
     (8100, 'pref.theme=THEME_NIGHT;refresh_theme();assert(theme_resolved==1&&rp_drawer==RP_DRAWER_OPTIONS);'),
     (8700, 'key_handle(K_BACK);assert(!rp_drawer_open);'),
-    (9200, 'key_handle(K_RIGHT);assert(rp_action_focus==RP_ACT_START);key_handle(K_ENTER);pref.autozoom=0;manual_zoom=6;gps.mph10=280;render_background_dirty=1;assert(!rp_active&&screen==SCR_MAP&&route_status==R_READY);'),
+    (9200, 'assert(!rp_show_confirm_button());key_handle(K_MAP);pref.autozoom=0;manual_zoom=6;gps.mph10=280;render_background_dirty=1;assert(!rp_active&&screen==SCR_MAP&&route_status==R_READY);'),
 )
 V400_ROUTE_PREVIEW_SAMPLES = sorted({0,10600}
     | {at+step for at,_ in V400_ROUTE_PREVIEW_EVENTS for step in TWEEN_STEPS}
@@ -348,7 +348,7 @@ V400_NAV_DIV_SAMPLES = sorted({0,8400}
     | {at+step for at in (1200,3900,6000,7400) for step in EXPLORE_SAMPLES})
 
 V400_TRIP_SUMMARY_EVENTS = (
-    (500, 'key_handle(K_MAP);assert(rp_mode==RP_MODE_ROUTE&&freecam);'),
+    (500, 'key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_ROUTE&&freecam&&rp_count==3&&rp_choice_tabs()==3&&!rp_show_confirm_button());'),
     (1500, 'preview_v400_trigger_summary();assert(ts_active&&ts_mode==TS_SHUTDOWN&&!ts_scan_paused&&!rp_active&&!freecam&&freecam_anim_mode==FC_ANIM_FRAME_CAR);'),
     (2300, 'ts_service(hud_now_ms(),1);assert(ts_active&&!ts_scan_paused);'),
     (3600, 'preview_clp3_qr(31,\'A\',1);ts_service(hud_now_ms(),1);assert(ts_active&&ts_scan_paused);'),
@@ -576,7 +576,7 @@ def catalog(sender_receipts=None):
     add('Offline routing','coordinate-route-preview','Preview the offline route to the named coordinates',
         coordinate_start+'coordinate_route_ready();')
     motion('Offline routing','coordinate-route-ready','Calculated coordinate route and journey estimate',
-           coordinate_start+'coordinate_route_ready();settle();key_handle(K_ENTER);assert(!rp_active&&streq(recents[0].name,"PICCADILLY"));',
+           coordinate_start+'coordinate_route_ready();settle();key_handle(K_MAP);assert(!rp_active&&streq(recents[0].name,"PICCADILLY"));',
            ((0,''),),ROUTE_READY_SAMPLES)
     map_start='map_point_preview("calculating");'
     add('Offline routing','map-point-driving','Start with no route', 'map_point_preview("driving");')
@@ -1607,41 +1607,24 @@ static s32 demo_usual_lat[ROUTE_PATH_MAX], demo_usual_lon[ROUTE_PATH_MAX];
 static u32 demo_usual_node[ROUTE_PATH_MAX], demo_usual_arc[ROUTE_PATH_MAX], demo_usual_phys[ROUTE_PATH_MAX];
 static u32 demo_usual_seg_m[ROUTE_PATH_MAX], demo_usual_seg_cost[ROUTE_PATH_MAX];
 static struct TrafficPoint demo_usual_path[TRAFFIC_PATH_MAX];
-static int preview_find_london_usual_route(u32 now)
+/* Try a candidate window using the real traffic search, then train the
+ * simulated familiar roads and require a real unguided usual-route offer. */
+static int preview_try_london_usual_window(int cand_a, int cand_b, u32 block,
+                                          int origin_head, u32 now)
 {
     const u32 epoch = mob_epoch(2026, 10, 21, 14, 15, 0);
-    route_cancel();
-    mob_model_reset(); ml_reset(); traffic_learning_reset();
-    pref.avoid_motorways = pref.avoid_tolls = pref.avoid_ferries = 0;
-    gps.fix = 1;
-    gps.mph10 = 0;
-    gps.course = track_course = display_course = 120;
-    display_course_valid = 1;
-    /* Central London (Westminster -> Paddington via Mayfair):
-     * main route jogs right onto Oxford Street and left up Portman Street;
-     * the unguided-learned usual route continues straight up parallel Park Street
-     * and Bryanston Street (span ~567 m, sep ~161 m, 710 m vs 739 m). */
-    gps.lat = track_lat = 5150100;
-    gps.lon = track_lon = -12460;
-    track_valid = 1;
-    assert(route_start(5151540, -17420));
-    u32 deadline = s_now_ms() + 120000u;
-    while (route_status == R_CALC && time_before_u32(s_now_ms(), deadline))
-        route_service_until(s_now_ms() + 12u);
-    assert(route_status == R_READY && route_n > 300);
-    for (int i = 1; i < route_n - 2; i++) {
-        assert(!route_cleanup_uturn(i));
-        assert(route_seg_phys[i] == ROUTE_NOARC ||
-               route_seg_phys[i] != route_seg_phys[i + 1] ||
-               route_seg_arc[i] == route_seg_arc[i + 1]);
-    }
-    int cand_a = 267, cand_b = 287;
-    struct CprNode anode;
-    assert(route_read_node(route_node[cand_a], &anode));
+    struct CprNode anode, bnode;
+    if (cand_a <= origin_head || cand_b <= cand_a || cand_b >= route_n - 1 ||
+        route_node[cand_a] == ROUTE_NOARC || route_node[cand_b] == ROUTE_NOARC ||
+        block == ROUTE_NOARC ||
+        !route_read_node(route_node[cand_a], &anode) ||
+        !route_read_node(route_node[cand_b], &bnode) || anode.comp != bnode.comp)
+        return 0;
     route_dest_comp = anode.comp;
     u32 raw = 0;
     for (int i = cand_a + 1; i <= cand_b; i++)
         raw = sat_add32(raw, route_seg_cost[i]);
+    if (!raw || raw > 6000u) return 0;
     /* Discover the legal parallel street geometry first, then clear ALL traffic data
      * and run production traffic_scan_ex() purely from unguided learned ml_pref_arcs. */
     mob_model_reset(); ml_reset();
@@ -1656,11 +1639,12 @@ static int preview_find_london_usual_route(u32 now)
         while (i <= cand_b && route_seg_arc[i] == arc) i++;
     }
     route_head = cand_a - 3;
+    if (route_head < origin_head) route_head = origin_head;
     traffic_invalidate(); traffic_search_kind = 0;
-    assert(traffic_search_start(cand_a, cand_b, route_seg_arc[cand_b], raw, 0, now));
+    if (!traffic_search_start(cand_a, cand_b, block, raw, 0, now)) return 0;
     for (int s = 0; traffic_searching && s < 1024; s++) traffic_search_step(now);
     traffic_search_cancel();
-    assert(traffic_offer_valid() && traffic_offer_n >= 6 && traffic_prepare_offer());
+    if (!traffic_offer_valid() || traffic_offer_n < 6 || !traffic_prepare_offer()) return 0;
     int ta = traffic_begin_idx;
     u32 alt_keys[64]; int alt_kn = 0;
     for (int i = 1; i < traffic_offer_n; i++) {
@@ -1670,11 +1654,11 @@ static int preview_find_london_usual_route(u32 now)
         if (!dup && alt_kn < 64) alt_keys[alt_kn++] = ak;
     }
     u32 fork_key = traffic_key_for_arc(route_seg_arc[ta], 0);
-    assert(fork_key && alt_kn > 0);
+    if (!fork_key || !alt_kn) return 0;
     int head = ta - 1;
     u32 hm = 0;
-    while (head > 0 && hm < 90u) { hm += route_seg_m[head + 1]; head--; }
-    if (head < 0) head = 0;
+    while (head > origin_head && hm < 90u) { hm += route_seg_m[head + 1]; head--; }
+    if (head < origin_head) head = origin_head;
     /* Clear all historical traffic so this is a pure, clear-road usual-route suggestion
      * discovered through production traffic_find_unguided_usual(). */
     mob_model_reset(); ml_reset();
@@ -1694,6 +1678,9 @@ static int preview_find_london_usual_route(u32 now)
     for (int s = 0; traffic_searching && s < 1024; s++) traffic_search_step(now);
     traffic_search_cancel();
     if (traffic_offer_valid() && ml_offer_kind == 1 && !traffic_warn && traffic_saving < 600u && traffic_prepare_offer()) {
+        struct CprNode node;
+        if (route_node[traffic_begin_idx] == ROUTE_NOARC ||
+            !route_read_node(route_node[traffic_begin_idx], &node)) return 0;
         demo_usual_n = route_n;
         demo_usual_region = atlas_route_region;
         demo_usual_head = route_head;
@@ -1710,11 +1697,93 @@ static int preview_find_london_usual_route(u32 now)
         memcpy(demo_usual_seg_m, route_seg_m, sizeof(demo_usual_seg_m));
         memcpy(demo_usual_seg_cost, route_seg_cost, sizeof(demo_usual_seg_cost));
         memcpy(demo_usual_path, traffic_path, sizeof(struct TrafficPoint) * demo_usual_offer_n);
-        struct CprNode node;
-        assert(route_read_node(route_node[demo_usual_a], &node));
         demo_usual_comp = node.comp;
         return 1;
     }
+    return 0;
+}
+static int preview_find_london_usual_route(u32 now)
+{
+    route_cancel();
+    mob_model_reset(); ml_reset(); traffic_learning_reset();
+    pref.avoid_motorways = pref.avoid_tolls = pref.avoid_ferries = 0;
+    gps.fix = 1;
+    gps.mph10 = 0;
+    gps.course = track_course = display_course = 120;
+    display_course_valid = 1;
+    /* Central London (Westminster -> Paddington via Mayfair). Find a
+     * legal familiar alternative on the currently installed graph. */
+    gps.lat = track_lat = 5150100;
+    gps.lon = track_lon = -12460;
+    track_valid = 1;
+    assert(route_start(5151540, -17420));
+    u32 deadline = s_now_ms() + 120000u;
+    while (route_status == R_CALC && time_before_u32(s_now_ms(), deadline))
+        route_service_until(s_now_ms() + 12u);
+    assert(route_status == R_READY && route_n > 2);
+    for (int i = 1; i < route_n - 2; i++) {
+        assert(!route_cleanup_uturn(i));
+        assert(route_seg_phys[i] == ROUTE_NOARC ||
+               route_seg_phys[i] != route_seg_phys[i + 1] ||
+               route_seg_arc[i] == route_seg_arc[i + 1]);
+    }
+    /* Geometry vertices are not necessarily graph nodes. Work backwards
+     * from Paddington, sampling legal turn states at physical-distance
+     * intervals rather than depending on point indices from an older map.
+     * Try several spans/blocked arcs, with a fixed attempt budget. */
+    const int origin_head = route_head;
+    const u32 origin_comp = route_dest_comp;
+    const s32 origin_lat = gps.lat, origin_lon = gps.lon;
+    const u32 spans[] = {500u, 700u, 350u, 900u, 250u, 1100u, 1500u};
+    int attempts = 0;
+    u32 back_m = 0, last_m = 0;
+    int have_last = 0;
+    for (int a = route_n - 3; a > origin_head && attempts < 420; a--) {
+        back_m = sat_add32(back_m, route_seg_m[a + 1]);
+        if (route_node[a] == ROUTE_NOARC || route_seg_arc[a] == ROUTE_NOARC)
+            continue;
+        if (have_last && back_m - last_m < 30u) continue;
+        have_last = 1; last_m = back_m;
+        int previous_b = -1;
+        for (unsigned d = 0; d < sizeof(spans)/sizeof(spans[0]) && attempts < 420; d++) {
+            u32 metres = 0;
+            int b = -1;
+            for (int i = a + 1; i < route_n - 1; i++) {
+                metres = sat_add32(metres, route_seg_m[i]);
+                if (metres >= spans[d] && route_node[i] != ROUTE_NOARC) {
+                    b = i; break;
+                }
+            }
+            if (b <= a + 1 || b == previous_b) continue;
+            previous_b = b;
+            u32 blocks[] = {route_seg_arc[b], route_seg_arc[a + (b-a)/2],
+                            route_seg_arc[a + 1]};
+            for (unsigned k = 0; k < sizeof(blocks)/sizeof(blocks[0]) && attempts < 420; k++) {
+                if (blocks[k] == ROUTE_NOARC ||
+                    (k > 0 && blocks[k] == blocks[0]) ||
+                    (k > 1 && blocks[k] == blocks[1])) continue;
+                route_head = origin_head;
+                route_dest_comp = origin_comp;
+                gps.lat = track_lat = origin_lat;
+                gps.lon = track_lon = origin_lon;
+                traffic_invalidate();
+                attempts++;
+                if (preview_try_london_usual_window(a, b, blocks[k], origin_head, now)) {
+                    printf("London usual-route fixture: nodes at %d..%d, %d candidate searches\n",
+                           demo_usual_a, demo_usual_b, attempts);
+                    return 1;
+                }
+            }
+        }
+    }
+    route_head = origin_head;
+    route_dest_comp = origin_comp;
+    gps.lat = track_lat = origin_lat;
+    gps.lon = track_lon = origin_lon;
+    traffic_invalidate();
+    mob_model_reset(); ml_reset();
+    fprintf(stderr, "London usual-route fixture: no valid familiar alternative after %d candidate searches (route_n=%d)\n",
+            attempts, route_n);
     return 0;
 }
 static void preview_ml_eta_habits_seed(void)
@@ -1768,7 +1837,7 @@ static void preview_ml_eta_habits_seed(void)
     if (heading >= 0 && heading < 360)
         gps.course = track_course = display_course = heading;
     display_course_valid = 1;
-    /* Use Z5 so the full split, parallel Park Street usual corridor and rejoin are visible. */
+    /* Use Z5 to frame the familiar alternative and its split/rejoin. */
     pref.autozoom = 0;
     manual_zoom = 5;
     auto_zoom_level = -1;
@@ -2172,7 +2241,7 @@ static void preview_route_calculation_done(void){
 }
 static void preview_finish_route(void){
  preview_route_calculation_done();
- if(trip_manual_preview){assert(rp_active);key_handle(K_ENTER);}
+ if(trip_manual_preview){assert(rp_active);key_handle(K_MAP);}
 }
 static void coordinate_route_start(void){
  coordinate_preview("saved");
@@ -2210,7 +2279,7 @@ static void preview_map_point_framed(void){
 static void preview_map_point_finish(void){
  preview_map_point_framed();
  settle();
- key_handle(K_ENTER);
+ key_handle(K_MAP);
  assert(!rp_active&&screen==SCR_MAP&&route_status==R_READY);
 }
 static void three_stops(void){trip.count=4;trip.active_idx=0;for(int i=0;i<3;i++){trip.target[i].lat=5348000+i*100;trip.target[i].lon=-224200-i*100;snprintf(trip.target[i].name,sizeof(trip.target[i].name),"Stop %d",i+1);}trip.target[3]=trip.target[0];copystr(trip.target[3].name,sizeof(trip.target[3].name),"Home");}
@@ -2759,12 +2828,12 @@ static void preview_v400_div_setup(int mode){
 }
 static void preview_v400_nav_div_seed(void){preview_v400_div_setup(0);}
 static void preview_v400_trip_summary_seed(void){
- demo_v30_restore_manchester(1);
+ /* Reuse the real three-alternative route preview, including its cache. */
+ preview_v400_route_preview_seed();
  pref.theme=THEME_NIGHT;refresh_theme();
  pref.trip_summary=1;
  gps.mph10=120;manual_zoom=7;
  roadctx.valid=1;roadctx.speed=30;roadctx.speed_flags=2;
- copystr(roadctx.street,sizeof(roadctx.street),"Piccadilly Approach");
  /* Seed realistic completed trip telemetry for the shutdown summary screen (28 min, 32 mph avg) */
  ts_reset_live();
  ts_live.started=1;
@@ -2774,8 +2843,8 @@ static void preview_v400_trip_summary_seed(void){
  ts_live.cur.dist_m=23820u;ts_live.cur.dur_s=1680u;ts_live.cur.moving_s=1490u;
  ts_live.cur.max_mph10=580u;ts_live.cur.avg_mph10=320u;
  ts_live.cur.start_lat=5348390;ts_live.cur.start_lon=-224460;
- ts_live.cur.end_lat=5347740;ts_live.cur.end_lon=-223090;
- copystr(ts_live.cur.dest_name,sizeof(ts_live.cur.dest_name),"Manchester Piccadilly");
+ ts_live.cur.end_lat=gps.lat;ts_live.cur.end_lon=gps.lon;
+ copystr(ts_live.cur.dest_name,sizeof(ts_live.cur.dest_name),"A5081 Parkway");
  screen=SCR_MAP;render_background_dirty=1;
 }
 static void preview_v400_trigger_summary(void){

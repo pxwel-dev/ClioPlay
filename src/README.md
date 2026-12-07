@@ -308,8 +308,10 @@ styling, transitions and temporary display time.
 In Explore, press **OK** to open the bottom point confirmation. Choose **Route
 here**, or choose between **Add as stop** and **Route as new** during an active
 trip. The route frames on the map while it calculates. Press **OK** on a route
-choice, or use **Start** or **Update** when offered to return to driving with guidance. **BACK** closes the
-point confirmation while preserving the Explore view.
+choice to apply it without closing the preview, then press **MAP** to return to
+driving with guidance. With only one route, use **MAP** to accept and leave
+the preview. **BACK** closes the point confirmation while preserving the
+Explore view.
 
 #### Auto zoom and close-up street names
 
@@ -338,9 +340,15 @@ grace period and then eases back to the GPS-based position, even while parked.
 - **With an active route**, press **MAP** to frame the route. Use **Left / Right**
   to compare available alternatives and select **Trip** or **Options**.
   **Trip** lists itinerary legs with their ETAs. Select a leg to frame it, then
-  choose an alternative if one is available. Press **OK** on the selected route
-  to apply the whole itinerary. The **Start** or **Update** button is available
-  when the route tabs are unavailable or a start countdown is active.
+  choose an alternative if one is available. The active leg and future legs
+  retain their available alternatives (up to three), with the chosen route
+  selected when the preview is reopened. Press **OK** on a route choice to
+  apply the whole itinerary and stay in the preview. Use **MAP** or **BACK**
+  to return to driving; accepted changes are retained. **BACK** discards
+  unconfirmed choices and cancels an unaccepted new or changed itinerary.
+  Normal previews have no **Start / Update** button; use **MAP** to accept
+  an unaccepted new or changed itinerary if there is only one route. The
+  separate hands-free phone-start countdown is unchanged.
   An itinerary can contain up to 24 targets, including
   the destination and silent via-points sent from ClioPlay Link.
 - The **Trip** drawer keeps **Add stop**, **New** and **Cancel** at the bottom.

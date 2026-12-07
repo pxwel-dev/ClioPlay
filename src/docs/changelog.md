@@ -13,9 +13,12 @@ and preserves saved trips, places, settings and Bluetooth pairings.
 - Slimmed the GPS compass needle in both the full dial and compact badge.
 - Explore transitions use the framebuffer's second page when supported. Each
   camera frame is complete before the display switches to it.
-- Press **OK** on a route choice in Trips Preview to apply the itinerary.
-  **Start** or **Update** remains available when the route tabs are unavailable
-  or a start countdown is active.
+- Trips Preview retains available alternatives for the active leg as well as
+  upcoming legs, with the chosen route selected when reopening the preview.
+  Press **OK** on a route choice to apply the itinerary without leaving the
+  preview; use **MAP** or **BACK** to return to driving. Removed the redundant
+  **Start / Update** button from normal previews. The hands-free phone-start
+  countdown remains available.
 
 ## Version 4.1.1
 

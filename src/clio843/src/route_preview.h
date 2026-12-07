@@ -60,6 +60,8 @@ static struct RouteOptions rp_main;
 /* Allocate the per-leg comparison data only while editing a multi-stop trip. */
 static struct RouteOptions *rp_future;
 static int rp_leg=-1,rp_update_pending,rp_frame_pending;
+/* The live route is not necessarily the highlighted preview tab. */
+static int rp_applied;
 static u32 rp_draft_paths[TRIP_MAX_TARGETS];
 static struct RouteOptions*rp_view(void){
  return rp_future&&rp_leg>trip.active_idx?&rp_future[rp_leg]:&rp_main;
@@ -292,7 +294,7 @@ static void rp_clear_state(void){
  rp_explore_from_hub=0;rp_explore_confirm=0;rp_explore_focus=0;rp_explore_name[0]=0;
  rp_crosshair_from=rp_crosshair_to=0;
  rp_focus_zone=RP_ZONE_ROUTES;rp_action_focus=RP_ACT_START;
- rp_countdown_active=0;rp_count=0;rp_selected=0;rp_reason=RP_REASON_NONE;
+ rp_countdown_active=0;rp_count=0;rp_selected=0;rp_applied=0;rp_reason=RP_REASON_NONE;
  rp_prev_valid=0;rp_armed_from_phone=0;rp_leg=-1;rp_update_pending=rp_frame_pending=0;
  if(rp_future)s_munmap(rp_future,sizeof(*rp_future)*TRIP_MAX_TARGETS);
  rp_future=0;
@@ -894,14 +896,17 @@ static int rp_choice_tabs(void){
  return !rp_recalc&&!rp_update_pending&&rp_view()->count>1?rp_view()->count:0;
 }
 static int rp_show_confirm_button(void){
- return rp_countdown_active||!rp_choice_tabs();
+ /* Only the separate hands-free phone countdown needs a Start control. */
+ return rp_countdown_active;
 }
 static void rp_fix_dock_focus(void){
- if(!rp_show_confirm_button()&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_START)
-  rp_focus_zone=RP_ZONE_ROUTES;
- else if(!rp_choice_tabs()&&rp_focus_zone==RP_ZONE_ROUTES){
+ int tabs=rp_choice_tabs(),confirm=rp_show_confirm_button();
+ if(!confirm&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_START){
+  rp_focus_zone=tabs?RP_ZONE_ROUTES:RP_ZONE_ACTIONS;
+  rp_action_focus=RP_ACT_TRIP;
+ }else if(!tabs&&rp_focus_zone==RP_ZONE_ROUTES){
   rp_focus_zone=RP_ZONE_ACTIONS;
-  rp_action_focus=RP_ACT_START;
+  rp_action_focus=confirm?RP_ACT_START:RP_ACT_TRIP;
  }
 }
 static void rp_mode2_layout(struct HudBox dock,u32 now,struct RpMode2Layout*L){
@@ -1485,6 +1490,7 @@ static int rp_cached_valid(void){
         rp_cached_avoid==pref_avoid_mask();
 }
 
+static void rp_cache_choices(int selected);
 static void rp_enter(u32 now){
  int was_recalc=rp_recalc;
  rp_armed=0;rp_recalc=0;
@@ -1494,13 +1500,19 @@ static void rp_enter(u32 now){
  }
  diversion_preview_clear();
  trip_plan_abort_active();
- if(!chst&&rp_cached_valid()){
+ int from_cache=!chst&&rp_cached_valid();
+ if(from_cache){
   rp_count=rp_cached_count;rp_selected=0;
   for(int i=0;i<rp_count;i++)rp_alt[i]=rp_cached[i];
   int count=rp_count;
   rp_fill_primary(now);
   rp_count=count;
- }else rp_extract_alternatives(now);
+ }else{
+  rp_extract_alternatives(now);
+  /* Retain the alternatives before the search arena is released. */
+  if(rp_count>1)rp_cache_choices(0);
+ }
+ rp_applied=0;
  if(!rp_count){
   if(trip_manual_preview)rp_leave_manual(now,1);
   return;
@@ -1515,8 +1527,8 @@ static void rp_enter(u32 now){
  rp_begin_session(RP_MODE_ROUTE,now);
  rp_pick_mode=RP_PICK_NONE;rp_pick_return_route=0;rp_pin_valid=0;
  if(!was_recalc){
-  rp_focus_zone=rp_count>1&&!trip_manual_preview?RP_ZONE_ROUTES:RP_ZONE_ACTIONS;
-  rp_action_focus=RP_ACT_START;
+  rp_focus_zone=rp_count>1?RP_ZONE_ROUTES:RP_ZONE_ACTIONS;
+  rp_action_focus=RP_ACT_TRIP;
  }else if(rp_count<=1){
   rp_focus_zone=RP_ZONE_ACTIONS;
  }
@@ -1524,12 +1536,14 @@ static void rp_enter(u32 now){
   rp_future=s_mmap2(0,sizeof(*rp_future)*TRIP_MAX_TARGETS,PROT_READ_|PROT_WRITE_,MAP_PRIVATE_|MAP_ANONYMOUS_,-1,0);
  if(rp_leg<trip.active_idx||rp_leg>=trip.count)rp_leg=trip.active_idx;
  int draft=rp_find_path(&rp_main,rp_draft_paths[trip.active_idx]);
- int saved=rp_reason==RP_REASON_START?-1:rp_find_path(&rp_main,trip_leg_choice(trip.active_idx));
+ /* Cached slot zero is the live route even after progress shortens its path key. */
+ int saved=from_cache?0:(rp_reason==RP_REASON_START?-1:rp_find_path(&rp_main,trip_leg_choice(trip.active_idx)));
  if(draft>=0)rp_selected=draft;
  else if(saved>=0)rp_selected=saved;
  if(rp_armed_from_phone&&gps.fix&&gps.mph10>=50){
   rp_countdown_active=1;rp_countdown_end=now+RP_AUTO_START_MS;
  }else rp_countdown_active=0;
+ if(rp_countdown_active&&!rp_choice_tabs())rp_action_focus=RP_ACT_START;
  rp_frame_camera();
  rp_prepare(now);
  render_background_dirty=1;
@@ -1875,23 +1889,26 @@ static void rp_request_manual(u32 now){
 }
 
 static void rp_recalculate(void);
-static void rp_confirm(u32 now){
+static void rp_accept_choices(u32 now,int exit_after){
  if(!rp_active||rp_mode!=RP_MODE_ROUTE||rp_recalc||route_status!=R_READY||!rp_count)return;
  if(rp_requested_leg()>=0){
   for(int i=trip.active_idx+1;i<trip.count;i++){
    if(rp_draft_paths[i]&&!rp_future[i].count&&tp_local_leg(i)&&trip_legs[i].status<TLEG_UNREACHABLE){
-    rp_update_pending=1;rp_serial++;return;
+    rp_update_pending=exit_after?2:1;rp_serial++;return;
    }
   }
  }
- if(rp_selected>0&&!rp_activate_alternative(&rp_alt[rp_selected])){rp_recalculate();return;}
- if(trip_manual_preview)rp_cache_choices(rp_selected);
+ int active_changed=rp_selected!=rp_applied;
+ if(active_changed&&!rp_activate_alternative(&rp_alt[rp_selected])){rp_recalculate();return;}
+ rp_applied=rp_selected;
+ /* Cache every accepted route. Preserve the tab order in the open preview. */
+ rp_cache_choices(rp_applied);
  int choices_changed=0;
  if(trip_draft_start||(!trip_manual_preview&&rp_reason==RP_REASON_START)){
   memzero(trip_leg_choices,sizeof(trip_leg_choices));
   choices_changed=1;
  }
- if(rp_selected||rp_draft_paths[trip.active_idx]){
+ if(active_changed||rp_draft_paths[trip.active_idx]){
   trip_set_leg_choice(trip.active_idx,rp_alt[rp_selected].path_key);
   choices_changed=1;
  }
@@ -1908,7 +1925,24 @@ static void rp_confirm(u32 now){
  }
  if(trip_manual_preview)rp_commit_itinerary();
  if(choices_changed)save_trip();
- rp_exit_to_driving(now);
+ memzero(rp_draft_paths,sizeof(rp_draft_paths));
+ rp_update_pending=rp_countdown_active=0;
+ /* Accepted changes are live; BACK/MAP must not roll them back. */
+ rp_reason=RP_REASON_BROWSE;rp_prev_valid=0;rp_armed_from_phone=0;
+ if(exit_after){rp_exit_to_driving(now);return;}
+ if(rp_view()->count>1&&!rp_drawer_open)rp_focus_zone=RP_ZONE_ROUTES;
+ rp_fix_dock_focus();
+ rp_prepare(now);rp_serial++;render_background_dirty=1;
+}
+static void rp_confirm(u32 now){rp_accept_choices(now,1);}
+
+static void rp_map_exit(u32 now){
+ if(rp_mode!=RP_MODE_ROUTE){rp_exit_to_driving(now);return;}
+ if(rp_update_pending){rp_update_pending=2;return;}
+ if(trip_manual_preview&&trip_draft_valid&&!rp_recalc&&route_status==R_READY&&rp_count)rp_confirm(now);
+ else if(trip_manual_preview)rp_leave_manual(now,0);
+ else if(rp_reason==RP_REASON_BROWSE||rp_recalc||route_status!=R_READY||!rp_count)rp_exit_to_driving(now);
+ else rp_confirm(now);
 }
 
 static void rp_cancel(u32 now){
@@ -2154,7 +2188,10 @@ static void rp_service(u32 now){
   rp_frame_pending=0;
   rp_frame_camera();rp_prepare(now);rp_serial++;render_background_dirty=1;
  }
- if(rp_update_pending&&rp_requested_leg()<0){rp_update_pending=0;rp_confirm(now);return;}
+ if(rp_update_pending&&rp_requested_leg()<0){
+  int exit_after=rp_update_pending==2;rp_update_pending=0;
+  rp_accept_choices(now,exit_after);return;
+ }
  if(rp_countdown_active&&!time_before_u32(now,rp_countdown_end)){
   rp_confirm(now);
   return;
@@ -2234,7 +2271,7 @@ static void rp_glide_mode1_drawer(int next_kind,u32 now){
 }
 
 static int rp_key_sub(int code,u32 now){
- if(code==K_MAP){rp_exit_to_driving(now);return 1;}
+ if(code==K_MAP){rp_map_exit(now);return 1;}
  if(code==K_MENU){rp_fold_drawers_for_menu(now);menu_open(P_SETTINGS,0,now);return 1;}
  if(rp_sub==RP_SUB_CANCEL){
   if(code==K_BACK){rp_set_sub(RP_SUB_NONE,0,now);return 1;}
@@ -2341,7 +2378,7 @@ static int rp_key_sub(int code,u32 now){
 }
 
 static int rp_key_drawer(int code,u32 now){
- if(code==K_MAP){rp_exit_to_driving(now);return 1;}
+ if(code==K_MAP){rp_map_exit(now);return 1;}
  if(code==K_MENU){rp_fold_drawers_for_menu(now);menu_open(P_SETTINGS,0,now);return 1;}
  if(code==K_SR||code==K_ESC){
   freecam_stop_framing();
@@ -2514,7 +2551,10 @@ static int rp_key_drawer(int code,u32 now){
 
 static int rp_key(int code,u32 now){
  if(!rp_active)return 0;
+ int countdown_ok=rp_mode==RP_MODE_ROUTE&&rp_countdown_active&&code==K_ENTER&&
+  !rp_drawer_open&&!rp_sub_open&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_START;
  rp_countdown_active=0;
+ if(countdown_ok){rp_accept_choices(now,0);return 1;}
  if(rp_mode==RP_MODE_ROUTE)rp_fix_dock_focus();
  if(rp_sub_open)return rp_key_sub(code,now);
  if(rp_drawer_open)return rp_key_drawer(code,now);
@@ -2695,16 +2735,11 @@ static int rp_key(int code,u32 now){
    }
    if(rp_action_focus==RP_ACT_OPTIONS){rp_set_drawer_kind(RP_DRAWER_OPTIONS,1,now);return 1;}
   }
-  if(!rp_recalc)rp_confirm(now);
+  if(!rp_recalc&&rp_focus_zone==RP_ZONE_ROUTES&&rp_choice_tabs())rp_accept_choices(now,0);
   return 1;
  }
  if(code==K_BACK){rp_cancel(now);return 1;}
- if(code==K_MAP){
-  if(trip_manual_preview)rp_leave_manual(now,0);
-  else if(rp_reason==RP_REASON_BROWSE||rp_recalc||route_status!=R_READY||!rp_count)rp_exit_to_driving(now);
-  else rp_confirm(now);
-  return 1;
- }
+ if(code==K_MAP){rp_map_exit(now);return 1;}
  if(code==K_MENU){
   rp_fold_drawers_for_menu(now);
   menu_open(P_SETTINGS,0,now);
@@ -2744,7 +2779,8 @@ static int rp_key(int code,u32 now){
   rp_serial++;render_background_dirty=1;return 1;
  }
  if(code==K_UP||code==K_DOWN){
-  if(code==K_UP&&rp_focus_zone==RP_ZONE_ACTIONS){
+  if(code==K_UP&&rp_focus_zone==RP_ZONE_ACTIONS&&
+     (rp_choice_tabs()||!rp_future||trip.count-trip.active_idx<=1)){
    if(rp_action_focus==RP_ACT_TRIP){
     rp_set_drawer_kind(RP_DRAWER_TRIP,1,now);
     int has_div=(!trip_draft_valid&&traffic_offer_valid())?1:0;

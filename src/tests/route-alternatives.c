@@ -202,6 +202,7 @@ static void test_preview_ui_and_flows(void){
  assert(clock.a==256);
  rp_enter(now);
  assert(rp_active&&rp_mode==RP_MODE_ROUTE&&rp_count==1&&rp_selected==0&&freecam==1&&!rp_countdown_active);
+ assert(!rp_show_confirm_button()&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_TRIP);
 
  assert(!sheet_page&&menu_at==rp_entered_at&&rp_entered_at==now);
  assert(menu_pose(now).a>menu_pose(now+RP_ENTER_MS/2).a&&menu_pose(now+RP_ENTER_MS).a==0);
@@ -379,7 +380,8 @@ static void test_preview_ui_and_flows(void){
  rp_alt[1]=rp_alt[0];rp_count=2;rp_focus_zone=RP_ZONE_ROUTES;
  assert(rp_key(K_RIGHT,now+11500u)&&rp_active&&!rp_countdown_active&&rp_selected==1);
  assert(rp_key(K_LEFT,now+11550u)&&rp_selected==0);
- assert(rp_key(K_ENTER,now+11600u)&&!rp_active&&trip.active);
+ assert(rp_key(K_ENTER,now+11600u)&&rp_active&&trip.active&&rp_reason==RP_REASON_BROWSE);
+ assert(rp_key(K_MAP,now+11700u)&&!rp_active&&trip.active);
 
  /* Verify Settings -> Navigation has 8 rows including all 3 Avoid toggles. */
  assert(settings_groups[2].count==8&&settings_row(P_SET_NAV,4)==19&&settings_row(P_SET_NAV,5)==20&&settings_row(P_SET_NAV,6)==21&&settings_row(P_SET_NAV,7)==23);
@@ -431,7 +433,9 @@ static void test_multileg_preview(void){
  rp_key(K_UP,now);
  assert(rp_leg==1&&rp_view()->selected==1);
  rp_key(K_ENTER,now);
- assert(!rp_active&&trip_leg_choice(1)==outbound&&trip_leg_choice(2)==inbound);
+ assert(rp_active&&rp_leg==1&&rp_view()->selected==1&&trip_leg_choice(1)==outbound&&trip_leg_choice(2)==inbound);
+ assert(!rp_draft_paths[1]&&!rp_draft_paths[2]&&!rp_show_confirm_button());
+ assert(rp_key(K_MAP,now)&&!rp_active&&trip.active);
  /* Reopen, edit and dismiss. The saved selections and route geometry remain. */
  menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);
  key_handle(K_ENTER);
@@ -450,6 +454,28 @@ static void test_multileg_preview(void){
  assert(route_status==R_READY&&!rp_active&&!(route_used_flags()&CPR_ARC_HAS_MWAY));
  rp_fill_primary(now);
  assert(rp_alt[0].path_key==outbound);
+ /* A previously selected future leg is now active. Alternatives survive
+  * confirming, switching back, and reopening from either entry point. */
+ assert(rp_cached_valid()&&rp_cached_count>=2);
+ menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);key_handle(K_ENTER);
+ int count=rp_count;
+ assert(rp_active&&rp_leg==trip.active_idx&&count>=2&&rp_selected==0&&!rp_show_confirm_button());
+ assert(rp_alt[0].path_key==outbound);
+ assert(rp_key(K_RIGHT,now)&&rp_selected==1);
+ u32 changed=rp_alt[1].path_key;
+ assert(changed&&changed!=outbound);
+ assert(rp_key(K_ENTER,now)&&rp_active&&rp_count==count&&rp_selected==1&&trip_leg_choice(1)==changed);
+ assert(rp_key(K_LEFT,now)&&rp_selected==0);
+ assert(rp_key(K_ENTER,now)&&rp_active&&rp_count==count&&rp_selected==0&&trip_leg_choice(1)==outbound);
+ assert(rp_key(K_BACK,now)&&!rp_active&&trip.active&&trip_leg_choice(1)==outbound);
+ rp_open_hub(now);
+ assert(rp_active&&rp_count==count&&rp_selected==0&&rp_alt[0].path_key==outbound);
+ assert(rp_key(K_RIGHT,now)&&rp_selected==1);
+ assert(rp_key(K_ENTER,now)&&rp_active&&trip_leg_choice(1)==changed);
+ assert(rp_key(K_MAP,now)&&!rp_active&&trip.active&&rp_cached_valid());
+ menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);key_handle(K_ENTER);
+ assert(rp_active&&rp_count==count&&rp_selected==0&&rp_alt[0].path_key==changed);
+ assert(rp_key(K_BACK,now)&&!rp_active&&trip.active&&trip_leg_choice(1)==changed);
  set_pos(5498000,-160500,0);
  trip_continue_after_stop();trip_request_route();finish_route_blocking();
  assert(route_status==R_READY&&!rp_active&&!(route_used_flags()&CPR_ARC_HAS_MWAY));
@@ -512,8 +538,9 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  /* Select Alt 1 and confirm -> unpacks Alt 1 cleanly into active route! */
  u32 want_alt1_cost=rp_alt[1].ch_cost;
  assert(rp_key(K_RIGHT,now+150u)&&rp_selected==1);
- assert(rp_key(K_ENTER,now+200u)&&!rp_active);
+ assert(rp_key(K_ENTER,now+200u)&&rp_active&&rp_selected==1);
  assert(route_status==R_READY&&route_n>=2&&route_result_cost==want_alt1_cost);
+ assert(rp_key(K_BACK,now+201u)&&!rp_active&&trip.active);
  u8 fl_alt1=route_used_flags();
  assert((fl_alt1&CPR_ARC_HAS_MWAY)==0);
 
@@ -589,7 +616,9 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  assert(motorway>0);
  rp_selected=motorway;
  key_handle(K_ENTER);
- assert(!rp_active&&route_status==R_READY&&(route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
+ assert(rp_active&&route_status==R_READY&&(route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
+ key_handle(K_MAP);
+ assert(!rp_active&&trip.active);
  menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);
  key_handle(K_ENTER);
  assert(rp_active&&rp_selected==0&&(rp_alt[0].flags_used&CPR_ARC_HAS_MWAY));
