@@ -13,7 +13,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 from render_gallery import (ANIMATION_SAMPLE_MS, BLUETOOTH_SAMPLES, PHONE_CALC_SAMPLES, ROUNDABOUT_ETA_SAMPLES,
                             SPEED_WARNING_SAMPLES, EXPLORE_SAMPLES, TWEEN_STEPS, ZOOM_MODE_SAMPLES, ROUTE_READY_SAMPLES,
                             TRIPS_EMPTY_SAMPLES,
-                            V216_HUD_SETTINGS_SAMPLES,
+                            V216_HUD_SETTINGS_SAMPLES, PERSONALISATION_SAMPLES,
                             V216_BLUETOOTH_HIDDEN_SAMPLES,
                             V220_DESTINATION_SAMPLES, V220_FREQUENT_PLACE_SAMPLES,
                             V223_SECONDARY_MANOEUVRE_SAMPLES,
@@ -45,6 +45,7 @@ def previews():
     boot += [('boot-fade-0500', 400), ('boot-fade-0900', 700)]
     boot[0] = (boot[0][0], 750)
     plans = {
+        'personalisation.gif': timeline('day', timed_scenes('preview-personalisation', PERSONALISATION_SAMPLES, 14500)),
         'v223-secondary-manoeuvre.gif': timeline('night', timed_scenes('preview-v223-secondary-manoeuvre', V223_SECONDARY_MANOEUVRE_SAMPLES, 7800)),
         'v224-ml-eta-and-habits.gif': timeline('night', timed_scenes('preview-v224-ml-eta-and-habits', V224_ML_ETA_HABITS_SAMPLES, 7600)),
         'v224-ml-slowdowns.gif': timeline('night', timed_scenes('preview-v224-ml-slowdowns', V224_ML_SLOWDOWNS_SAMPLES, 10800)),
@@ -303,6 +304,12 @@ def main():
                 for relative, _ in sequence
             ]}
         provenance = {
+            'personalisation.gif': (
+                'Native settings and route preview on a calculated Greater Manchester trip. '
+                'The clip begins with Glacier, switches to Amber and Amethyst through remote '
+                'inputs and triggers Night mode with a simulated headlight change. The parked '
+                'edit previews both palettes, swaps the HUD pills and saves a custom accent. '
+                'The closing route preview uses the resulting colours.'),
             'coordinate-route.gif': (
                 'Production remote handlers open Coordinates from MAP / More, frame the '
                 'calculated route and start guidance on the local map bundle. Target coordinates and nonempty '

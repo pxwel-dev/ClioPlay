@@ -367,5 +367,10 @@
   "Pending sync": "Sincronizzazione in attesa",
   "In sync": "Sincronizzato",
   "Save palette": "Salva palette",
-  "Reset": "Ripristina"
+  "Reset": "Ripristina",
+  "Edit colours": "Modifica colori",
+  "Reset this palette": "Ripristina questa palette",
+  "Keep colours": "Mantieni i colori",
+  "Park to edit colours": "Parcheggia per modificare",
+  "Appearance changed. Reopen to edit.": "Aspetto cambiato. Riapri l’editor."
 }

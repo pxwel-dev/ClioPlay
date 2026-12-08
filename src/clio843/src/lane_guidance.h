@@ -386,7 +386,7 @@ static void lg_draw_lane_branch(int cx,int cy,u8 bit,u16 col,int a){
 
 static void lg_draw_lane_cell(int cx,int cy,u8 mask,u8 rec_mask,int active,int alpha){
  u16 dim=theme_resolved?rgb(112,130,148):rgb(122,138,154);
- u16 hi=theme_resolved?C_WHITE:rgb(16,32,46);
+ u16 hi=theme_resolved?map_label_primary():rgb(16,32,46);
  const u8 order[6]={LG_LANE_UTURN,LG_LANE_LEFT,LG_LANE_SLEFT,LG_LANE_THRU,LG_LANE_SRIGHT,LG_LANE_RIGHT};
  /* Pass 1: non-recommended branches dimmed */
  for(int i=0;i<6;i++){
@@ -572,8 +572,8 @@ static void lg_draw_signboard_content(struct HudBox b,const struct HudCard*c,int
  /* 2. Optional facility symbol (Airport / Ferry / Services) */
  if(syms){
   int ix=rtl?(b.x+b.w-8-(sh_w?sh_w+5:0)-sym_w):rx;
-  hud_glass_surface_round((struct HudBox){ix,ry,sym_w,pill_h,a*17},C_PANEL,th.shield_rim,8u,0,1,LG_SIGNBOARD_RADIUS-LG_SIGNBOARD_INSET);
-  lg_draw_symbol(ix,ry,syms,C_WHITE);
+  hud_glass_surface_round((struct HudBox){ix,ry,sym_w,pill_h,a*17},theme_resolved?0x10e4:0xf7be,th.shield_rim,8u,0,1,LG_SIGNBOARD_RADIUS-LG_SIGNBOARD_INSET);
+  lg_draw_symbol(ix,ry,syms,map_label_primary());
  }
  /* 3. Exit badge pill on opposite corner (J12, J68) */
  if(c->badge[0]&&ex_w>0){
@@ -581,13 +581,13 @@ static void lg_draw_signboard_content(struct HudBox b,const struct HudCard*c,int
   u16 ebg=theme_resolved?hud_mix16(rgb(26,38,54),th.board,5u):hud_mix16(rgb(232,240,248),th.board,4u);
   u16 erim=theme_resolved?hud_mix16(rgb(138,162,188),th.board,6u):hud_mix16(rgb(112,136,160),th.board,7u);
   hud_glass_surface_round((struct HudBox){ex,ry,ex_w,pill_h,a*17},ebg,erim,8u,0,1,LG_SIGNBOARD_RADIUS-LG_SIGNBOARD_INSET);
-  lg_center_ink(ex+2,ry+1,ex_w-4,pill_h-2,0,c->badge,C_WHITE);
+  lg_center_ink(ex+2,ry+1,ex_w-4,pill_h-2,0,c->badge,map_label_primary());
  }
  /* 4. Ink-centred destination line cleanly inside bottom half of card */
  if(has_dest){
   int dy=b.y+21+shift,dh=17,avail=b.w-16;
   int face=(width(c->title,1)<=avail)?1:0;
-  lg_center_ink(b.x+8,dy,avail,dh,face,c->title,C_WHITE);
+  lg_center_ink(b.x+8,dy,avail,dh,face,c->title,map_label_primary());
  }
 }
 
@@ -729,7 +729,7 @@ static void lg_draw_hud(u32 now){
   int cx = start_x + i * cw + cw / 2;
   int act = (lg_hud_cache.lanes[i] & lg_hud_cache.rec_mask) != 0;
   lg_draw_lane_cell(cx, ly + 12, lg_hud_cache.lanes[i], lg_hud_cache.rec_mask, act, alpha);
-  if(act)lg_rect(start_x + i * cw + 3, ly + lh - 3, cw - 6, 2, C_CYAN, (15 * alpha + 128) / 256);
+  if(act)lg_rect(start_x + i * cw + 3, ly + lh - 3, cw - 6, 2, map_label_accent(), (15 * alpha + 128) / 256);
   if(i + 1 < n){
    int sx = start_x + (i + 1) * cw;
    lg_rect(sx, ly + 5, 1, lh - 10, C_BORDER, (9 * alpha + 128) / 256);

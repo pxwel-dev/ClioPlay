@@ -367,5 +367,10 @@
   "Pending sync": "Εκκρεμεί συγχρονισμός",
   "In sync": "Συγχρονισμένο",
   "Save palette": "Αποθήκευση παλέτας",
-  "Reset": "Επαναφορά"
+  "Reset": "Επαναφορά",
+  "Edit colours": "Επεξεργασία χρωμάτων",
+  "Reset this palette": "Επαναφορά παλέτας",
+  "Keep colours": "Διατήρηση χρωμάτων",
+  "Park to edit colours": "Σταθμεύστε για επεξεργασία",
+  "Appearance changed. Reopen to edit.": "Η εμφάνιση άλλαξε. Ανοίξτε ξανά τον επεξεργαστή."
 }

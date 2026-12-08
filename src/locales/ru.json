@@ -367,5 +367,10 @@
   "Pending sync": "Ожидает синхронизации",
   "In sync": "Синхронизировано",
   "Save palette": "Сохранить палитру",
-  "Reset": "Сбросить"
+  "Reset": "Сбросить",
+  "Edit colours": "Изменить цвета",
+  "Reset this palette": "Сбросить эту палитру",
+  "Keep colours": "Сохранить цвета",
+  "Park to edit colours": "Припаркуйтесь для правки",
+  "Appearance changed. Reopen to edit.": "Оформление изменилось. Откройте редактор заново."
 }

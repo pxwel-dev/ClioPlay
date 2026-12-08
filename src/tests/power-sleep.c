@@ -3,6 +3,7 @@
 #include <string.h>
 
 #define HOST_TEST 1
+#define CLIO_THEME_TEST 1
 #define main clio_ui_main
 #include "../clio843/src/clio040.c"
 #undef main
@@ -33,6 +34,79 @@ static long test_hw_ioctl(int fd, u32 request, long arg){
  assert(hw_calls == 2 && request == CLIO_IOR_HWSTATUS && arg != 0);
  ((u16 *)arg)[1] = (u16)hw_switch_off;
  return hw_read_error;
+}
+
+static int rtc_calls,rtc_mismatch;
+static struct clio_rtc_wkalrm rtc_written;
+static long test_rtc_ioctl(int fd,u32 request,long arg){
+ assert(fd==3);
+ switch(rtc_calls++){
+ case 0:
+  assert(request==CLIO_RTC_RD_TIME);
+  *(struct clio_rtc_time*)arg=(struct clio_rtc_time){.tm_year=126,.tm_mon=11,.tm_mday=31,
+     .tm_hour=23,.tm_min=45,.tm_sec=25};
+  break;
+ case 1:
+  assert(request==CLIO_RTC_WKALM_SET);
+  rtc_written=*(const struct clio_rtc_wkalrm*)arg;
+  assert(rtc_written.enabled&&rtc_written.time.tm_year==127&&rtc_written.time.tm_mon==0);
+  assert(rtc_written.time.tm_mday==1&&rtc_written.time.tm_hour==0&&rtc_written.time.tm_min==45);
+  break;
+ case 2:
+  assert(request==CLIO_RTC_WKALM_RD);
+  ((struct clio_rtc_wkalrm*)arg)->time=rtc_written.time;
+  if(rtc_mismatch)((struct clio_rtc_wkalrm*)arg)->time.tm_min++;
+  break;
+ default:
+  assert(0);
+ }
+ return 0;
+}
+
+static void test_alarm_verification(void){
+ u32 sleep_sec=0,alarm_sec=0;
+ assert(sleep_rtc_program_alarm(3,60,&sleep_sec,&alarm_sec,test_rtc_ioctl));
+ assert(rtc_calls==3&&alarm_sec-sleep_sec==3600u);
+ rtc_mismatch=1;rtc_calls=0;
+ assert(!sleep_rtc_program_alarm(3,60,&sleep_sec,&alarm_sec,test_rtc_ioctl));
+ assert(sleep_rtc_alarm_enabled("rtc_time\t: 22:05:04\nalarm_IRQ\t: yes\nperiodic_IRQ\t: no\n"));
+ assert(!sleep_rtc_alarm_enabled("alarm_IRQ\t: no\nperiodic_IRQ\t: yes\n"));
+ assert(!sleep_rtc_alarm_enabled("periodic_IRQ\t: yes\n"));
+}
+
+static void test_gps_reconnect(void){
+ static const char first[]="$GPGGA,230459,5459.000,N,00123.000,W,1,07,1.2,48.0,M,0.0,M,,\r\n";
+ static const char second[]="$GPGGA,230504,5458.000,N,00124.000,W,1,09,1.2,50.0,M,0.0,M,,\r\n";
+ char time[16];
+ theme_test_utc=1577836800L+23*3600+4*60+58;
+ pref.hoff=1;
+ gps.hour=-1;
+ gps_time_text(time,sizeof(time));assert(streq(time,"00:04:58"));
+ s_unlink(GPS_PATH);
+ s_unlink(GPS_PATH ".new");
+ assert(mkfifo(GPS_PATH,0600)==0);
+ int old=open(GPS_PATH,O_RDWR|O_NONBLOCK);
+ assert(old>=0&&write(old,first,sizeof(first)-1)==sizeof(first)-1);
+ poll_gps(1000);
+ assert(gps.fix&&gps.sats==7);
+ gps_time_text(time,sizeof(time));assert(streq(time,"00:04:59"));
+
+ /* The producer switches to a new FIFO while the old writer remains open. */
+ assert(mkfifo(GPS_PATH ".new",0600)==0&&rename(GPS_PATH ".new",GPS_PATH)==0);
+ int replacement=open(GPS_PATH,O_RDWR|O_NONBLOCK);
+ assert(replacement>=0&&write(replacement,second,sizeof(second)-1)==sizeof(second)-1);
+ poll_gps(5999);assert(gps.fix&&gps.sats==7);
+ poll_gps(6000);assert(!gps.fix&&gpsfd<0);
+ poll_gps(6250);assert(gps.fix&&gps.sats==9);
+ close(old);
+ close(replacement);
+ poll_gps(6500);assert(gpsfd<0&&gps.fix); /* EOF retains the last fresh sample. */
+ poll_gps(11250);assert(!gps.fix);
+ gps_time_text(time,sizeof(time));assert(streq(time,"00:04:58"));
+ gps_close_stream();
+ s_unlink(GPS_PATH);
+ theme_test_utc=-1;
+ pref.hoff=0;
 }
 
 static void test_suspend_closes_atlas_maps(void){
@@ -122,6 +196,8 @@ int main(void){
  mkdir(CLIO_HOST_ROOT "clio843", 0777);
  test_suspend_closes_atlas_maps();
  test_wake_restores_the_map_before_gps();
+ test_alarm_verification();
+ test_gps_reconnect();
 
  /* Model 29 samples the ignition via reset, then reads that sample. */
  hw_switch_off = 1;

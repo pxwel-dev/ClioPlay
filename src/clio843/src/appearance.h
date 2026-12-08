@@ -36,6 +36,15 @@ static const u16 ap_linear[256]={
 };
 static unsigned ap_lum(u16 c){return (2126u*ap_linear[ap_chan(c,0)]+7152u*ap_linear[ap_chan(c,1)]+722u*ap_linear[ap_chan(c,2)]+5000u)/10000u;}
 static int ap_contrast(u16 a,u16 b,unsigned ratio10){unsigned x=ap_lum(a)+500,y=ap_lum(b)+500;return (x>y?x:y)*10u >= (x>y?y:x)*ratio10;}
+/* A low-contrast fill still needs a visible focus indicator. Keep older
+ * saved palettes intact and use the selected text ink for an inset mark. */
+static int ap_focus_needs_mark(const u16 *c){
+ for(int surface=AP_HUD;surface<=AP_MENU;surface++){
+  if(!ap_contrast(c[AP_FOCUS],ap_mix(c[surface],0,14),15)||
+     !ap_contrast(c[AP_FOCUS],ap_mix(c[surface],65535,14),15))return 1;
+ }
+ return 0;
+}
 static int ap_valid(const struct Appearance*p){
  if(p->enabled>1)return 0;
  for(int m=0;m<2;m++){
@@ -56,8 +65,34 @@ static int ap_nibble(char c){return c>='0'&&c<='9'?c-'0':c>='A'&&c<='F'?c-'A'+10
 static int ap_from_hex(struct Appearance*p,const char*s){u8 raw[AP_BYTES];for(int i=0;i<AP_BYTES;i++){if(!s[0]||!s[1])return 0;int h=ap_nibble(s[0]),l=ap_nibble(s[1]);if(h<0||l<0)return 0;raw[i]=(u8)((h<<4)|l);s+=2;}return !*s&&ap_unpack(p,raw,AP_BYTES);}
 static void ap_to_hex(const struct Appearance*p,char out[AP_HEX+1]){static const char h[]="0123456789ABCDEF";u8 raw[AP_BYTES];ap_pack(p,raw);for(int i=0;i<AP_BYTES;i++){out[2*i]=h[raw[i]>>4];out[2*i+1]=h[raw[i]&15];}out[AP_HEX]=0;}
 static int ap_accept(struct Appearance*current,const struct Appearance*incoming){if(!ap_valid(incoming))return 0;if(ap_equal(current,incoming))return incoming->revision==current->revision||(incoming->revision!=0xffffffffu&&incoming->revision+1==current->revision);if(incoming->revision!=current->revision||current->revision==0xffffffffu)return 0;u32 next=current->revision+1;*current=*incoming;current->revision=next;return 1;}
-static void ap_preset(struct Appearance*p,int preset){u32 rev=p->revision;ap_reset(p);p->revision=rev;if(!preset)return;p->enabled=1;
- if(preset==2){p->color[0][AP_FOCUS]=AP_RGB(245,216,162);p->color[0][AP_ACCENT]=AP_RGB(88,38,8);p->color[0][AP_LINE]=AP_RGB(110,48,0);p->color[1][AP_FOCUS]=AP_RGB(88,38,8);p->color[1][AP_ACCENT]=AP_RGB(255,204,112);p->color[1][AP_LINE]=AP_RGB(255,190,90);}
- if(preset==3){p->color[0][AP_FOCUS]=AP_RGB(222,198,248);p->color[0][AP_ACCENT]=AP_RGB(56,22,98);p->color[0][AP_LINE]=AP_RGB(82,30,112);p->color[1][AP_FOCUS]=AP_RGB(60,28,102);p->color[1][AP_ACCENT]=AP_RGB(222,192,255);p->color[1][AP_LINE]=AP_RGB(228,175,255);}
+/* Only the interface glass and interactive colours belong to the presets.
+ * Map lines, warning ink and country signage remain in their own palettes. */
+static void ap_preset(struct Appearance*p,int preset){
+ static const u16 tints[3][2][6]={
+  {{AP_RGB(236,248,255),AP_RGB(243,249,255),AP_RGB(170,200,230),AP_RGB(14,48,88),AP_RGB(128,14,68),AP_RGB(96,123,150)},
+   {AP_RGB(8,22,34),AP_RGB(10,24,36),AP_RGB(24,58,84),AP_RGB(140,220,255),AP_RGB(255,155,210),AP_RGB(125,152,184)}},
+  {{AP_RGB(255,246,224),AP_RGB(255,249,235),AP_RGB(245,216,162),AP_RGB(88,38,8),AP_RGB(110,48,0),AP_RGB(150,118,73)},
+   {AP_RGB(30,20,13),AP_RGB(34,24,17),AP_RGB(88,38,8),AP_RGB(255,204,112),AP_RGB(255,190,90),AP_RGB(184,152,108)}},
+  {{AP_RGB(248,239,255),AP_RGB(252,245,255),AP_RGB(222,198,248),AP_RGB(56,22,98),AP_RGB(82,30,112),AP_RGB(142,110,166)},
+   {AP_RGB(24,15,37),AP_RGB(28,18,43),AP_RGB(60,28,102),AP_RGB(222,192,255),AP_RGB(228,175,255),AP_RGB(167,137,192)}}
+ };
+ static const u8 roles[]={AP_HUD,AP_MENU,AP_FOCUS,AP_ACCENT,AP_LINE,AP_BORDER};
+ u32 revision=p->revision;
+ ap_reset(p);p->revision=revision;
+ if(preset<1||preset>3)return;
+ p->enabled=1;
+ for(int mode=0;mode<2;mode++)for(unsigned i=0;i<sizeof(roles);i++){
+  p->color[mode][roles[i]]=tints[preset-1][mode][i];
+ }
+}
+enum {AP_FACTORY,AP_GLACIER,AP_AMBER,AP_AMETHYST,AP_CUSTOM,AP_PRESET_COUNT};
+static int ap_match_preset(const struct Appearance *profile){
+ if(!profile->enabled)return AP_FACTORY;
+ struct Appearance sample={0};
+ for(int i=0;i<AP_CUSTOM;i++){
+  ap_preset(&sample,i);
+  if(ap_equal(profile,&sample))return i;
+ }
+ return AP_CUSTOM;
 }
 #endif

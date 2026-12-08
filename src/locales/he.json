@@ -367,5 +367,10 @@
   "Pending sync": "ממתין לסנכרון",
   "In sync": "מסונכרן",
   "Save palette": "שמירת לוח צבעים",
-  "Reset": "איפוס"
+  "Reset": "איפוס",
+  "Edit colours": "עריכת צבעים",
+  "Reset this palette": "איפוס לוח צבעים זה",
+  "Keep colours": "שמירת הצבעים",
+  "Park to edit colours": "יש לחנות כדי לערוך",
+  "Appearance changed. Reopen to edit.": "המראה השתנה. יש לפתוח שוב את העורך."
 }

@@ -1,5 +1,36 @@
 # Changelog
 
+## Version 4.3.0
+
+This software update works with existing Global maps from 2.1.8 through 4.2.0
+and keeps saved trips, places, driving history, settings and Bluetooth pairings.
+
+### Personalisation
+
+- **Settings → Personalisation** brings together the appearance preset and
+  HUD pill order. **Glacier**, **Amber** and **Amethyst** each have Day and Night
+  glass and accent colours. **Edit colours** shows a sample of the clock and
+  route controls before you choose **Keep colours**. Your last **Custom**
+  palette stays available when you switch presets.
+- A side marker keeps focus visible when the selection colour is close to
+  the glass. Motorway sign text keeps its own colours.
+- In **ClioPlay Link**, preview the driving HUD and route choices in either
+  theme. The colour editor identifies low-contrast pairs. Save on the phone
+  and apply to the car separately. A rejected transfer gives you a way to
+  rescan and try again.
+
+### Trip and startup fixes
+
+- Press **BACK** or **MAP** to leave a newly started trip on its preselected
+  route. If the route is still calculating or waiting for GPS, it continues
+  in the background.
+- Fast wake keeps the RTC alarm interrupt available throughout suspend and
+  checks the programmed alarm before sleeping. If the alarm cannot be
+  verified, the unit performs a full shutdown.
+- The GPS reader reconnects if the receiver replaces its data pipe or stops
+  sending. While GPS starts, the clock can use a valid system or RTC time with
+  the saved local offset.
+
 ## Version 4.2.0
 
 This software update works with existing Global maps from 2.1.8 through 4.1.1

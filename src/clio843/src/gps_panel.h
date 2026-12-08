@@ -158,9 +158,9 @@ static void gps_accuracy_text(char*b,unsigned cap,int dm){
  append_int(b,cap,v);appendstr(b,cap,imperial?" ft":" m");
 }
 static void gps_time_text(char*b,unsigned cap){
- int minute=local_clock_minutes();
- if(minute<0){copystr(b,cap,"--:--:--");return;}
- int s=gps.sec<0?0:gps.sec>59?59:gps.sec,parts[3]={minute/60,minute%60,s};b[0]=0;
+ int seconds=local_clock_seconds();
+ if(seconds<0){copystr(b,cap,"--:--:--");return;}
+ int parts[3]={seconds/3600,(seconds/60)%60,seconds%60};b[0]=0;
  for(int i=0;i<3;i++){if(i)appendstr(b,cap,":");char d[3]={(char)('0'+parts[i]/10),(char)('0'+parts[i]%10),0};appendstr(b,cap,d);}
 }
 /* Marine degrees and decimal minutes, e.g. "47° 29.887' N" or "001° 39.383' W".

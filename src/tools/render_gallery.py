@@ -130,8 +130,43 @@ POPUPS_LAYOUT_SAMPLES = sorted({at+step for at,_ in POPUPS_LAYOUT_EVENTS for ste
 # ClioPlay 2.1.6 compact-screen and HUD customization animations.
 V216_COORDINATES_EVENTS = ((0, 'clear_trip();menu_open(P_TRIP,0,hud_now_ms());'), (800, 'key_handle(K_ENTER);assert(sheet_page==P_COORD);'), (1400, 'coordinates.focus=4;key_handle(K_ENTER);'), (1650, 'coordinates.focus=2;key_handle(K_ENTER);'), (1900, 'coordinates.focus=COORD_DOT;key_handle(K_ENTER);'), (2150, 'coordinates.focus=3;key_handle(K_ENTER);'), (2400, 'coordinates.focus=6;key_handle(K_ENTER);'), (3000, 'key_handle(K_SR);assert(coordinates.step==COORD_LON);'), (3600, 'coordinates.focus=COORD_SIGN;key_handle(K_ENTER);'), (3800, 'coordinates.focus=1;key_handle(K_ENTER);'), (4000, 'coordinates.focus=COORD_DOT;key_handle(K_ENTER);'), (4200, 'coordinates.focus=1;key_handle(K_ENTER);'), (4600, 'key_handle(K_ESC);assert(streq(coordinates.value[1],"-2."));'), (5100, 'coordinates.focus=COORD_NEXT;key_handle(K_ENTER);assert(coordinates.error&&coordinates.step==COORD_LON);'), (6500, 'coordinates.focus=1;key_handle(K_ENTER);'), (7100, 'key_handle(K_SR);assert(coordinates.step==COORD_LAT);'), (7900, 'coordinates.focus=COORD_NEXT;key_handle(K_ENTER);assert(sheet_page==P_NAME);'), (9600, 'pk_focus=PK_SAVE;key_handle(K_ENTER);assert(sheet_page==P_REVIEW);'))
 V216_COORDINATES_SAMPLES = sorted({at+step for at,_ in V216_COORDINATES_EVENTS for step in TWEEN_STEPS} | {11100})
-V216_HUD_SETTINGS_EVENTS = ((0, 'menu_open(P_SETTINGS,1+settings_has_bt(),hud_now_ms());'), (700, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD);'), (1700, 'key_handle(K_RIGHT);assert(pref.top_swap);'), (3600, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==11);'), (4200, 'key_handle(K_RIGHT);assert(pref.bottom_swap);'), (6100, 'key_handle(K_MAP);assert(sheet_page==P_CLOSED);'), (8200, 'menu_open_setting(11,hud_now_ms());'))
+V216_HUD_SETTINGS_EVENTS = (
+    (0, 'gps.mph10=0;ap_reset(&appearance_custom);ap_preset(&appearance,0);apply_palette(theme_resolved);menu_open(P_SETTINGS,1+settings_has_bt(),hud_now_ms());'),
+    (700, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&settings_row(sheet_page,sheet_focus)==26);'),
+    (1450, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_GLACIER);'),
+    (2550, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_AMBER);'),
+    (3600, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==10);'),
+    (4000, 'key_handle(K_RIGHT);assert(pref.top_swap);'),
+    (4800, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==11);'),
+    (5200, 'key_handle(K_RIGHT);assert(pref.bottom_swap);'),
+    (6050, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS);'),
+    (6900, 'key_handle(K_RIGHT);assert(appearance_edit_mode!=theme_resolved);'),
+    (7700, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_LEFT);assert(!ap_equal(&appearance_draft,&appearance));'),
+    (9000, 'key_handle(K_UP);key_handle(K_UP);key_handle(K_UP);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM);'),
+)
 V216_HUD_SETTINGS_SAMPLES = sorted({at+step for at,_ in V216_HUD_SETTINGS_EVENTS for step in TWEEN_STEPS} | {9900})
+PERSONALISATION_EVENTS = (
+    (700, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'),
+    (1200, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD);'),
+    (2050, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_AMBER&&theme_resolved==0);'),
+    (3150, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_AMETHYST);'),
+    (4150, 'vehicle_can.lights_on=1;refresh_theme();assert(theme_resolved==1);'),
+    (5050, 'key_handle(K_DOWN);key_handle(K_RIGHT);assert(pref.top_swap);'),
+    (5700, 'key_handle(K_DOWN);key_handle(K_RIGHT);assert(pref.bottom_swap);'),
+    (6400, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==1);'),
+    (7250, 'key_handle(K_RIGHT);assert(appearance_edit_mode==0&&theme_resolved==1);'),
+    (8050, 'key_handle(K_RIGHT);key_handle(K_DOWN);for(int i=0;i<AP_ACCENT;i++)key_handle(K_RIGHT);assert(appearance_edit_role==AP_ACCENT);'),
+    (8650, 'key_handle(K_DOWN);for(int i=0;i<8;i++)key_handle(K_LEFT);assert(!ap_equal(&appearance,&appearance_draft));'),
+    (9350, 'key_handle(K_DOWN);for(int i=0;i<11;i++)key_handle(K_RIGHT);assert(ap_valid(&appearance_draft));'),
+    (10100, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_KEEP_COLOURS);'),
+    (10700, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM);'),
+    (11600, 'key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);hud_show_driving_info();'),
+    (12700, 'preview_v400_open_route_preview();'),
+)
+PERSONALISATION_SAMPLES = sorted({0, 13750} |
+    {at+step for at,_ in PERSONALISATION_EVENTS for step in TWEEN_STEPS} |
+    {12700+step for step in EXPLORE_SAMPLES})
+
 V216_BLUETOOTH_HIDDEN_EVENTS = ((0, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==6);'), (2200, 'hw_bluetooth_enabled=0;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==5);'), (4400, 'key_handle(K_ENTER);assert(sheet_page==P_SET_DISPLAY);'), (6600, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'), (7500, 'hw_bluetooth_enabled=1;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==6);'), (8500, 'key_handle(K_ENTER);assert(sheet_page==P_PHONE);'))
 V216_BLUETOOTH_HIDDEN_SAMPLES = sorted({at+step for at,_ in V216_BLUETOOTH_HIDDEN_EVENTS for step in TWEEN_STEPS} | {9500})
 # Keep Add stop enabled so the footer can show both wrap directions.
@@ -853,7 +888,7 @@ def modern_menus():
     for page,name,title in [('P_HOME','menu','Menu'),('P_TRIP','itinerary','Active itinerary'),('P_PHONE','phone','Saved phones'),('P_SETTINGS','settings','Settings')]:
         SCENES[:] = [s for s in SCENES if s['id']!=name]
         add('Menu sheets',name,title,f'menu_open({page},0,hud_now_ms());')
-    for group,title in enumerate(('Display','HUD layout','Navigation','Driving history','System')):
+    for group,title in enumerate(('Display','Personalisation','Navigation','Driving history','System')):
         key('Menu sheets',f'settings-category-{group}',title,f'menu_open(P_SETTINGS,{group}+settings_has_bt(),hud_now_ms());','key_handle(K_ENTER);',f'assert(sheet_page==P_SET_DISPLAY+{group});')
     for row,title in enumerate(('Brightness','Theme','Units','Auto zoom','Camera alerts','Clock','Debug log','Language','Day starts','Night starts','Top pill order','Bottom pill order','Learn driving history','Destination suggestions','Intelligent diversions','Clear driving history')):
         add('Menu sheets',f'settings-focus-{row}',title,f'menu_open_setting({row},hud_now_ms());')
@@ -892,8 +927,14 @@ def modern_menus():
            'gps.mph10=0;auto_zoom_level=-1;settle();', POPUPS_LAYOUT_EVENTS, POPUPS_LAYOUT_SAMPLES)
     motion('Version 2.1.7', 'preview-v216-coordinates', 'Soft keys cycle axis/delete, Next validates, then name and review',
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_COORDINATES_EVENTS, V216_COORDINATES_SAMPLES)
-    motion('Version 2.1.6', 'preview-v216-hud-settings', 'Top and bottom HUD card side preferences',
+    motion('Version 2.1.6', 'preview-v216-hud-settings', 'Appearance presets and HUD pill positions',
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_HUD_SETTINGS_EVENTS, V216_HUD_SETTINGS_SAMPLES)
+    motion(
+        'Personalisation', 'preview-personalisation',
+        'Glacier, Amber and Amethyst, independent Day and Night previews, HUD layout and a custom accent',
+        'preview_personalisation_seed();settle();',
+        PERSONALISATION_EVENTS, PERSONALISATION_SAMPLES
+    )
     motion('Version 2.1.6', 'preview-v216-bluetooth-hidden', 'Simulated Bluetooth hardware flag hides UI entries',
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_BLUETOOTH_HIDDEN_EVENTS, V216_BLUETOOTH_HIDDEN_SAMPLES)
     motion('Version 2.1.8', 'preview-v216-itinerary', 'Scroll the itinerary and wrap between footer actions',
@@ -2807,6 +2848,17 @@ static void preview_v400_route_preview_seed(void){
  rp_cached_avoid=pref_avoid_mask();
  hud_pulse_at(&hud_navigation,HUD_JOURNEY,hud_now_ms(),4200u);
  render_background_dirty=1;
+}
+static void preview_personalisation_seed(void){
+ preview_v400_route_preview_seed();
+ gps.mph10=0;
+ hw_bluetooth_enabled=1;
+ ap_reset(&appearance_custom);
+ ap_preset(&appearance,AP_GLACIER);
+ pref.theme=THEME_AUTO;pref.auto_solar=0;pref.auto_lights=1;
+ vehicle_can.lights_valid=1;vehicle_can.lights_on=0;
+ refresh_theme();apply_palette(theme_resolved);
+ assert(theme_resolved==0&&appearance_preset_index()==AP_GLACIER);
 }
 static void preview_v400_open_route_preview(void){
  key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_ROUTE&&screen==SCR_MAP&&rp_count>=3);

@@ -367,5 +367,10 @@
   "Pending sync": "同期保留中",
   "In sync": "同期済み",
   "Save palette": "配色を保存",
-  "Reset": "リセット"
+  "Reset": "リセット",
+  "Edit colours": "色を編集",
+  "Reset this palette": "この配色をリセット",
+  "Keep colours": "配色を確定",
+  "Park to edit colours": "停車してから編集",
+  "Appearance changed. Reopen to edit.": "外観が変更されました。編集画面を開き直してください。"
 }

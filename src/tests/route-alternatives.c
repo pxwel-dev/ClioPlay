@@ -193,8 +193,7 @@ static void test_preview_ui_and_flows(void){
  trip_future_used=2;
  trip_legs[1]=(struct TripLeg){TLEG_READY,5498000,-160000,5499500,-155000,1200,4500,0,2};
 
- struct TripState prev_empty;memzero(&prev_empty,sizeof(prev_empty));
- rp_arm(RP_REASON_START,&prev_empty,0);
+ rp_arm(RP_REASON_START,0);
  menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now-320u);
  gps.hour=13;gps.min=35;
  hud_clock_prepare(now-320u);
@@ -343,8 +342,8 @@ static void test_preview_ui_and_flows(void){
  assert(hud_box_eq(rp_drawer_live_box(opt_at+200u),before_back));
  assert(rp_drawer_live_box(opt_at+250u).a<before_back.a);
  assert(!rp_drawer_live_box(opt_at+200u+RP_DRAWER_MS).a);
- /* Cancel start preview with BACK -> cancels route and runs smooth rp_exit. */
- assert(rp_key(K_BACK,opt_at+250u)&&!rp_active&&!trip.active&&rp_exit.active);
+ /* BACK leaves the new trip intact even while recalculating. */
+ assert(rp_key(K_BACK,opt_at+250u)&&!rp_active&&trip.active&&trip_need_route&&rp_exit.active);
  pref.avoid_motorways=0;
 
  /* Test Add-Stop Preview -> BACK restores previous trip intact! */
@@ -355,7 +354,8 @@ static void test_preview_ui_and_flows(void){
  assert(trip_add_stop("Coffee Stop",5498000,-160000));
  assert(trip.count==2&&strcmp(trip.target[0].name,"Coffee Stop")==0);
  route_status=R_READY;route_head=0;route_n=4;
- rp_arm(RP_REASON_ADD_STOP,&prev_trip,0);
+ rp_prev_trip=prev_trip;
+ rp_arm(RP_REASON_ADD_STOP,0);
  hud_capture_ms=now+1000u;rp_enter(hud_capture_ms);
  assert(rp_active&&rp_reason==RP_REASON_ADD_STOP);
  assert(rp_key(K_BACK,now+1100u)&&!rp_active);
@@ -364,7 +364,7 @@ static void test_preview_ui_and_flows(void){
  /* Test Hands-Free 8s Auto-Start Countdown for phone-sent trip while moving. */
  set_pos(5498000,-170000,350); /* 35.0 mph */
  route_status=R_READY;route_head=0;route_n=4;
- rp_arm(RP_REASON_START,&prev_empty,1);
+ rp_arm(RP_REASON_START,1);
  hud_capture_ms=now+2000u;rp_enter(hud_capture_ms);
  assert(rp_active&&rp_countdown_active&&rp_countdown_end==now+2000u+RP_AUTO_START_MS);
  rp_service(now+9900u);
@@ -374,7 +374,7 @@ static void test_preview_ui_and_flows(void){
 
  /* Any key press cancels countdown cleanly without leaving preview. */
  route_status=R_READY;route_head=0;route_n=4;
- rp_arm(RP_REASON_START,&prev_empty,1);
+ rp_arm(RP_REASON_START,1);
  hud_capture_ms=now+11000u;rp_enter(hud_capture_ms);
  assert(rp_active&&rp_countdown_active);
  rp_alt[1]=rp_alt[0];rp_count=2;rp_focus_zone=RP_ZONE_ROUTES;
@@ -512,6 +512,8 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  assert(!trip.active&&trip_draft_valid&&trip_start_pending&&!rp_armed&&!rp_active);
  rp_service(now);
  assert(trip_start_calculating&&sheet_page==P_TRIP&&!rp_active);
+ key_handle(K_BACK);
+ assert(sheet_page==P_CLOSED&&trip_start_calculating&&trip_draft_valid);
  trip_request_route();finish_route_blocking();
  assert(!rp_active&&!trip_manual_preview&&!trip_draft_valid&&route_status==R_READY&&sheet_page==P_CLOSED);
  assert((route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
@@ -520,6 +522,18 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  assert(rp_active&&rp_count>=2&&rp_selected==0&&rp_focus_zone==RP_ZONE_ROUTES&&!rp_show_confirm_button());
  key_handle(K_BACK);
  assert(!rp_active&&route_status==R_READY&&(route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
+ clear_trip();
+
+ /* Explore opens a new trip preview with the existing default route. */
+ rp_open_hub(now);
+ rp_live_new_trip("East City",5498000,-160500,now);
+ trip_request_route();finish_route_blocking();
+ assert(rp_active&&rp_reason==RP_REASON_START&&rp_selected==0&&rp_count>1);
+ if(rp_focus_zone!=RP_ZONE_ROUTES)key_handle(K_DOWN);
+ key_handle(K_RIGHT);assert(rp_selected==1);
+ key_handle(K_BACK);
+ assert(!rp_active&&trip.active&&route_status==R_READY&&rp_cached_valid());
+ assert((route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
  clear_trip();
 
  /* 1a. Direct start (set_destination / map point / phone) starts guidance

@@ -1,11 +1,10 @@
 # ClioPlay UI previews
 
-ClioPlay 4.2.0 may retain the existing 4.1.1 captures (see the provenance
-manifest). In the current runtime the compass needle is slimmer and Trips
-Preview retains available active-leg alternatives. **OK** applies a route
-without leaving the preview; normal previews have no **Start / Update** tile.
-Use **MAP** or **BACK** to return to driving. Older clips may still show the
-previous controls.
+The 4.3.0 captures show the current Trips Preview controls. Press **OK** on
+a route choice to apply it, or press **MAP** or **BACK** to drive on the
+preselected route after starting a trip. The phone demo combines a browser
+capture of ClioPlay Link with native Carminat frames. The provenance manifest
+records the inputs used for each GIF.
 
 ## Featured previews
 
@@ -14,18 +13,18 @@ open a clip below to see it at full size.
 
 | Preview | What it shows |
 | --- | --- |
+| [Personalise the dashboard](personalisation.gif) | Switch between Glacier, Amber and Amethyst. Swap the HUD pills, preview Day and Night, and save a custom accent that carries through to Trips Preview. |
 | [Motorway signs and lane guidance](v400-navigation-lanes.gif) | Follow the M602 around Manchester in Day and Night modes. Signs and lane arrows guide you through exits. Camera warnings take over the road-name area when needed. |
 | [Send a trip from your phone](v300-clioplay-link.gif) | Pair with the Connect QR, send a multi-stop trip, then use **Car → Sync from Car** to bring saved places and driving history back to the phone. |
 | [Compare routes and manage stops](v400-route-preview.gif) | Open **MAP** on a three-stop trip in Manchester, compare routes, open the itinerary and try **Avoid motorways**. |
-| [Save a trip summary to your phone](v400-trip-summary.gif) | Turn off the car and scan the trip summary. The shutdown countdown pauses while the phone receives the trip. |
 | [Review detours and usual routes](v400-navigation-diversions.gif) | Compare **Keep / Detour** and **Current / Usual** on the map in central London, then return to guidance. |
-| [Pick a destination on the offline map](map-point-route.gif) | Press an arrow to explore Manchester. Pan to a street, press **OK** and start the route. |
-| [Status and weather](status-notifications.gif) | The status bar shows GPS, volume, Bluetooth, ice risk, saved favourites and route calculation. |
-| [Speed limits and camera alerts](v227-camera-alerts.gif) | See speeding, camera, red-light and average-speed warnings in central London. |
 | [Bluetooth music and steering-wheel controls](bluetooth.gif) | The status bar shows the song and artist, playback position and controls. |
-| [Automatic Day and Night themes](v224-ml-adaptive-hud.gif) | See speed-based zoom and immediate headlight-driven theme changes on Princes Street in Edinburgh. |
+| [Pick a destination on the offline map](map-point-route.gif) | Press an arrow to explore Manchester. Pan to a street, press **OK** and start the route. |
+| [Speed limits and camera alerts](v227-camera-alerts.gif) | See speeding, camera, red-light and average-speed warnings in central London. |
+| [Save a trip summary to your phone](v400-trip-summary.gif) | Turn off the car and scan the trip summary. The shutdown countdown pauses while the phone receives the trip. |
 | [Find fuel and review familiar stops](v224-ml-parking-and-pois.gif) | Compare usual parking and stop suggestions in Leeds, then use **MAP → Trip → Add stop → Nearby → Fuel**. |
 | [Slowdown and ice warnings](v224-ml-slowdowns.gif) | See repeat braking warnings, ice alerts and cold-weather ETA adjustments on a route in Liverpool. |
+| [Status and weather](status-notifications.gif) | The status bar shows GPS, volume, Bluetooth, ice risk, saved favourites and route calculation. |
 
 ## Additional previews
 
@@ -38,7 +37,8 @@ open a clip below to see it at full size.
 | [Suggested destinations](v220-destination-prediction.gif) | A matched favourite appears as a suggestion. Choose whether to start the trip. |
 | [Enter coordinates](coordinate-route.gif) | Open **MAP → More → Coordinates**, name the point and start the route. |
 | [Settings and MAP](menus.gif) | Open Settings, save a phone, change the display and return to the map. |
-| [Customise the dashboard layout](v216-hud-settings.gif) | Swap the top and bottom display positions for left- or right-hand-drive cars. |
+| [HUD layout and colour editor](v216-hud-settings.gif) | Follow the settings steps for swapping the top and bottom pills and keeping a custom colour. |
+| [Automatic Day and Night themes](v224-ml-adaptive-hud.gif) | See speed-based zoom and immediate headlight-driven theme changes on Princes Street in Edinburgh. |
 | [QR sync in Explore and driving](v300-qr-sync-and-connect.gif) | Request a sync while browsing or driving. The open prompt or expanded GPS panel folds away so the QR fits. |
 | [Next manoeuvre](v223-secondary-manoeuvre.gif) | The **Then** panel expands for a roundabout and shrinks for an ordinary turn. |
 | [Adaptive GPS panel with lane guidance](v225-gps-panel.gif) | Press **OK** twice for GPS details. The panel makes room for lane guidance and other notices, then opens again when space returns. |

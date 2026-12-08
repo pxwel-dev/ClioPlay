@@ -367,5 +367,10 @@
   "Pending sync": "सिंक लंबित",
   "In sync": "सिंक हो गया",
   "Save palette": "रंग सहेजें",
-  "Reset": "रीसेट"
+  "Reset": "रीसेट",
+  "Edit colours": "रंग बदलें",
+  "Reset this palette": "यह पैलेट रीसेट करें",
+  "Keep colours": "रंग रखें",
+  "Park to edit colours": "बदलने के लिए गाड़ी पार्क करें",
+  "Appearance changed. Reopen to edit.": "रूप बदल गया है। संपादक फिर से खोलें।"
 }

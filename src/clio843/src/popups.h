@@ -195,6 +195,7 @@ static void popup_paint(u32 now){
   focus.x+=v->box.x+dx;focus.y+=v->box.y+dy;focus.a=alpha;
   /* Day selections retain the menu's exact blue rather than a pale blend. */
   hud_glass_surface(focus,C_ACTIVE,C_CYAN,appearance.enabled?16u:(theme_resolved?12u:16u),0);
+  if(appearance_focus_mark)ui_focus_mark(focus.x,focus.y,focus.h,C_ACTIVE_TEXT,(15*focus.a+128)/256);
  }
  hud_ink_alpha=(16*alpha+128)>>8;
  if(v->scroll_total)ui_scrollbar(v->box.x+v->box.w-12+dx,v->box.y+31+dy,v->box.h-40,v->scroll_first,v->scroll_visible,v->scroll_total);

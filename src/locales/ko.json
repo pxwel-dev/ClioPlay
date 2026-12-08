@@ -367,5 +367,10 @@
   "Pending sync": "동기화 대기",
   "In sync": "동기화됨",
   "Save palette": "팔레트 저장",
-  "Reset": "초기화"
+  "Reset": "초기화",
+  "Edit colours": "색상 편집",
+  "Reset this palette": "이 팔레트 초기화",
+  "Keep colours": "색상 유지",
+  "Park to edit colours": "주차 후 편집하세요",
+  "Appearance changed. Reopen to edit.": "모양이 변경되었습니다. 편집기를 다시 여세요."
 }

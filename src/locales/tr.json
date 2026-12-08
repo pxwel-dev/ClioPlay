@@ -367,5 +367,10 @@
   "Pending sync": "Senkronizasyon bekliyor",
   "In sync": "Senkronize",
   "Save palette": "Paleti kaydet",
-  "Reset": "Sıfırla"
+  "Reset": "Sıfırla",
+  "Edit colours": "Renkleri düzenle",
+  "Reset this palette": "Bu paleti sıfırla",
+  "Keep colours": "Renkleri koru",
+  "Park to edit colours": "Düzenlemek için park edin",
+  "Appearance changed. Reopen to edit.": "Görünüm değişti. Düzenleyiciyi yeniden açın."
 }

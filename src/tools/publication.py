@@ -14,7 +14,7 @@ EXCLUDED_NAMES = {
     'mobility-ml.dat', 'mobility-ml.tmp',
     'gpslast.dat', 'prepare_minimal_release.py'
 }
-PREVIEW_GIFS = ('boot-day.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
+PREVIEW_GIFS = ('personalisation.gif', 'boot-day.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
                 'speed-warning.gif', 'map-browsing.gif', 'roundabout-eta.gif', 'status-notifications.gif', 'metadata-updates.gif', 'coordinate-route.gif', 'map-point-route.gif',
                 'v216-hud-settings.gif', 'v216-bluetooth-hidden.gif', 'trips-empty-layout.gif',
                 'v220-destination-prediction.gif', 'v220-frequent-place.gif',

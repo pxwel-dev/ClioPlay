@@ -1,4 +1,4 @@
-# ClioPlay 4.2.0 user guide
+# ClioPlay user guide
 
 ClioPlay uses offline OpenStreetMap data on the non-live Carminat TomTom.
 **MAP** opens route and trip controls, and **MENU** opens Settings.
@@ -58,8 +58,7 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
   restores the map and vehicle services in parallel. Startup copies the
   small runtime binaries into RAM (`/tmp/clioplay-bin/`) so ClioPlay can close
   open map/font files, stop Bluetooth helpers, and cleanly unmount the SD card
-  before suspending. Before entering sleep, ClioPlay arms the hardware RTC wake
-  alarm using **Settings → System → Sleep timeout** (`sleeptimeout` in minutes,
+  before suspending. ClioPlay arms and checks the hardware RTC wake alarm using **Settings → System → Sleep timeout** (`sleeptimeout` in minutes,
   default `1440` = `1d`, hard-capped to `15..10080` = `15m..7d`; out-of-range
   manual edits to `prefs.ini` are clamped and rewritten on load) so a parked
   head unit automatically powers down completely after the configured limit to
@@ -71,6 +70,7 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
   sleep/wake timing, standby draw and audio/Bluetooth resume require physical
   head-unit testing. With Debug enabled, `state.log` records `STARTUP COLD` and
   `STARTUP WAKE` timings for map presentation, input and route readiness.
+  On return from sleep it also records the RTC timeout and measured sleep time.
   Wake checkpoints and their archived copies are also limited to Debug mode.
 
 - **Driving display:** the map fills the screen. The clock shows the outside
@@ -150,7 +150,9 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
   overspeed, and uses only the soft approach cue for red-light cameras.
   Radio/AUX retain visual alerts; FM interruption is not implemented. Physical
   playback timing still needs vehicle verification.
-- **Clock:** offline automatic timezone and DST from GPS, with a manual fallback.
+- **Clock:** ClioPlay can show a valid system or hardware clock while GPS starts.
+  Automatic timezone and daylight saving work offline from the GPS position.
+  You can also set the offset manually.
   Settings → System → Clock: Enter toggles Auto/manual; Left/Right selects a manual offset
   in 15-minute steps. Rules span 2020–2060 and retain the last offset at boot.
 - **Auto theme:** in **Settings → Display**, choose **Solar** to use local civil
@@ -346,12 +348,12 @@ grace period and then eases back to the GPS-based position, even while parked.
   confirmed route; the button highlight moves independently as you compare
   alternatives. Press **OK** on a route choice to apply the whole itinerary
   and update its confirmed-route indicators without leaving the preview.
-  Use **MAP** or **BACK**
-  to return to driving; accepted changes are retained. **BACK** discards
-  unconfirmed choices and cancels an unaccepted new or changed itinerary.
-  Normal previews have no **Start / Update** button; use **MAP** to accept
-  an unaccepted new or changed itinerary if there is only one route. The
-  separate hands-free phone-start countdown is unchanged.
+  Use **MAP** or **BACK** to return to driving. A new trip uses the
+  preselected route if you make no changes, including when you leave while it
+  is still calculating. For an existing trip, **BACK** keeps the last confirmed
+  route and discards unconfirmed edits. Use **MAP** to accept a staged itinerary
+  change in a single-route preview. The hands-free phone-start countdown also
+  remains available.
   An itinerary can contain up to 24 targets, including
   the destination and silent via-points sent from ClioPlay Link.
 - The **Trip** drawer keeps **Add stop**, **New** and **Cancel** at the bottom.
@@ -410,8 +412,10 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Display | Theme | Cycle Day, Night and Auto. | |
 | Display | Auto schedule / Headlight night | Choose Solar or Custom and enable instant Night when the headlights are on. | |
 | Display | Day starts / Night starts | Adjust the highlighted hour or minute. | Switch between editing hours and minutes. |
-| HUD layout | Top pill order | Toggle Status left / Clock left (status and time/temperature swap sides). | |
-| HUD layout | Bottom pill order | Toggle Speed left / Direction left. | |
+| Personalisation | Top pill order | Toggle Status left / Clock left (status and time/temperature swap sides). | |
+| Personalisation | Bottom pill order | Toggle Speed left / Direction left. | |
+| Personalisation | Appearance profile | Switch presets or return to your last Custom palette. | Cycle presets. |
+| Personalisation | Edit colours | | Preview and adjust the Day or Night palette while parked. |
 | Navigation | Units | Cycle Auto, Metric and Imperial. | |
 | Navigation | Auto zoom | Toggle on or off. | |
 | Navigation | Avoid motorways / tolls / ferries | Toggle avoidance. The MAP Options drawer exposes the same preferences. | |
@@ -429,6 +433,12 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | System | Debug log | Toggle on or off. | Toggle. |
 
 The release version is shown at the bottom of Settings.
+
+In **Personalisation**, choose a preset or open **Edit colours** while parked.
+The sample HUD shows the selected Day or Night palette as you adjust it.
+Choose **Keep colours** to apply your edits. In ClioPlay Link, preview the
+driving HUD and route choices, save the palette on your phone, then apply it
+to the car. [Personalisation and sync](docs/personalisation.md)
 
 ### Naming keyboard and dialogs
 
@@ -677,7 +687,3 @@ For device validation, compare Explore entry/exit with Bluetooth playing and
 paused, including simultaneous volume/track notices, reversal and route start.
 The camera and HUD target 20 FPS. Actual frame rates depend on the head unit and its workload.
 During route calculation the whole UI remains capped at 5 FPS.
-
-### Personalisation (v4.3 development)
-
-Settings → Personalisation combines the existing HUD layout with independent Day and Night interface colours. See [Personalisation and sync](docs/personalisation.md). Maps and traffic warning colours are unchanged.

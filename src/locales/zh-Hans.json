@@ -367,5 +367,10 @@
   "Pending sync": "等待同步",
   "In sync": "已同步",
   "Save palette": "保存调色板",
-  "Reset": "重置"
+  "Reset": "重置",
+  "Edit colours": "编辑颜色",
+  "Reset this palette": "重置此配色",
+  "Keep colours": "保留配色",
+  "Park to edit colours": "请停车后编辑",
+  "Appearance changed. Reopen to edit.": "外观已更改。请重新打开编辑器。"
 }

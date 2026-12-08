@@ -1495,6 +1495,26 @@
     "Reset": [
       "Réinitialiser",
       "Restablecer"
+    ],
+    "Edit colours": [
+      "Modifier les couleurs",
+      "Editar colores"
+    ],
+    "Reset this palette": [
+      "Réinitialiser cette palette",
+      "Restablecer esta paleta"
+    ],
+    "Keep colours": [
+      "Garder les couleurs",
+      "Guardar colores"
+    ],
+    "Park to edit colours": [
+      "Stationnez pour modifier",
+      "Estaciona para editar"
+    ],
+    "Appearance changed. Reopen to edit.": [
+      "Apparence modifiée. Rouvrez le réglage.",
+      "El aspecto cambió. Vuelve a abrir el editor."
     ]
   },
   "language_names": {

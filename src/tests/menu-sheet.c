@@ -1,5 +1,6 @@
 /* Production sheet workflows: real keys, persistence, asynchronous updates. */
 #define HOST_TEST 1
+#define CLIO_THEME_TEST 1
 #define main unused_device_entry
 #include "../clio843/src/clio040.c"
 #undef main
@@ -503,7 +504,23 @@ static void settings_categories(void){
   key_handle(K_DOWN);assert(sheet_focus==0);
   for(int row=0;row<menu_count(sheet_page);row++){
    assert(sheet_focus==row);int id=settings_row(sheet_page,row);
-   assert(id>=0&&id<SETTING_COUNT&&!(seen&(1u<<id)));seen|=1u<<id;
+   if(id==AP_EDIT_COLOURS){
+    key_handle(K_ENTER);
+    assert(sheet_page==P_SET_COLOURS&&sheet_focus==0&&screen==SCR_SET);
+    for(int j=0;j<5;j++){
+     int colour_id=settings_row(sheet_page,sheet_focus);
+     assert(colour_id==27+j&&!(seen&(1u<<colour_id)));
+     seen|=1u<<colour_id;
+     key_handle(K_DOWN);
+    }
+    assert(settings_row(sheet_page,sheet_focus)==AP_RESET_PALETTE);
+    key_handle(K_DOWN);
+    assert(settings_row(sheet_page,sheet_focus)==AP_KEEP_COLOURS);
+    key_handle(K_BACK);
+    assert(sheet_page==P_SET_HUD&&sheet_focus==row);
+   }else{
+    assert(id>=0&&id<SETTING_COUNT&&!(seen&(1u<<id)));seen|=1u<<id;
+   }
    if(row+1<menu_count(sheet_page))key_handle(K_DOWN);
   }
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g+bt_off);
@@ -519,6 +536,48 @@ static void settings_categories(void){
  key_handle(K_BACK);assert(sheet_page==P_SET_SYSTEM&&sheet_focus==0);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==4+bt_off);
  key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
+}
+static void appearance_editor(void){
+ reset();load_font();gps.mph10=0;pref.theme=THEME_DAY;
+ ap_reset(&appearance);ap_reset(&appearance_custom);apply_palette(0);
+ menu_open(P_SET_HUD,0,hud_now_ms());
+ key_handle(K_RIGHT);
+ assert(appearance_preset_index()==AP_GLACIER);
+ choose(3);
+ assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==0);
+ key_handle(K_RIGHT); /* Night draft previews without changing the live Day mode. */
+ assert(appearance_edit_mode==1&&theme_resolved==0);
+ key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_RIGHT);
+ assert(!ap_equal(&appearance_draft,&appearance));
+ key_handle(K_BACK);
+ assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_GLACIER);
+ choose(3);
+ key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_LEFT);
+ assert(!ap_equal(&appearance_draft,&appearance));
+ key_handle(K_UP);key_handle(K_UP);key_handle(K_UP);
+ key_handle(K_ENTER); /* Keep colours */
+ assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM&&appearance_custom.enabled);
+ struct Appearance saved=appearance_custom;
+ key_handle(K_DOWN);key_handle(K_RIGHT);
+ assert(appearance_preset_index()==AP_FACTORY);
+ save_prefs();load_prefs();
+ assert(appearance_preset_index()==AP_FACTORY&&ap_equal(&appearance_custom,&saved));
+ key_handle(K_LEFT);
+ assert(appearance_preset_index()==AP_CUSTOM&&ap_equal(&appearance,&saved));
+ choose(3);
+ gps.mph10=60;key_handle(K_DOWN);key_handle(K_DOWN);
+ struct Appearance draft=appearance_draft;
+ key_handle(K_RIGHT);assert(ap_equal(&appearance_draft,&draft));
+ gps.mph10=0;key_handle(K_MAP);
+ assert(sheet_page==P_CLOSED&&ap_equal(&appearance,&saved));
+
+ /* Low-contrast stored choices keep their colours but display a focus marker. */
+ appearance.color[0][AP_FOCUS]=appearance.color[0][AP_MENU];
+ appearance.color[0][AP_FOCUS_TEXT]=appearance.color[0][AP_TEXT];
+ assert(ap_valid(&appearance));
+ apply_palette(0);assert(appearance_focus_mark);
+ ap_reset(&appearance);ap_reset(&appearance_custom);apply_palette(0);
+ s_unlink(PREF_PATH);
 }
 static void input_wrap(void){
  reset();menu_close(hud_now_ms());key_handle(K_MENU);key_handle(K_UP);assert(sheet_focus==menu_count(P_SETTINGS)-1);
@@ -537,4 +596,4 @@ static void input_wrap(void){
  }
  pref_keyboard_language=-1;
 }
-int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();puts("Menu sheets: four tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds passed.");}
+int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();appearance_editor();puts("Menu sheets: four tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds passed.");}

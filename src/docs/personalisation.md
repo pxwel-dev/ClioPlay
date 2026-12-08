@@ -1,15 +1,52 @@
-# Personalisation (ClioPlay 4.3)
+# Personalisation
 
-Settings → Personalisation replaces HUD layout in the same settings category position. The existing top/bottom HUD order controls stay there. Appearance profiles provide Factory default, Glacier, Amber and Amethyst, plus custom colour editing for Day and Night. On the car, choose the palette and role, then adjust red, green and blue with the existing left/right controls. The footer swatch shows the edited colour. Custom colours are quantised to the display's native RGB565. Editing is restricted to a stationary or very slow vehicle. Factory default restores the exact original appearance.
+Open **Settings → Personalisation** on the Carminat. Pick **Glacier** for
+cool blue glass, **Amber** for a warmer tint or **Amethyst** for violet.
+**Factory default** restores the original ClioPlay colours. Your last **Custom**
+palette remains available when you switch presets. **Top pill order** and
+**Bottom pill order** are on the same screen.
 
-The nine roles are HUD glass, menu glass, primary text, secondary text, selection box, selected text, accent, selection line and border. Day and Night map data, road strokes, route colours and traffic semantics are not configurable. Custom glass retains its blur and is sufficiently frosted for text contrast. The editable Day glass must remain light and Night glass dark; text and focus combinations are checked for minimum contrast. This is a conservative guard, not a certification of display readability in every driving condition.
+## Edit colours on the Carminat
 
-## Link
+1. While parked, open **Edit colours** and choose the **Day** or **Night** palette.
+   The sample shows a clock and route controls in that palette.
+2. Choose a colour role, then adjust red, green or blue with **Left / Right**.
+   The preview shows the RGB565 colours the Carminat can display.
+3. Choose **Keep colours** to apply the changes. Press **BACK** to leave the
+   editor with your previous palette. **Reset this palette** restores the
+   starting colours for the Day or Night palette you are editing.
 
-Settings → Car → Personalisation contains the same HUD options and appearance controls. Choose a Day or Night palette, use the colour inputs or a preset, inspect the sample HUD/dock and save the palette. Link adopts the saved palette using its existing light/dark/system mode. The map style remains fixed. Use Sync from Car before applying appearance, and send while parked. Link keeps the last car-confirmed revision and the local draft. If both devices were changed, choose the car palette or keep the phone palette explicitly before sending. JSON backup includes the saved appearance, but a restored backup must scan the car again before applying it.
+The editor keeps text readable on both glass surfaces. If a selection fill
+is close to the surrounding glass, a short side mark shows where your focus
+is. Maps, warning colours and motorway sign text use their own palettes.
 
-## Wire compatibility
+## Edit and sync from ClioPlay Link
 
-The 12-byte CLP3:P settings profile is unchanged. CLP3:A uses an 84-character hexadecimal body (42 bytes): schema byte 1, enable byte, little-endian u32 revision, then nine little-endian RGB565 colours each for Day and Night. Existing CRC, sequence, ACK and NACK handling applies. The car accepts a full profile only after validation and a revision comparison; a repeated identical packet is idempotent. A CS1 TLV 0x06 carries the same record in the optical car-to-phone snapshot. Older applications ignore this optional tag; Link does not send it to a car that has not advertised support by providing a valid record. The complete record is stored in the existing prefs.ini, so the standard update preservation path applies.
+In **Settings → Car → Personalisation**, choose a preset or open **Edit
+colours** to adjust individual colours. Try **Driving** and **Route preview**
+in both Day and Night. The driving preview also shows your HUD pill order.
+If colours are too close together, the editor identifies the palette and
+the colour pair to adjust.
 
-The car remains the revision authority. Phone edits are staged until ACK; concurrent edits are never silently replaced. An ACK confirms that the car accepted the record. Car-side local rotary changes use the existing deferred preference persistence. If writing a phone profile fails, the previous profile stays active and the car replies NACK.
+Select **Save on phone** to keep the colours in Link. Then use **Apply to car**
+while parked. The first time you send a palette, use **Sync from Car** to scan
+the head unit’s QR code. If both devices have edits, choose **Use car
+appearance** or **Keep phone appearance** before applying.
+
+A Link JSON backup includes the active palette and the last custom palette
+saved on the phone. After restoring a backup, scan the car again before
+applying its colours.
+
+## Compatibility
+
+The standard ClioPlay settings packet `CLP3:P` is unchanged. A separate
+`CLP3:A` packet carries the 42-byte appearance profile as 84 hexadecimal
+characters. The fields are the schema byte, enabled byte, little-endian
+32-bit revision and nine little-endian RGB565 colours for each of Day and
+Night. The car includes the same profile in the optional CS1 QR field
+`0x06`. Older clients can ignore that field. Link sends appearance only
+after receiving a valid profile from the car.
+
+The car validates the profile and its revision before saving it to
+`prefs.ini`. Link marks the profile as applied when the car confirms the
+write. Retrying the same profile can safely return the same acknowledgement.

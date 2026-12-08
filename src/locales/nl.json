@@ -367,5 +367,10 @@
   "Pending sync": "Synchronisatie in behandeling",
   "In sync": "Gesynchroniseerd",
   "Save palette": "Palet opslaan",
-  "Reset": "Herstellen"
+  "Reset": "Herstellen",
+  "Edit colours": "Kleuren bewerken",
+  "Reset this palette": "Dit palet herstellen",
+  "Keep colours": "Kleuren behouden",
+  "Park to edit colours": "Parkeer om te bewerken",
+  "Appearance changed. Reopen to edit.": "Uiterlijk gewijzigd. Open de editor opnieuw."
 }

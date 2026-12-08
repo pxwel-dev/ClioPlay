@@ -367,5 +367,10 @@
   "Pending sync": "مزامنة معلقة",
   "In sync": "تمت المزامنة",
   "Save palette": "حفظ الألوان",
-  "Reset": "إعادة ضبط"
+  "Reset": "إعادة ضبط",
+  "Edit colours": "تعديل الألوان",
+  "Reset this palette": "إعادة ضبط هذه اللوحة",
+  "Keep colours": "حفظ الألوان",
+  "Park to edit colours": "أوقف السيارة للتعديل",
+  "Appearance changed. Reopen to edit.": "تغيّر المظهر. افتح المحرر مجددًا."
 }
