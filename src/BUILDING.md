@@ -35,8 +35,9 @@ unit composites the small masks directly without a supersampled framebuffer.
 This `src/` directory is the canonical development tree. In the portable
 checkout, the parent folder also holds the generated publication. When UI
 sources change, rebuild the programs, regenerate the affected README
-previews, then run `python3 tools/refresh_latest.py`. The publication check compares the preview
-source and executable hashes with the current build.
+previews, then run `python3 tools/refresh_latest.py`. The publication check compares
+the preview source and executable hashes with the current build. To keep captures
+from the previous release, follow the [preview reuse workflow](docs/release-workflow.md#5-optional-prepare-a-release-publication).
 Documentation/packaging changes need `python3 tools/refresh_latest.py`; use
 `python3 tools/refresh_latest.py --check` to verify the maintained delivery against
 the current sources and installed programs. The exporter verifies publication integrity and preserves unrelated local additions;

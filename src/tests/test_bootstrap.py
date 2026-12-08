@@ -29,9 +29,10 @@ class BootstrapTest(unittest.TestCase):
             section = section.replace('/tmp/clvinit', str(work/'vinit'))
             section = section.replace('/proc/barcelona/onoff', str(work/'onoff'))
             section = section.replace('/bin/vehicledaemon', str(work/'vehicle'))
+            section = section.replace('/bin/busybox', str(work/'busybox'))
             executable(work/'killall', 'exit 0\n')
-            # Each sleep in ttn represents one second on the head unit.
-            # Allow enough host time for subprocess scheduling.
+            # Compress the firmware poll interval without changing its unit or bound.
+            executable(work/'busybox', '[ "$*" = "usleep 200000" ] || exit 1\nexec /bin/sleep 0.02\n')
             executable(work/'sleep', 'exec /bin/sleep 0.1\n')
             if focus_ready:
                 executable(card/'focusd', f'''
@@ -46,7 +47,7 @@ echo FOCUS_READY >> "$TEST_WORK/events"
             executable(card/'clio040', '''
 echo UI >> "$TEST_WORK/events"
 : > "$TEST_WORK/ui"
-for n in $(seq 1 200); do
+for n in $(seq 1 400); do
   [ -e "$TEST_WORK/vehicle-up" ] && exit 0
   /bin/sleep 0.005
 done
@@ -77,6 +78,36 @@ exit 1
         events = self.startup(False)
         self.assertLess(events.index('UI'), events.index('FOCUS READY TIMEOUT'))
         self.assertLess(events.index('FOCUS READY TIMEOUT'), events.index('VEHICLE'))
+
+    def test_boot_audio_waits_for_aux_without_holding_ui(self):
+        source = (ROOT/'card-template/ttn').read_text()
+        aux = source.split('# Stage the runtime while AUX initialises.', 1)[1]
+        aux = aux[aux.index('AUX_DONE='):].split('# Stage small runtime', 1)[0]
+        bt = source.split('start_boot_bluetooth(){', 1)[1]
+        bt = 'start_boot_bluetooth(){' + bt.split('if boot_shutting_down; then\n  log "EARLY SHUTDOWN DETECTED BEFORE FOCUS"', 1)[0]
+        with tempfile.TemporaryDirectory(prefix='clioplay-boot-audio-') as folder:
+            work = Path(folder)
+            (work/'clio843').mkdir()
+            executable(work/'clio843/btstart.sh', 'echo BT >> "$TEST_WORK/events"\n')
+            prefix = r'''
+SD="$TEST_WORK"
+log(){ :; }
+boot_shutting_down(){ [ -e "$SD/shutdown" ]; }
+init_audio(){
+  while [ ! -e "$SD/ui" ]; do /bin/sleep 0.01; done
+  echo AUX_DONE >> "$SD/events"
+}
+'''
+            suffix = r'''
+echo UI >> "$SD/events"
+: > "$SD/ui"
+wait
+[ ! -e "$SD/aux-lock" ] && [ ! -e "$SD/aux-done" ]
+'''
+            handoff = aux.replace('/tmp/clauxini', str(work/'aux-lock')).replace('/tmp/clauxdone', str(work/'aux-done'))
+            subprocess.run(['/bin/sh', '-c', prefix + handoff + bt + suffix],
+                           timeout=5, check=True, env={**os.environ, 'TEST_WORK': str(work)})
+            self.assertEqual((work/'events').read_text().splitlines(), ['UI', 'AUX_DONE', 'BT'])
 
     def test_timestamps_are_debug_only_for_both_scripts(self):
         for relative, destination in [('ttn','STATE'), ('clio843/btstart.sh','LOG')]:
@@ -251,6 +282,26 @@ exit 1
             self.assertNotIn('/mnt/sdcard/',source,name)
             self.assertNotIn('/media/sdcard/',source,name)
 
+    def test_cold_boot_preserves_the_previous_wake_attempt(self):
+        source = (ROOT/'card-template/ttn').read_text()
+        body = source.split('archive_wake_attempt(){\n', 1)[1].split('\n}\nif [ "$DEBUG"', 1)[0]
+        script = 'archive_wake_attempt(){\n' + body + '\n}\narchive_wake_attempt\n'
+        with tempfile.TemporaryDirectory(prefix='clioplay-wake-archive-') as folder:
+            card = Path(folder)
+            files = {'wake.txt': 'first test', 'wkstep.txt': 'the last shell step',
+                     'wake.log': 'mount output', 'state.log': 'first boot'}
+            for name, content in files.items():
+                (card/name).write_text(content)
+            env = {**os.environ, 'CD': str(card), 'STATE': str(card/'state.log')}
+            subprocess.run(['/bin/sh', '-c', script], env=env, check=True)
+            subprocess.run(['/bin/sh', '-c', script], env=env, check=True)
+            for current, archived in (('wake.txt', 'wake.bak'), ('wkstep.txt', 'wkstep.bak'),
+                                      ('wake.log', 'wkerr.bak'), ('state.log', 'prevboot.txt')):
+                self.assertEqual((card/archived).read_text(), files[current])
+            self.assertFalse((card/'wake.txt').exists())
+            (card/'wake.txt').write_text('shutdown to retrieve the card')
+            self.assertEqual((card/'wake.bak').read_text(), 'first test')
+
     def test_cliosleep_helper_guards_unmount_and_detects_card_changes(self):
         source = (ROOT/'card-template/ttn').read_text()
         helper = source.split("cat <<'CLIO_SLEEP_EOF' > \"$DIR/cliosleep.sh\" 2>/dev/null || return 1\n", 1)[1]
@@ -263,11 +314,15 @@ exit 1
             executable(sd/'clio843/clio040', 'exit 0\n')
             (sd/'ttn').write_text('v1\n')
             (work/'sdroot').write_text(str(sd) + '\n')
+            (work/'modelid').write_text('29\n')
+            (work/'uptime').write_text('10.00 0.00\n')
+            (work/'debug').write_text('1\n')
             executable(work/'killall', 'exit 0\n')
             executable(work/'pidof', 'exit 1\n')
             executable(work/'hciconfig', 'exit 0\n')
             executable(work/'sync', 'exit 0\n')
-            executable(work/'rc.suspend', 'echo RC_SUSPEND >> "$TEST_WORK/events"\n')
+            executable(work/'sleep', 'exit 0\n')
+            executable(work/'rc.suspend', '[ "$modelid:$1" = "29:novehicle" ] || exit 1\necho RC_SUSPEND >> "$TEST_WORK/events"\n')
             executable(work/'rc.resume', 'echo RC_RESUME >> "$TEST_WORK/events"\n')
             executable(work/'auxinit', 'echo AUX_INIT >> "$TEST_WORK/events"\n')
             executable(rambin/'btstart.sh', 'echo BT_RESUME >> "$TEST_WORK/events"\n')
@@ -275,12 +330,16 @@ exit 1
                 helper
                 .replace('export PATH=/bin:/sbin:/usr/bin:/usr/sbin', f'export PATH="{work}:/bin:/usr/bin"')
                 .replace('/proc/barcelona/export_hw_var', str(work/'no-hw-var'))
+                .replace('/proc/barcelona/modelid', str(work/'modelid'))
+                .replace('/proc/uptime', str(work/'uptime'))
+                .replace('/proc/$VP/stat', f'{work}/proc/$VP/stat')
                 .replace('RAMBIN=/tmp/clioplay-bin', f'RAMBIN="{rambin}"')
                 .replace('/tmp/clsdroot', str(work/'sdroot'))
                 .replace('/tmp/clsdstamp', str(work/'sdstamp'))
                 .replace('/tmp/clbthelper.pid', str(work/'btpid'))
                 .replace('/tmp/clioaux-init', str(work/'auxinit'))
                 .replace('/tmp/cldebug', str(work/'debug'))
+                .replace('/tmp/clshutdown', str(work/'shutdown'))
                 .replace('/etc/rc.suspend', str(work/'rc.suspend'))
                 .replace('/etc/rc.resume', str(work/'rc.resume'))
                 .replace('/bin/umount-suspend', str(work/'umount-suspend'))
@@ -290,19 +349,48 @@ exit 1
             script.write_text(patched); script.chmod(0o755)
             env = {**os.environ, 'TEST_WORK': str(work)}
 
+            # A surviving vehicle process blocks suspend for at most the bounded wait.
+            proc = work/'proc/123'; proc.mkdir(parents=True)
+            (proc/'stat').write_text('123 (vehicledaemon) S\n')
+            executable(work/'pidof', '[ "$1" = vehicledaemon ] || exit 1\necho 123\n')
+            self.assertEqual(subprocess.run(['/bin/sh', str(script), 'suspend'], env=env).returncode, 4)
+            self.assertIn('vehicle suspend tasks', (sd/'clio843/wkstep.txt').read_text())
+            self.assertFalse((work/'events').exists())
+
             # 1) If unmount fails (SD still visible), suspend MUST fail (exit 1).
-            executable(work/'umount-suspend', 'exit 0\n')
+            (proc/'stat').write_text('123 (vehicledaemon) Z\n')
+            executable(work/'umount-suspend', 'echo "unmount failed: Device or resource busy"\nexit 0\n')
             rc_busy = subprocess.run(['/bin/sh', str(script), 'suspend'], env=env).returncode
             self.assertEqual(rc_busy, 1)
+            trace = sd/'clio843/wake.log'
+            self.assertIn('Unmount command exit 0', trace.read_text())
+            self.assertIn('Device or resource busy', trace.read_text())
 
-            # 2) Clean unmount + unchanged card remount -> resume succeeds (exit 0) and restores AUX/vehicle/BT.
+            # 2) Card verification completes independently of the service worker.
             executable(work/'umount-suspend', f'mv "{sd}" "{backup}"\n')
             executable(work/'mount-resume', f'mv "{backup}" "{sd}"\n')
             (work/'events').write_text('')
+            (work/'debug').write_text('0\n')
+            (sd/'clio843/wkstep.txt').unlink(missing_ok=True)
+            for name in ('mount.log','unmount.log'):
+                (rambin/name).unlink(missing_ok=True)
             rc_sus = subprocess.run(['/bin/sh', str(script), 'suspend'], env=env).returncode
             self.assertEqual(rc_sus, 0)
-            rc_res = subprocess.run(['/bin/sh', str(script), 'resume'], env=env).returncode
+            self.assertFalse((backup/'clio843/wkstep.txt').exists())
+            rc_res = subprocess.run(['/bin/sh', str(script), 'resume-card'], env=env).returncode
             self.assertEqual(rc_res, 0)
+            self.assertFalse(trace.exists())
+            state = sd/'clio843/state.log'
+            self.assertFalse(state.exists())
+            self.assertFalse((sd/'clio843/wkstep.txt').exists())
+            self.assertFalse((rambin/'mount.log').exists())
+            self.assertFalse((rambin/'unmount.log').exists())
+            self.assertEqual((work/'events').read_text().splitlines(), ['RC_SUSPEND'])
+            (work/'shutdown').touch()
+            self.assertEqual(subprocess.run(['/bin/sh', str(script), 'resume-services'], env=env).returncode, 0)
+            self.assertEqual((work/'events').read_text().splitlines(), ['RC_SUSPEND'])
+            (work/'shutdown').unlink()
+            self.assertEqual(subprocess.run(['/bin/sh', str(script), 'resume-services'], env=env).returncode, 0)
             # Give background btstart.sh a moment to log.
             import time
             for _ in range(50):
@@ -313,12 +401,36 @@ exit 1
             self.assertEqual(events[:3], ['RC_SUSPEND', 'AUX_INIT', 'RC_RESUME'])
             self.assertIn('BT_RESUME', events)
 
+            # After a failed hardware suspend, remount for diagnostics without starting services.
+            (work/'events').write_text('')
+            self.assertEqual(subprocess.run(['/bin/sh', str(script), 'suspend'], env=env).returncode, 0)
+            self.assertEqual(subprocess.run(['/bin/sh', str(script), 'remount'], env=env).returncode, 0)
+            self.assertTrue((sd/'clio843/clio040').is_file())
+            self.assertEqual((work/'events').read_text().splitlines(), ['RC_SUSPEND'])
+
+            # The aggregate firmware result may fail after the original SD was mounted.
+            self.assertEqual(subprocess.run(['/bin/sh', str(script), 'suspend'], env=env).returncode, 0)
+            (work/'debug').write_text('1\n')
+            executable(work/'mount-resume', f'mv "{backup}" "{sd}"\n'
+                       'echo "13.20 0.00" > "$TEST_WORK/uptime"\n'
+                       'echo "internal mount failed"\nexit 4\n')
+            executable(work/'ls', 'echo "13.27 0.00" > "$TEST_WORK/uptime"\nexec /bin/ls "$@"\n')
+            self.assertEqual(subprocess.run(['/bin/sh', str(script), 'resume-card'], env=env).returncode, 0)
+            self.assertIn('internal mount failed', trace.read_text())
+            self.assertIn('Original SD card remounted', (sd/'clio843/wkstep.txt').read_text())
+            timing = ('STARTUP WAKE CARD_TIMING MOUNT_RAN=1 MOUNT_BEGIN_UPTIME_S=10.00 '
+                      'MOUNT_END_UPTIME_S=13.20 VERIFY_END_UPTIME_S=13.27 MOUNT_RC=4\n')
+            self.assertEqual(state.read_text(), timing)
+
             # 3) If SD card was modified while asleep -> resume returns exit 2 (cold reboot).
+            executable(work/'mount-resume', f'mv "{backup}" "{sd}"\n')
             rc_sus2 = subprocess.run(['/bin/sh', str(script), 'suspend'], env=env).returncode
             self.assertEqual(rc_sus2, 0)
             (backup/'ttn').write_text('v2-updated-while-asleep\n')
-            rc_res2 = subprocess.run(['/bin/sh', str(script), 'resume'], env=env).returncode
+            rc_res2 = subprocess.run(['/bin/sh', str(script), 'resume-card'], env=env).returncode
             self.assertEqual(rc_res2, 2)
+            self.assertIn('Unmounting the SD card', (sd/'clio843/wkstep.txt').read_text())
+            self.assertEqual(state.read_text(), timing)
 
 
 if __name__ == '__main__':

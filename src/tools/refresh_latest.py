@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 ROOT=Path(__file__).resolve().parents[1]
 DEFAULT=ROOT.parent if ROOT.name=='src' and (ROOT.parent/'latest.json').is_file() else ROOT.parent/'CLIOPLAY-LATEST-VERSION'
 PROGRAMS=('clio040','cliospl','clioa2dp')
+PREVIEW_MANIFEST='src/docs/demo/manifest.json'
 
 def sha(path):
  h=hashlib.sha256()
@@ -65,7 +66,22 @@ def safe_target(output,name):
   if part==output:break
  return target
 
-def refresh(output=DEFAULT,check=False):
+def retained_preview_record(previous,version,manifest_hash,reuse_previews):
+ if not previous:
+  if reuse_previews:raise ValueError('Preview reuse requires an existing publication')
+  return None
+ previous_record=previous.get('retained_previews')
+ if reuse_previews:
+  if previous['files'].get(PREVIEW_MANIFEST)!=manifest_hash:
+   raise ValueError('The preview manifest must match the existing publication before reuse')
+  captured=(previous_record or {}).get('from_version',previous['version'])
+  return {'for_version':version,'from_version':captured,'manifest_sha256':manifest_hash}
+ if (previous_record and previous['version']==version
+     and previous_record['manifest_sha256']==manifest_hash):
+  return previous_record
+ return None
+
+def refresh(output=DEFAULT,check=False,reuse_previews=False):
  output=Path(output).absolute()
  portable=ROOT.name=='src' and output==ROOT.parent and (output/'latest.json').is_file()
  if not portable and (output==ROOT or output in ROOT.parents or ROOT in output.parents):raise ValueError('Choose a delivery folder beside the Global source, outside it')
@@ -88,6 +104,8 @@ def refresh(output=DEFAULT,check=False):
    p=safe_target(output,name)
    if not p.is_file() or sha(p)!=digest:raise ValueError('Latest file missing or changed: '+name)
   print('Latest folder verified:',output);return previous
+ version=(ROOT/'VERSION').read_text().strip()
+ retained=retained_preview_record(previous,version,source['docs/demo/manifest.json'],reuse_previews)
  tests={}
  updated=datetime.now(ZoneInfo('Europe/London')).isoformat(timespec='seconds')
  generated={'README.md':readme(updated),'.gitignore':gitignore(),'src/.gitignore':source_gitignore(ROOT)}
@@ -104,10 +122,11 @@ def refresh(output=DEFAULT,check=False):
   for name,p in files.items():
    if name not in generated and sha(stage/name)!=source[source_names[p]]:raise ValueError('Staged copy checksum mismatch: '+name)
   from verify_publication import verify_tree
-  tests['publication']=verify_tree(stage)
+  tests['publication']=verify_tree(stage,retained_previews=retained)
   hashes={str(p.relative_to(stage)):sha(p) for p in sorted(stage.rglob('*')) if p.is_file()}
   checksum=''.join(digest+'  '+name+'\n' for name,digest in hashes.items());(stage/'SHA256SUMS').write_text(checksum);hashes['SHA256SUMS']=sha(stage/'SHA256SUMS')
-  manifest={'format':'clioplay-latest-1','updated_at':updated,'edition':'Global','version':(ROOT/'VERSION').read_text().strip(),'payload':'Source package, current binaries, legacy bootstrap, fresh-install and software-update tools; no vendor firmware, navigation packs or companion website','executables':{name:reports[name]['sha256'] for name in PROGRAMS},'source_sha256':source,'files':hashes,'checks':tests}
+  manifest={'format':'clioplay-latest-1','updated_at':updated,'edition':'Global','version':version,'payload':'Source package, current binaries, legacy bootstrap, fresh-install and software-update tools; no vendor firmware, navigation packs or companion website','executables':{name:reports[name]['sha256'] for name in PROGRAMS},'source_sha256':source,'files':hashes,'checks':tests}
+  if retained:manifest['retained_previews']=retained
   for name in [*hashes,'latest.json',*(previous or {}).get('files',{})]:safe_target(output,name)
   output.mkdir(parents=True,exist_ok=True)
   for name in hashes:
@@ -129,4 +148,11 @@ def refresh(output=DEFAULT,check=False):
  return refresh(output,check=True)
 
 if __name__=='__main__':
- parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path,default=DEFAULT);parser.add_argument('--check',action='store_true');args=parser.parse_args();refresh(args.output,args.check)
+ parser=argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('--output',type=Path,default=DEFAULT)
+ mode=parser.add_mutually_exclusive_group()
+ mode.add_argument('--check',action='store_true')
+ mode.add_argument('--reuse-previews',action='store_true',
+                   help='Keep the verified GIFs and capture provenance from the existing publication')
+ args=parser.parse_args()
+ refresh(args.output,args.check,args.reuse_previews)

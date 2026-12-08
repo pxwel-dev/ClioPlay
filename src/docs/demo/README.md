@@ -1,5 +1,12 @@
 # ClioPlay UI previews
 
+ClioPlay 4.2.0 may retain the existing 4.1.1 captures (see the provenance
+manifest). In the current runtime the compass needle is slimmer and Trips
+Preview retains available active-leg alternatives. **OK** applies a route
+without leaving the preview; normal previews have no **Start / Update** tile.
+Use **MAP** or **BACK** to return to driving. Older clips may still show the
+previous controls.
+
 ## Featured previews
 
 Start with the GIFs on the [main README](../../../README.md#ui-previews), or

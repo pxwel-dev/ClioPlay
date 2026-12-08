@@ -1,6 +1,6 @@
 #!/bin/sh
 # ClioPlay bootstrap.
-CLIOPLAY_VERSION=4.1.1
+CLIOPLAY_VERSION=4.2.0
 # Persistent logs exist only when prefs.ini has debug=1.
 # Resolve the actual card before any executable, preference or log lookup.
 find_card(){
@@ -37,7 +37,25 @@ STATE=$CD/state.log
 DEBUG=0
 if [ -r "$PREF" ] && grep -q '^debug=1' "$PREF" 2>/dev/null; then DEBUG=1; fi
 mkdir -p "$CD"
+archive_wake_attempt(){
+  [ -f "$CD/wake.txt" ] || return 0
+  # The next key-off, including the one used to retrieve the card, writes
+  # fresh records. Preserve the attempt which led to this cold boot first.
+  cp "$CD/wake.txt" "$CD/wake.bak" || return 1
+  rm -f "$CD/wkstep.bak" "$CD/wkerr.bak" "$CD/prevboot.txt"
+  if [ -f "$CD/wkstep.txt" ]; then
+    cp "$CD/wkstep.txt" "$CD/wkstep.bak" || return 1
+  fi
+  if [ -f "$CD/wake.log" ]; then
+    cp "$CD/wake.log" "$CD/wkerr.bak" || return 1
+  fi
+  if [ -f "$STATE" ]; then
+    cp "$STATE" "$CD/prevboot.txt" || return 1
+  fi
+  rm -f "$CD/wake.txt" "$CD/wkstep.txt" "$CD/wake.log"
+}
 if [ "$DEBUG" = "1" ]; then
+  archive_wake_attempt >/dev/null 2>&1
   # Fresh per-boot diagnostics; never carry stale logs forward.
   rm -f "$CD"/*.log "$CD"/maps/*.log >/dev/null 2>&1
   : > "$STATE"
@@ -45,6 +63,8 @@ if [ "$DEBUG" = "1" ]; then
   : > "$CD/focus.log"
 else
   rm -f "$CD"/*.log "$CD"/maps/*.log >/dev/null 2>&1
+  rm -f "$CD/wake.txt" "$CD/wake.tmp" "$CD/wkstep.txt" "$CD/wake.bak" \
+    "$CD/wkstep.bak" "$CD/wkerr.bak" "$CD/prevboot.txt" >/dev/null 2>&1
 fi
 log(){
   if [ "$DEBUG" = "1" ]; then
@@ -58,15 +78,21 @@ log(){
 log "CLIOPLAY $CLIOPLAY_VERSION START"
 
 # Clear volatile state from any previous runtime without touching audlast.dat.
-rm -f /tmp/cfready /tmp/cfstate /tmp/cfbus /tmp/cpaudio /tmp/cfout /tmp/clvd /tmp/clbt /tmp/clshutdown /tmp/clbtinit /tmp/clvinit /tmp/clramrun /tmp/clsdroot /tmp/clsdstamp /tmp/clbthelper.pid >/dev/null 2>&1
+rm -f /tmp/cfready /tmp/cfstate /tmp/cfbus /tmp/cpaudio /tmp/cfout /tmp/clvd /tmp/clbt /tmp/clshutdown /tmp/clbtinit /tmp/clvinit /tmp/clauxini /tmp/clauxdone /tmp/clramrun /tmp/clsdroot /tmp/clsdstamp /tmp/clbthelper.pid >/dev/null 2>&1
+
+# Give the display feedback before preparing the independent audio and
+# runtime resources. The AUX helper only accesses the audio hardware.
+if [ -x "$SD"/clio843/cliospl ]; then
+  "$SD"/clio843/cliospl >/dev/null 2>&1
+  log "CLIOPLAY SPLASH DRAWN"
+fi
 
 # 1) Initialize physical AUX with the complete working 03 sequence.
-# Native ioctls run once in the foreground; no navigation prime or timed wait.
+# Native ioctls run once, without a navigation prime or timed wait.
 AUX_INIT=/tmp/clioaux-init
 AUX_TRACE=/tmp/clioaux-init.log
 AUX_RC=127
 AUX_CAPTURE=0
-log "AUX INIT START"
 # Embedded native helper V2: legacy BusyBox-compatible format escapes.
 # Decode directly into RAM, never onto the SD card.
 # Payload SHA-256: 35d046ba6ae04978227f83ecc6cd99367aef4149a711730a69f6e8f26ae52b47
@@ -125,26 +151,23 @@ run_aux_init(){
   # the trace redirection triggers the caller's output-discarding fallback.
   return 0
 }
-if run_aux_init > "$AUX_TRACE" 2>&1; then
-  AUX_CAPTURE=1
-else
-  run_aux_init >/dev/null 2>&1
-fi
-echo "$AUX_RC" > /tmp/clioaux-init.status
-if [ "$DEBUG" = "1" ]; then
-  if [ "$AUX_CAPTURE" = "1" ]; then
-    cat "$AUX_TRACE" >> "$STATE"
+init_audio(){
+  log "AUX INIT START"
+  if run_aux_init > "$AUX_TRACE" 2>&1; then
+    AUX_CAPTURE=1
   else
-    log "AUX TRACE UNAVAILABLE; initializer ran without capture"
+    run_aux_init >/dev/null 2>&1
   fi
-  log "AUX INIT EXIT $AUX_RC"
-fi
-
-# AUX initialization has finished; splash may now own the framebuffer.
-if [ -x "$SD"/clio843/cliospl ]; then
-  "$SD"/clio843/cliospl >/dev/null 2>&1
-  log "CLIOPLAY SPLASH DRAWN"
-fi
+  echo "$AUX_RC" > /tmp/clioaux-init.status
+  if [ "$DEBUG" = "1" ]; then
+    if [ "$AUX_CAPTURE" = "1" ]; then
+      cat "$AUX_TRACE" >> "$STATE"
+    else
+      log "AUX TRACE UNAVAILABLE; initializer ran without capture"
+    fi
+    log "AUX INIT EXIT $AUX_RC"
+  fi
+}
 
 # Read-only shutdown check: never write /proc/barcelona/onoff here so clio040
 # can still acknowledge the power request cleanly on exit.
@@ -162,6 +185,20 @@ boot_shutting_down(){
 if boot_shutting_down; then
   log "EARLY SHUTDOWN DETECTED BEFORE BT/FOCUS; SKIPPING BACKGROUND SERVICES"
   exec "$SD"/clio843/clio040
+fi
+# Stage the runtime while AUX initialises. Only Bluetooth needs to wait on
+# the audio helper. The FIFO signals completion without periodic polling.
+AUX_DONE=/tmp/clauxdone
+AUX_LOCK=/tmp/clauxini
+if mkfifo -m 600 "$AUX_DONE" && : > "$AUX_LOCK"; then
+  (
+    cd / || exit 1
+    init_audio
+    printf 'done\n' > "$AUX_DONE"
+  ) </dev/null >/dev/null 2>&1 &
+else
+  rm -f "$AUX_DONE" "$AUX_LOCK"
+  init_audio
 fi
 
 # Stage small runtime binaries into RAM tmpfs (~1.5 MB) so opt-in Fast Wake
@@ -188,6 +225,15 @@ RAMBIN=/tmp/clioplay-bin
 SD=$(cat /tmp/clsdroot 2>/dev/null)
 [ -n "$SD" ] || exit 1
 STAMP=/tmp/clsdstamp
+UNMOUNT_TRACE=/dev/null
+MOUNT_TRACE=/dev/null
+WAKE_DEBUG=0
+if [ -r /tmp/cldebug ] && read -r CARD_DEBUG < /tmp/cldebug && [ "$CARD_DEBUG" = "1" ]; then
+  WAKE_DEBUG=1
+  UNMOUNT_TRACE="$RAMBIN/unmount.log"
+  MOUNT_TRACE="$RAMBIN/mount.log"
+fi
+MODEL=$(cat /proc/barcelona/modelid 2>/dev/null)
 
 card_stamp(){
   for F in clio843/clio040 ttn clio843/btstart.sh clio843/maps/atlas.cpa clio843/maps/map.cpm clio843/maps/route.cpr; do
@@ -199,9 +245,56 @@ card_stamp(){
   done
 }
 
+remount_card(){
+  MOUNT_RC=0
+  MOUNT_RAN=0
+  if [ -x /bin/mount-resume ]; then
+    MOUNT_RAN=1
+    read -r MOUNT_START_UPTIME REST < /proc/uptime || MOUNT_START_UPTIME=unavailable
+    /bin/mount-resume > "$MOUNT_TRACE" 2>&1
+    MOUNT_RC=$?
+  fi
+  # This boundary ends the stock command and starts ClioPlay's card check.
+  read -r MOUNT_END_UPTIME REST < /proc/uptime || MOUNT_END_UPTIME=unavailable
+  # The stock helper reports failures for volumes other than this SD card.
+  # Check the actual card and its saved signature even if the command failed.
+  [ -x "$SD/clio843/clio040" ] && [ -r "$STAMP" ] || return 2
+  OLD_STAMP=$(cat "$STAMP" 2>/dev/null) || return 2
+  NEW_STAMP=$(card_stamp)
+  [ -n "$NEW_STAMP" ] && [ "$OLD_STAMP" = "$NEW_STAMP" ] || return 2
+  read -r VERIFY_END_UPTIME REST < /proc/uptime || VERIFY_END_UPTIME=unavailable
+}
+
+wake_checkpoint(){
+  [ "$WAKE_DEBUG" = 1 ] || return 0
+  # Keep the shell checkpoint separate from the native result. In particular,
+  # it should survive an error when replacing the native file on this firmware.
+  {
+    printf '%s\n' "$1"
+    if [ -r /proc/uptime ] && read -r CURRENT_UPTIME REST < /proc/uptime; then
+      printf 'Kernel uptime %ss\n' "$CURRENT_UPTIME"
+    fi
+  } > "$SD/clio843/wkstep.txt"
+}
+
+vehicle_running(){
+  for VP in $(pidof vehicledaemon 2>/dev/null); do
+    # A terminated process can remain in /proc until its parent reaps it.
+    if [ -r "/proc/$VP/stat" ] &&
+       read -r PID COMM PROC_STATE REST < "/proc/$VP/stat" &&
+       [ "$PROC_STATE" != Z ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 case "$1" in
   suspend)
-    card_stamp > "$STAMP" 2>/dev/null
+    wake_checkpoint 'Suspend helper started. Stopping Bluetooth.'
+    sync
+    card_stamp > "$STAMP" 2>/dev/null || exit 3
+    rm -f "$SD/clio843/wake.log" 2>/dev/null
     if [ -r /tmp/clbthelper.pid ]; then
       HPID=$(cat /tmp/clbthelper.pid 2>/dev/null)
       [ -n "$HPID" ] && kill "$HPID" >/dev/null 2>&1
@@ -219,44 +312,82 @@ case "$1" in
       hciconfig hci0 down >/dev/null 2>&1
       killall hciattach >/dev/null 2>&1
     fi
+    wake_checkpoint 'Bluetooth teardown finished. Running vehicle suspend tasks.'
+    sync
     if [ -x /etc/rc.suspend ]; then
-      /etc/rc.suspend >/dev/null 2>&1
+      if [ "$MODEL" = 29 ]; then
+        # The Model 29 stock script waits indefinitely for /proc/PID to vanish.
+        # Its novehicle option keeps the GPS and hotplug setup without that wait.
+        killall -TERM vehicledaemon >/dev/null 2>&1
+        for ATTEMPT in 1 2 3; do
+          vehicle_running || break
+          sleep 1
+        done
+        if vehicle_running; then exit 4; fi
+        modelid=29 /etc/rc.suspend novehicle >/dev/null 2>&1 || exit 5
+      else
+        /etc/rc.suspend >/dev/null 2>&1 || exit 5
+      fi
     else
       killall -TERM vehicledaemon >/dev/null 2>&1
     fi
+    wake_checkpoint 'Unmounting the SD card. No remount was recorded.'
     sync
     if [ -x /bin/umount-suspend ]; then
-      /bin/umount-suspend >/dev/null 2>&1
+      /bin/umount-suspend > "$UNMOUNT_TRACE" 2>&1
     else
-      umount "$SD" >/dev/null 2>&1
+      umount "$SD" > "$UNMOUNT_TRACE" 2>&1
     fi
+    UNMOUNT_RC=$?
     if [ -e "$SD/clio843/clio040" ]; then
+      # Collect the kernel-visible holders only after a failed unmount.
+      if [ "$WAKE_DEBUG" = 1 ]; then {
+        printf 'SD root %s\nUnmount command exit %s\n' "$SD" "$UNMOUNT_RC"
+        cat "$UNMOUNT_TRACE"
+        printf 'SD mounts\n'
+        awk -v sd="$SD" '$2==sd || $2=="/mnt/sdcard" || $2=="/media/sdcard" || $2=="/media/lofile-sdcard"' /proc/mounts
+        printf 'Process references to the SD card\n'
+        ls -l /proc/[0-9]*/cwd /proc/[0-9]*/exe /proc/[0-9]*/fd/* 2>/dev/null | awk -v sd="$SD" '
+          index($0," -> " sd) || index($0," -> /mnt/sdcard") || index($0," -> /media/sdcard") || index($0," -> /media/lofile-sdcard")
+        '
+      } > "$SD/clio843/wake.log" 2>/dev/null; fi
       exit 1
     fi
     exit 0
     ;;
-  resume)
-    if [ -x /bin/mount-resume ]; then
-      /bin/mount-resume >/dev/null 2>&1 || exit 2
+  remount)
+    remount_card
+    exit $?
+    ;;
+  resume-card)
+    remount_card || exit 2
+    # Write only after we know that the original card is mounted.
+    if [ "$WAKE_DEBUG" = 1 ]; then
+      printf 'STARTUP WAKE CARD_TIMING MOUNT_RAN=%s MOUNT_BEGIN_UPTIME_S=%s MOUNT_END_UPTIME_S=%s VERIFY_END_UPTIME_S=%s MOUNT_RC=%s\n' \
+        "$MOUNT_RAN" "${MOUNT_START_UPTIME:-unavailable}" "$MOUNT_END_UPTIME" "$VERIFY_END_UPTIME" "$MOUNT_RC" \
+        2>/dev/null >> "$SD/clio843/state.log" || :
     fi
-    if [ ! -x "$SD/clio843/clio040" ]; then
-      exit 2
+    wake_checkpoint 'Original SD card remounted. Restoring vehicle services.'
+    if [ "$WAKE_DEBUG" = 1 ] && [ "$MOUNT_RC" != 0 ]; then
+      {
+        printf 'Stock mount command exit %s. The original SD card was verified.\n' "$MOUNT_RC"
+        cat "$MOUNT_TRACE"
+      } > "$SD/clio843/wake.log" 2>/dev/null
     fi
-    if [ -r "$STAMP" ]; then
-      OLD_STAMP=$(cat "$STAMP" 2>/dev/null)
-      NEW_STAMP=$(card_stamp)
-      if [ "$OLD_STAMP" != "$NEW_STAMP" ]; then
-        exit 2
-      fi
-    fi
+    exit 0
+    ;;
+  resume-services)
+    [ ! -e /tmp/clshutdown ] || exit 0
     if [ -x /tmp/clioaux-init ]; then
       /tmp/clioaux-init >/dev/null 2>&1
     fi
+    [ ! -e /tmp/clshutdown ] || exit 0
     if [ -x /etc/rc.resume ]; then
       /etc/rc.resume >/dev/null 2>&1
     else
       /bin/vehicledaemon </dev/null >/dev/null 2>&1 &
     fi
+    [ ! -e /tmp/clshutdown ] || exit 0
     DEBUG=0
     [ -r /tmp/cldebug ] && [ "$(cat /tmp/cldebug 2>/dev/null)" = "1" ] && DEBUG=1
     if [ -x "$RAMBIN/btstart.sh" ]; then
@@ -286,12 +417,28 @@ fi
 # saved-phone reconnect can proceed in parallel with vehicle/GPS acquisition.
 # btstart launches the Renault HID listener without waiting for the remote to
 # wake, and publishes /tmp/clbtrdy once the Bluetooth core is ready to reconnect.
-if [ -n "$RAMBIN" ] && [ -x "$RAMBIN/btstart.sh" ]; then
-  CLIO_DEBUG=$DEBUG CLIO_BIN="$RAMBIN" CLIO_SD="$SD" /bin/sh "$RAMBIN/btstart.sh" </dev/null >/dev/null 2>&1 &
-else
-  CLIO_DEBUG=$DEBUG /bin/sh "$SD"/clio843/btstart.sh </dev/null >/dev/null 2>&1 &
+start_boot_bluetooth(){
+  cd / || return 1
+  if [ -p "$AUX_DONE" ]; then
+    read AUX_RESULT < "$AUX_DONE"
+    rm -f "$AUX_DONE" "$AUX_LOCK"
+  fi
+  if boot_shutting_down; then return 0; fi
+  log "BT START REQUESTED EARLY (GPS-INDEPENDENT)"
+  if [ -n "$RAMBIN" ] && [ -x "$RAMBIN/btstart.sh" ]; then
+    CLIO_DEBUG=$DEBUG CLIO_BIN="$RAMBIN" CLIO_SD="$SD" /bin/sh "$RAMBIN/btstart.sh"
+  else
+    CLIO_DEBUG=$DEBUG /bin/sh "$SD"/clio843/btstart.sh
+  fi
+}
+start_boot_bluetooth </dev/null >/dev/null 2>&1 &
+if boot_shutting_down; then
+  log "EARLY SHUTDOWN DETECTED BEFORE FOCUS"
+  if [ -n "$RAMBIN" ] && [ -x "$RAMBIN/clio040" ]; then
+    exec "$RAMBIN/clio040"
+  fi
+  exec "$SD"/clio843/clio040
 fi
-log "BT START REQUESTED EARLY (GPS-INDEPENDENT)"
 
 # The physical console producer requires its consumer FIFO to exist first.
 setup_console_fifo /dev/input/CswEvent0 >/dev/null 2>&1
@@ -318,7 +465,7 @@ vehicle_shutting_down(){
 }
 cd / >/dev/null 2>&1
 N=0
-while [ $N -lt 8 ]; do
+while [ $N -lt 40 ]; do
   if vehicle_shutting_down; then
     log "VEHICLEDAEMON SKIPPED (SHUTDOWN)"
     return 0
@@ -327,8 +474,14 @@ while [ $N -lt 8 ]; do
     log "FOCUS READY"
     break
   fi
-  sleep 1
-  N=`expr $N + 1`
+  # Keep the eight-second fallback, but reconnect the console within 200 ms
+  # of Focus readiness on the Navcore BusyBox build.
+  if /bin/busybox usleep 200000 >/dev/null 2>&1; then
+    N=$((N + 1))
+  else
+    sleep 1
+    N=$((N + 5))
+  fi
 done
 if vehicle_shutting_down; then
   log "VEHICLEDAEMON SKIPPED (SHUTDOWN)"

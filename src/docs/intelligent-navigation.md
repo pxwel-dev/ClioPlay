@@ -360,8 +360,11 @@ the static cost. Separate direction-specific geometry fingerprints prevent
 one direction's congestion from affecting the other.
 
 ClioPlay can use historical travel times and learned route preferences to
-compare the available routes. **MAP** opens route alternatives for manual
-comparison. Driving history stays on the SD card until you clear it.
+compare the available routes. **MAP** or **Trips → Preview trip** opens route
+alternatives for manual comparison. Available choices are retained for the
+active leg and future legs. Press **OK** to apply the selected itinerary while
+staying in the preview, then **MAP** or **BACK** to return to driving. Driving
+history stays on the SD card until you clear it.
 
 The existing CH/QAD7 shortcuts are not edited or reweighted. The traffic
 adapter evaluates up to 30 minutes / 1024 geometry vertices ahead on the

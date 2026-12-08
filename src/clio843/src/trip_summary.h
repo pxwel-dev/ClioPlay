@@ -24,7 +24,6 @@
 #define TS_CANCEL_CLEAR_MS 600u
 #define TS_SYNCED_HOLD_MS 1000u
 
-enum { TS_NONE=0, TS_SHUTDOWN=1, TS_STANDBY=2, TS_REVIEW=3 };
 
 struct TripReceipt {
  u8 valid,completed,has_coords,has_time;

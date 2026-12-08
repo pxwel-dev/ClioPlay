@@ -1,20 +1,62 @@
 """Git boundaries must exclude private/local outputs and detect stray files."""
 from pathlib import Path
 from contextlib import chdir
+import json
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'tools'))
 from publication import gitignore
-from verify_publication import verify_git_candidates
+from refresh_latest import PREVIEW_MANIFEST, retained_preview_record
+from verify_publication import sha, verify_git_candidates, verify_previews
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class PublicationTest(unittest.TestCase):
+    def test_retained_previews_keep_original_manifest_and_validate_gifs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'src'
+            demo = source / 'docs/demo'
+            demo.mkdir(parents=True)
+            (source/'VERSION').write_text('4.2.0\n')
+            gif = demo/'preview.gif'
+            gif.write_bytes(b'GIF89a'+struct.pack('<HH', 480, 272))
+            (demo/'README.md').write_text('[Preview](preview.gif)\n')
+            manifest = demo/'manifest.json'
+            manifest.write_text(json.dumps({
+                'schema': 'clioplay-readme-previews-1',
+                'native_sources': {'clio843/src/app.c': '1'*64},
+                'generator_inputs': {},
+                'executables': {name: '2'*64 for name in ('clio040','cliospl','clioa2dp')},
+                'previews': {'preview.gif': {'sha256': sha(gif), 'frames': 2, 'duration_ms': 100}},
+            }))
+            original_hash = sha(manifest)
+            previous = {'version': '4.1.1', 'files': {PREVIEW_MANIFEST: original_hash}}
+            retained = retained_preview_record(previous, '4.2.0', original_hash, True)
+            self.assertEqual(retained['from_version'], '4.1.1')
+            refreshed = {**previous, 'version': '4.2.0', 'retained_previews': retained}
+            self.assertEqual(retained_preview_record(refreshed, '4.2.0', original_hash, False), retained)
+            self.assertIsNone(retained_preview_record(refreshed, '4.3.0', original_hash, False))
+            with patch('verify_publication.PREVIEW_GIFS', ('preview.gif',)):
+                with self.assertRaisesRegex(ValueError, 'Preview native source'):
+                    verify_previews(source, '')
+                self.assertIn('preview.gif', verify_previews(source, '', retained))
+                self.assertEqual(sha(manifest), original_hash)
+                gif.write_bytes(gif.read_bytes()+b'changed')
+                with self.assertRaisesRegex(ValueError, 'Invalid or changed preview'):
+                    verify_previews(source, '', retained)
+                manifest.write_text(manifest.read_text()+'\n')
+                with self.assertRaisesRegex(ValueError, 'original manifest'):
+                    verify_previews(source, '', retained)
+                with self.assertRaisesRegex(ValueError, 'existing publication'):
+                    retained_preview_record(previous, '4.2.0', sha(manifest), True)
+
     def test_check_from_source_subdirectory(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);managed=self.fixture(root)

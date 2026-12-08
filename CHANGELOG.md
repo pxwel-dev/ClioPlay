@@ -1,5 +1,25 @@
 # Changelog
 
+## Version 4.2.0
+
+This software update works with existing Global maps from 2.1.8 through 4.1.1
+and preserves saved trips, places, settings and Bluetooth pairings.
+
+- Fixed Fast wake on compatible Carminat units. A short sleep resumes the active
+  trip, and the themed splash appears while the original SD card remounts.
+  Cold boot and Fast wake both show the parked map earlier by opening the right
+  region first and restoring audio and vehicle services alongside the map.
+- Wake timing, error logs and checkpoint files now appear only in Debug mode.
+- Slimmed the GPS compass needle in both the full dial and compact badge.
+- Explore transitions use the framebuffer's second page when supported. Each
+  camera frame is complete before the display switches to it.
+- Trips Preview retains available alternatives for the active leg as well as
+  upcoming legs, with the chosen route selected when reopening the preview.
+  Press **OK** on a route choice to apply the itinerary without leaving the
+  preview; use **MAP** or **BACK** to return to driving. Removed the redundant
+  **Start / Update** button from normal previews. The hands-free phone-start
+  countdown remains available.
+
 ## Version 4.1.1
 
 This software update keeps existing Global maps from 2.1.8 through 4.1.0

@@ -200,6 +200,7 @@ static int control_poll(struct ControlPoll*p,unsigned n){
 #define DEBUG_STATE_PATH "/tmp/cldebug"
 #define SHUTDOWN_PATH "/tmp/clshutdown"
 #define BT_INIT_LOCK_PATH "/tmp/clbtinit"
+#define AUX_INIT_LOCK_PATH "/tmp/clauxini"
 #define VEHICLE_INIT_LOCK_PATH "/tmp/clvinit"
 #define BT_ACTIVE_PATH "/tmp/clbt"
 #define CAMERA_ALERT_PATH "/tmp/clalert"
@@ -255,6 +256,7 @@ static int control_poll(struct ControlPoll*p,unsigned n){
 #define DEBUG_STATE_PATH CLIO_HOST_ROOT "cldebug_test"
 #define SHUTDOWN_PATH CLIO_HOST_ROOT "clshutdown_test"
 #define BT_INIT_LOCK_PATH CLIO_HOST_ROOT "clbtinit_test"
+#define AUX_INIT_LOCK_PATH CLIO_HOST_ROOT "clauxini_test"
 #define VEHICLE_INIT_LOCK_PATH CLIO_HOST_ROOT "clvinit_test"
 #define BT_ACTIVE_PATH CLIO_HOST_ROOT "clbt_test"
 #define BT_STATUS_PATH CLIO_HOST_ROOT "clbtstat_test"
@@ -568,11 +570,38 @@ static void remove_stale_logs(void){
   s_unlink(ROUTING_STATUS_PATH);
   s_unlink(STATE_LOG); s_unlink(KEY_LOG); s_unlink(FOCUS_LOG);
   s_unlink(BT_LOG); s_unlink(CSW_LOG_PATH); s_unlink(OLD_AUDIO_LOG); s_unlink(OLD_GPS_LOG);
+#ifndef HOST_TEST
+  s_unlink("./clio843/wake.txt"); s_unlink("./clio843/wake.tmp"); s_unlink("./clio843/wkstep.txt");
+  s_unlink("./clio843/wake.log"); s_unlink("./clio843/wake.bak"); s_unlink("./clio843/wkstep.bak");
+  s_unlink("./clio843/wkerr.bak"); s_unlink("./clio843/prevboot.txt");
+  s_unlink("/tmp/clioplay-bin/mount.log"); s_unlink("/tmp/clioplay-bin/unmount.log");
+#endif
 }
 /* Shared volatile debug gate for helper daemons.  Publish the new state before
  * deleting logs so an independently-running producer cannot recreate them. */
 static void debug_state_write(void){char b[2];b[0]=pref.debug?'1':'0';b[1]='\n';long fd=s_open(DEBUG_STATE_PATH,O_WRONLY_|O_CREAT_|O_TRUNC_,0666);if(fd>=0){s_write((int)fd,b,2);s_close((int)fd);}}
 static void debug_log(const char*path,const char*s){if(pref.debug)log_append(path,s);}
+static struct {
+ u32 started;
+ int active,wake,map_shown,fade_shown,input_used,route_pending;
+} startup_timing;
+static void startup_timing_begin(u32 now,int wake){
+ memzero(&startup_timing,sizeof(startup_timing));
+ startup_timing.started=now;
+ startup_timing.active=1;
+ startup_timing.wake=wake;
+}
+static void startup_timing_mark(const char*stage,u32 now){
+ if(!pref.debug||!startup_timing.active)return;
+ char line[112]="STARTUP ";
+ appendstr(line,sizeof(line),startup_timing.wake?"WAKE ":"COLD ");
+ appendstr(line,sizeof(line),stage);
+ appendstr(line,sizeof(line)," ELAPSED_MS=");
+ append_int(line,sizeof(line),(int)(now-startup_timing.started));
+ appendstr(line,sizeof(line)," MONOTONIC_MS=");
+ append_int(line,sizeof(line),(int)now);
+ debug_log(STATE_LOG,line);
+}
 
 static int read_int_file(const char*p,int def){char b[24];long fd=s_open(p,O_RDONLY_,0);if(fd<0)return def;long n=s_read((int)fd,b,sizeof(b)-1);s_close((int)fd);if(n<=0)return def;b[n]=0;return atoi0(b);}
 static void write_int_file(const char*p,int v){char b[16];b[0]=0;append_int(b,sizeof(b),v);long fd=s_open(p,O_WRONLY_,0);if(fd>=0){s_write((int)fd,b,slen(b));s_close((int)fd);}}
@@ -1170,22 +1199,85 @@ static void bt_action_connection(void){if(btui.connected)bt_command("DISCONNECT"
 /* CPM5 global map header, index and tile-local road metadata. */
 struct CpmHeader {char magic[4];u16 ver;u8 minlvl,maxlvl;u32 flags,count,index_off,data_off; s32 minlat,minlon,maxlat,maxlon;};
 struct CpmIndex {u8 lvl,flags;u16 reserved;s32 tx,ty;u32 off,len;u16 features,pad;};
-static struct CpmHeader mh;static int mapfd=-1,mapok=0,mapfmt=0;
+static struct CpmHeader mh;static int mapfd=-1,mapok=0,mapfmt=0,map_atlas_region=-1;
 #define TILE_CACHE 96
 #define TILE_MAX 32768
 struct Tile {int valid;u8 lvl,page;s32 tx,ty;u32 len,age;u8 data[TILE_MAX];};
 static struct Tile tc[TILE_CACHE];static u32 agec=1;
 static u16 rd16(const u8*p){return(u16)(p[0]|((u16)p[1]<<8));}
 static u32 rd32u(const u8*p){return(u32)p[0]|((u32)p[1]<<8)|((u32)p[2]<<16)|((u32)p[3]<<24);}
+static void atlas_map_cache_clear(void);
 #include "atlas_catalog.h"
-static int load_map(void){mapok=0;mapfmt=0;if(mapfd>=0){s_close(mapfd);mapfd=-1;}load_atlas();mapfd=(int)s_open(atlas_ready?atlas_map_path:MAP_PATH,O_RDONLY_,0);if(mapfd<0)return 0;if(s_read(mapfd,&mh,sizeof(mh))!=(long)sizeof(mh)){s_close(mapfd);mapfd=-1;return 0;}if(mh.magic[0]=='C'&&mh.magic[1]=='P'&&mh.magic[2]=='M'&&mh.magic[3]=='5'&&mh.ver==5)mapfmt=5;else mapfmt=0;if(!mapfmt||mh.minlvl>mh.maxlvl||mh.maxlvl>6){s_close(mapfd);mapfd=-1;return 0;}mapok=1;int hi=mh.maxlvl>=6?MAX_EXPLORE_ZOOM:(int)mh.maxlvl;manual_zoom=manual_zoom<(int)mh.minlvl?(int)mh.minlvl:manual_zoom;manual_zoom=manual_zoom>hi?hi:manual_zoom;return 1;}
+static int load_map_for_region(int region){
+ mapok=mapfmt=0;
+ map_atlas_region=-1;
+ if(mapfd>=0){s_close(mapfd);mapfd=-1;}
+ if(load_atlas()&&region>=0)atlas_set_paths(region);
+ mapfd=(int)s_open(atlas_ready?atlas_map_path:MAP_PATH,O_RDONLY_,0);
+ if(mapfd<0)return 0;
+ if(s_read(mapfd,&mh,sizeof(mh))!=(long)sizeof(mh)||
+    mh.magic[0]!='C'||mh.magic[1]!='P'||mh.magic[2]!='M'||mh.magic[3]!='5'||
+    mh.ver!=5||mh.minlvl>mh.maxlvl||mh.maxlvl>6){
+  s_close(mapfd);mapfd=-1;return 0;
+ }
+ mapok=1;mapfmt=5;
+ if(atlas_ready&&mh.minlvl==0&&mh.maxlvl==6)map_atlas_region=atlas_route_region;
+ int hi=mh.maxlvl>=6?MAX_EXPLORE_ZOOM:(int)mh.maxlvl;
+ if(manual_zoom<(int)mh.minlvl)manual_zoom=(int)mh.minlvl;
+ if(manual_zoom>hi)manual_zoom=hi;
+ return 1;
+}
+static int load_map(void){return load_map_for_region(-1);}
 static int keycmp(u8 l,s32 x,s32 y,const struct CpmIndex*e){if(l<e->lvl)return-1;if(l>e->lvl)return 1;if(x<e->tx)return-1;if(x>e->tx)return 1;if(y<e->ty)return-1;if(y>e->ty)return 1;return 0;}
 static int find_index(u8 l,s32 x,s32 y,u8 page,struct CpmIndex*out){u32 lo=0,hi=mh.count;u32 size=24;while(lo<hi){u32 mid=lo+(hi-lo)/2;u8 b[24];s_lseek(mapfd,(long)(mh.index_off+mid*size),SEEK_SET_);if(s_read(mapfd,b,size)!=(long)size)return 0;struct CpmIndex e;e.lvl=b[0];e.flags=b[1];e.tx=(s32)rd32u(b+4);e.ty=(s32)rd32u(b+8);unsigned k=12;e.off=rd32u(b+k);e.len=rd32u(b+k+4);e.features=rd16(b+k+8);e.pad=rd16(b+k+10);int c=keycmp(l,x,y,&e);if(!c)c=page<e.flags?-1:(page>e.flags?1:0);if(c==0){*out=e;return 1;}if(c<0)hi=mid;else lo=mid+1;}return 0;}
 static struct Tile* get_tile_page_raw(u8 l,s32 x,s32 y,u8 page){int i,best=0;u32 ba=0xffffffff;for(i=0;i<TILE_CACHE;i++){if(tc[i].valid&&tc[i].lvl==l&&tc[i].page==page&&tc[i].tx==x&&tc[i].ty==y){tc[i].age=agec++;return tc[i].valid==2?0:&tc[i];}if(!tc[i].valid){best=i;ba=0;break;}if(tc[i].age<ba){ba=tc[i].age;best=i;}}struct CpmIndex e;if(!find_index(l,x,y,page,&e)){tc[best].valid=2;tc[best].lvl=l;tc[best].page=page;tc[best].tx=x;tc[best].ty=y;tc[best].len=0;tc[best].age=agec++;return 0;}if(e.len>TILE_MAX)return 0;s_lseek(mapfd,(long)(mh.data_off+e.off),SEEK_SET_);if(s_read(mapfd,tc[best].data,e.len)!=(long)e.len)return 0;tc[best].valid=1;tc[best].lvl=l;tc[best].page=page;tc[best].tx=x;tc[best].ty=y;tc[best].len=e.len;tc[best].age=agec++;return &tc[best];}
 static int atlas_map_fd[4]={-1,-1,-1,-1},atlas_map_id[4]={-1,-1,-1,-1};static struct CpmHeader atlas_map_header[4];static u32 atlas_map_slot=0;
+static void atlas_map_close_slot(int slot){
+ if(atlas_map_fd[slot]>=0)s_close(atlas_map_fd[slot]);
+ atlas_map_fd[slot]=-1;
+ atlas_map_id[slot]=-1;
+}
+static void atlas_map_cache_clear(void){
+ for(int i=0;i<4;i++)atlas_map_close_slot(i);
+ atlas_map_slot=0;
+ for(int i=0;i<TILE_CACHE;i++)tc[i].valid=0;
+ agec=1;
+}
 static struct Tile* get_tile_page(u8 l,s32 x,s32 y,u8 page){
- if(!atlas_ready)return get_tile_page_raw(l,x,y,page);for(int i=0;i<TILE_CACHE;i++)if(tc[i].valid&&tc[i].lvl==l&&tc[i].page==page&&tc[i].tx==x&&tc[i].ty==y){tc[i].age=agec++;return tc[i].valid==2?0:&tc[i];}int source=l>=8&&l<=11?l-8:l;if(source>6)return 0;int span=16384>>source;int owner=atlas_owner(y*span+span/2,x*span+span/2);if(owner<0)return 0;int slot=-1;for(int i=0;i<4;i++)if(atlas_map_id[i]==owner){slot=i;break;}
- if(slot<0){slot=(int)(atlas_map_slot++&3u);if(atlas_map_fd[slot]>=0)s_close(atlas_map_fd[slot]);atlas_map_id[slot]=-1;char path[160];atlas_path(path,sizeof(path),(u32)owner,"map.cpm");int fd=(int)s_open(path,O_RDONLY_,0);if(fd<0)return 0;struct CpmHeader h;if(s_read(fd,&h,sizeof(h))!=(long)sizeof(h)||h.magic[0]!='C'||h.magic[1]!='P'||h.magic[2]!='M'||h.magic[3]!='5'||h.ver!=5||h.minlvl!=0||h.maxlvl!=6){s_close(fd);return 0;}atlas_map_fd[slot]=fd;atlas_map_header[slot]=h;atlas_map_id[slot]=owner;}
+ if(!atlas_ready)return get_tile_page_raw(l,x,y,page);
+ for(int i=0;i<TILE_CACHE;i++){
+  if(tc[i].valid&&tc[i].lvl==l&&tc[i].page==page&&tc[i].tx==x&&tc[i].ty==y){
+   tc[i].age=agec++;
+   return tc[i].valid==2?0:&tc[i];
+  }
+ }
+ int source=l>=8&&l<=11?l-8:l;
+ if(source>6)return 0;
+ int span=16384>>source;
+ int owner=atlas_owner(y*span+span/2,x*span+span/2);
+ if(owner<0)return 0;
+ /* Routing can switch packs after startup. Reuse this descriptor only for
+  * the region whose map header was actually opened. */
+ if(mapfd>=0&&owner==map_atlas_region)return get_tile_page_raw(l,x,y,page);
+ int slot=-1;
+ for(int i=0;i<4;i++)if(atlas_map_id[i]==owner){slot=i;break;}
+ if(slot<0){
+  slot=(int)(atlas_map_slot++&3u);
+  atlas_map_close_slot(slot);
+  char path[160];
+  atlas_path(path,sizeof(path),(u32)owner,"map.cpm");
+  int fd=(int)s_open(path,O_RDONLY_,0);
+  if(fd<0)return 0;
+  struct CpmHeader h;
+  if(s_read(fd,&h,sizeof(h))!=(long)sizeof(h)||h.magic[0]!='C'||h.magic[1]!='P'||h.magic[2]!='M'||h.magic[3]!='5'||
+     h.ver!=5||h.minlvl!=0||h.maxlvl!=6){
+   s_close(fd);
+   return 0;
+  }
+  atlas_map_fd[slot]=fd;
+  atlas_map_header[slot]=h;
+  atlas_map_id[slot]=owner;
+ }
  int savefd=mapfd;struct CpmHeader save=mh;mapfd=atlas_map_fd[slot];mh=atlas_map_header[slot];struct Tile*t=get_tile_page_raw(l,x,y,page);mapfd=savefd;mh=save;return t;
 }
 static struct Tile* get_tile(u8 l,s32 x,s32 y){return get_tile_page(l,x,y,0);}
@@ -1959,6 +2051,7 @@ static int render_camera_follow_blocked(u32 now);
 #ifdef HOST_TEST
 static void rp_settle_for_capture(u32 now);
 #endif
+enum { TS_NONE=0, TS_SHUTDOWN=1, TS_STANDBY=2, TS_REVIEW=3 };
 static int ts_active,ts_mode,ts_focus,ts_scan_paused;
 static u32 ts_serial,ts_opened_ms;
 static int ts_has_receipt(void);
@@ -4770,6 +4863,9 @@ static int ml_resolve_stop_name(struct MobPoint stop,char*out,unsigned cap){
 }
 static void frequent_startup_service(u32 now,int fresh);
 static void mobility_service(u32 now){
+ /* Shutdown already ended the drive. Keep history.dat closed until the
+  * countdown is cancelled or navigation resumes. */
+ if(ts_mode==TS_SHUTDOWN)return;
  if(!pref.learn_history){if(mob_recording){mob_stop_recording();traffic_learning_reset();}return;}
  if(!mob_recording){mob_session_begin(now,lastfix_valid,lastfix_lat,lastfix_lon);traffic_learning_reset();}
  if(!mob_recording)return;
@@ -5442,6 +5538,10 @@ static int control_key(int code){
  return forward?K_DOWN:K_UP;
 }
 static void key_handle(int code){
+ if(startup_timing.active&&!startup_timing.input_used){
+  startup_timing.input_used=1;
+  startup_timing_mark("FIRST_INPUT",s_now_ms());
+ }
  overlay_input_serial++;
  boot_fade_cancel();
  lw_dismiss_banner();
@@ -5781,6 +5881,27 @@ static void vehicle_close(void){
 
 #include "frame_renderer.h"
 
+static int startup_present_map(int region,int require_map){
+ int loaded=region>=0?load_map_for_region(region):load_map();
+ if(!loaded&&require_map)return 0;
+ seed_boot_map_view();
+ startup_timing_mark(loaded?"MAP_OPEN":"MAP_UNAVAILABLE",s_now_ms());
+ u32 now=s_now_ms();
+ render_runtime_reset(now);
+ render_runtime_step(now,1);
+ return 1;
+}
+#ifndef HOST_TEST
+static void startup_load_navigation(void){
+ int ready=load_route_data();
+ startup_timing_mark(ready?"ROUTING_DATA_READY":"ROUTING_DATA_UNAVAILABLE",s_now_ms());
+ load_timezones();
+ load_regions();
+ load_cameras();
+ render_runtime_step(s_now_ms(),0);
+}
+#endif
+
 static int power_onoff_peek(void){char b[24];long fd=s_open(POWER_PATH,O_RDONLY_,0);if(fd<0)return 0;long n=s_read((int)fd,b,sizeof(b)-1);s_close((int)fd);if(n<=0)return 0;b[n]=0;return (atoi0(b)&1)!=0;}
 static void power_clear_onoff(void){long fd=s_open(POWER_PATH,O_RDWR_,0);if(fd<0)return;s_write((int)fd,"0",1);s_close((int)fd);}
 static int power_requested(void){if(!power_onoff_peek())return 0;power_clear_onoff();return 1;}
@@ -5805,19 +5926,26 @@ static void shutdown_flush_all(u32 now){
 static int path_exists(const char*path){long fd=s_open(path,O_RDONLY_,0);if(fd<0)return 0;s_close((int)fd);return 1;}
 static void shutdown_wait_boot_locks(int wdfd){
  for(int i=0;i<50;i++){
-  if(!path_exists(BT_INIT_LOCK_PATH)&&!path_exists(VEHICLE_INIT_LOCK_PATH))break;
+  if(!path_exists(BT_INIT_LOCK_PATH)&&!path_exists(VEHICLE_INIT_LOCK_PATH)&&!path_exists(AUX_INIT_LOCK_PATH))break;
   if(wdfd>=0&&(i%10)==0)s_write(wdfd,"W",1);
   s_nanosleep(0,50000000);
  }
 }
+#ifndef HOST_TEST
+static int sleep_finish_resume_services(int wdfd);
+#endif
 static void shutdown_finish(int wdfd){
  bt_write_small(SHUTDOWN_PATH,"1\n");bt_write_small(BT_ACTIVE_PATH,"0\n");
+#ifndef HOST_TEST
+ sleep_finish_resume_services(wdfd);
+#endif
  shutdown_wait_boot_locks(wdfd);
  live_info_clear_stale();
  if(prefs_dirty)save_prefs();
  save_trip();ts_save();s_sync();
  s_nanosleep(0,400000000);
  vehicle_close();
+ frame_fb_restore_first_page();
  if(frame_fb_fd>=0){s_close(frame_fb_fd);frame_fb_fd=-1;}
  if(wdfd>=0)s_close(wdfd);
  for(int i=0;i<INPUT_MAX;i++)if(infd[i]>=0)s_close(infd[i]);
@@ -5829,21 +5957,61 @@ static void shutdown_finish(int wdfd){
 
 #ifndef HOST_TEST
 static void run(void){
+  u32 started=s_now_ms();
+  startup_timing_begin(started,0);
   boot_fade_load();
-  csw_init();vehicle_init();
-  memzero(&gps,sizeof(gps));gps.hour=-1;gps.min=0;memzero(&car,sizeof(car));memzero(&af,sizeof(af));memzero(&roadctx,sizeof(roadctx));
+  csw_init();
+  vehicle_init();
+  memzero(&gps,sizeof(gps));gps.hour=-1;gps.min=0;
+  memzero(&car,sizeof(car));memzero(&af,sizeof(af));memzero(&roadctx,sizeof(roadctx));
+  load_prefs();
+  load_last_fix();
+  seed_boot_theme();
+  apply_brightness();
   load_font();
 #if CLIO_UNICODE
-#ifdef HOST_TEST
- cliou_load(CLIO_HOST_ROOT "clio843/maps/fonts.cpf");
-#else
- cliou_load("./clio843/maps/fonts.cpf");
+  cliou_load("./clio843/maps/fonts.cpf");
 #endif
-#endif
- hardware_load_bluetooth();load_prefs();debug_state_write();load_last_fix();ts_load();mob_load();mob_fave_load();ml_load();if(pref.learn_history){mob_session_begin(s_now_ms(),lastfix_valid,lastfix_lat,lastfix_lon);frequent_arm_startup();}seed_boot_theme();if(!pref.debug)remove_stale_logs();load_last_audio();nrecents=read_places(RECENT_PATH,recents,RECENT_MAX);nfaves=read_places(FAVES_PATH,faves,FAVE_MAX);load_trip();apply_brightness();load_map();load_timezones();load_regions();load_cameras();seed_boot_map_view();load_route_data();s_unlink(BT_CMD_PATH);s_unlink(BT_NAV_PATH);bt_write_small(BT_ACTIVE_PATH,"0\n");bt_active_written=0;bt_name_cache_load();bt_poll_status();if(trip.active){modal=MOD_RESUME_TRIP;modal_choice=0;}open_inputs();
- control_log("CONSOLE READER",0,csw.fd);
- if(vehicle.enabled)for(int i=0;i<9;i++)control_log("VEHICLE STATUS LISTENER",vehicle_ports[i],vehicle.listen[i]);
-  int wdfd=(int)s_open(WD_PATH,O_WRONLY_,0);debug_log(STATE_LOG,"CLIOPLAY GLOBAL " CLIOPLAY_VERSION " START");debug_log(STATE_LOG,qadjmode==7?(qadj_map_ok?"QAD7 PACKET+MMAP QUERY ENABLED":"QAD7 PAGED QUERY ENABLED"):"QADJ FAST QUERY FALLBACK CPR2");{char mb[96];mb[0]=0;appendstr(mb,sizeof(mb),"MMAP QAD=");append_int(mb,sizeof(mb),qadj_map_ok);appendstr(mb,sizeof(mb)," GEOM=");append_int(mb,sizeof(mb),route_geom_map_ok);debug_log(STATE_LOG,mb);}u32 tick=0,next_model=s_now_ms(),next_input=next_model;render_runtime_reset(next_model);
+  debug_state_write();
+  int wdfd=(int)s_open(WD_PATH,O_WRONLY_,0);
+  if(wdfd>=0)s_write(wdfd,"W",1);
+  debug_log(STATE_LOG,"CLIOPLAY GLOBAL " CLIOPLAY_VERSION " START");
+  startup_timing_mark("UI_ENTER",started);
+  load_last_audio();
+  load_trip();
+  if(trip.active){modal=MOD_RESUME_TRIP;modal_choice=0;startup_timing.route_pending=1;}
+  startup_present_map(-1,0);
+  startup_load_navigation();
+
+  if(!pref.debug)remove_stale_logs();
+  hardware_load_bluetooth();
+  bt_name_cache_load();
+  s_unlink(BT_CMD_PATH);s_unlink(BT_NAV_PATH);
+  bt_write_small(BT_ACTIVE_PATH,"0\n");bt_active_written=0;
+  ts_load();
+  nrecents=read_places(RECENT_PATH,recents,RECENT_MAX);
+  nfaves=read_places(FAVES_PATH,faves,FAVE_MAX);
+  render_runtime_step(s_now_ms(),1);
+  mob_load();
+  mob_fave_load();
+  ml_load();
+  if(pref.learn_history){
+   mob_session_begin(s_now_ms(),lastfix_valid,lastfix_lat,lastfix_lon);
+   frequent_arm_startup();
+  }
+  open_inputs();
+  startup_timing_mark("INPUT_LOOP_READY",s_now_ms());
+  control_log("CONSOLE READER",0,csw.fd);
+  if(vehicle.enabled)for(int i=0;i<9;i++)control_log("VEHICLE STATUS LISTENER",vehicle_ports[i],vehicle.listen[i]);
+  debug_log(STATE_LOG,qadjmode==7?(qadj_map_ok?"QAD7 PACKET+MMAP QUERY ENABLED":"QAD7 PACKET+PAGED QUERY ENABLED"):"QADJ FAST QUERY FALLBACK CPR2");
+  if(pref.debug){
+   char line[48]="MMAP QAD=";
+   append_int(line,sizeof(line),qadj_map_ok);
+   appendstr(line,sizeof(line)," GEOM=");
+   append_int(line,sizeof(line),route_geom_map_ok);
+   debug_log(STATE_LOG,line);
+  }
+  u32 tick=0,next_model=s_now_ms(),next_input=next_model;
   for(;;){
     u32 now=s_now_ms();int model_due=frame_due(now,next_model);
     int power_edge=0;
@@ -5852,13 +6020,14 @@ static void run(void){
       boot_fade_cancel();debug_log(STATE_LOG,"POWER REQUEST");
       shutdown_flush_all(now);
       if(!pref.trip_summary||!ts_begin_shutdown(now)){
-        if(sleep_enter_and_resume(wdfd)){next_model=s_now_ms();next_input=next_model;render_runtime_reset(next_model);continue;}
+        if(sleep_enter_and_resume(wdfd)){next_model=s_now_ms();next_input=next_model;continue;}
         shutdown_finish(wdfd);return;
       }
     }
     if(frame_due(now,next_input)){poll_csw();poll_keys();next_input=frame_after(next_input,now,33u);}
     if(model_due){
       next_model=frame_after(next_model,now,FRAME_MODEL_MS);
+      sleep_poll_resume_services();
       if((tick%5)==0)scan_inputs();int had_fix=gps.fix;poll_gps();if(gps.fix){if(!had_fix){track_valid=0;track_q4_valid=0;track_was_moving=0;track_settling=0;track_course=-1;visual_snap_reset();}remember_live_fix();}
       ts_track_gps(now);
       update_smooth_track();update_display_course();update_visual_snap(active_zoom(),0);
@@ -5875,7 +6044,7 @@ static void run(void){
         int onoff_now=power_edge;
         if(ts_mode==TS_SHUTDOWN&&!onoff_now){onoff_now=power_onoff_peek();if(onoff_now)power_clear_onoff();}
         if(ts_service(s_now_ms(),onoff_now)){
-          if(sleep_enter_and_resume(wdfd)){next_model=s_now_ms();next_input=next_model;render_runtime_reset(next_model);continue;}
+          if(sleep_enter_and_resume(wdfd)){next_model=s_now_ms();next_input=next_model;continue;}
           shutdown_finish(wdfd);return;
         }
       }
@@ -5885,6 +6054,13 @@ static void run(void){
       tick++;
     }
     render_runtime_step(s_now_ms(),model_due);
+    if(startup_timing.route_pending){
+      if(!trip.active)startup_timing.route_pending=0;
+      else if(route_status==R_READY){
+        startup_timing.route_pending=0;
+        startup_timing_mark("ROUTE_READY",s_now_ms());
+      }
+    }
     now=s_now_ms();u32 wake=frame_earlier(next_model,next_input);
     wake=frame_earlier(wake,render_runtime_deadline(now));
     u32 budget=frame_route_budget(now,wake);
