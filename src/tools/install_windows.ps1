@@ -35,8 +35,20 @@ function Invoke-ClioPlayWindowsInstall {
         Write-Host 'For SD-card drive letters and mounting, follow WINDOWS.md.'
         # Keep the real Windows console handles: piping this interactive child
         # through PowerShell would risk making Python's stdin non-interactive.
+        # Pass the setting inside WSL, rather than relying on WSLENV.
+        # A Windows environment override (including 0) takes precedence.
+        $pipeline = $env:CLIOPLAY_PIPELINE
+        if ([string]::IsNullOrWhiteSpace($pipeline)) { $pipeline = '1' }
         $arguments = @('--distribution', $Distro, '--cd', $linuxRoot,
-                       '--exec', 'python3', './install.py')
+                       '--exec', 'env', "CLIOPLAY_PIPELINE=$pipeline")
+        foreach ($key in @('CLIOPLAY_EXTRACT_JOBS', 'CLIOPLAY_BUILD_JOBS')) {
+            $value = [Environment]::GetEnvironmentVariable($key)
+            if (-not [string]::IsNullOrWhiteSpace($value)) {
+                $arguments += "$key=$value"
+            }
+        }
+        $arguments += @('python3', './install.py')
+        Write-Host "Map build pipeline: CLIOPLAY_PIPELINE=$pipeline"
         $line = ($arguments | ForEach-Object { ConvertTo-ClioPlayProcessArgument $_ }) -join ' '
         $process = Start-Process -FilePath 'wsl.exe' -ArgumentList $line -NoNewWindow -Wait -PassThru
         return $process.ExitCode

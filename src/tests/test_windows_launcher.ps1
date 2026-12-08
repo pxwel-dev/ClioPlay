@@ -43,13 +43,27 @@ foreach ($failure in @('distro','path','tools')) {
         if ($call[0] -eq 'interactive') { throw 'Installer reached after prerequisite failure' }
     }
 }
-$script:Failure=''; $script:Calls=@(); $script:InstallerExit=23
-$result=Invoke-ClioPlayWindowsInstall -Distro 'Custom Ubuntu'
-if ($result -ne 23) { throw 'Installer failure exit code was not preserved' }
-$last=$script:Calls[-1]
-if ($last[0] -ne 'interactive' -or $last[1] -ne '"--distribution" "Custom Ubuntu" "--cd" "/mnt/c/ClioPlay project with spaces" "--exec" "python3" "./install.py"') {
-    throw 'Distribution, path with spaces or entry point was not forwarded intact'
+$keys = @('CLIOPLAY_PIPELINE', 'CLIOPLAY_EXTRACT_JOBS', 'CLIOPLAY_BUILD_JOBS')
+$original = @{}
+foreach ($key in $keys) { $original[$key] = [Environment]::GetEnvironmentVariable($key) }
+try {
+    foreach ($key in $keys) { [Environment]::SetEnvironmentVariable($key, $null) }
+    $script:Failure=''; $script:Calls=@(); $script:InstallerExit=23
+    $result=Invoke-ClioPlayWindowsInstall -Distro 'Custom Ubuntu'
+    if ($result -ne 23) { throw 'Installer failure exit code was not preserved' }
+    $last=$script:Calls[-1]
+    $expected='"--distribution" "Custom Ubuntu" "--cd" "/mnt/c/ClioPlay project with spaces" "--exec" "env" "CLIOPLAY_PIPELINE=1" "python3" "./install.py"'
+    if ($last[0] -ne 'interactive' -or $last[1] -ne $expected) {
+        throw 'Distribution, path, entry point or default pipeline was not forwarded intact'
+    }
+    $script:InstallerExit=0
+    $env:CLIOPLAY_PIPELINE='0'
+    $env:CLIOPLAY_EXTRACT_JOBS='4'
+    $env:CLIOPLAY_BUILD_JOBS='7'
+    if ((Invoke-ClioPlayWindowsInstall) -ne 0) { throw 'Successful installer did not return zero' }
+    $expected='"--distribution" "Ubuntu-24.04" "--cd" "/mnt/c/ClioPlay project with spaces" "--exec" "env" "CLIOPLAY_PIPELINE=0" "CLIOPLAY_EXTRACT_JOBS=4" "CLIOPLAY_BUILD_JOBS=7" "python3" "./install.py"'
+    if ($script:Calls[-1][1] -ne $expected) { throw 'Explicit pipeline and worker overrides were not forwarded' }
+} finally {
+    foreach ($key in $keys) { [Environment]::SetEnvironmentVariable($key, $original[$key]) }
 }
-$script:InstallerExit=0
-if ((Invoke-ClioPlayWindowsInstall) -ne 0) { throw 'Successful installer did not return zero' }
 Write-Host 'Windows launcher syntax and mocked WSL boundary checks passed; no card installation simulated.'

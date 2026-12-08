@@ -1,6 +1,6 @@
 {
   "format": "clioplay-latest-1",
-  "updated_at": "2026-12-08T19:37:49+00:00",
+  "updated_at": "2026-12-08T20:23:18+00:00",
   "edition": "Global",
   "version": "4.3.1",
   "payload": "Source package, current binaries, legacy bootstrap, fresh-install and software-update tools; no vendor firmware, navigation packs or companion website",
@@ -1120,7 +1120,7 @@
     "tools/emit_csw.py": "e01e0e79cb3a1fa5250f5561804f280b7d256434b90208746a7fe83569fb1181",
     "tools/favourites_tool.py": "5102f5a6aa9fb9f214935d2df12916dfe8f2ecb5783a30b05b6000a68023c444",
     "tools/inspect_history.py": "c68bed69079e9710b879be8cb3fe4a7fff3a708473ed47903c9d50ccb0c2f688",
-    "tools/install_windows.ps1": "e5db7c47571e215eb3dda33215e3e7e71d0b27fd70af723b8ff4d297c5507c6e",
+    "tools/install_windows.ps1": "bf7ed2ed94231e935730594b0591696fb76e4a25cacab28f35e6ec705a4383f4",
     "tools/mobility_stories.py": "a7b56196bade0dcdaf8b448f1c123679bc3445f149991e889af42aac459ef0d1",
     "tools/prepare_card.py": "255fce1b39fe7aee2236c93cd9f6a93d6b0151eb75584faf51112e6893b54cbf",
     "tools/prepare_vendor.py": "06fd0f8b978e7a33ca4702d310e0d6de2ee9b0fae7dc4efe4344eccdea636078",
@@ -1243,7 +1243,7 @@
     "tests/test_ui_translations.py": "239a68ab48f4d34fa4bb98e3594444c72eee88fea6a4f0664667096f7b32b2d4",
     "tests/test_update_card.py": "28c5e05dcc797d42d9194676788a78899f51332484ff9bfee6c1e8e5ed5b8a77",
     "tests/test_vendor_download.py": "81f88c9c2c0c22f8def595f9f3874525b5f13d24a4a397f0cd8ba8e431e95821",
-    "tests/test_windows_launcher.ps1": "8477f422c8da37d94be2aa6456bb559f6cfa1fa063fc6ed135b7fc0d1775d171",
+    "tests/test_windows_launcher.ps1": "8246ad6065243e1c5da1111aff74c9486e5306d1c3dfbb16321ca529941b77d5",
     "tests/trip-multileg.c": "7adeb1939757fe6e68fd047557126a0d06f362fa954526956ce5088d84fd7953",
     "tests/trip-summary.c": "50eeb46b189cfe0e9f2063f321061cdd715230fe3f7e02504a7ad8adfb912b4e",
     "tests/ui-labels-alerts.c": "ebb43100bf2c86deb38c28b2a91444e795e6cb65e0a83eab9faa384ac98bdc2d",
@@ -2640,7 +2640,7 @@
     "src/tests/test_ui_translations.py": "239a68ab48f4d34fa4bb98e3594444c72eee88fea6a4f0664667096f7b32b2d4",
     "src/tests/test_update_card.py": "28c5e05dcc797d42d9194676788a78899f51332484ff9bfee6c1e8e5ed5b8a77",
     "src/tests/test_vendor_download.py": "81f88c9c2c0c22f8def595f9f3874525b5f13d24a4a397f0cd8ba8e431e95821",
-    "src/tests/test_windows_launcher.ps1": "8477f422c8da37d94be2aa6456bb559f6cfa1fa063fc6ed135b7fc0d1775d171",
+    "src/tests/test_windows_launcher.ps1": "8246ad6065243e1c5da1111aff74c9486e5306d1c3dfbb16321ca529941b77d5",
     "src/tests/trip-multileg.c": "7adeb1939757fe6e68fd047557126a0d06f362fa954526956ce5088d84fd7953",
     "src/tests/trip-summary.c": "50eeb46b189cfe0e9f2063f321061cdd715230fe3f7e02504a7ad8adfb912b4e",
     "src/tests/ui-labels-alerts.c": "ebb43100bf2c86deb38c28b2a91444e795e6cb65e0a83eab9faa384ac98bdc2d",
@@ -2675,7 +2675,7 @@
     "src/tools/emit_csw.py": "e01e0e79cb3a1fa5250f5561804f280b7d256434b90208746a7fe83569fb1181",
     "src/tools/favourites_tool.py": "5102f5a6aa9fb9f214935d2df12916dfe8f2ecb5783a30b05b6000a68023c444",
     "src/tools/inspect_history.py": "c68bed69079e9710b879be8cb3fe4a7fff3a708473ed47903c9d50ccb0c2f688",
-    "src/tools/install_windows.ps1": "e5db7c47571e215eb3dda33215e3e7e71d0b27fd70af723b8ff4d297c5507c6e",
+    "src/tools/install_windows.ps1": "bf7ed2ed94231e935730594b0591696fb76e4a25cacab28f35e6ec705a4383f4",
     "src/tools/mobility_stories.py": "a7b56196bade0dcdaf8b448f1c123679bc3445f149991e889af42aac459ef0d1",
     "src/tools/prepare_card.py": "255fce1b39fe7aee2236c93cd9f6a93d6b0151eb75584faf51112e6893b54cbf",
     "src/tools/prepare_vendor.py": "06fd0f8b978e7a33ca4702d310e0d6de2ee9b0fae7dc4efe4344eccdea636078",
@@ -2719,7 +2719,7 @@
     "src/tools/verify_splash.py": "b4070f1f9dde63797bdaeb8f250bfddcfad8880fc11b2fa7f28736e52e1a2a5a",
     "src/tools/verify_text_cache.py": "aa5cad2c209ae1e03e8cf28b60e4b2d5888a484b6a25475d2c2efd4d90b1f80a",
     "src/tools/verify_unicode.py": "ee9416a59d936efa7a266a46b79622d1950a198fe4f7afb8ef922430159fda52",
-    "SHA256SUMS": "299b5cdcb724bf3dab94ea236cd8edbb3135d3aba9bb3b55937ff04946189fc0"
+    "SHA256SUMS": "fbae8b721fcae635c3b5ed4e4e75ba203761ca44a6b9977a4cabefad8f0342ac"
   },
   "checks": {
     "publication": {
