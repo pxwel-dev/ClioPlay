@@ -12,9 +12,20 @@ See the custom palettes, motorway guidance, phone sync and route comparison on r
 | --- | --- |
 | ![Switch between Glacier, Amber and Amethyst, swap the dashboard pills and apply a custom accent](src/docs/demo/personalisation.gif) | ![Motorway signs and lane arrows around Manchester in Day and Night modes](src/docs/demo/v400-navigation-lanes.gif) |
 
-| Send a trip from your phone | Compare routes and manage stops |
-| --- | --- |
-| <img src="src/docs/demo/v300-clioplay-link.gif" width="480" alt="ClioPlay Link sends a multi-stop trip and syncs with the car"> | ![Comparing routes, opening the itinerary and avoiding motorways in Manchester](src/docs/demo/v400-route-preview.gif) |
+<table width="100%">
+  <thead>
+    <tr>
+      <th width="50%">Send a trip from your phone</th>
+      <th width="50%">Compare routes and manage stops</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td width="50%"><img src="src/docs/demo/v300-clioplay-link.gif" width="480" alt="ClioPlay Link sends a multi-stop trip and syncs with the car"></td>
+      <td width="50%"><img src="src/docs/demo/v400-route-preview.gif" width="480" alt="Comparing routes, opening the itinerary and avoiding motorways in Manchester"></td>
+    </tr>
+  </tbody>
+</table>
 
 | Review detours and usual routes | Bluetooth music and steering-wheel controls |
 | --- | --- |
