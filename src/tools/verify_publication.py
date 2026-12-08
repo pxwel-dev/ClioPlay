@@ -121,10 +121,11 @@ def verify_previews(source, readme, retained=None):
         path = demo / name
         with path.open('rb') as stream:
             header = stream.read(10)
+        dimensions = ((480, 272),)
+        if retained is not None and name == 'v300-clioplay-link.gif':
+            dimensions += ((936, 530), (936, 760), (936, 510))
         if (sha(path) != report['sha256'] or header[:6] != b'GIF89a'
-                or struct.unpack('<HH', header[6:]) not in (
-                    (((936,530),(936,760),(936,510)) if retained is not None else ((936,530),))
-                    if name=='v300-clioplay-link.gif' else ((480,272),))
+                or struct.unpack('<HH', header[6:]) not in dimensions
                 or report['frames'] < 2 or not 0 < report['duration_ms'] <= 15000):
             raise ValueError('Invalid or changed preview: ' + name)
     return {name: {'duration_ms': report['duration_ms'], 'frames': report['frames']}

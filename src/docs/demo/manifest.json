@@ -532,7 +532,7 @@
     "clioa2dp": "1f195fb9d5bdb1e630aec04f565d3f65b934049d4c70e99042c48fec60ea6c18"
   },
   "generator_inputs": {
-    "tools/render_previews.py": "4d55b7aeb236a69024953311a758e9e02f564301d5f77c46d79e2e86f6b18ed9",
+    "tools/render_previews.py": "434d41f7fad74c90dd59b3872e21c48f165025a94f1c39e7fe1a1ad21e165e4e",
     "tools/render_gallery.py": "8e27c865503f4b4318235ece4ef01895a41edd950ac1678ddbca9784140fe569",
     "tools/text_engine.py": "27a244e41899759de3ba647490d7e8d1971b2bf003a9ae608bbc3fb748910360",
     "tools/mobility_stories.py": "a7b56196bade0dcdaf8b448f1c123679bc3445f149991e889af42aac459ef0d1",
@@ -7436,7 +7436,7 @@
       ]
     },
     "v300-clioplay-link.gif": {
-      "sha256": "9b5b4aa50e8903730d32f9dea0f17dacd80718d92309a6e544237b6d425594d2",
+      "sha256": "cd44e007c06fc329e188887971a7de23057c46c287c5787dcbb618f2151a0954",
       "frames": 70,
       "duration_ms": 10700,
       "reserved_pointer_colours": [
@@ -7479,10 +7479,10 @@
           "zoom": 10
         },
         "panel_box": [
-          96,
-          40,
-          308,
-          499
+          10,
+          24,
+          116,
+          254
         ],
         "screenshots": {
           "phone-00000.png": "9186161a2dff509c67487ee2d36d8025ee3e37cc3bc6217eaa4c630663440ef1",
@@ -7752,51 +7752,51 @@
         },
         {
           "frame": "night/preview-v300-phone-link-7800.png",
-          "rgb565_sha256": "319dc0a50f56f6694c9a2ea718c8aeffbd516123c47c55034e0eab11bdeeba62"
+          "rgb565_sha256": "3730a0127b2a952d1201f248a3146f47ec2073cfbc938a452afaeda6f3c889f0"
         },
         {
           "frame": "night/preview-v300-phone-link-7850.png",
-          "rgb565_sha256": "69d762b129d7716b56a70c3c7f3bccfea2f8b4d63afe94cd50d45f723e6835e6"
+          "rgb565_sha256": "97ab2f62f686e973878876d0faa3a78bbbfa4bdd1f54f327669137bdee32678c"
         },
         {
           "frame": "night/preview-v300-phone-link-7900.png",
-          "rgb565_sha256": "3c8fb1d88a617934ae022cf3279f897096897d168cbf323b1632cbe80fb92249"
+          "rgb565_sha256": "e3372b320bbf5973bff64c618375f050c5efe0ccca8ae97d15e25f075a139015"
         },
         {
           "frame": "night/preview-v300-phone-link-7950.png",
-          "rgb565_sha256": "162fc983149943b7b4db7594bc163bbec17919d2f83a775ec26a1cd7978d1b9c"
+          "rgb565_sha256": "1a7f4c8106bba298671b5bcb7f896d9635bd767ae21490b31cf5ecf4fe5b1b2f"
         },
         {
           "frame": "night/preview-v300-phone-link-8500.png",
-          "rgb565_sha256": "866caeb17817991a8a44c35bcfd031e60bd3327b70ae38ba815d21bcc41e2e07"
+          "rgb565_sha256": "a53b48753dec4271bb5d2b10159dcc377f32f2803900e1b4e0784db49b8b7415"
         },
         {
           "frame": "night/preview-v300-phone-link-8550.png",
-          "rgb565_sha256": "e3bd45bd24933548897e5bbd4aac9219e6909731267b70af3214b8b2277a34f4"
+          "rgb565_sha256": "3d4672b0bb09f788a6378addb9002b403c797c3081ea091ae6a45d78bd017ef8"
         },
         {
           "frame": "night/preview-v300-phone-link-8600.png",
-          "rgb565_sha256": "380bd0f7e3008e7fe11c98fb779bbe68d9c733081caa0d1e2388dd68aa02bda3"
+          "rgb565_sha256": "a753da3efa27d985942bfb44c35ddd46138b38894c073c010483ae63ed5bbd52"
         },
         {
           "frame": "night/preview-v300-phone-link-8650.png",
-          "rgb565_sha256": "02e5c9f21b1d90ff87d98f17efd02d01dc67484e822d0d2ad6a708838c66fb34"
+          "rgb565_sha256": "79b0267e62a9bd4d99354b8d809a76e6bc9d45f06a546143d31d19d9ce122b26"
         },
         {
           "frame": "night/preview-v300-phone-link-8700.png",
-          "rgb565_sha256": "573a64a153436ec01a3103f27e7350e6fb8d7f6130945b9a2b4b8b1435cf94ed"
+          "rgb565_sha256": "0eefa1b70784694c1a2a840a3b1d8ebc500d52c7dde3be93f8fce23be91cc7b8"
         },
         {
           "frame": "night/preview-v300-phone-link-8750.png",
-          "rgb565_sha256": "a8eb4a9faa7bc194f1180ac946fc0cdde6b649e91ed2f9f653b51527c8e9f8e4"
+          "rgb565_sha256": "0a2b5ab2d725143e962261d9c8f73e003166230828d5a1e002b645484a9c2f9e"
         },
         {
           "frame": "night/preview-v300-phone-link-8800.png",
-          "rgb565_sha256": "022007384adb4f43ee59a89d72ecf6e2959131e6a113aa52fc1d07d8a8c9ae59"
+          "rgb565_sha256": "1b1d22bede078314feb43187e3359d8c0f027c477cfda02ec9ee39828a7832d7"
         },
         {
           "frame": "night/preview-v300-phone-link-8850.png",
-          "rgb565_sha256": "0bab27039011c69b1b494d3125b8c6654a5049c4bbb0a7bf329ccd1f61535fc4"
+          "rgb565_sha256": "25f5c8c1983049dd610ec13c9b6e3e12628c919b19c63eb6226a15e740ea18cf"
         },
         {
           "frame": "night/preview-v300-phone-link-9500.png",

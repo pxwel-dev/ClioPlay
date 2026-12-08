@@ -148,7 +148,7 @@ def encode_gif(captures, destination, sequence):
     indexed[0].save(destination, save_all=True, append_images=indexed[1:],
                     duration=durations, loop=0, optimize=True)
     with Image.open(destination) as image:
-        if image.size not in ((480,272), PHONE_COMPOSITE_SIZE) or image.n_frames < 2 or image.info.get('loop') != 0:
+        if image.size != (480, 272) or image.n_frames < 2 or image.info.get('loop') != 0:
             raise ValueError(f'Invalid preview: {destination.name}')
         duration = 0
         for index in range(image.n_frames):
@@ -161,10 +161,16 @@ def encode_gif(captures, destination, sequence):
                 'reserved_pointer_colours': POINTER_COLOURS}
 
 
-# Portrait phone at its original aspect ratio, alongside the unscaled native framebuffer.
-PHONE_COMPOSITE_SIZE = (936, 530)
-PHONE_PANEL_BOX = (96, 40, 308, 499)  # 212 x 459; 390:844 within rounding
+# Match the other README previews at their natural size. Each panel keeps
+# its aspect ratio so the phone screenshot and native UI stay legible.
+PHONE_COMPOSITE_SIZE = (480, 272)
+PHONE_PANEL_BOX = (10, 24, 116, 254)
+PHONE_HEAD_WIDTH = 340
 PHONE_LAYOUT = 'portrait-osm-v1'
+PHONE_PANEL_BOXES = {
+    PHONE_COMPOSITE_SIZE: PHONE_PANEL_BOX,
+    (936, 530): (96, 40, 308, 499),  # Previous published portrait composite.
+}
 
 
 def compose_phone(captures, output, sequence, supplied, previous):
@@ -194,36 +200,42 @@ def compose_phone(captures, output, sequence, supplied, previous):
         if not previous.is_file():raise ValueError('Provide --phone-capture for the portrait composite')
         prior=json.loads((ROOT/'docs/demo/manifest.json').read_text())['previews']['v300-clioplay-link.gif'].get('browser_capture',{})
         if (prior.get('scenario')!='v43-airport-trip' or prior.get('layout')!=PHONE_LAYOUT
-                or prior.get('panel_box')!=list(PHONE_PANEL_BOX)
                 or not prior.get('osm_tiles',{}).get('total')
                 or prior['osm_tiles'].get('loaded')!=prior['osm_tiles']['total']):
             raise ValueError('Previous phone panel is not a verified portrait OSM capture; supply --phone-capture')
         with Image.open(previous) as image:
-            if image.size!=PHONE_COMPOSITE_SIZE:raise ValueError('Previous composite dimensions changed; supply --phone-capture')
+            panel_box=PHONE_PANEL_BOXES.get(image.size)
+            if panel_box is None or prior.get('panel_box')!=list(panel_box):
+                raise ValueError('Previous portrait panel dimensions changed; supply --phone-capture')
             at=0
             for i in range(image.n_frames):
-                image.seek(i);frames.append((at,image.convert('RGB').crop(PHONE_PANEL_BOX)))
+                image.seek(i)
+                frames.append((at,image.convert('RGB').crop(panel_box)))
                 at+=image.info['duration']
         provenance={**prior,'kind':'browser panel retained from published composite','previous_gif_sha256':sha(previous),
+                    'panel_box':list(PHONE_PANEL_BOX),
                     'website':'https://pxwel-dev.github.io/ClioPlay-Link/','transport':'simulated'}
-    font=ImageFont.truetype(str(ROOT/'fonts/Vera.ttf'),16)
+    font=ImageFont.truetype(str(ROOT/'fonts/Vera.ttf'),12)
     timeline_out=[];at=0
     for index,(native,ms) in enumerate(sequence):
         if supplied:
             picked=max((s for s in shots if s['ms']<=at),key=lambda s:s['ms'],default=shots[0])
             with Image.open(supplied/Path(picked['file']).name) as image:
-                # One proportional resize from the original screenshot, no crop or stretch.
-                rgb=image.convert('RGB');w=PHONE_PANEL_BOX[2]-PHONE_PANEL_BOX[0];h=PHONE_PANEL_BOX[3]-PHONE_PANEL_BOX[1]
-                scale=min(w/rgb.width,h/rgb.height)
-                panel=rgb.resize((round(rgb.width*scale),round(rgb.height*scale)),Image.Resampling.LANCZOS)
-        else:panel=max((f for f in frames if f[0]<=at),key=lambda f:f[0])[1]
-        image=Image.new('RGB',PHONE_COMPOSITE_SIZE,(12,18,26));draw=ImageDraw.Draw(image)
-        draw.text((96,12),'ClioPlay Link',font=font,fill='white')
-        draw.text((400,82),'ClioPlay',font=font,fill='white')
-        image.paste(panel,(PHONE_PANEL_BOX[0],PHONE_PANEL_BOX[1]))
+                panel=image.convert('RGB')
+        else:
+            panel=max((f for f in frames if f[0]<=at),key=lambda f:f[0])[1].copy()
+        x0,y0,x1,y1=PHONE_PANEL_BOX
+        panel.thumbnail((x1-x0,y1-y0),Image.Resampling.LANCZOS)
+        image=Image.new('RGB',PHONE_COMPOSITE_SIZE,(12,18,26))
+        draw=ImageDraw.Draw(image)
+        draw.text((x0,7),'ClioPlay Link',font=font,fill='white')
+        draw.text((130,7),'ClioPlay',font=font,fill='white')
+        image.paste(panel,(x0,y0))
         with Image.open(captures/native) as head:
             if head.size!=(480,272):raise ValueError('Unexpected native framebuffer size')
-            image.paste(head.convert('RGB'),(400,112))
+            native_panel=head.convert('RGB')
+            native_panel.thumbnail((PHONE_HEAD_WIDTH,272),Image.Resampling.LANCZOS)
+            image.paste(native_panel,(130,24))
         caption=(
             '1. Plan a three-stop trip in ClioPlay Link' if at<1600
             else '2. Send destinations or scenic drives over Bluetooth' if at<3600
@@ -234,12 +246,11 @@ def compose_phone(captures, output, sequence, supplied, previous):
         lines=[];line=''
         for word in caption.split():
             candidate=(line+' '+word).strip()
-            if line and draw.textlength(candidate,font=font)>480:
+            if line and draw.textlength(candidate,font=font)>PHONE_HEAD_WIDTH:
                 lines.append(line);line=word
             else:line=candidate
         if line:lines.append(line)
-        draw.multiline_text((400,404),'\n'.join(lines),font=font,fill='white',spacing=5)
-        draw.text((400,456),'ClioPlay Link + native car screen',font=font,fill=(151,166,185))
+        draw.multiline_text((130,229),'\n'.join(lines),font=font,fill='white',spacing=3)
         name=f'{index:03d}.png';image.save(output/name);timeline_out.append((name,ms));at+=ms
     return timeline_out,provenance
 
