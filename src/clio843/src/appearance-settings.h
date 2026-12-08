@@ -1,7 +1,7 @@
 /* Native rotary editor for the two RGB565 palettes. */
-enum {AP_EDIT_COLOURS=32,AP_RESET_PALETTE,AP_KEEP_COLOURS};
+enum {AP_EDIT_COLOURS=32,AP_RESET_PALETTE,AP_KEEP_COLOURS,AP_SAVED_THEMES,AP_SLOT,AP_SLOT_SAVE,AP_SLOT_LOAD,AP_SLOT_DELETE};
 static const char*const ap_role_names[]={"HUD glass","Menu glass","Primary text","Secondary text","Selection box","Selected text","Accent","Selection line","Border"};
-static const char*const ap_preset_names[]={"Factory default","Glacier","Amber","Amethyst","Custom"};
+static const char*const ap_preset_names[]={"Factory default","Glacier","Amber","Amethyst","Graphite","Apex","Viridian","Petrol","Voltage","Rally","Custom"};
 
 static const char*appearance_setting_value(int row,char b[96]){
  appearance_init();
@@ -55,4 +55,38 @@ static void appearance_settings_key(int row,int code){
   if(ap_valid(&appearance_draft)){appearance_draft.enabled=1;return;}
  }
  *colour=old;
+}
+
+static void appearance_slot_value(char b[96],int i){
+ b[0]=0;append_int(b,96,i+1);appendstr(b,96," / 8 - ");
+ appendstr(b,96,ui_tr(appearance_library.slot[i].enabled?"Saved":"Empty"));
+}
+static void appearance_slot_move(int code){
+ if(code==K_LEFT||code==K_RIGHT)
+  appearance_slot=(appearance_slot+(code==K_RIGHT?1:AP_LIBRARY_MAX-1))%AP_LIBRARY_MAX;
+}
+static void appearance_slot_save(void){
+ if(gps.mph10>=50){notice_fail(ui_tr("Park to edit colours"));return;}
+ if(!appearance.enabled){notice_fail(ui_tr("Choose a custom palette first"));return;}
+ if(appearance_library.slot[appearance_slot].enabled){notice_fail(ui_tr("Choose an empty slot"));return;}
+ struct Appearance before=appearance_library.slot[appearance_slot];
+ if(!ap_library_save(&appearance_library,appearance_slot,&appearance)){notice_fail(ui_tr("Could not save theme"));return;}
+ save_prefs();
+ if(!prefs_last_write_ok){appearance_library.slot[appearance_slot]=before;notice_fail(ui_tr("Could not save theme"));return;}
+ notice_success(ui_tr("Theme saved"));
+}
+static void appearance_slot_load(void){
+ if(gps.mph10>=50){notice_fail(ui_tr("Park to edit colours"));return;}
+ struct Appearance profile;
+ if(!ap_library_load(&appearance_library,appearance_slot,appearance.revision,&profile))return;
+ appearance_commit_local(&profile);
+}
+static void appearance_slot_delete(int i){
+ if(gps.mph10>=50){notice_fail(ui_tr("Park to edit colours"));return;}
+ if(i<0||i>=AP_LIBRARY_MAX)return;
+ struct Appearance before=appearance_library.slot[i];
+ if(!ap_library_delete(&appearance_library,i))return;
+ save_prefs();
+ if(!prefs_last_write_ok){appearance_library.slot[i]=before;notice_fail(ui_tr("Could not save theme"));return;}
+ notice_success(ui_tr("Theme deleted"));
 }

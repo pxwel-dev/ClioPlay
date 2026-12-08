@@ -1,16 +1,17 @@
 /* Animated map-based menu sheet. All mutations use the canonical persisted
  * trip, saved-place, coordinate and Bluetooth models below. */
 enum {P_CLOSED,P_HOME,P_SETTINGS,P_TRIP,P_PLACES,P_NEARBY,P_NEARBY_LIST,P_STOP,P_DEST,P_PLACE,
- P_NAME,P_COORD,P_REVIEW,P_LANG,P_PHONE,P_PHONE_ACTIONS,P_PAIR,P_CONFIRM,P_SOURCE,P_SET_DISPLAY,P_SET_HUD,P_SET_NAV,P_SET_HISTORY,P_SET_SYSTEM,P_SET_COLOURS};
+ P_NAME,P_COORD,P_REVIEW,P_LANG,P_PHONE,P_PHONE_ACTIONS,P_PAIR,P_CONFIRM,P_SOURCE,P_SET_DISPLAY,P_SET_HUD,P_SET_NAV,P_SET_HISTORY,P_SET_SYSTEM,P_SET_COLOURS,P_SET_THEMES};
 /* Settings IDs remain stable; categories only control navigation and presentation. */
 static const struct {const char*title;int count,rows[8];} settings_groups[]={
- {"Display",6,{0,1,17,18,8,9}}, {"Personalisation",4,{26,10,11,AP_EDIT_COLOURS}}, {"Navigation",8,{2,3,4,16,19,20,21,23}},
+ {"Display",6,{0,1,17,18,8,9}}, {"Personalisation",5,{26,10,11,AP_EDIT_COLOURS,AP_SAVED_THEMES}}, {"Navigation",8,{2,3,4,16,19,20,21,23}},
  {"Driving history",4,{12,13,14,15}}, {"System",6,{7,22,5,24,25,6}},
- {"Edit colours",7,{27,28,29,30,31,AP_RESET_PALETTE,AP_KEEP_COLOURS}}
+ {"Edit colours",7,{27,28,29,30,31,AP_RESET_PALETTE,AP_KEEP_COLOURS}},
+ {"Saved themes",4,{AP_SLOT,AP_SLOT_SAVE,AP_SLOT_LOAD,AP_SLOT_DELETE}}
 };
 enum {SETTINGS_GROUP_COUNT=P_SET_SYSTEM-P_SET_DISPLAY+1};
 static int settings_has_bt(void){return hw_bluetooth_enabled!=0;}
-static int settings_group(int p){return p>=P_SET_DISPLAY&&p<=P_SET_COLOURS?p-P_SET_DISPLAY:-1;}
+static int settings_group(int p){return p>=P_SET_DISPLAY&&p<=P_SET_THEMES?p-P_SET_DISPLAY:-1;}
 static int settings_row(int p,int focus){int g=settings_group(p);return g>=0&&focus>=0&&focus<settings_groups[g].count?settings_groups[g].rows[focus]:-1;}
 static int sheet_page,sheet_focus,sheet_old_page,sheet_old_focus,sheet_stack_page[12],sheet_stack_focus[12],sheet_depth;
 static int places_tab,place_index,place_from_nearby,stop_index,flow_action,language_keyboard,trip_tab_focus[4];
@@ -225,7 +226,7 @@ static void menu_pair(u32 now){
  copystr(menu_pair_name,sizeof(menu_pair_name),btui.device);menu_push(P_PAIR,0,now);
 }
 static void setting_adjust(int code,u32 now){
- (void)now;int row=settings_row(sheet_page,sheet_focus);if(row>=0&&row<SETTING_COUNT){set_focus=row;settings_key(code);}
+ (void)now;int row=settings_row(sheet_page,sheet_focus);if(row==AP_SLOT){appearance_slot_move(code);return;}if(row>=0&&row<SETTING_COUNT){set_focus=row;settings_key(code);}
 }
 static int menu_itinerary_index(void){
  const struct TripState*itinerary=trip_itinerary();
@@ -365,6 +366,14 @@ static void menu_key(int code,u32 now){
  if(settings_group(sheet_page)>=0){
   int row=settings_row(sheet_page,sheet_focus);
   if(row==7){language_keyboard=0;menu_push(P_LANG,pref.language,now);}
+  else if(row==AP_SAVED_THEMES){menu_push(P_SET_THEMES,0,now);}
+  else if(row==AP_SLOT){appearance_slot_move(K_RIGHT);}
+  else if(row==AP_SLOT_SAVE){appearance_slot_save();}
+  else if(row==AP_SLOT_LOAD){appearance_slot_load();}
+  else if(row==AP_SLOT_DELETE){
+   if(gps.mph10>=50)notice_fail(ui_tr("Park to edit colours"));
+   else if(appearance_library.slot[appearance_slot].enabled){confirm_kind=8;menu_push(P_CONFIRM,1,now);}
+  }
   else if(row==AP_EDIT_COLOURS){
    if(gps.mph10>=50)notice_fail(ui_tr("Park to edit colours"));
    else{appearance_begin_edit();menu_push(P_SET_COLOURS,0,now);}
@@ -497,6 +506,7 @@ static void menu_key(int code,u32 now){
   menu_back(now);return;
  }
  if(sheet_page==P_CONFIRM){
+  if(confirm_kind==8){if(sheet_focus==0)appearance_slot_delete(appearance_slot);menu_back(now);return;}
   if(confirm_kind==2){if(sheet_focus==0){mob_clear();traffic_invalidate();traffic_learning_reset();notice_success(ui_tr("History cleared"));}menu_back(now);return;}
   if(confirm_kind==7){
    if(menu_stop_current()){
@@ -557,7 +567,7 @@ static void menu_tile(int x,int y,int w,int h,int chosen,int opacity){
  hud_ink_alpha=old;
 }
 static void text_value(int x,int y,int w,const char*s,int opacity){hud_ink_alpha=opacity;box_text(x,y,w,15,0,s,C_MUTED);}
-static const char*menu_title(int p){return p==P_HOME?"Menu":p==P_SETTINGS?"Settings":p==P_TRIP||p==P_PLACES?"Trip":p==P_NEARBY?"Nearby":p==P_NEARBY_LIST?(nearby_category==0?"Fuel":nearby_category==1?"Parking":"Hospital"):p==P_STOP?"Stop":p==P_DEST?"Destination":p==P_PLACE?"Saved place":p==P_NAME?"Rename":p==P_COORD?"Coordinates":p==P_REVIEW?"Review":p==P_LANG?(language_keyboard?"Keyboard language":"Language"):p==P_CONFIRM?(confirm_kind==7?"Add usual stop?":confirm_kind==6?"Route to usual parking?":confirm_kind==5?"Add to favourites?":confirm_kind==4?"Start suggested trip?":confirm_kind==3?(confirm_diversion_kind==1?"Use usual route?":"Take traffic diversion?"):confirm_kind==2?"Clear driving history?":confirm_kind?"Remove stop?":"Cancel route?"):p==P_PHONE_ACTIONS?"Device":p==P_PAIR?"Pair new phone":p==P_SOURCE?(source_action==DEST_PICK_ADD_STOP?"Add stop":source_action==DEST_PICK_CHANGE_DEST?"Change destination":"Choose source"):"Bluetooth";}
+static const char*menu_title(int p){return p==P_HOME?"Menu":p==P_SETTINGS?"Settings":p==P_TRIP||p==P_PLACES?"Trip":p==P_NEARBY?"Nearby":p==P_NEARBY_LIST?(nearby_category==0?"Fuel":nearby_category==1?"Parking":"Hospital"):p==P_STOP?"Stop":p==P_DEST?"Destination":p==P_PLACE?"Saved place":p==P_NAME?"Rename":p==P_COORD?"Coordinates":p==P_REVIEW?"Review":p==P_LANG?(language_keyboard?"Keyboard language":"Language"):p==P_CONFIRM?(confirm_kind==8?"Delete saved theme?":confirm_kind==7?"Add usual stop?":confirm_kind==6?"Route to usual parking?":confirm_kind==5?"Add to favourites?":confirm_kind==4?"Start suggested trip?":confirm_kind==3?(confirm_diversion_kind==1?"Use usual route?":"Take traffic diversion?"):confirm_kind==2?"Clear driving history?":confirm_kind?"Remove stop?":"Cancel route?"):p==P_PHONE_ACTIONS?"Device":p==P_PAIR?"Pair new phone":p==P_SOURCE?(source_action==DEST_PICK_ADD_STOP?"Add stop":source_action==DEST_PICK_CHANGE_DEST?"Change destination":"Choose source"):"Bluetooth";}
 /* Scroll by screen pixels so a one-pixel resize cannot move the list
  * by a whole row. The viewport clips rows as they enter or leave it. */
 struct MenuRows {int first,end,offset,top,height,previous_top,previous_bottom;};
@@ -873,6 +883,18 @@ static void settings_content(int page,struct HudBox b,int selected,int opacity,u
   }
   y+=2;
   int i=settings_row(page,focus),row_h=pitch-2;
+  if(i==AP_SLOT){
+   char slot[96];appearance_slot_value(slot,appearance_slot);
+   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
+   struct RowPair p=pair_layout(b,1,ui_tr("Saved theme"),slot,1);
+   pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,1,1);
+   continue;
+  }
+  if(i==AP_SAVED_THEMES||i==AP_SLOT_SAVE||i==AP_SLOT_LOAD||i==AP_SLOT_DELETE){
+   const char *action=i==AP_SAVED_THEMES?"Saved themes":i==AP_SLOT_SAVE?"Save palette":i==AP_SLOT_LOAD?"Load theme":"Delete";
+   row_text(b,y+2,focus,selected,ui_tr(action),i==AP_SAVED_THEMES?">":"",alpha,1,row_h);
+   continue;
+  }
   if(i>=AP_EDIT_COLOURS){
    const char *action=i==AP_EDIT_COLOURS?"Edit colours":i==AP_RESET_PALETTE?"Reset this palette":"Keep colours";
    row_text(b,y+2,focus,selected,ui_tr(action),i==AP_EDIT_COLOURS?">":"",alpha,1,row_h);
@@ -972,7 +994,8 @@ static void menu_contents(int p,int selected,struct HudBox b,int opacity,u32 now
  if(p==P_PHONE_ACTIONS){int index=menu_phone_index();if(index<0)return;text_value(b.x+18,b.y+31,b.w-36,bt_display_name(index),opacity);options[0]=btdev[index].connected?"Disconnect":"Connect";options[1]="Forget";count=2;}
  if(p==P_CONFIRM){
   char detail[193]="";
-  if(confirm_kind==7)copystr(detail,sizeof(detail),menu_stop_current()?(confirm_stop.name[0]?place_display_name(confirm_stop.name):ui_tr("Map point")):ui_tr("Suggestion unavailable"));
+  if(confirm_kind==8)appearance_slot_value(detail,appearance_slot);
+  else if(confirm_kind==7)copystr(detail,sizeof(detail),menu_stop_current()?(confirm_stop.name[0]?place_display_name(confirm_stop.name):ui_tr("Map point")):ui_tr("Suggestion unavailable"));
   else if(confirm_kind==6)copystr(detail,sizeof(detail),menu_parking_current()?(confirm_parking_name[0]?place_display_name(confirm_parking_name):ui_tr("Usual parking available")):ui_tr("Suggestion unavailable"));
   else if(confirm_kind==5)copystr(detail,sizeof(detail),ui_tr("You come here often"));
   else if(confirm_kind==4)copystr(detail,sizeof(detail),menu_suggestion_current()?place_display_name(confirm_suggestion.name):ui_tr("Suggestion unavailable"));

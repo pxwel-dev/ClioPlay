@@ -1,5 +1,29 @@
 # Changelog
 
+## Version 4.3.1
+
+This software-only update keeps compatibility with existing Global maps from
+2.1.8 through 4.2.0. Saved trips, places, driving history, settings and
+Bluetooth pairings are retained.
+
+### Personalisation
+
+- Six new Day and Night appearance presets: **Graphite**, **Apex**,
+  **Viridian**, **Petrol**, **Voltage** and **Rally**. Together with Glacier,
+  Amber, Amethyst and Factory default, there are ten built-in appearances.
+  Existing preset colours, map colours and warning colours are unchanged.
+- **Settings → Personalisation → Saved themes** stores up to eight independent
+  palettes on the Carminat. Save to an empty numbered slot, load a saved
+  palette or delete it after confirmation. Switching or editing the active
+  appearance does not overwrite a saved slot.
+- ClioPlay Link can store up to eight named themes, preview, rename and delete
+  them, and include them in its JSON backup. The previous last Custom palette
+  is migrated into the collection on each device; the Custom shortcut remains.
+- The active appearance continues to sync between the car and Link with the
+  existing revision-checked protocol. Saved collections are local to each
+  device; load and apply a theme, then save it on the receiving device to
+  transfer it.
+
 ## Version 4.3.0
 
 This software update works with existing Global maps from 2.1.8 through 4.2.0

@@ -372,5 +372,21 @@
   "Reset this palette": "Dit palet herstellen",
   "Keep colours": "Kleuren behouden",
   "Park to edit colours": "Parkeer om te bewerken",
-  "Appearance changed. Reopen to edit.": "Uiterlijk gewijzigd. Open de editor opnieuw."
+  "Appearance changed. Reopen to edit.": "Uiterlijk gewijzigd. Open de editor opnieuw.",
+  "Apex": "Apex",
+  "Choose a custom palette first": "Kies eerst een aangepast palet",
+  "Choose an empty slot": "Kies een lege plek",
+  "Could not save theme": "Thema kon niet worden opgeslagen",
+  "Delete saved theme?": "Opgeslagen thema verwijderen?",
+  "Empty": "Leeg",
+  "Graphite": "Graphite",
+  "Load theme": "Thema laden",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "Opgeslagen thema",
+  "Saved themes": "Opgeslagen thema’s",
+  "Theme deleted": "Thema verwijderd",
+  "Theme saved": "Thema opgeslagen",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

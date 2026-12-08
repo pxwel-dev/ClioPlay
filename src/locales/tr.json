@@ -372,5 +372,21 @@
   "Reset this palette": "Bu paleti sıfırla",
   "Keep colours": "Renkleri koru",
   "Park to edit colours": "Düzenlemek için park edin",
-  "Appearance changed. Reopen to edit.": "Görünüm değişti. Düzenleyiciyi yeniden açın."
+  "Appearance changed. Reopen to edit.": "Görünüm değişti. Düzenleyiciyi yeniden açın.",
+  "Apex": "Apex",
+  "Choose a custom palette first": "Önce özel bir palet seçin",
+  "Choose an empty slot": "Boş bir yuva seçin",
+  "Could not save theme": "Tema kaydedilemedi",
+  "Delete saved theme?": "Kayıtlı tema silinsin mi?",
+  "Empty": "Boş",
+  "Graphite": "Graphite",
+  "Load theme": "Tema yükle",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "Kayıtlı tema",
+  "Saved themes": "Kayıtlı temalar",
+  "Theme deleted": "Tema silindi",
+  "Theme saved": "Tema kaydedildi",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

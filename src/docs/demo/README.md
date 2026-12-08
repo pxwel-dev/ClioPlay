@@ -1,10 +1,13 @@
 # ClioPlay UI previews
 
-The 4.3.0 captures show the current Trips Preview controls. Press **OK** on
+The captures show the current Trips Preview controls. Press **OK** on
 a route choice to apply it, or press **MAP** or **BACK** to drive on the
 preselected route after starting a trip. The phone demo combines a browser
 capture of ClioPlay Link with native Carminat frames. The provenance manifest
-records the inputs used for each GIF.
+records the inputs used for each GIF. The 4.3.1 Personalisation clip
+demonstrates the expanded preset collection, Day/Night appearance, colour
+editing and two saved themes. Other clips may reuse the earlier phone
+browser panel. See the [Personalisation guide](../personalisation.md).
 
 ## Featured previews
 
@@ -13,7 +16,7 @@ open a clip below to see it at full size.
 
 | Preview | What it shows |
 | --- | --- |
-| [Personalise the dashboard](personalisation.gif) | Switch between Glacier, Amber and Amethyst. Swap the HUD pills, preview Day and Night, and save a custom accent that carries through to Trips Preview. |
+| [Personalise the dashboard](personalisation.gif) | Explore Graphite, Apex, Viridian, Petrol, Voltage and Rally. Preview Day and Night, edit an accent, save two independent palettes, and reload one for Trips Preview. |
 | [Motorway signs and lane guidance](v400-navigation-lanes.gif) | Follow the M602 around Manchester in Day and Night modes. Signs and lane arrows guide you through exits. Camera warnings take over the road-name area when needed. |
 | [Send a trip from your phone](v300-clioplay-link.gif) | Pair with the Connect QR, send a multi-stop trip, then use **Car → Sync from Car** to bring saved places and driving history back to the phone. |
 | [Compare routes and manage stops](v400-route-preview.gif) | Open **MAP** on a three-stop trip in Manchester, compare routes, open the itinerary and try **Avoid motorways**. |

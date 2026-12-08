@@ -93,13 +93,13 @@ The update backup contains its own checksums and version information.
 
 ## 4. Compatibility
 
-ClioPlay 4.3.0 reuses Global navigation packs from 2.1.8 through 4.2.0 with CPM5 display
+ClioPlay 4.3.1 reuses Global navigation packs from 2.1.8 through 4.2.0 with CPM5 display
 maps, CPR2 v5 routing and version-2 bundle or atlas manifests. QAD7 remains the
 optional route acceleration sidecar. Exact motorway, toll and ferry avoidance
 uses matching shortcut metadata on rebuilt maps. To add highway signboards and
 lane guidance, build an optional `guidance.cpg` for the matching routing graph.
 
-The updater preserves the card's data files. The 4.3.0 runtime reads CTR4
+The updater preserves the card's data files. The 4.3.1 runtime reads CTR4
 itineraries and saves them as CTR5 when it next writes the trip. Saved places
 remain CLP2. Keep the original card backup if you may roll back to a version
 that reads CTR4 only. A trip summary receipt is stored separately in
@@ -107,7 +107,10 @@ that reads CTR4 only. A trip summary receipt is stored separately in
 enabled in **Settings → System** (with a configurable 15-minute to 7-day **Sleep
 timeout**). If you remove or update the SD card while a unit is suspended in Fast
 wake, waking detects the card change and performs a clean cold reboot. Custom
-appearance profiles are stored with the other settings in `prefs.ini`.
+appearance profiles and saved theme slots are stored with the other settings
+in `prefs.ini`. The previous last Custom palette migrates into the new
+collection on upgrade. Keep a card backup before updating or rolling back.
+Link backups include its independent named theme collection.
 [Personalisation and phone sync](personalisation.md)
 
 When replacing navigation packs, use the [fresh install guide](../README.md#set-up-a-card).

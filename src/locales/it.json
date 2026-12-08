@@ -372,5 +372,21 @@
   "Reset this palette": "Ripristina questa palette",
   "Keep colours": "Mantieni i colori",
   "Park to edit colours": "Parcheggia per modificare",
-  "Appearance changed. Reopen to edit.": "Aspetto cambiato. Riapri l’editor."
+  "Appearance changed. Reopen to edit.": "Aspetto cambiato. Riapri l’editor.",
+  "Apex": "Apex",
+  "Choose a custom palette first": "Scegli prima una palette personalizzata",
+  "Choose an empty slot": "Scegli uno spazio vuoto",
+  "Could not save theme": "Impossibile salvare il tema",
+  "Delete saved theme?": "Eliminare il tema salvato?",
+  "Empty": "Vuoto",
+  "Graphite": "Graphite",
+  "Load theme": "Carica tema",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "Tema salvato",
+  "Saved themes": "Temi salvati",
+  "Theme deleted": "Tema eliminato",
+  "Theme saved": "Tema salvato",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

@@ -14,6 +14,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from preview_parallel import job_option, worker_count, split_work, run_native, process_map
 
 from PIL import Image
 
@@ -73,18 +74,19 @@ static void story_{index}(void){{
 ''')
     code = '#define CLIO_BOOT_ART "' + str(root / 'clio843/src/boot_art.h') + '"\n'
     code += '#define CLIO_SOURCE "' + str(root / 'clio843/src/clio040.c') + '"\n'
-    code += '#define CLIO_HOST_ROOT "' + str(work / 'host') + '/"\n'
+    code += '#define CLIO_HOST_ROOT "host/"\n'
     code += native
     code += '\n'.join(functions)
     code += '''
 int main(int argc,char**argv){
- (void)argc;(void)argv;outdir=CLIO_OUTPUT_DIR;
- assert(load_font());
+ assert(argc==4);outdir=argv[1];setbuf(stdout,0);
+ unsigned first=(unsigned)atoi(argv[2]),end=(unsigned)atoi(argv[3]);
+ assert(first<end&&end<=STORY_COUNT);assert(load_font());
 '''
     for i in range(len(STORIES)):
-        code += f' story_{i}();\n'
+        code += f' if(first<={i}&&{i}<end){{story_{i}();printf("story {i}\\n");}}\n'
     code += 'return 0;}\n'
-    code = code.replace('CLIO_OUTPUT_DIR', json.dumps(str(work)))
+    code = code.replace('STORY_COUNT', str(len(STORIES)))
     c = work / 'capture.c'
     c.write_text(code)
     exe = work / 'capture'
@@ -126,12 +128,21 @@ def encode(captures, path):
         print(f'{path}: {check.n_frames} frames, {path.stat().st_size/1024:.1f} KiB')
 
 
+def encode_story(task):
+    index,name,duration,temp,output=task
+    frames=[decode((temp/f'scene-{index}-{tick:04d}.rgb565').read_bytes())
+            for tick in range(duration//INTERVAL_MS)]
+    encode(frames,output/name)
+    return name
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--output', type=Path, default=ROOT/'docs/demo')
     p.add_argument('--only', '--gif', dest='only', nargs='+', metavar='GIF',
                    help='Regenerate only selected animations (with or without .gif suffix)')
     p.add_argument('--list', action='store_true', help='List available mapless GIF names and exit')
+    job_option(p)
     args = p.parse_args()
     if args.list:
         for name in sorted(STORIES):
@@ -146,14 +157,20 @@ def main():
             if name not in chosen: del STORIES[name]
     with tempfile.TemporaryDirectory(prefix='clioplay-mapless-') as temporary:
         temp = Path(temporary)
-        target = temp/'host/clio843'
-        target.mkdir(parents=True)
-        shutil.copyfile(ROOT/'clio843/font.bin', target/'font.bin')
-        subprocess.run([str(build_c(ROOT, temp))], check=True)
-        for i, (name, story) in enumerate(STORIES.items()):
-            frames = [decode((temp/f'scene-{i}-{tick:04d}.rgb565').read_bytes())
-                      for tick in range(story['duration']//INTERVAL_MS)]
-            encode(frames, args.output/name)
+        exe=build_c(ROOT,temp)
+        shards=split_work(list(range(len(STORIES))),worker_count(args.jobs,len(STORIES)))
+        commands=[]
+        for index,shard in enumerate(shards):
+            cwd=temp/f'worker-{index:02d}'
+            target=cwd/'host/clio843';target.mkdir(parents=True)
+            shutil.copyfile(ROOT/'clio843/font.bin',target/'font.bin')
+            commands.append(([exe,temp,shard[0],shard[-1]+1],cwd,cwd/'capture.log',len(shard)))
+        run_native(commands,'Mapless render')
+        tasks=[(i,name,story['duration'],temp,temp) for i,(name,story) in enumerate(STORIES.items())]
+        names=process_map(encode_story,tasks,args.jobs,'GIF encoding')
+        args.output.mkdir(parents=True,exist_ok=True)
+        for name in names:
+            shutil.copyfile(temp/name,args.output/name)
 
 
 if __name__ == '__main__':

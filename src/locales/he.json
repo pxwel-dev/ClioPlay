@@ -372,5 +372,21 @@
   "Reset this palette": "איפוס לוח צבעים זה",
   "Keep colours": "שמירת הצבעים",
   "Park to edit colours": "יש לחנות כדי לערוך",
-  "Appearance changed. Reopen to edit.": "המראה השתנה. יש לפתוח שוב את העורך."
+  "Appearance changed. Reopen to edit.": "המראה השתנה. יש לפתוח שוב את העורך.",
+  "Apex": "Apex",
+  "Choose a custom palette first": "בחר תחילה לוח צבעים מותאם",
+  "Choose an empty slot": "בחר משבצת ריקה",
+  "Could not save theme": "לא ניתן לשמור את ערכת הנושא",
+  "Delete saved theme?": "למחוק את ערכת הנושא השמורה?",
+  "Empty": "ריק",
+  "Graphite": "Graphite",
+  "Load theme": "טען ערכת נושא",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "ערכת נושא שמורה",
+  "Saved themes": "ערכות נושא שמורות",
+  "Theme deleted": "ערכת הנושא נמחקה",
+  "Theme saved": "ערכת הנושא נשמרה",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

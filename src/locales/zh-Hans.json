@@ -372,5 +372,21 @@
   "Reset this palette": "重置此配色",
   "Keep colours": "保留配色",
   "Park to edit colours": "请停车后编辑",
-  "Appearance changed. Reopen to edit.": "外观已更改。请重新打开编辑器。"
+  "Appearance changed. Reopen to edit.": "外观已更改。请重新打开编辑器。",
+  "Apex": "Apex",
+  "Choose a custom palette first": "请先选择自定义配色",
+  "Choose an empty slot": "请选择空位",
+  "Could not save theme": "无法保存主题",
+  "Delete saved theme?": "删除已保存的主题？",
+  "Empty": "空",
+  "Graphite": "Graphite",
+  "Load theme": "加载主题",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "已保存主题",
+  "Saved themes": "已保存主题",
+  "Theme deleted": "主题已删除",
+  "Theme saved": "主题已保存",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

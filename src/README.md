@@ -416,6 +416,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Personalisation | Bottom pill order | Toggle Speed left / Direction left. | |
 | Personalisation | Appearance profile | Switch presets or return to your last Custom palette. | Cycle presets. |
 | Personalisation | Edit colours | | Preview and adjust the Day or Night palette while parked. |
+| Personalisation | Saved themes | Choose one of eight numbered slots. | Open the collection; Save palette, Load theme or Delete while parked. |
 | Navigation | Units | Cycle Auto, Metric and Imperial. | |
 | Navigation | Auto zoom | Toggle on or off. | |
 | Navigation | Avoid motorways / tolls / ferries | Toggle avoidance. The MAP Options drawer exposes the same preferences. | |
@@ -434,11 +435,12 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 
 The release version is shown at the bottom of Settings.
 
-In **Personalisation**, choose a preset or open **Edit colours** while parked.
+In **Personalisation**, choose one of ten built-in appearances or open **Edit colours** while parked.
 The sample HUD shows the selected Day or Night palette as you adjust it.
-Choose **Keep colours** to apply your edits. In ClioPlay Link, preview the
-driving HUD and route choices, save the palette on your phone, then apply it
-to the car. [Personalisation and sync](docs/personalisation.md)
+Choose **Keep colours** to apply your edits. Open **Saved themes** to store up
+to eight independent palettes in numbered slots. Link supports up to eight
+named themes, previews and backups. The active palette syncs between devices;
+the saved collections remain local. [Personalisation and sync](docs/personalisation.md)
 
 ### Naming keyboard and dialogs
 

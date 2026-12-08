@@ -15,6 +15,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from preview_parallel import job_option, worker_count, split_work, run_native, process_map
 from PIL import Image, ImageDraw, ImageFont
 from verify import decode
 from text_engine import build as build_text
@@ -147,25 +148,28 @@ V216_HUD_SETTINGS_EVENTS = (
 V216_HUD_SETTINGS_SAMPLES = sorted({at+step for at,_ in V216_HUD_SETTINGS_EVENTS for step in TWEEN_STEPS} | {9900})
 PERSONALISATION_EVENTS = (
     (700, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'),
-    (1200, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD);'),
-    (2050, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_AMBER&&theme_resolved==0);'),
-    (3150, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_AMETHYST);'),
-    (4150, 'vehicle_can.lights_on=1;refresh_theme();assert(theme_resolved==1);'),
-    (5050, 'key_handle(K_DOWN);key_handle(K_RIGHT);assert(pref.top_swap);'),
-    (5700, 'key_handle(K_DOWN);key_handle(K_RIGHT);assert(pref.bottom_swap);'),
-    (6400, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==1);'),
-    (7250, 'key_handle(K_RIGHT);assert(appearance_edit_mode==0&&theme_resolved==1);'),
-    (8050, 'key_handle(K_RIGHT);key_handle(K_DOWN);for(int i=0;i<AP_ACCENT;i++)key_handle(K_RIGHT);assert(appearance_edit_role==AP_ACCENT);'),
-    (8650, 'key_handle(K_DOWN);for(int i=0;i<8;i++)key_handle(K_LEFT);assert(!ap_equal(&appearance,&appearance_draft));'),
-    (9350, 'key_handle(K_DOWN);for(int i=0;i<11;i++)key_handle(K_RIGHT);assert(ap_valid(&appearance_draft));'),
-    (10100, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_KEEP_COLOURS);'),
-    (10700, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM);'),
-    (11600, 'key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);hud_show_driving_info();'),
-    (12700, 'preview_v400_open_route_preview();'),
+    (1200, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_GRAPHITE);'),
+    (1900, 'vehicle_can.lights_on=1;refresh_theme();assert(theme_resolved==1&&appearance_preset_index()==AP_GRAPHITE);'),
+    (2700, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_APEX);'),
+    (3500, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_VIRIDIAN);'),
+    (4300, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_PETROL);'),
+    (5100, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_VOLTAGE);'),
+    (5900, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_RALLY);'),
+    (6600, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==1);'),
+    (7200, 'key_handle(K_RIGHT);assert(appearance_edit_mode==0&&theme_resolved==1);'),
+    (7800, 'key_handle(K_RIGHT);key_handle(K_DOWN);for(int i=0;i<AP_ACCENT;i++)key_handle(K_RIGHT);key_handle(K_DOWN);assert(appearance_edit_role==AP_ACCENT&&appearance_edit_mode==1&&settings_row(sheet_page,sheet_focus)==29);for(int i=0;i<5;i++)key_handle(K_LEFT);assert(ap_valid(&appearance_draft)&&!ap_equal(&appearance_draft,&appearance));'),
+    (8500, 'key_handle(K_UP);key_handle(K_UP);key_handle(K_UP);assert(settings_row(sheet_page,sheet_focus)==AP_KEEP_COLOURS);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM);'),
+    (9200, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_SAVED_THEMES);key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&appearance_slot==0);'),
+    (9800, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_SLOT_SAVE);key_handle(K_ENTER);assert(prefs_last_write_ok&&appearance_library.slot[0].enabled&&ap_equal(&appearance_library.slot[0],&appearance));'),
+    (10700, 'key_handle(K_BACK);for(int i=0;i<4;i++)key_handle(K_UP);assert(settings_row(sheet_page,sheet_focus)==26);for(int i=0;i<5;i++)key_handle(K_RIGHT);assert(appearance_preset_index()==AP_GRAPHITE);'),
+    (11400, 'for(int i=0;i<4;i++)key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES);key_handle(K_RIGHT);assert(appearance_slot==1&&!appearance_library.slot[1].enabled);key_handle(K_DOWN);key_handle(K_ENTER);assert(prefs_last_write_ok&&appearance_library.slot[1].enabled&&ap_equal(&appearance_library.slot[1],&appearance)&&!ap_equal(&appearance_library.slot[0],&appearance_library.slot[1]));'),
+    (12200, 'key_handle(K_UP);key_handle(K_LEFT);assert(appearance_slot==0);key_handle(K_DOWN);key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_SLOT_LOAD);key_handle(K_ENTER);assert(ap_equal(&appearance_library.slot[0],&appearance)&&appearance_library.slot[1].enabled&&appearance_preset_index()==AP_CUSTOM);'),
+    (13100, 'key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);hud_show_driving_info();'),
+    (13800, 'preview_v400_open_route_preview();assert(rp_count>=3&&appearance_preset_index()==AP_CUSTOM);'),
 )
-PERSONALISATION_SAMPLES = sorted({0, 13750} |
+PERSONALISATION_SAMPLES = sorted({0, 14550, 14800} |
     {at+step for at,_ in PERSONALISATION_EVENTS for step in TWEEN_STEPS} |
-    {12700+step for step in EXPLORE_SAMPLES})
+    {13800+step for step in EXPLORE_SAMPLES})
 
 V216_BLUETOOTH_HIDDEN_EVENTS = ((0, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==6);'), (2200, 'hw_bluetooth_enabled=0;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==5);'), (4400, 'key_handle(K_ENTER);assert(sheet_page==P_SET_DISPLAY);'), (6600, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'), (7500, 'hw_bluetooth_enabled=1;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==6);'), (8500, 'key_handle(K_ENTER);assert(sheet_page==P_PHONE);'))
 V216_BLUETOOTH_HIDDEN_SAMPLES = sorted({at+step for at,_ in V216_BLUETOOTH_HIDDEN_EVENTS for step in TWEEN_STEPS} | {9500})
@@ -931,7 +935,7 @@ def modern_menus():
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_HUD_SETTINGS_EVENTS, V216_HUD_SETTINGS_SAMPLES)
     motion(
         'Personalisation', 'preview-personalisation',
-        'Glacier, Amber and Amethyst, independent Day and Night previews, HUD layout and a custom accent',
+        'Six new presets, Day and Night previews, a custom accent, and two saved themes',
         'preview_personalisation_seed();settle();',
         PERSONALISATION_EVENTS, PERSONALISATION_SAMPLES
     )
@@ -2854,11 +2858,12 @@ static void preview_personalisation_seed(void){
  gps.mph10=0;
  hw_bluetooth_enabled=1;
  ap_reset(&appearance_custom);
- ap_preset(&appearance,AP_GLACIER);
+ ap_library_reset(&appearance_library);appearance_slot=0;appearance_catalog_seen=1;
+ ap_preset(&appearance,AP_GRAPHITE);
  pref.theme=THEME_AUTO;pref.auto_solar=0;pref.auto_lights=1;
  vehicle_can.lights_valid=1;vehicle_can.lights_on=0;
  refresh_theme();apply_palette(theme_resolved);
- assert(theme_resolved==0&&appearance_preset_index()==AP_GLACIER);
+ assert(theme_resolved==0&&appearance_preset_index()==AP_GRAPHITE);
 }
 static void preview_v400_open_route_preview(void){
  key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_ROUTE&&screen==SCR_MAP&&rp_count>=3);
@@ -3036,12 +3041,62 @@ def write_gallery(out, manifest):
     (out/'index.html').write_text(page.replace('INTRO',html.escape(intro)).replace('OPTIONS',''.join('<option>'+html.escape(g)+'</option>' for g in groups)).replace('ROWS',''.join(rows)))
 
 
+def decode_capture(task):
+    capture, png, relative = task
+    raw = capture.read_bytes()
+    try:
+        import numpy as np
+        v = np.frombuffer(raw, dtype='<u2').reshape(272, 480)
+        rgb = np.empty((272, 480, 3), dtype=np.uint8)
+        for channel, shift, mask, left, right in ((0,11,31,3,2),(1,5,63,2,4),(2,0,31,3,2)):
+            c = (v >> shift) & mask
+            rgb[:,:,channel] = (c << left) | (c >> right)
+        decoded = Image.fromarray(rgb)
+    except ImportError:
+        decoded = decode(raw)
+    png.parent.mkdir(parents=True, exist_ok=True)
+    decoded.save(png, optimize=True)
+    return relative, {'rgb565_sha256': hashlib.sha256(raw).hexdigest(),
+                      'png_sha256': sha(png), 'width': 480, 'height': 272}
+
+
+def capture_shards(exe, temp, maps, tasks, themes, jobs, label):
+    temp.mkdir(parents=True, exist_ok=True)
+    for theme in themes:
+        (temp/theme/'steps').mkdir(parents=True, exist_ok=True)
+    shards = split_work(tasks, worker_count(jobs, len(tasks)))
+    commands = []
+    for index, shard in enumerate(shards):
+        cwd = temp/f'worker-{index:02d}'
+        host = cwd/'host/clio843'
+        host.mkdir(parents=True)
+        (host/'maps').symlink_to(maps, target_is_directory=True)
+        shutil.copyfile(ROOT/'clio843/font.bin', host/'font.bin')
+        selection = cwd/'tasks.txt'
+        selection.write_text(''.join(f'{night} {i}\n' for night, i in shard))
+        commands.append(([exe, temp, selection], cwd, cwd/'capture.log', len(shard)))
+    logs = run_native(commands, label)
+    lines = [line for log in logs for line in log.splitlines()]
+    baselines = [line for line in lines if line.startswith('Baseline real route:')]
+    if not baselines or len(baselines) != len(shards) or len(set(baselines)) != 1:
+        raise RuntimeError('Native workers did not agree on the baseline route')
+    return [baselines[0]] + [line for line in lines if not line.startswith('Baseline real route:')]
+
+
+def raw_hashes(root, themes):
+    return {p.relative_to(root).as_posix(): sha(p) for theme in themes
+            for p in (root/theme).rglob('*.rgb565')}
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--maps',type=Path,default=ROOT/'navigation-output')
     ap.add_argument('--output',type=Path,required=True,help='temporary capture directory (not the publication tree)')
     ap.add_argument('--sender-receipts',type=Path)
     ap.add_argument('--scene-ids',type=Path,help='JSON list of selected scene IDs')
+    ap.add_argument('--frame-pairs',type=Path,help='JSON list of exact theme/scene.png paths; frames-only')
+    job_option(ap, default=1)
+    ap.add_argument('--verify-parallel',action='store_true',help='compare raw native frames against serial rendering')
     ap.add_argument('--themes',nargs='+',choices=('day','night'),default=['day','night'])
     ap.add_argument('--record-inputs',action='store_true',help='capture before/after every actual remote invocation for the full video')
     ap.add_argument('--frames-only',action='store_true',help='skip gallery pages and overview/GIF assets')
@@ -3054,6 +3109,29 @@ def main():
         selected=raw_selected-{'splash'}
         scenes=[s for s in scenes if s['id'] in selected]
         assert {s['id'] for s in scenes}==selected, 'Unknown selected scene'
+    if args.frame_pairs and (args.scene_ids or not args.frames_only):
+        ap.error('--frame-pairs requires --frames-only and is exclusive with --scene-ids')
+    if args.frame_pairs:
+        requested = json.loads(args.frame_pairs.read_text())
+        if not isinstance(requested, list) or not requested or not all(isinstance(x,str) for x in requested):
+            ap.error('--frame-pairs must contain a nonempty JSON list of frame paths')
+        requested = set(requested)
+        valid = {f'{theme}/{name}.png' for theme in args.themes
+                 for name in ['splash', *(scene['id'] for scene in scenes)]}
+        if not requested <= valid:
+            ap.error('Unknown requested frame(s): '+', '.join(sorted(requested-valid)))
+        selected_ids = {Path(p).stem for p in requested}
+        scenes = [scene for scene in scenes if scene['id'] in selected_ids]
+    else:
+        requested = {f'{theme}/{scene["id"]}.png' for theme in args.themes for scene in scenes}
+        if need_splash:
+            requested.update(f'{theme}/splash.png' for theme in args.themes)
+    splash_themes = [theme for theme in args.themes if f'{theme}/splash.png' in requested]
+    need_splash = bool(splash_themes)
+    tasks = [(night, i) for night, theme in enumerate(('day', 'night'))
+             for i, scene in enumerate(scenes) if f'{theme}/{scene["id"]}.png' in requested]
+    if args.verify_parallel and worker_count(args.jobs,len(tasks)) < 2:
+        ap.error('Parallel verification needs at least two native tasks and two workers')
     for theme in args.themes:(out/theme).mkdir(exist_ok=True)
     native_sources={str(p.relative_to(ROOT)):sha(p) for p in (ROOT/'clio843/src').rglob('*') if p.is_file() and p.suffix in ('.c','.h','.cc') and 'recovered' not in p.parts}
     binaries={name:sha(ROOT/'clio843'/name) for name in ('clio040','cliospl','clioa2dp')}
@@ -3078,41 +3156,50 @@ static void gallery_record_start(void){gallery_step=0;if(GALLERY_INPUTS){gallery
 static void key_handle(int code){gallery_production_key_handle(code);if(gallery_record){char suffix[24];snprintf(suffix,sizeof(suffix),"%03d",gallery_step);gallery_step_frame(suffix);printf("INPUT|%s|%s|%03d|%d\n",gallery_night?"night":"day",gallery_scene,gallery_step++,code);}}
 '''.replace('GALLERY_INPUTS',str(int(args.record_inputs)))
         program='#define CLIO_BOOT_ART '+json.dumps(str(ROOT/'clio843/src/boot_art.h'))+'\n#define key_handle gallery_production_key_handle\n'+harness+HELPERS+wrappers+'''
-int main(int argc,char**argv){assert(argc==2);outdir=argv[1];setbuf(stdout,0);fixture();assert(load_font());assert(cliou_load(CLIO_HOST_ROOT "clio843/maps/fonts.cpf"));assert(load_regions());assert(load_timezones());assert(load_map());assert(load_route_data());gps.lat=track_lat=5348080;gps.lon=track_lon=-224260;gps.mph10=0;assert(route_start(5347200,-229600));u32 deadline=s_now_ms()+120000;while(route_status==R_CALC&&time_before_u32(s_now_ms(),deadline))route_service_until(s_now_ms()+12);assert(route_status==R_READY&&route_n>1);save_route();printf("Baseline real route: %d points, %u m, %u ds\\n",saved_n,saved_m,saved_cost);static const char*names[]={NAMES};
-for(int night=0;night<2;night++){THEME_FILTER gallery_night=night;for(unsigned i=0;i<sizeof(names)/sizeof(names[0]);i++){gallery_reset(night);gallery_scene=names[i];switch(i){CASES}if(gallery_motion)draw();else settle();char name[180];snprintf(name,sizeof(name),"%s/%s",night?"night":"day",names[i]);snapshot(name);printf("%s %s\\n",night?"night":"day",names[i]);}}return 0;}
-'''.replace('NAMES',names).replace('CASES',cases).replace('THEME_FILTER',('if(night==0)continue;' if args.themes==['night'] else 'if(night==1)continue;' if args.themes==['day'] else ''))
+int main(int argc,char**argv){assert(argc==3);outdir=argv[1];setbuf(stdout,0);fixture();assert(load_font());assert(cliou_load(CLIO_HOST_ROOT "clio843/maps/fonts.cpf"));assert(load_regions());assert(load_timezones());assert(load_map());assert(load_route_data());gps.lat=track_lat=5348080;gps.lon=track_lon=-224260;gps.mph10=0;assert(route_start(5347200,-229600));u32 deadline=s_now_ms()+120000;while(route_status==R_CALC&&time_before_u32(s_now_ms(),deadline))route_service_until(s_now_ms()+12);assert(route_status==R_READY&&route_n>1);save_route();printf("Baseline real route: %d points, %u m, %u ds\\n",saved_n,saved_m,saved_cost);static const char*names[]={NAMES};
+FILE*tasks=fopen(argv[2],"r");assert(tasks);int night;unsigned i;while(fscanf(tasks,"%d %u",&night,&i)==2){assert((night==0||night==1)&&i<sizeof(names)/sizeof(names[0]));gallery_night=night;gallery_reset(night);gallery_scene=names[i];switch(i){CASES}if(gallery_motion)draw();else settle();char name[180];snprintf(name,sizeof(name),"%s/%s",night?"night":"day",names[i]);snapshot(name);printf("%s %s\\n",night?"night":"day",names[i]);}assert(feof(tasks));fclose(tasks);return 0;}
+'''.replace('NAMES',names).replace('CASES',cases)
         c=temp/'gallery.c';c.write_text(program)
-        flags=['-O1','-g','-fsanitize=undefined','-fno-sanitize-recover=all','-Wno-unused-function','-DCLIO_UNICODE=1','-DCLIO_SOURCE="'+str(ROOT/'clio843/src/clio040.c')+'"','-DCLIO_HOST_ROOT="'+str(host)+'/"']
+        flags=['-O1','-g','-fsanitize=undefined','-fno-sanitize-recover=all','-Wno-unused-function','-DCLIO_UNICODE=1','-DCLIO_SOURCE="'+str(ROOT/'clio843/src/clio040.c')+'"','-DCLIO_HOST_ROOT="host/"']
         obj=temp/'gallery.o';exe=temp/'gallery'
-        subprocess.run(['cc',*flags,'-c',str(c),'-o',str(obj)],check=True)
-        subprocess.run(['c++','-fsanitize=undefined',str(obj),str(build_text('host-pool')),'-o',str(exe)],check=True)
-        result=subprocess.run([str(exe),str(temp)],text=True,capture_output=True,timeout=900)
-        if result.returncode:raise RuntimeError(result.stdout[-2000:]+'\n'+result.stderr)
+        if tasks:
+            print('Compiling native gallery once...', flush=True)
+            subprocess.run(['cc',*flags,'-c',str(c),'-o',str(obj)],check=True)
+            subprocess.run(['c++','-fsanitize=undefined',str(obj),str(build_text('host-pool')),'-o',str(exe)],check=True)
+        if tasks:
+            capture_log = capture_shards(exe,temp/'raw',maps,tasks,args.themes,args.jobs,'Native render')
+            if args.verify_parallel and worker_count(args.jobs,len(tasks)) > 1:
+                serial = temp/'serial'
+                serial_log = capture_shards(exe,serial,maps,tasks,args.themes,1,'Serial reference')
+                parallel_hashes = raw_hashes(temp/'raw',args.themes)
+                serial_hashes = raw_hashes(serial,args.themes)
+                differences = sorted(k for k in parallel_hashes.keys() | serial_hashes.keys()
+                                     if parallel_hashes.get(k) != serial_hashes.get(k))
+                if serial_log[0] != capture_log[0] or differences:
+                    raise RuntimeError(f'Parallel/serial raw frames differ ({len(differences)}): '+', '.join(differences[:12]))
+                print('Parallel/serial RGB565 parity: PASS', flush=True)
+        else:
+            capture_log = ['Splash-only capture (no routing requested)']
+        raw_root = temp/'raw'
+        for theme in args.themes:
+            (raw_root/theme/'steps').mkdir(parents=True,exist_ok=True)
         if need_splash:
             splash=temp/'splash';subprocess.run(['cc',*[f for f in flags if f!='-DCLIO_UNICODE=1'],str(ROOT/'tests/splash.c'),'-o',str(splash)],check=True)
-            subprocess.run([str(splash),str(temp)],check=True)
-        frames={}
+            subprocess.run([str(splash),str(temp)],cwd=temp,check=True)
+            for theme in splash_themes:
+                shutil.copyfile(temp/('splash-'+theme+'.rgb565'),raw_root/theme/'splash.rgb565')
+        decode_tasks=[]
         for theme in args.themes:
-            if need_splash:
-                shutil.copyfile(temp/('splash-'+theme+'.rgb565'),temp/theme/'splash.rgb565')
-            for capture in (temp/theme).rglob('*.rgb565'):
-                raw=capture.read_bytes();png=(out/theme/capture.relative_to(temp/theme)).with_suffix('.png')
-                try:
-                    import numpy as np
-                    v=np.frombuffer(raw,dtype='<u2').reshape(272,480)
-                    rgb=np.empty((272,480,3),dtype=np.uint8)
-                    for channel,shift,mask,left,right in ((0,11,31,3,2),(1,5,63,2,4),(2,0,31,3,2)):
-                        c=(v>>shift)&mask;rgb[:,:,channel]=(c<<left)|(c>>right)
-                    decoded=Image.fromarray(rgb)
-                except ImportError:decoded=decode(raw)
-                decoded.save(png,optimize=True)
-                frames[str(png.relative_to(out))]={'rgb565_sha256':hashlib.sha256(raw).hexdigest(),'png_sha256':sha(png),'width':480,'height':272}
-        capture_log=result.stdout.splitlines();print(capture_log[0]);print('Captured',len(frames),'frames.')
+            for capture in sorted((raw_root/theme).rglob('*.rgb565')):
+                relative=capture.relative_to(raw_root).with_suffix('.png').as_posix()
+                decode_tasks.append((capture,out/relative,relative))
+        frames=dict(process_map(decode_capture,decode_tasks,args.jobs,'PNG encoding'))
+        print(capture_log[0]);print('Captured',len(frames),'frames.')
     if need_splash:
         scenes=[dict(group='Overview',id='splash',title='Boot splash',kind='state',note='Production cliospl framebuffer; grouped image and wordmark.')]+scenes
     manifest={'schema':'clioplay-framebuffer-gallery-1','renderer':'Production C draw(), key_handle(), cliospl; native Unicode engine; host UBSan','framebuffer':'480x272 RGB565 decoded to PNG without repainting the UI','map_source':map_manifest['source'],'baseline_route':capture_log[0],'native_sources':native_sources,'executables':binaries,'scenes':[{k:v for k,v in s.items() if k not in ('setup','action','check')} for s in scenes],'frames':frames,'hardware':'Not tested; external events are simulated. Remote commands and state invariants asserted in the harness.'}
     manifest['themes']=args.themes
-    final_frames={theme+'/'+scene['id']+'.png' for theme in args.themes for scene in scenes}
+    final_frames=requested
     assert final_frames<=set(frames)
     code_names={1:'K_ESC',13:'K_BACK',14:'K_SR',28:'K_ENTER',103:'K_UP',105:'K_LEFT',106:'K_RIGHT',108:'K_DOWN',67:'K_MAP',68:'K_MENU'}
     inputs={}

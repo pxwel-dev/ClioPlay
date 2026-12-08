@@ -10,7 +10,7 @@ See the custom palettes, motorway guidance, phone sync and route comparison on r
 
 | Personalise the dashboard | Motorway signs and lane guidance |
 | --- | --- |
-| ![Switch between Glacier, Amber and Amethyst, swap the dashboard pills and apply a custom accent](src/docs/demo/personalisation.gif) | ![Motorway signs and lane arrows around Manchester in Day and Night modes](src/docs/demo/v400-navigation-lanes.gif) |
+| ![Explore six new presets, edit Day and Night colours, save two themes and reload a custom palette](src/docs/demo/personalisation.gif) | ![Motorway signs and lane arrows around Manchester in Day and Night modes](src/docs/demo/v400-navigation-lanes.gif) |
 
 | Send a trip from your phone | Compare routes and manage stops |
 | --- | --- |
@@ -48,7 +48,7 @@ If you turn on **Learn driving history**, ClioPlay learns from the roads you act
 
 ### Make it yours
 
-Pick **Glacier**, **Amber** or **Amethyst**, or create your own Day and Night palettes for the frosted glass, text and highlights. Swap the clock, status, speed and turn pills in **Settings → Personalisation**. ClioPlay Link shows how your choices look while driving and while comparing routes, then sends the palette to the car. [Personalisation guide](src/docs/personalisation.md)
+Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
 
 ### Music, trip summaries and Fast wake
 

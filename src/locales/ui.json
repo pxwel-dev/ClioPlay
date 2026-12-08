@@ -1515,6 +1515,70 @@
     "Appearance changed. Reopen to edit.": [
       "Apparence modifiée. Rouvrez le réglage.",
       "El aspecto cambió. Vuelve a abrir el editor."
+    ],
+    "Apex": [
+      "Apex",
+      "Apex"
+    ],
+    "Choose a custom palette first": [
+      "Choisissez d’abord une palette personnalisée",
+      "Elige primero una paleta personalizada"
+    ],
+    "Choose an empty slot": [
+      "Choisissez un emplacement vide",
+      "Elige un espacio vacío"
+    ],
+    "Could not save theme": [
+      "Impossible d’enregistrer le thème",
+      "No se pudo guardar el tema"
+    ],
+    "Delete saved theme?": [
+      "Supprimer le thème enregistré ?",
+      "¿Eliminar el tema guardado?"
+    ],
+    "Empty": [
+      "Vide",
+      "Vacío"
+    ],
+    "Graphite": [
+      "Graphite",
+      "Graphite"
+    ],
+    "Load theme": [
+      "Charger le thème",
+      "Cargar tema"
+    ],
+    "Petrol": [
+      "Petrol",
+      "Petrol"
+    ],
+    "Rally": [
+      "Rally",
+      "Rally"
+    ],
+    "Saved theme": [
+      "Thème enregistré",
+      "Tema guardado"
+    ],
+    "Saved themes": [
+      "Thèmes enregistrés",
+      "Temas guardados"
+    ],
+    "Theme deleted": [
+      "Thème supprimé",
+      "Tema eliminado"
+    ],
+    "Theme saved": [
+      "Thème enregistré",
+      "Tema guardado"
+    ],
+    "Viridian": [
+      "Viridian",
+      "Viridian"
+    ],
+    "Voltage": [
+      "Voltage",
+      "Voltage"
     ]
   },
   "language_names": {

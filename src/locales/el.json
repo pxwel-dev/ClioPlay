@@ -372,5 +372,21 @@
   "Reset this palette": "Επαναφορά παλέτας",
   "Keep colours": "Διατήρηση χρωμάτων",
   "Park to edit colours": "Σταθμεύστε για επεξεργασία",
-  "Appearance changed. Reopen to edit.": "Η εμφάνιση άλλαξε. Ανοίξτε ξανά τον επεξεργαστή."
+  "Appearance changed. Reopen to edit.": "Η εμφάνιση άλλαξε. Ανοίξτε ξανά τον επεξεργαστή.",
+  "Apex": "Apex",
+  "Choose a custom palette first": "Επιλέξτε πρώτα προσαρμοσμένη παλέτα",
+  "Choose an empty slot": "Επιλέξτε κενή θέση",
+  "Could not save theme": "Αδυναμία αποθήκευσης θέματος",
+  "Delete saved theme?": "Διαγραφή αποθηκευμένου θέματος;",
+  "Empty": "Κενό",
+  "Graphite": "Graphite",
+  "Load theme": "Φόρτωση θέματος",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "Αποθηκευμένο θέμα",
+  "Saved themes": "Αποθηκευμένα θέματα",
+  "Theme deleted": "Το θέμα διαγράφηκε",
+  "Theme saved": "Το θέμα αποθηκεύτηκε",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

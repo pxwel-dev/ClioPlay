@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from preview_parallel import job_option, process_map
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 from render_gallery import (ANIMATION_SAMPLE_MS, BLUETOOTH_SAMPLES, PHONE_CALC_SAMPLES, ROUNDABOUT_ETA_SAMPLES,
@@ -45,7 +46,7 @@ def previews():
     boot += [('boot-fade-0500', 400), ('boot-fade-0900', 700)]
     boot[0] = (boot[0][0], 750)
     plans = {
-        'personalisation.gif': timeline('day', timed_scenes('preview-personalisation', PERSONALISATION_SAMPLES, 14500)),
+        'personalisation.gif': timeline('day', timed_scenes('preview-personalisation', PERSONALISATION_SAMPLES, 14900)),
         'v223-secondary-manoeuvre.gif': timeline('night', timed_scenes('preview-v223-secondary-manoeuvre', V223_SECONDARY_MANOEUVRE_SAMPLES, 7800)),
         'v224-ml-eta-and-habits.gif': timeline('night', timed_scenes('preview-v224-ml-eta-and-habits', V224_ML_ETA_HABITS_SAMPLES, 7600)),
         'v224-ml-slowdowns.gif': timeline('night', timed_scenes('preview-v224-ml-slowdowns', V224_ML_SLOWDOWNS_SAMPLES, 10800)),
@@ -272,6 +273,17 @@ def select_plans(all_plans, requested):
     return chosen
 
 
+def encode_preview_task(task):
+    name, sequence, captures, work, supplied, previous = task
+    encoded_sequence=sequence;image_root=captures;browser_report=None
+    if name=='v300-clioplay-link.gif':
+        image_root=work/'phone-composite'
+        encoded_sequence,browser_report=compose_phone(captures,image_root,sequence,supplied,previous)
+    result=encode_gif(image_root,work/name,encoded_sequence)
+    if browser_report:result['browser_capture']=browser_report
+    return name,result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--maps', type=Path, default=ROOT / 'navigation-output',
@@ -281,6 +293,8 @@ def main():
                         help='regenerate only the named GIF(s), with or without .gif suffix')
     parser.add_argument('--list', action='store_true',
                         help='list all available GIF preview names and exit')
+    job_option(parser)
+    parser.add_argument('--verify-parallel',action='store_true',help='compare native parallel and serial RGB565 frames')
     args = parser.parse_args()
     all_plans = previews()
     if args.list:
@@ -289,38 +303,37 @@ def main():
         return
     plans = select_plans(all_plans, args.only)
     output = ROOT / 'docs/demo'
-    scenes = sorted({Path(relative).stem for sequence in plans.values() for relative, _ in sequence})
+    frames = sorted({relative for sequence in plans.values() for relative, _ in sequence})
     themes = sorted({Path(relative).parts[0] for sequence in plans.values() for relative, _ in sequence})
     with tempfile.TemporaryDirectory(prefix='clioplay-readme-previews-') as temp:
         work = Path(temp)
         captures = work / 'captures'
-        selection = work / 'scenes.json'
-        selection.write_text(json.dumps(scenes))
-        subprocess.run([sys.executable, str(ROOT / 'tools/render_gallery.py'),
-                        '--maps', str(args.maps.resolve()), '--output', str(captures),
-                        '--scene-ids', str(selection), '--themes', *themes, '--frames-only'],
-                       check=True)
-        capture = json.loads((captures / 'manifest.json').read_text())
-        reports = {}
-        for name, sequence in plans.items():
-            encoded_sequence=sequence;image_root=captures;browser_report=None
-            if name=='v300-clioplay-link.gif':
-                image_root=work/'phone-composite'
-                encoded_sequence,browser_report=compose_phone(captures,image_root,sequence,args.phone_capture,output/name)
-            result = encode_gif(image_root, work / name, encoded_sequence)
-            if browser_report:result['browser_capture']=browser_report
-
-            reports[name] = {**result, 'source_frames': [
+        selection = work / 'frames.json'
+        selection.write_text(json.dumps(frames))
+        command = [sys.executable, str(ROOT / 'tools/render_gallery.py'),
+                   '--maps', str(args.maps.resolve()), '--output', str(captures),
+                   '--frame-pairs', str(selection), '--themes', *themes, '--frames-only',
+                   '--jobs', str(args.jobs)]
+        if args.verify_parallel:
+            command.append('--verify-parallel')
+        subprocess.run(command,check=True)
+        capture=json.loads((captures/'manifest.json').read_text())
+        tasks=[(name,sequence,captures,work,args.phone_capture,output/name)
+               for name,sequence in plans.items()]
+        encoded=dict(process_map(encode_preview_task,tasks,args.jobs,'GIF encoding'))
+        reports={name:{**encoded[name], 'source_frames': [
                 {'frame': relative, 'rgb565_sha256': capture['frames'][relative]['rgb565_sha256']}
                 for relative, _ in sequence
-            ]}
+            ]} for name,sequence in plans.items()}
         provenance = {
             'personalisation.gif': (
                 'Native settings and route preview on a calculated Greater Manchester trip. '
-                'The clip begins with Glacier, switches to Amber and Amethyst through remote '
-                'inputs and triggers Night mode with a simulated headlight change. The parked '
-                'edit previews both palettes, swaps the HUD pills and saves a custom accent. '
-                'The closing route preview uses the resulting colours.'),
+                'The clip begins with Graphite in Day mode, triggers Night with simulated '
+                'headlights, and cycles Apex, Viridian, Petrol, Voltage and Rally. The parked '
+                'editor previews both palettes and modifies the Night accent. Production '
+                'remote handlers save the custom palette and Graphite into distinct slots, '
+                'then reload the custom palette before opening a real three-alternative '
+                'route preview. Slot contents and route count are asserted.'),
             'coordinate-route.gif': (
                 'Production remote handlers open Coordinates from MAP / More, frame the '
                 'calculated route and start guidance on the local map bundle. Target coordinates and nonempty '
@@ -420,7 +433,7 @@ def main():
         for name, note in provenance.items():
             if name in reports:
                 reports[name]['routing_provenance'] = note
-        generator_paths = ('tools/render_previews.py', 'tools/render_gallery.py', 'tools/text_engine.py', 'tools/mobility_stories.py',
+        generator_paths = ('tools/render_previews.py', 'tools/render_gallery.py', 'tools/preview_parallel.py', 'tools/text_engine.py', 'tools/mobility_stories.py',
                            'tests/native.c', 'tests/splash.c', 'tests/fixtures/route.h', 'clio843/font.bin')
         merged_previews = {}
         manifest_path = output / 'manifest.json'

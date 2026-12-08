@@ -372,5 +372,21 @@
   "Reset this palette": "إعادة ضبط هذه اللوحة",
   "Keep colours": "حفظ الألوان",
   "Park to edit colours": "أوقف السيارة للتعديل",
-  "Appearance changed. Reopen to edit.": "تغيّر المظهر. افتح المحرر مجددًا."
+  "Appearance changed. Reopen to edit.": "تغيّر المظهر. افتح المحرر مجددًا.",
+  "Apex": "Apex",
+  "Choose a custom palette first": "اختر لوحة ألوان مخصصة أولاً",
+  "Choose an empty slot": "اختر خانة فارغة",
+  "Could not save theme": "تعذر حفظ السمة",
+  "Delete saved theme?": "حذف السمة المحفوظة؟",
+  "Empty": "فارغ",
+  "Graphite": "Graphite",
+  "Load theme": "تحميل السمة",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "سمة محفوظة",
+  "Saved themes": "السمات المحفوظة",
+  "Theme deleted": "تم حذف السمة",
+  "Theme saved": "تم حفظ السمة",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

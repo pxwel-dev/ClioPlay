@@ -67,6 +67,7 @@ static void ap_to_hex(const struct Appearance*p,char out[AP_HEX+1]){static const
 static int ap_accept(struct Appearance*current,const struct Appearance*incoming){if(!ap_valid(incoming))return 0;if(ap_equal(current,incoming))return incoming->revision==current->revision||(incoming->revision!=0xffffffffu&&incoming->revision+1==current->revision);if(incoming->revision!=current->revision||current->revision==0xffffffffu)return 0;u32 next=current->revision+1;*current=*incoming;current->revision=next;return 1;}
 /* Only the interface glass and interactive colours belong to the presets.
  * Map lines, warning ink and country signage remain in their own palettes. */
+enum {AP_FACTORY,AP_GLACIER,AP_AMBER,AP_AMETHYST,AP_GRAPHITE,AP_APEX,AP_VIRIDIAN,AP_PETROL,AP_VOLTAGE,AP_RALLY,AP_CUSTOM,AP_PRESET_COUNT};
 static void ap_preset(struct Appearance*p,int preset){
  static const u16 tints[3][2][6]={
   {{AP_RGB(236,248,255),AP_RGB(243,249,255),AP_RGB(170,200,230),AP_RGB(14,48,88),AP_RGB(128,14,68),AP_RGB(96,123,150)},
@@ -76,16 +77,35 @@ static void ap_preset(struct Appearance*p,int preset){
   {{AP_RGB(248,239,255),AP_RGB(252,245,255),AP_RGB(222,198,248),AP_RGB(56,22,98),AP_RGB(82,30,112),AP_RGB(142,110,166)},
    {AP_RGB(24,15,37),AP_RGB(28,18,43),AP_RGB(60,28,102),AP_RGB(222,192,255),AP_RGB(228,175,255),AP_RGB(167,137,192)}}
  };
+ static const u16 additional[AP_CUSTOM-AP_GRAPHITE][2][AP_ROLES]={
+  {{AP_RGB(246,247,248),AP_RGB(236,238,241),AP_RGB(22,27,34),AP_RGB(60,67,77),AP_RGB(174,183,193),AP_RGB(20,25,31),AP_RGB(52,62,75),AP_RGB(32,40,50),AP_RGB(104,113,125)},
+   {AP_RGB(22,25,30),AP_RGB(32,35,40),AP_RGB(247,249,252),AP_RGB(199,206,216),AP_RGB(72,81,93),AP_RGB(255,255,255),AP_RGB(217,226,237),AP_RGB(244,247,250),AP_RGB(129,140,153)}},
+  {{AP_RGB(255,243,241),AP_RGB(255,248,246),AP_RGB(45,16,21),AP_RGB(91,52,56),AP_RGB(241,189,186),AP_RGB(46,14,20),AP_RGB(136,26,44),AP_RGB(106,16,33),AP_RGB(179,106,112)},
+   {AP_RGB(37,11,18),AP_RGB(46,16,23),AP_RGB(255,244,244),AP_RGB(237,203,208),AP_RGB(101,20,39),AP_RGB(255,255,255),AP_RGB(255,157,168),AP_RGB(255,191,198),AP_RGB(176,104,118)}},
+  {{AP_RGB(237,248,237),AP_RGB(243,250,240),AP_RGB(17,43,29),AP_RGB(52,77,55),AP_RGB(193,216,183),AP_RGB(20,40,28),AP_RGB(22,74,40),AP_RGB(38,71,29),AP_RGB(124,152,111)},
+   {AP_RGB(11,33,22),AP_RGB(17,41,28),AP_RGB(242,249,235),AP_RGB(204,225,203),AP_RGB(34,79,49),AP_RGB(255,255,255),AP_RGB(169,232,172),AP_RGB(213,237,146),AP_RGB(114,155,121)}},
+  {{AP_RGB(234,249,247),AP_RGB(240,249,250),AP_RGB(8,45,51),AP_RGB(48,77,83),AP_RGB(164,216,213),AP_RGB(9,45,50),AP_RGB(0,82,96),AP_RGB(0,67,78),AP_RGB(91,146,152)},
+   {AP_RGB(7,31,38),AP_RGB(13,41,48),AP_RGB(239,253,255),AP_RGB(189,228,229),AP_RGB(18,80,93),AP_RGB(255,255,255),AP_RGB(101,229,218),AP_RGB(155,248,235),AP_RGB(95,173,176)}},
+  {{AP_RGB(247,250,231),AP_RGB(251,252,239),AP_RGB(32,39,12),AP_RGB(65,75,32),AP_RGB(203,229,140),AP_RGB(32,43,9),AP_RGB(67,87,6),AP_RGB(55,71,1),AP_RGB(135,157,70)},
+   {AP_RGB(23,28,16),AP_RGB(33,38,25),AP_RGB(246,252,230),AP_RGB(216,229,186),AP_RGB(57,76,19),AP_RGB(255,255,255),AP_RGB(208,255,84),AP_RGB(234,255,148),AP_RGB(144,167,85)}},
+  {{AP_RGB(239,245,255),AP_RGB(246,248,255),AP_RGB(16,29,56),AP_RGB(53,67,93),AP_RGB(169,199,250),AP_RGB(17,35,64),AP_RGB(21,69,148),AP_RGB(148,61,6),AP_RGB(104,135,180)},
+   {AP_RGB(12,23,48),AP_RGB(20,35,65),AP_RGB(242,246,255),AP_RGB(208,222,246),AP_RGB(25,62,121),AP_RGB(255,255,255),AP_RGB(154,199,255),AP_RGB(255,187,119),AP_RGB(110,139,184)}}
+ };
  static const u8 roles[]={AP_HUD,AP_MENU,AP_FOCUS,AP_ACCENT,AP_LINE,AP_BORDER};
  u32 revision=p->revision;
  ap_reset(p);p->revision=revision;
- if(preset<1||preset>3)return;
+ if(preset<1||preset>=AP_CUSTOM)return;
  p->enabled=1;
+ if(preset>=AP_GRAPHITE){
+  for(int mode=0;mode<2;mode++)for(int role=0;role<AP_ROLES;role++)
+   p->color[mode][role]=additional[preset-AP_GRAPHITE][mode][role];
+  return;
+ }
  for(int mode=0;mode<2;mode++)for(unsigned i=0;i<sizeof(roles);i++){
   p->color[mode][roles[i]]=tints[preset-1][mode][i];
  }
 }
-enum {AP_FACTORY,AP_GLACIER,AP_AMBER,AP_AMETHYST,AP_CUSTOM,AP_PRESET_COUNT};
+
 static int ap_match_preset(const struct Appearance *profile){
  if(!profile->enabled)return AP_FACTORY;
  struct Appearance sample={0};
@@ -94,5 +114,23 @@ static int ap_match_preset(const struct Appearance *profile){
   if(ap_equal(profile,&sample))return i;
  }
  return AP_CUSTOM;
+}
+/* Saved palettes are snapshots, never active revision tokens. */
+#define AP_LIBRARY_MAX 8
+struct AppearanceLibrary {struct Appearance slot[AP_LIBRARY_MAX];};
+static void ap_library_reset(struct AppearanceLibrary *lib){
+ for(int i=0;i<AP_LIBRARY_MAX;i++)ap_reset(&lib->slot[i]);
+}
+static int ap_library_save(struct AppearanceLibrary *lib,int i,const struct Appearance *profile){
+ if(i<0||i>=AP_LIBRARY_MAX||lib->slot[i].enabled||!profile->enabled||!ap_valid(profile))return 0;
+ lib->slot[i]=*profile;lib->slot[i].revision=0;return 1;
+}
+static int ap_library_load(const struct AppearanceLibrary *lib,int i,u32 revision,struct Appearance *out){
+ if(i<0||i>=AP_LIBRARY_MAX||!lib->slot[i].enabled||!ap_valid(&lib->slot[i]))return 0;
+ *out=lib->slot[i];out->revision=revision;return 1;
+}
+static int ap_library_delete(struct AppearanceLibrary *lib,int i){
+ if(i<0||i>=AP_LIBRARY_MAX||!lib->slot[i].enabled)return 0;
+ ap_reset(&lib->slot[i]);return 1;
 }
 #endif

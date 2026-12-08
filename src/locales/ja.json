@@ -372,5 +372,21 @@
   "Reset this palette": "この配色をリセット",
   "Keep colours": "配色を確定",
   "Park to edit colours": "停車してから編集",
-  "Appearance changed. Reopen to edit.": "外観が変更されました。編集画面を開き直してください。"
+  "Appearance changed. Reopen to edit.": "外観が変更されました。編集画面を開き直してください。",
+  "Apex": "Apex",
+  "Choose a custom palette first": "先にカスタムパレットを選択",
+  "Choose an empty slot": "空きスロットを選択",
+  "Could not save theme": "テーマを保存できませんでした",
+  "Delete saved theme?": "保存済みテーマを削除しますか？",
+  "Empty": "空き",
+  "Graphite": "Graphite",
+  "Load theme": "テーマを読み込む",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "保存済みテーマ",
+  "Saved themes": "保存済みテーマ",
+  "Theme deleted": "テーマを削除しました",
+  "Theme saved": "テーマを保存しました",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

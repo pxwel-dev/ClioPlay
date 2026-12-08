@@ -372,5 +372,21 @@
   "Reset this palette": "Сбросить эту палитру",
   "Keep colours": "Сохранить цвета",
   "Park to edit colours": "Припаркуйтесь для правки",
-  "Appearance changed. Reopen to edit.": "Оформление изменилось. Откройте редактор заново."
+  "Appearance changed. Reopen to edit.": "Оформление изменилось. Откройте редактор заново.",
+  "Apex": "Apex",
+  "Choose a custom palette first": "Сначала выберите свою палитру",
+  "Choose an empty slot": "Выберите свободное место",
+  "Could not save theme": "Не удалось сохранить тему",
+  "Delete saved theme?": "Удалить сохранённую тему?",
+  "Empty": "Пусто",
+  "Graphite": "Graphite",
+  "Load theme": "Загрузить тему",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "Сохранённая тема",
+  "Saved themes": "Сохранённые темы",
+  "Theme deleted": "Тема удалена",
+  "Theme saved": "Тема сохранена",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

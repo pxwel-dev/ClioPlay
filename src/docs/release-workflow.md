@@ -118,6 +118,16 @@ host regression tests and physical-console input-record simulations. No map
 extracts, firmware, device, network or third-party Python modules are needed
 for the host checks themselves. The complete publication checks are skipped.
 
+The independent Python, native and console regression checks use a bounded
+worker pool by default. Each native check has its own simulated Carminat
+filesystem; publication integrity checks remain sequential. Use `--jobs 4`
+or `--jobs 6` to limit concurrency, `--jobs 1` to run serially, and
+`--verbose` to show full successful-test logs. `--keep-going` completes the
+other checks in a failing phase. `--timeout SECONDS` optionally limits each
+compiler or test command. Automatic selection (`--jobs 0`) uses the same
+CPU and physical-memory heuristic as GIF regeneration. Host-only mode still
+requires no maps or hardware.
+
 Review any feature-specific tests in [BUILDING.md](../BUILDING.md) as needed.
 Some optional navigation tests require compatible map data; they are not
 prerequisites for the ordinary rebuild.
@@ -150,6 +160,18 @@ quickly re-render one or more individual GIFs during development):
 python3 tools/regenerate_gifs.py --maps /path/to/your/maps
 python3 tools/regenerate_gifs.py --maps /path/to/your/maps --only v400-navigation-diversions
 python3 tools/regenerate_gifs.py --maps /path/to/your/maps --list
+```
+
+GIF regeneration uses a bounded worker pool by default: the native gallery is
+compiled once, map files are shared read-only, and native capture, PNG conversion
+and GIF encoding use independent worker processes. Use `--jobs 1` for serial
+capture, `--jobs 4` to limit memory use or `--jobs 8` on a suitable machine.
+The automatic limit considers CPU count and physical RAM. Exact theme/frame pairs
+avoid redundant rendering. For a small regression check, compare raw framebuffer
+hashes against serial capture (this deliberately repeats the render):
+
+```sh
+python3 tools/regenerate_gifs.py --maps /path/to/your/maps --only personalisation --jobs 4 --verify-parallel
 ```
 
 Passing `--only` (or `--gif`, with or without `.gif`) renders only the scenes

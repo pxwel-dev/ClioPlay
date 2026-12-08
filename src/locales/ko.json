@@ -372,5 +372,21 @@
   "Reset this palette": "이 팔레트 초기화",
   "Keep colours": "색상 유지",
   "Park to edit colours": "주차 후 편집하세요",
-  "Appearance changed. Reopen to edit.": "모양이 변경되었습니다. 편집기를 다시 여세요."
+  "Appearance changed. Reopen to edit.": "모양이 변경되었습니다. 편집기를 다시 여세요.",
+  "Apex": "Apex",
+  "Choose a custom palette first": "먼저 사용자 지정 팔레트를 선택하세요",
+  "Choose an empty slot": "빈 슬롯을 선택하세요",
+  "Could not save theme": "테마를 저장할 수 없습니다",
+  "Delete saved theme?": "저장된 테마를 삭제할까요?",
+  "Empty": "비어 있음",
+  "Graphite": "Graphite",
+  "Load theme": "테마 불러오기",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "저장된 테마",
+  "Saved themes": "저장된 테마",
+  "Theme deleted": "테마를 삭제했습니다",
+  "Theme saved": "테마를 저장했습니다",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

@@ -372,5 +372,21 @@
   "Reset this palette": "यह पैलेट रीसेट करें",
   "Keep colours": "रंग रखें",
   "Park to edit colours": "बदलने के लिए गाड़ी पार्क करें",
-  "Appearance changed. Reopen to edit.": "रूप बदल गया है। संपादक फिर से खोलें।"
+  "Appearance changed. Reopen to edit.": "रूप बदल गया है। संपादक फिर से खोलें।",
+  "Apex": "Apex",
+  "Choose a custom palette first": "पहले कस्टम पैलेट चुनें",
+  "Choose an empty slot": "खाली स्लॉट चुनें",
+  "Could not save theme": "थीम सहेजी नहीं जा सकी",
+  "Delete saved theme?": "सहेजी गई थीम हटाएँ?",
+  "Empty": "खाली",
+  "Graphite": "Graphite",
+  "Load theme": "थीम लोड करें",
+  "Petrol": "Petrol",
+  "Rally": "Rally",
+  "Saved theme": "सहेजी गई थीम",
+  "Saved themes": "सहेजी गई थीम",
+  "Theme deleted": "थीम हटा दी गई",
+  "Theme saved": "थीम सहेजी गई",
+  "Viridian": "Viridian",
+  "Voltage": "Voltage"
 }

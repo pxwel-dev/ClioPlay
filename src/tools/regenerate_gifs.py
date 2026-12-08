@@ -21,6 +21,7 @@ import argparse
 from pathlib import Path
 import subprocess
 import sys
+from preview_parallel import job_option
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,7 +33,12 @@ def main():
     parser.add_argument('--only', '--gif', dest='only', nargs='+', metavar='GIF',
                         help='Regenerate only the named GIF(s), with or without .gif suffix')
     parser.add_argument('--list', action='store_true', help='List available GIF names and exit')
+    job_option(parser)
+    parser.add_argument('--verify-parallel', action='store_true',
+                        help='compare native parallel captures against a fresh serial run (map-backed only)')
     args = parser.parse_args()
+    if args.verify_parallel and not args.maps:
+        parser.error('--verify-parallel requires --maps')
     if not args.maps:
         if args.phone_capture:
             parser.error('--phone-capture needs --maps')
@@ -58,6 +64,9 @@ def main():
                 print('Map bundle found: regenerating all demo GIFs, including map-backed Trips previews.')
             if args.phone_capture:
                 command += ['--phone-capture', str(args.phone_capture.expanduser().resolve())]
+    command += ['--jobs', str(args.jobs)]
+    if args.verify_parallel:
+        command.append('--verify-parallel')
     subprocess.run(command, check=True)
 
 

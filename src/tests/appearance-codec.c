@@ -4,7 +4,14 @@
 typedef uint8_t u8;typedef uint16_t u16;typedef uint32_t u32;
 #include "../clio843/src/appearance.h"
 int main(void){struct Appearance p,q,r;ap_reset(&p);assert(ap_valid(&p));
- for(int i=0;i<4;i++){ap_preset(&p,i);assert(ap_valid(&p));p.revision=0x12345678u;char hex[AP_HEX+1];ap_to_hex(&p,hex);assert(ap_from_hex(&q,hex)&&q.revision==p.revision&&ap_equal(&p,&q));puts(hex);}
+ for(int i=0;i<AP_CUSTOM;i++){ap_preset(&p,i);assert(ap_valid(&p));p.revision=0x12345678u;char hex[AP_HEX+1];ap_to_hex(&p,hex);assert(ap_from_hex(&q,hex)&&q.revision==p.revision&&ap_equal(&p,&q));puts(hex);}
+ struct AppearanceLibrary library;ap_library_reset(&library);
+ ap_preset(&p,AP_GRAPHITE);p.revision=17;assert(ap_library_save(&library,0,&p));
+ ap_preset(&p,AP_APEX);assert(ap_library_save(&library,1,&p));
+ assert(!ap_library_save(&library,0,&p));
+ assert(ap_library_load(&library,0,51,&q)&&q.revision==51&&ap_match_preset(&q)==AP_GRAPHITE);
+ assert(ap_library_delete(&library,0)&&!ap_library_load(&library,0,51,&q));
+ assert(ap_library_load(&library,1,52,&q)&&q.revision==52&&ap_match_preset(&q)==AP_APEX);
  /* Already deployed factory and Glacier-profile bytes still load. */
  assert(ap_from_hex(&r,"010178563412FFFFFFFFA30867195CAEA3088B096880906383088308FFFF5EE7CA19FFFFFF8EDAFCD77C"));
  r.color[0][AP_FOCUS]=r.color[0][AP_MENU];
