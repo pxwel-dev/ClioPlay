@@ -405,6 +405,8 @@ static int qr_sync_build(void){
  qr_put_bytes(qr_sync_buf, &qr_sync_len, QR_SYNC_MAX_BYTES, packed_prefs, 12);
 
  static u8 sec[640];
+ /* Appearance is a bounded optional section, ahead of variable-size data. */
+ appearance_init();ap_pack(&appearance,sec);(void)qr_append_tlv(0x06,sec,AP_BYTES);
 
  /* Section 0x01: Favourites (up to 25). */
  if(nfaves > 0){

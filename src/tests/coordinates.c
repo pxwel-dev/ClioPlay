@@ -143,6 +143,7 @@ static void save_and_reuse(void){
  assert(trip_draft.target[0].lat==5497548&&trip_draft.target[0].lon==-164050&&streq(trip_draft.target[0].name,"QUAYSIDE"));
  assert(!nrecents&&!trip_need_route&&!rp_active&&sheet_focus==0);
  assert(trip_start_pending&&!trip_manual_preview&&streq(trip_preview_status(),"Acquiring GPS"));
+ key_handle(K_BACK);assert(sheet_page==P_CLOSED&&trip_start_pending&&trip_draft_valid);
  gps.fix=1;rp_service(hud_now_ms());
  assert(trip_start_calculating&&!trip_manual_preview&&trip_preview_replaced_route&&trip_need_route);
  /* Supply a completed leg to exercise the real confirmation and persistence. */

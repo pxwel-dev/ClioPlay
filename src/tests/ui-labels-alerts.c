@@ -1,5 +1,6 @@
 /* Regression: translated page names, shared BT badge and camera strips. */
 #define HOST_TEST 1
+#define CLIO_THEME_TEST 1
 #define main unused_device_entry
 #include "../clio843/src/clio040.c"
 #undef main

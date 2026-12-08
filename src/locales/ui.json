@@ -1375,6 +1375,146 @@
     "Suspend": [
       "Mettre en veille",
       "Suspender"
+    ],
+    "Personalisation": [
+      "Personnalisation",
+      "Personalización"
+    ],
+    "Appearance profile": [
+      "Profil d’apparence",
+      "Perfil de aspecto"
+    ],
+    "Edit palette": [
+      "Modifier la palette",
+      "Editar paleta"
+    ],
+    "Colour role": [
+      "Rôle de couleur",
+      "Función del color"
+    ],
+    "Red": [
+      "Rouge",
+      "Rojo"
+    ],
+    "Green": [
+      "Vert",
+      "Verde"
+    ],
+    "Blue": [
+      "Bleu",
+      "Azul"
+    ],
+    "HUD glass": [
+      "Verre du HUD",
+      "Cristal HUD"
+    ],
+    "Menu glass": [
+      "Verre des menus",
+      "Cristal de menú"
+    ],
+    "Primary text": [
+      "Texte principal",
+      "Texto principal"
+    ],
+    "Secondary text": [
+      "Texte secondaire",
+      "Texto secundario"
+    ],
+    "Selection box": [
+      "Zone de sélection",
+      "Cuadro de selección"
+    ],
+    "Selected text": [
+      "Texte sélectionné",
+      "Texto seleccionado"
+    ],
+    "Accent": [
+      "Accent",
+      "Acento"
+    ],
+    "Selection line": [
+      "Ligne de sélection",
+      "Línea de selección"
+    ],
+    "Border": [
+      "Bordure",
+      "Borde"
+    ],
+    "Factory default": [
+      "Réglage d’usine",
+      "Predeterminado"
+    ],
+    "Glacier": [
+      "Glacier",
+      "Glaciar"
+    ],
+    "Amber": [
+      "Ambre",
+      "Ámbar"
+    ],
+    "Amethyst": [
+      "Améthyste",
+      "Amatista"
+    ],
+    "Apply appearance": [
+      "Appliquer l’apparence",
+      "Aplicar aspecto"
+    ],
+    "Use car appearance": [
+      "Utiliser l’apparence du véhicule",
+      "Usar aspecto del coche"
+    ],
+    "Keep phone appearance": [
+      "Garder l’apparence du téléphone",
+      "Conservar aspecto del teléfono"
+    ],
+    "Low contrast": [
+      "Contraste insuffisant",
+      "Contraste insuficiente"
+    ],
+    "Scan Sync from Car first": [
+      "Scannez d’abord depuis la voiture",
+      "Escanea primero desde el coche"
+    ],
+    "Car appearance changed": [
+      "L’apparence du véhicule a changé",
+      "El aspecto del coche cambió"
+    ],
+    "Pending sync": [
+      "Synchronisation en attente",
+      "Sincronización pendiente"
+    ],
+    "In sync": [
+      "Synchronisé",
+      "Sincronizado"
+    ],
+    "Save palette": [
+      "Enregistrer la palette",
+      "Guardar paleta"
+    ],
+    "Reset": [
+      "Réinitialiser",
+      "Restablecer"
+    ],
+    "Edit colours": [
+      "Modifier les couleurs",
+      "Editar colores"
+    ],
+    "Reset this palette": [
+      "Réinitialiser cette palette",
+      "Restablecer esta paleta"
+    ],
+    "Keep colours": [
+      "Garder les couleurs",
+      "Guardar colores"
+    ],
+    "Park to edit colours": [
+      "Stationnez pour modifier",
+      "Estaciona para editar"
+    ],
+    "Appearance changed. Reopen to edit.": [
+      "Apparence modifiée. Rouvrez le réglage.",
+      "El aspecto cambió. Vuelve a abrir el editor."
     ]
   },
   "language_names": {

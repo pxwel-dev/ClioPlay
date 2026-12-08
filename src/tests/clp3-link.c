@@ -2,6 +2,7 @@
  * staging, 12-byte prefs.ini codec, favourites delta sync, pre-GPS phone clock,
  * non-disruptive incoming handoff, cold-GPS queueing, and navigation chimes. */
 #define HOST_TEST 1
+#define CLIO_THEME_TEST 1
 #define main clio040_host_main
 #include "../clio843/src/clio040.c"
 #undef main

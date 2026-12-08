@@ -130,8 +130,43 @@ POPUPS_LAYOUT_SAMPLES = sorted({at+step for at,_ in POPUPS_LAYOUT_EVENTS for ste
 # ClioPlay 2.1.6 compact-screen and HUD customization animations.
 V216_COORDINATES_EVENTS = ((0, 'clear_trip();menu_open(P_TRIP,0,hud_now_ms());'), (800, 'key_handle(K_ENTER);assert(sheet_page==P_COORD);'), (1400, 'coordinates.focus=4;key_handle(K_ENTER);'), (1650, 'coordinates.focus=2;key_handle(K_ENTER);'), (1900, 'coordinates.focus=COORD_DOT;key_handle(K_ENTER);'), (2150, 'coordinates.focus=3;key_handle(K_ENTER);'), (2400, 'coordinates.focus=6;key_handle(K_ENTER);'), (3000, 'key_handle(K_SR);assert(coordinates.step==COORD_LON);'), (3600, 'coordinates.focus=COORD_SIGN;key_handle(K_ENTER);'), (3800, 'coordinates.focus=1;key_handle(K_ENTER);'), (4000, 'coordinates.focus=COORD_DOT;key_handle(K_ENTER);'), (4200, 'coordinates.focus=1;key_handle(K_ENTER);'), (4600, 'key_handle(K_ESC);assert(streq(coordinates.value[1],"-2."));'), (5100, 'coordinates.focus=COORD_NEXT;key_handle(K_ENTER);assert(coordinates.error&&coordinates.step==COORD_LON);'), (6500, 'coordinates.focus=1;key_handle(K_ENTER);'), (7100, 'key_handle(K_SR);assert(coordinates.step==COORD_LAT);'), (7900, 'coordinates.focus=COORD_NEXT;key_handle(K_ENTER);assert(sheet_page==P_NAME);'), (9600, 'pk_focus=PK_SAVE;key_handle(K_ENTER);assert(sheet_page==P_REVIEW);'))
 V216_COORDINATES_SAMPLES = sorted({at+step for at,_ in V216_COORDINATES_EVENTS for step in TWEEN_STEPS} | {11100})
-V216_HUD_SETTINGS_EVENTS = ((0, 'menu_open(P_SETTINGS,1+settings_has_bt(),hud_now_ms());'), (700, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD);'), (1700, 'key_handle(K_RIGHT);assert(pref.top_swap);'), (3600, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==11);'), (4200, 'key_handle(K_RIGHT);assert(pref.bottom_swap);'), (6100, 'key_handle(K_MAP);assert(sheet_page==P_CLOSED);'), (8200, 'menu_open_setting(11,hud_now_ms());'))
+V216_HUD_SETTINGS_EVENTS = (
+    (0, 'gps.mph10=0;ap_reset(&appearance_custom);ap_preset(&appearance,0);apply_palette(theme_resolved);menu_open(P_SETTINGS,1+settings_has_bt(),hud_now_ms());'),
+    (700, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&settings_row(sheet_page,sheet_focus)==26);'),
+    (1450, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_GLACIER);'),
+    (2550, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_AMBER);'),
+    (3600, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==10);'),
+    (4000, 'key_handle(K_RIGHT);assert(pref.top_swap);'),
+    (4800, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==11);'),
+    (5200, 'key_handle(K_RIGHT);assert(pref.bottom_swap);'),
+    (6050, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS);'),
+    (6900, 'key_handle(K_RIGHT);assert(appearance_edit_mode!=theme_resolved);'),
+    (7700, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_LEFT);assert(!ap_equal(&appearance_draft,&appearance));'),
+    (9000, 'key_handle(K_UP);key_handle(K_UP);key_handle(K_UP);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM);'),
+)
 V216_HUD_SETTINGS_SAMPLES = sorted({at+step for at,_ in V216_HUD_SETTINGS_EVENTS for step in TWEEN_STEPS} | {9900})
+PERSONALISATION_EVENTS = (
+    (700, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'),
+    (1200, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD);'),
+    (2050, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_AMBER&&theme_resolved==0);'),
+    (3150, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_AMETHYST);'),
+    (4150, 'vehicle_can.lights_on=1;refresh_theme();assert(theme_resolved==1);'),
+    (5050, 'key_handle(K_DOWN);key_handle(K_RIGHT);assert(pref.top_swap);'),
+    (5700, 'key_handle(K_DOWN);key_handle(K_RIGHT);assert(pref.bottom_swap);'),
+    (6400, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==1);'),
+    (7250, 'key_handle(K_RIGHT);assert(appearance_edit_mode==0&&theme_resolved==1);'),
+    (8050, 'key_handle(K_RIGHT);key_handle(K_DOWN);for(int i=0;i<AP_ACCENT;i++)key_handle(K_RIGHT);assert(appearance_edit_role==AP_ACCENT);'),
+    (8650, 'key_handle(K_DOWN);for(int i=0;i<8;i++)key_handle(K_LEFT);assert(!ap_equal(&appearance,&appearance_draft));'),
+    (9350, 'key_handle(K_DOWN);for(int i=0;i<11;i++)key_handle(K_RIGHT);assert(ap_valid(&appearance_draft));'),
+    (10100, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_KEEP_COLOURS);'),
+    (10700, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM);'),
+    (11600, 'key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);hud_show_driving_info();'),
+    (12700, 'preview_v400_open_route_preview();'),
+)
+PERSONALISATION_SAMPLES = sorted({0, 13750} |
+    {at+step for at,_ in PERSONALISATION_EVENTS for step in TWEEN_STEPS} |
+    {12700+step for step in EXPLORE_SAMPLES})
+
 V216_BLUETOOTH_HIDDEN_EVENTS = ((0, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==6);'), (2200, 'hw_bluetooth_enabled=0;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==5);'), (4400, 'key_handle(K_ENTER);assert(sheet_page==P_SET_DISPLAY);'), (6600, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'), (7500, 'hw_bluetooth_enabled=1;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==6);'), (8500, 'key_handle(K_ENTER);assert(sheet_page==P_PHONE);'))
 V216_BLUETOOTH_HIDDEN_SAMPLES = sorted({at+step for at,_ in V216_BLUETOOTH_HIDDEN_EVENTS for step in TWEEN_STEPS} | {9500})
 # Keep Add stop enabled so the footer can show both wrap directions.
@@ -297,10 +332,10 @@ V300_QR_SYNC_SAMPLES = sorted({0,14000} | {at+step for at,_ in V300_QR_SYNC_EVEN
                               | {at+step for at in (4900,5900,10200,11900) for step in EXPLORE_SAMPLES})
 
 V300_PHONE_LINK_EVENTS = (
-    (1600, 'preview_clp3_ping(10);menu_sync(hud_now_ms());menu_close(hud_now_ms());assert(screen==SCR_MAP);preview_clp3_trip_stop(1,0,3,7,"Shell Deansgate",5347420,-225120);assert(trip_stage.active&&trip_stage.received==1);'),
-    (2300, 'preview_clp3_trip_stop(2,1,3,7,"Manchester Piccadilly",5347740,-223090);assert(trip_stage.active&&trip_stage.received==2);'),
+    (1600, 'preview_clp3_ping(10);menu_sync(hud_now_ms());menu_close(hud_now_ms());assert(screen==SCR_MAP);preview_clp3_trip_stop(1,0,3,7,"Manchester Airport",5336500,-227280);assert(trip_stage.active&&trip_stage.received==1);'),
+    (2300, 'preview_clp3_trip_stop(2,1,3,7,"Stockport",5340830,-214940);assert(trip_stage.active&&trip_stage.received==2);'),
     (3000, 'preview_clp3_trip_stop(3,2,3,7,"MediaCityUK",5347220,-229900);assert(!trip_stage.active&&trip.active&&trip.count==3);preview_v300_finish_trip_routes();assert(route_status==R_READY);'),
-    (4600, 'key_handle(K_MAP);assert(rp_mode==RP_MODE_ROUTE&&trip.count==3);'),
+    (4600, 'key_handle(K_MAP);assert(rp_mode==RP_MODE_ROUTE&&trip.count==3&&rp_choice_tabs()==3&&!rp_show_confirm_button());'),
     (5250, 'while(rp_focus_zone!=RP_ZONE_ACTIONS||rp_action_focus!=RP_ACT_TRIP)key_handle(K_LEFT);key_handle(K_ENTER);assert(rp_drawer==RP_DRAWER_TRIP);'),
     (6400, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&!rp_drawer_open);preview_clp3_prefs(4);'),
     (7400, 'preview_clp3_qr(11,\'S\',0);assert(qr_pill_active==1&&qr_pill_total>=2&&sheet_page==P_CLOSED&&freecam);'),
@@ -853,7 +888,7 @@ def modern_menus():
     for page,name,title in [('P_HOME','menu','Menu'),('P_TRIP','itinerary','Active itinerary'),('P_PHONE','phone','Saved phones'),('P_SETTINGS','settings','Settings')]:
         SCENES[:] = [s for s in SCENES if s['id']!=name]
         add('Menu sheets',name,title,f'menu_open({page},0,hud_now_ms());')
-    for group,title in enumerate(('Display','HUD layout','Navigation','Driving history','System')):
+    for group,title in enumerate(('Display','Personalisation','Navigation','Driving history','System')):
         key('Menu sheets',f'settings-category-{group}',title,f'menu_open(P_SETTINGS,{group}+settings_has_bt(),hud_now_ms());','key_handle(K_ENTER);',f'assert(sheet_page==P_SET_DISPLAY+{group});')
     for row,title in enumerate(('Brightness','Theme','Units','Auto zoom','Camera alerts','Clock','Debug log','Language','Day starts','Night starts','Top pill order','Bottom pill order','Learn driving history','Destination suggestions','Intelligent diversions','Clear driving history')):
         add('Menu sheets',f'settings-focus-{row}',title,f'menu_open_setting({row},hud_now_ms());')
@@ -892,8 +927,14 @@ def modern_menus():
            'gps.mph10=0;auto_zoom_level=-1;settle();', POPUPS_LAYOUT_EVENTS, POPUPS_LAYOUT_SAMPLES)
     motion('Version 2.1.7', 'preview-v216-coordinates', 'Soft keys cycle axis/delete, Next validates, then name and review',
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_COORDINATES_EVENTS, V216_COORDINATES_SAMPLES)
-    motion('Version 2.1.6', 'preview-v216-hud-settings', 'Top and bottom HUD card side preferences',
+    motion('Version 2.1.6', 'preview-v216-hud-settings', 'Appearance presets and HUD pill positions',
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_HUD_SETTINGS_EVENTS, V216_HUD_SETTINGS_SAMPLES)
+    motion(
+        'Personalisation', 'preview-personalisation',
+        'Glacier, Amber and Amethyst, independent Day and Night previews, HUD layout and a custom accent',
+        'preview_personalisation_seed();settle();',
+        PERSONALISATION_EVENTS, PERSONALISATION_SAMPLES
+    )
     motion('Version 2.1.6', 'preview-v216-bluetooth-hidden', 'Simulated Bluetooth hardware flag hides UI entries',
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_BLUETOOTH_HIDDEN_EVENTS, V216_BLUETOOTH_HIDDEN_SAMPLES)
     motion('Version 2.1.8', 'preview-v216-itinerary', 'Scroll the itinerary and wrap between footer actions',
@@ -2253,13 +2294,18 @@ static void coordinate_route_ready(void){
  assert(rp_active&&rp_mode==RP_MODE_ROUTE&&!rp_recalc&&freecam_anim_mode==FC_ANIM_FRAME_ROUTE);
 }
 static void map_point_preview(const char*stage){
- clear_trip();gps.mph10=0;auto_zoom_level=-1;screen=SCR_MAP;hud_navigation.kind=HUD_NONE;
+ clear_trip();rp_cached_count=0;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;
+ gps.lat=track_lat=5346050;gps.lon=track_lon=-233500;gps.course=track_course=display_course=180;
+ gps.fix=track_valid=display_course_valid=1;region_resolve(gps.lat,gps.lon);
+ gps.mph10=0;pref.autozoom=0;manual_zoom=5;auto_zoom_level=-1;screen=SCR_MAP;hud_navigation.kind=HUD_NONE;
  settle(); /* Seed the persistent clock before any Explore/route transition. */
  struct HudBox clock_box=hud_pose(&hud_tween[HC_CLOCK],hud_now_ms());
  if(streq(stage,"driving"))return;
  key_handle(K_LEFT);draw();explore_sample(500);
  key_handle(K_ESC);
- for(int i=0;i<11;i++)key_handle(K_LEFT);for(int i=0;i<5;i++)key_handle(K_UP);
+ /* Capture the real offline-map crosshair at the airport, not an arbitrary short route. */
+ for(int i=0;i<3;i++)key_handle(K_LEFT);for(int i=0;i<2;i++)key_handle(K_UP);
+ freecam_stop_framing();cam_lat=5336500;cam_lon=-227280;render_background_dirty=1;
  settle();
  assert(freecam&&rp_active&&rp_mode==RP_MODE_EXPLORE&&cam_lat!=car_lat()&&cam_lon!=car_lon());if(streq(stage,"selected"))return;
  s32 lat=cam_lat,lon=cam_lon;key_handle(K_ENTER);
@@ -2271,9 +2317,13 @@ static void map_point_preview(const char*stage){
  trip_service();trip_service();assert(rp_active&&route_status==R_CALC);
 }
 static void preview_map_point_framed(void){
- preview_route_calculation_done();
+ /* Preserve the armed preview so route-ready extracts all candidates before the arena is released. */
+ draw();hud_capture_ms+=1300u;draw();
+ u32 dl=s_now_ms()+120000u;
+ while(route_status==R_CALC&&time_before_u32(s_now_ms(),dl))route_service_until(s_now_ms()+15u);
  rp_service(hud_now_ms());
- assert(rp_active&&rp_mode==RP_MODE_ROUTE&&route_status==R_READY);
+ assert(rp_active&&rp_mode==RP_MODE_ROUTE&&route_status==R_READY&&rp_choice_tabs()==3&&!rp_show_confirm_button());
+ assert(route_target_lat==5336500&&route_target_lon==-227280);
  explore_sample(600);
 }
 static void preview_map_point_finish(void){
@@ -2537,9 +2587,10 @@ static void preview_v300_qr_sync_seed(void){
  render_background_dirty=1;
 }
 static void preview_v300_phone_link_seed(void){
- route_cancel();trip.active=0;trip.count=0;trip_plan_reset();trip_stage_clear();
- gps.lat=track_lat=5348390;gps.lon=track_lon=-224460;
- gps.course=track_course=display_course=210;
+ route_cancel();trip.active=0;trip.count=0;trip_plan_reset();trip_stage_clear();rp_cached_count=0;
+ pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;
+ gps.lat=track_lat=5346050;gps.lon=track_lon=-233500;
+ gps.course=track_course=display_course=180;
  track_valid=display_course_valid=1;gps.fix=1;gps.mph10=0;
  auto_zoom_level=-1;pref.autozoom=0;manual_zoom=5;
  region_resolve(gps.lat,gps.lon);
@@ -2569,9 +2620,16 @@ static void preview_v300_phone_link_seed(void){
  render_background_dirty=1;
 }
 static void preview_v300_finish_trip_routes(void){
- rp_armed=0;
- demo_v30_restore_manchester(0);
- manual_zoom=4;gps.mph10=0;
+ assert(trip.count==3&&streq(trip.target[0].name,"Manchester Airport"));
+ /* Process the real received CLP3 trip using the production routing pipeline. */
+ gps.mph10=0;rp_armed=0;trip_service();trip_service();
+ u32 dl=s_now_ms()+120000u;
+ while(route_status==R_CALC&&time_before_u32(s_now_ms(),dl))route_service_until(s_now_ms()+15u);
+ assert(route_status==R_READY&&route_n>20&&rp_cached_count==3&&rp_cached_valid());
+ trip_plan_reset();dl=s_now_ms()+15000u;
+ while(time_before_u32(s_now_ms(),dl)&&(trip_legs[1].status!=TLEG_READY||trip_legs[2].status!=TLEG_READY))trip_plan_service_until(s_now_ms()+15u);
+ assert(trip_legs[1].status==TLEG_READY&&trip_legs[2].status==TLEG_READY);
+ manual_zoom=4;render_background_dirty=1;
 }
 struct DemoV400Hwy {
  int ready, n, region, head, course;
@@ -2791,6 +2849,17 @@ static void preview_v400_route_preview_seed(void){
  hud_pulse_at(&hud_navigation,HUD_JOURNEY,hud_now_ms(),4200u);
  render_background_dirty=1;
 }
+static void preview_personalisation_seed(void){
+ preview_v400_route_preview_seed();
+ gps.mph10=0;
+ hw_bluetooth_enabled=1;
+ ap_reset(&appearance_custom);
+ ap_preset(&appearance,AP_GLACIER);
+ pref.theme=THEME_AUTO;pref.auto_solar=0;pref.auto_lights=1;
+ vehicle_can.lights_valid=1;vehicle_can.lights_on=0;
+ refresh_theme();apply_palette(theme_resolved);
+ assert(theme_resolved==0&&appearance_preset_index()==AP_GLACIER);
+}
 static void preview_v400_open_route_preview(void){
  key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_ROUTE&&screen==SCR_MAP&&rp_count>=3);
 }
@@ -2901,7 +2970,7 @@ static void boot_preview(unsigned elapsed){
  hud_reset_animations();draw();hud_capture_ms+=elapsed;
 }
 static void gallery_reset(int night){
- hud_capture_clock=1;hud_capture_ms=s_now_ms();gallery_motion=0;diversion_preview_clear();freecam_preview_framed=0;ml_reset();
+ ap_reset(&appearance);appearance_initialized=1;hud_capture_clock=1;hud_capture_ms=s_now_ms();gallery_motion=0;diversion_preview_clear();freecam_preview_framed=0;ml_reset();
  qr_pill_dismiss();rp_close();trip_discard_draft();ts_close();lw_reset();lg_close();
  memzero(&vehicle_can,sizeof(vehicle_can));
  trip_plan_reset();trip_stage_clear();phone_undo_clear();

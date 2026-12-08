@@ -69,6 +69,9 @@ static u32 overlay_model(void){
   OVERLAY_HASH(sheet_from_box);OVERLAY_HASH(sheet_to_box);
   OVERLAY_HASH(menu_at);OVERLAY_HASH(focus_at);OVERLAY_HASH(bottom_at);OVERLAY_HASH(menu_interaction_at);
   OVERLAY_HASH(pref);OVERLAY_HASH(trip);OVERLAY_HASH(traffic_saving);
+  if(sheet_page==P_SET_COLOURS||sheet_old_page==P_SET_COLOURS){
+   OVERLAY_HASH(appearance_draft);OVERLAY_HASH(appearance_edit_mode);OVERLAY_HASH(appearance_edit_role);
+  }
   OVERLAY_HASH(trip_draft_valid);OVERLAY_HASH(trip_manual_preview);OVERLAY_HASH(trip_preview_failed);
   OVERLAY_HASH(trip_need_route);OVERLAY_HASH(trip_legs);
   if(trip_draft_valid)OVERLAY_HASH(trip_draft);
@@ -100,7 +103,7 @@ static u32 overlay_model(void){
   }
  }
  if(pref.gps_hud){
-  const int gps_state[]={gps.fix,local_clock_minutes(),gps.sec,gps.sats,gps.hdop10,gps.gst_dm,gps.alt_valid,gps.alt_dm,gps.lat,gps.lon,gps_accuracy_dm(),gps_panel_heading()};
+  const int gps_state[]={gps.fix,local_clock_seconds(),gps.sats,gps.hdop10,gps.gst_dm,gps.alt_valid,gps.alt_dm,gps.lat,gps.lon,gps_accuracy_dm(),gps_panel_heading()};
   OVERLAY_HASH(gps_state);
  }
  if(popup.from.a||popup.to.a){

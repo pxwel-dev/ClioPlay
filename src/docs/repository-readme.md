@@ -6,42 +6,31 @@
 
 ## UI previews
 
-See turn-by-turn guidance, route planning and phone sync in action. The clips use real UK maps. [More previews and capture notes](src/docs/demo/README.md)
+See the custom palettes, motorway guidance, phone sync and route comparison on real UK maps. [More previews and capture notes](src/docs/demo/README.md)
 
-<table width="100%">
-  <thead>
-    <tr>
-      <th width="50%">Motorway signs and lane guidance</th>
-      <th width="50%">Send a trip from your phone</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td width="50%"><img src="src/docs/demo/v400-navigation-lanes.gif" alt="Motorway signs and lane arrows around Manchester in Day and Night modes"></td>
-      <td width="50%"><img src="src/docs/demo/v300-clioplay-link.gif" alt="ClioPlay Link sends a trip and syncs with the car"></td>
-    </tr>
-  </tbody>
-</table>
-
-| Compare routes and manage stops | Save a trip summary to your phone |
+| Personalise the dashboard | Motorway signs and lane guidance |
 | --- | --- |
-| ![Comparing routes, opening the itinerary and avoiding motorways in Manchester](src/docs/demo/v400-route-preview.gif) | ![The shutdown countdown pauses while the phone scans the trip summary](src/docs/demo/v400-trip-summary.gif) |
+| ![Switch between Glacier, Amber and Amethyst, swap the dashboard pills and apply a custom accent](src/docs/demo/personalisation.gif) | ![Motorway signs and lane arrows around Manchester in Day and Night modes](src/docs/demo/v400-navigation-lanes.gif) |
 
-| Review detours and usual routes | Pick a destination on the offline map |
+| Send a trip from your phone | Compare routes and manage stops |
 | --- | --- |
-| ![Comparing a traffic detour and a usual route while driving in London](src/docs/demo/v400-navigation-diversions.gif) | ![Panning the map, selecting a street and starting a route in Manchester](src/docs/demo/map-point-route.gif) |
+| <img src="src/docs/demo/v300-clioplay-link.gif" width="480" alt="ClioPlay Link sends a multi-stop trip and syncs with the car"> | ![Comparing routes, opening the itinerary and avoiding motorways in Manchester](src/docs/demo/v400-route-preview.gif) |
 
-| Status and weather | Speed limits and camera alerts |
+| Review detours and usual routes | Bluetooth music and steering-wheel controls |
 | --- | --- |
-| ![The status bar shows GPS, Bluetooth, ice risk and route calculation](src/docs/demo/status-notifications.gif) | ![Speed limit, camera and average-speed warnings in London](src/docs/demo/v227-camera-alerts.gif) |
+| ![Comparing a historical traffic detour and a usual route in London](src/docs/demo/v400-navigation-diversions.gif) | ![Bluetooth track information and playback controls](src/docs/demo/bluetooth.gif) |
 
-| Bluetooth music and steering-wheel controls | Automatic Day and Night themes |
+| Pick a destination on the offline map | Speed limits and camera alerts |
 | --- | --- |
-| ![Bluetooth track information and playback controls](src/docs/demo/bluetooth.gif) | ![The theme and brightness respond to the headlights while driving in Edinburgh](src/docs/demo/v224-ml-adaptive-hud.gif) |
+| ![Panning the map, selecting a street and starting a route in Manchester](src/docs/demo/map-point-route.gif) | ![Speed limit, camera and average-speed warnings in London](src/docs/demo/v227-camera-alerts.gif) |
 
-| Find fuel and review familiar stops | Slowdown and ice warnings |
+| Save a trip summary to your phone | Find fuel and review familiar stops |
 | --- | --- |
-| ![Comparing usual parking and stop suggestions, then finding fuel along the route in Leeds](src/docs/demo/v224-ml-parking-and-pois.gif) | ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) |
+| ![The shutdown countdown pauses while the phone scans the trip summary](src/docs/demo/v400-trip-summary.gif) | ![Comparing usual parking and stop suggestions, then finding fuel along the route in Leeds](src/docs/demo/v224-ml-parking-and-pois.gif) |
+
+| Slowdown and ice warnings | Status and weather |
+| --- | --- |
+| ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) | ![The status bar shows GPS, Bluetooth, ice risk and route calculation](src/docs/demo/status-notifications.gif) |
 
 ## What you can do with ClioPlay
 
@@ -49,13 +38,17 @@ See turn-by-turn guidance, route planning and phone sync in action. The clips us
 
 Search your installed OpenStreetMap maps for fuel, parking or hospitals. You can also pick a point in Explore, enter coordinates or send a destination from ClioPlay Link. Link can send a whole itinerary, including the waypoints from a GPX or KML scenic drive.
 
-Open **MAP** during guidance to see the remaining route. Choose a leg in **Trip** to review its ETA and any alternatives. Set motorway, toll or ferry preferences in **Options**, then press **Update** to apply your choices to the whole itinerary. Routing and rerouting run on the head unit, so you can keep driving when you lose mobile signal. [Trip and route controls](src/README.md#map-trips-and-bluetooth)
+Open **MAP** during guidance to see the remaining route. Choose a leg in **Trip** to review its ETA and any alternatives. Set motorway, toll or ferry preferences in **Options**. Press **OK** on a route choice to apply your alternatives across the itinerary. **BACK** or **MAP** returns to driving, and a new trip follows the preselected route if you leave without choosing another. Routing and rerouting run on the head unit, so you can keep driving when you lose mobile signal. [Trip and route controls](src/README.md#map-trips-and-bluetooth)
 
 ### On the road
 
 The map shows the next turn and, when it comes up quickly, the manoeuvre after it. Optional map data (`guidance.cpg`) adds motorway signs and lane arrows. Auto can follow local dawn and dusk or times you choose. With **Headlight night** enabled, Auto switches to Night when the lights come on and returns to the schedule when they go off. [Navigation and display settings](src/README.md#settings) · [Optional map data](src/docs/updating.md#4-compatibility)
 
 If you turn on **Learn driving history**, ClioPlay learns from the roads you actually drive. Over time it can suggest a familiar route or parking spot and warn about delays it has seen before. The learning runs on the head unit and the history stays on the SD card. You choose when to sync a summary to your phone. [How driving history works](src/docs/intelligent-navigation.md)
+
+### Make it yours
+
+Pick **Glacier**, **Amber** or **Amethyst**, or create your own Day and Night palettes for the frosted glass, text and highlights. Swap the clock, status, speed and turn pills in **Settings → Personalisation**. ClioPlay Link shows how your choices look while driving and while comparing routes, then sends the palette to the car. [Personalisation guide](src/docs/personalisation.md)
 
 ### Music, trip summaries and Fast wake
 

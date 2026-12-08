@@ -29,6 +29,7 @@ _Static_assert(sizeof(struct clio_rtc_time) == 36, "rtc_time ABI size");
 _Static_assert(sizeof(struct clio_rtc_wkalrm) == 40, "rtc_wkalrm ABI size");
 
 #define CLIO_RTC_PATH "/dev/rtc"
+#define CLIO_RTC_PROC_PATH "/proc/driver/rtc"
 #define CLIO_HWSTATUS_PATH "/dev/hwstatus"
 #define CLIO_POWERHOLD_PATH "/proc/barcelona/powerhold"
 #define CLIO_POWER_STATE_PATH "/sys/power/state"
@@ -38,6 +39,7 @@ _Static_assert(sizeof(struct clio_rtc_wkalrm) == 40, "rtc_wkalrm ABI size");
 
 #define CLIO_RTC_RD_TIME 0x80247009u
 #define CLIO_RTC_WKALM_SET 0x4028700fu
+#define CLIO_RTC_WKALM_RD 0x80287010u
 #define CLIO_IOR_HWSTATUS 0x80085500u
 #define CLIO_IOW_RESET_ONOFF 0x8004550cu
 #define CLIO_IOW_RTCALARM_SUICIDE 0x40045515u
@@ -286,12 +288,45 @@ static void sleep_restore_parked_view(void){
  memzero(&gps, sizeof(gps));
  gps.hour = -1;
  gps_fix_ms = gps_gst_ms = 0;
+ gps_received=0;
  track_valid = 0;
  track_course = -1;
  display_course = -1;
  display_course_valid = 0;
  seed_boot_map_view();
  visual_snap_reset();
+}
+
+static int sleep_rtc_alarm_enabled(const char *status){
+ const char *line=status;
+ while(*line){
+  if(starts(line,"alarm_IRQ")){
+   const char *value=line+9;
+   while(*value==' '||*value=='\t')value++;
+   if(*value++!=':')return 0;
+   while(*value==' '||*value=='\t')value++;
+   return starts(value,"yes")&&(value[3]=='\n'||value[3]==0);
+  }
+  while(*line&&*line!='\n')line++;
+  if(*line)line++;
+ }
+ return 0;
+}
+
+static int sleep_rtc_program_alarm(int rfd,int minutes,u32 *sleep_sec,u32 *alarm_sec,
+                                   long (*driver_ioctl)(int,u32,long)){
+ struct clio_rtc_time now={0};
+ struct clio_rtc_wkalrm alarm={0},readback={0};
+ u32 readback_sec=0;
+ if(driver_ioctl(rfd,CLIO_RTC_RD_TIME,(long)&now)<0||now.tm_year<100||now.tm_year>199||
+    !sleep_rtc_to_epoch(&now,sleep_sec)||!sleep_rtc_add_minutes(&now,minutes,&alarm.time)||
+    alarm.time.tm_year>199||!sleep_rtc_to_epoch(&alarm.time,alarm_sec))return 0;
+ alarm.enabled=1;
+ if(driver_ioctl(rfd,CLIO_RTC_WKALM_SET,(long)&alarm)<0)return 0;
+ /* Navcore's WKALM_RD reports the calendar fields, but leaves enabled and
+  * pending unset. Check the actual hardware enable bit in proc separately. */
+ return driver_ioctl(rfd,CLIO_RTC_WKALM_RD,(long)&readback)>=0&&
+        sleep_rtc_to_epoch(&readback.time,&readback_sec)&&readback_sec==*alarm_sec;
 }
 
 #ifndef HOST_TEST
@@ -374,29 +409,31 @@ static int sleep_rtc_read(struct clio_rtc_time *out){
  return rc >= 0 && sleep_rtc_valid(out);
 }
 
-static int sleep_arm_rtc_suicide(int hwfd, int timeout_mins, int *rtc_ok_out, u32 *sleep_sec_out){
- if(rtc_ok_out) *rtc_ok_out = 0;
- if(sleep_sec_out) *sleep_sec_out = 0;
- if(hwfd < 0) return 0;
- struct clio_rtc_time now_rtc;
- if(!sleep_rtc_read(&now_rtc)) return 0;
- u32 ep = 0;
- int ep_ok = sleep_rtc_to_epoch(&now_rtc, &ep);
- struct clio_rtc_wkalrm alrm;
- memzero(&alrm, sizeof(alrm));
- alrm.enabled = 1;
- alrm.pending = 0;
- if(!sleep_rtc_add_minutes(&now_rtc, sleep_timeout_clamp(timeout_mins), &alrm.time)) return 0;
- long rfd = s_open(CLIO_RTC_PATH, O_RDWR_, 0);
- if(rfd < 0) return 0;
- long rc1 = s_ioctl((int)rfd, CLIO_RTC_WKALM_SET, (long)&alrm);
- s_close((int)rfd);
- if(rc1 < 0) return 0;
- long rc2 = s_ioctl(hwfd, CLIO_IOW_RTCALARM_SUICIDE, 1);
- if(rc2 < 0) return 0;
- if(rtc_ok_out) *rtc_ok_out = ep_ok;
- if(sleep_sec_out) *sleep_sec_out = ep;
- return 1;
+static void sleep_disarm_rtc_suicide(int hwfd,int rfd){
+ struct clio_rtc_wkalrm disabled={0};
+ (void)s_ioctl(hwfd,CLIO_IOW_RTCALARM_SUICIDE,0);
+ (void)s_ioctl(rfd,CLIO_RTC_WKALM_SET,(long)&disabled);
+ s_close(rfd);
+}
+
+static int sleep_arm_rtc_suicide(int hwfd,int minutes,u32 *sleep_sec,u32 *alarm_sec){
+ int rfd=(int)s_open(CLIO_RTC_PATH,O_RDWR_,0);
+ if(rfd<0)return -1;
+ char status[512];
+ long pfd=s_open(CLIO_RTC_PROC_PATH,O_RDONLY_,0);
+ if(pfd<0){s_close(rfd);return -1;}
+ int alarm_ok=sleep_rtc_program_alarm(rfd,minutes,sleep_sec,alarm_sec,s_ioctl);
+ long n=s_read((int)pfd,status,sizeof(status)-1);
+ s_close((int)pfd);
+ if(n>=0)status[n]=0;
+ if(!alarm_ok||n<=0||!sleep_rtc_alarm_enabled(status)||
+    s_ioctl(hwfd,CLIO_IOW_RTCALARM_SUICIDE,1)<0){
+  sleep_disarm_rtc_suicide(hwfd,rfd);
+  return -1;
+ }
+ /* The RTC driver's release callback frees the alarm IRQ. Keep its owner
+  * open until either ignition resumes the unit or suspend is abandoned. */
+ return rfd;
 }
 
 static int sleep_fail_after_unmount(const char *sd_root, int wdfd, const char *status, int result){
@@ -494,7 +531,7 @@ static int sleep_enter_and_resume(int wdfd){
 
  /* Close non-SD devices that reset across suspend; keep vehicle listeners &
   * CSW FIFO in tmpfs so restarted vehicledaemon reconnects immediately. */
- if(gpsfd >= 0){ s_close(gpsfd); gpsfd = -1; gpsused = 0; }
+ gps_close_stream();
  if(audiofd >= 0){ s_close(audiofd); audiofd = -1; audioused = 0; }
  for(int i = 0; i < INPUT_MAX; i++) if(infd[i] >= 0){ s_close(infd[i]); infd[i] = -1; }
  input_lock = -1;
@@ -530,9 +567,9 @@ static int sleep_enter_and_resume(int wdfd){
   * the suicide alarm cannot be armed (car battery protection). */
  long hwfd = s_open(CLIO_HWSTATUS_PATH, O_RDWR_, 0);
  if(hwfd < 0) return sleep_fail_after_unmount(sd_root, wdfd, "Could not open the hardware status device.", (int)hwfd);
- int rtc_ok = 0;
- u32 sleep_sec = 0;
- if(!sleep_arm_rtc_suicide((int)hwfd, pref.sleep_timeout, &rtc_ok, &sleep_sec)){
+ u32 sleep_sec=0,alarm_sec=0;
+ int rfd=sleep_arm_rtc_suicide((int)hwfd,pref.sleep_timeout,&sleep_sec,&alarm_sec);
+ if(rfd<0){
   s_close((int)hwfd);
   return sleep_fail_after_unmount(sd_root, wdfd, "Could not arm the RTC power-off alarm.", 0);
  }
@@ -556,7 +593,7 @@ static int sleep_enter_and_resume(int wdfd){
  u32 woke_at=s_now_ms();
  startup_timing_begin(woke_at,1);
  if(wdfd >= 0) s_write(wdfd, "W", 1);
- (void)s_ioctl((int)hwfd, CLIO_IOW_RTCALARM_SUICIDE, 0);
+ sleep_disarm_rtc_suicide((int)hwfd,rfd);
  (void)s_ioctl((int)hwfd, CLIO_IOW_RESET_ONOFF, 0);
  power_clear_onoff();
  s_close((int)hwfd);
@@ -578,7 +615,14 @@ static int sleep_enter_and_resume(int wdfd){
  u32 splash_at=s_now_ms();
  struct clio_rtc_time wake_rtc;
  u32 wake_sec = 0;
- int wake_rtc_ok = rtc_ok && sleep_rtc_read(&wake_rtc) && sleep_rtc_to_epoch(&wake_rtc, &wake_sec);
+ int wake_rtc_ok=sleep_rtc_read(&wake_rtc)&&sleep_rtc_to_epoch(&wake_rtc,&wake_sec);
+ if(switch_state>0){
+  /* Uptime can stop advancing in sleep, so the old Bluetooth time sample
+   * cannot be extrapolated across the parked interval. */
+  phone_clock_valid=0;
+  wake_clock_utc=wake_rtc_ok&&wake_sec>=1577836800u?wake_sec:0;
+  wake_clock_ms=s_now_ms();
+ }
 
  s_unlink(SHUTDOWN_PATH);
  /* Verify the original card before either navigation or the stock services
@@ -604,6 +648,13 @@ static int sleep_enter_and_resume(int wdfd){
  startup_timing_mark("KERNEL_RETURN",woke_at);
  startup_timing_mark(splash_shown?"SPLASH_VISIBLE":"SPLASH_UNAVAILABLE",splash_at);
  startup_timing_mark("CARD_VERIFIED",card_at);
+ if(pref.debug){
+  char info[112]="FAST WAKE RTC timeout_min=";
+  append_int(info,sizeof(info),(int)((alarm_sec-sleep_sec)/60u));
+  appendstr(info,sizeof(info)," elapsed_sec=");
+  append_int(info,sizeof(info),wake_rtc_ok&&wake_sec>=sleep_sec?(int)(wake_sec-sleep_sec):-1);
+  debug_log(STATE_LOG,info);
+ }
  sleep_restore_parked_view();
  live_info_clear_stale();
  ts_reset_for_wake();

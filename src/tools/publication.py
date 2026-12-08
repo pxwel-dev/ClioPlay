@@ -14,7 +14,7 @@ EXCLUDED_NAMES = {
     'mobility-ml.dat', 'mobility-ml.tmp',
     'gpslast.dat', 'prepare_minimal_release.py'
 }
-PREVIEW_GIFS = ('boot-day.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
+PREVIEW_GIFS = ('personalisation.gif', 'boot-day.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
                 'speed-warning.gif', 'map-browsing.gif', 'roundabout-eta.gif', 'status-notifications.gif', 'metadata-updates.gif', 'coordinate-route.gif', 'map-point-route.gif',
                 'v216-hud-settings.gif', 'v216-bluetooth-hidden.gif', 'trips-empty-layout.gif',
                 'v220-destination-prediction.gif', 'v220-frequent-place.gif',
@@ -42,7 +42,7 @@ def source_files(root, reports):
     names = ('README.md', 'VERSION', 'BUILDING.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
              '.gitignore', 'Install.command', 'install.py', 'bootstrap-SHA256.json',
              'docs/source-status.md', 'docs/camera-support.md', 'docs/repository-readme.md',
-             'docs/changelog.md', 'docs/updating.md', 'docs/intelligent-navigation.md', 'docs/release-workflow.md', 'docs/scenic-iii-hardware.md', 'card-template/cswmap.example.ini', 'legacy-binaries/clioaux-init',
+             'docs/changelog.md', 'docs/personalisation.md', 'docs/updating.md', 'docs/intelligent-navigation.md', 'docs/release-workflow.md', 'docs/scenic-iii-hardware.md', 'card-template/cswmap.example.ini', 'legacy-binaries/clioaux-init',
              'legacy-binaries/manifest.json', 'clio843/font.bin',
              'card-template/ttn', 'card-template/clio843/btstart.sh', 'card-template/clio843/prefs.ini',
              'card-template/clio843/focusd', 'card-template/clio843/hidd')
