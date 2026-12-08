@@ -375,9 +375,11 @@ static void hud_glass_surface_rim(struct HudBox b,u16 tint,u16 edge,unsigned fro
 static void hud_glass_surface(struct HudBox b,u16 tint,u16 edge,unsigned frost,int alert){
  hud_glass_surface_rim(b,tint,edge,frost,alert,1);
 }
-static void hud_glass(struct HudBox b,int alert){
+static void hud_glass_role(struct HudBox b,int alert,int role){
  if(b.a>0)overlay_mark_rows(b.y,b.y+b.h);
- u16 tint=theme_resolved?rgb(13,21,33):rgb(247,251,255);
- u16 edge=hud_mix16(theme_resolved?rgb(125,152,184):rgb(128,151,174),rgb(255,43,59),(unsigned)(alert+8)/16u);
- hud_glass_surface(b,tint,edge,theme_resolved?12u:11u,alert);
+ u16 tint=appearance_role(role,theme_resolved?rgb(13,21,33):rgb(247,251,255));
+ u16 edge=hud_mix16(appearance_role(AP_BORDER,theme_resolved?rgb(125,152,184):rgb(128,151,174)),rgb(255,43,59),(unsigned)(alert+8)/16u);
+ hud_glass_surface(b,tint,edge,appearance.enabled?14u:(theme_resolved?12u:11u),alert);
 }
+static void hud_glass(struct HudBox b,int alert){hud_glass_role(b,alert,AP_HUD);}
+static void hud_menu_glass(struct HudBox b,int alert){hud_glass_role(b,alert,AP_MENU);}

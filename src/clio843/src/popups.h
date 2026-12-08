@@ -177,7 +177,7 @@ static void popup_settle_for_capture(u32 now){
 }
 static void popup_paint(u32 now){
  struct HudBox b=popup_pose(now);if(b.a<=0)return;
- hud_glass(b,0);
+ hud_menu_glass(b,0);
  int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,oa=hud_ink_alpha;
  if(b.x+8>clip_x)clip_x=b.x+8;if(b.y+5>clip_y)clip_y=b.y+5;
  if(b.x+b.w-8<clip_right)clip_right=b.x+b.w-8;if(b.y+b.h-5<clip_bottom)clip_bottom=b.y+b.h-5;
@@ -188,13 +188,13 @@ static void popup_paint(u32 now){
  int dx=b.x+b.w/2-(v->box.x+v->box.w/2),dy=b.y-v->box.y;
  for(int i=0;i<v->count;i++)if(v->item[i].button){
   const struct PopupItem*r=&v->item[i];
-  hud_glass_surface((struct HudBox){r->x+dx,r->y+dy,r->w,22,alpha},theme_resolved?rgb(26,39,54):rgb(226,235,244),C_BORDER,5,0);
+  hud_glass_surface((struct HudBox){r->x+dx,r->y+dy,r->w,22,alpha},appearance_role(AP_MENU,theme_resolved?rgb(26,39,54):rgb(226,235,244)),C_BORDER,appearance.enabled?14u:5u,0);
  }
  struct HudBox focus=age<110u?popup_item_box(v):popup_focus(now);
  if(focus.a){
   focus.x+=v->box.x+dx;focus.y+=v->box.y+dy;focus.a=alpha;
   /* Day selections retain the menu's exact blue rather than a pale blend. */
-  hud_glass_surface(focus,C_ACTIVE,C_CYAN,theme_resolved?12u:16u,0);
+  hud_glass_surface(focus,C_ACTIVE,C_CYAN,appearance.enabled?16u:(theme_resolved?12u:16u),0);
  }
  hud_ink_alpha=(16*alpha+128)>>8;
  if(v->scroll_total)ui_scrollbar(v->box.x+v->box.w-12+dx,v->box.y+31+dy,v->box.h-40,v->scroll_first,v->scroll_visible,v->scroll_total);

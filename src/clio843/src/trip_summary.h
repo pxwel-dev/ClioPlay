@@ -413,7 +413,7 @@ static void ts_draw(u32 now){
  if(!progress)return;
  int alpha=(progress+8)/16;
  struct HudBox b={14,hud_lerp(27,18,progress),452,236,progress};
- hud_glass(b,0);
+ hud_menu_glass(b,0);
  int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,oa=hud_ink_alpha;
  clip_x=b.x+2;clip_y=b.y+2;clip_right=b.x+b.w-2;clip_bottom=b.y+b.h-2;
  hud_ink_alpha=alpha;

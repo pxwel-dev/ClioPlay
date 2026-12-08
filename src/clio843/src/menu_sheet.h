@@ -4,7 +4,7 @@ enum {P_CLOSED,P_HOME,P_SETTINGS,P_TRIP,P_PLACES,P_NEARBY,P_NEARBY_LIST,P_STOP,P
  P_NAME,P_COORD,P_REVIEW,P_LANG,P_PHONE,P_PHONE_ACTIONS,P_PAIR,P_CONFIRM,P_SOURCE,P_SET_DISPLAY,P_SET_HUD,P_SET_NAV,P_SET_HISTORY,P_SET_SYSTEM};
 /* Settings IDs remain stable; categories only control navigation and presentation. */
 static const struct {const char*title;int count,rows[8];} settings_groups[]={
- {"Display",6,{0,1,17,18,8,9}}, {"HUD layout",2,{10,11}}, {"Navigation",8,{2,3,4,16,19,20,21,23}},
+ {"Display",6,{0,1,17,18,8,9}}, {"Personalisation",8,{26,27,28,29,30,31,10,11}}, {"Navigation",8,{2,3,4,16,19,20,21,23}},
  {"Driving history",4,{12,13,14,15}}, {"System",6,{7,22,5,24,25,6}}
 };
 enum {SETTINGS_GROUP_COUNT=sizeof(settings_groups)/sizeof(settings_groups[0])};
@@ -836,7 +836,12 @@ static void settings_content(int page,struct HudBox b,int selected,int opacity,u
    round_rect(x,pair_origin(&p,y,27)+16,width(part,1),1,0,C_ACTIVE_TEXT,15);}
  }
  menu_rows_end(rows,b.x+b.w-6,pitch,count,opacity);
- box_text(b.x+12,b.y+b.h-14,b.w-24,10,0,"ClioPlay " CLIOPLAY_VERSION,C_MUTED);
+ if(page==P_SET_HUD){
+  u16 sw=appearance.color[appearance_edit_mode][appearance_edit_role];
+  round_rect(b.x+12,b.y+b.h-15,24,10,3,C_BORDER,15);
+  round_rect(b.x+13,b.y+b.h-14,22,8,2,sw,15);
+ }
+ box_text(b.x+(page==P_SET_HUD?40:12),b.y+b.h-14,b.w-(page==P_SET_HUD?52:24),10,0,"ClioPlay " CLIOPLAY_VERSION,C_MUTED);
 }
 static void phone_content(struct HudBox b,int selected,int opacity){
  hud_ink_alpha=opacity;title_draw(b,"Bluetooth");
@@ -1064,7 +1069,7 @@ static void menu_paint(u32 now){
  rp_draw_overlay(now);
  struct HudBox b=menu_pose(now);
  if(b.a){
-  hud_glass(b,0);int x=clip_x,y=clip_y,r=clip_right,bottom=clip_bottom;
+  hud_menu_glass(b,0);int x=clip_x,y=clip_y,r=clip_right,bottom=clip_bottom;
   clip_x=b.x+4;clip_y=b.y+4;clip_right=b.x+b.w-4;clip_bottom=b.y+b.h-4;
   int q=frame_ease(now-menu_at,220),tab=places_tab;
   if((sheet_old_page!=sheet_page||sheet_old_tab!=tab)&&q<256){places_tab=sheet_old_tab;menu_contents(sheet_old_page,sheet_old_focus,b,(256-q)*b.a/4096,now);places_tab=tab;}

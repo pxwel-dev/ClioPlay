@@ -3134,7 +3134,7 @@ static void rp_draw_map_pins(int z){
    int xq,yq;map_project_q8(nearby_pois[rp_drawer_focus].lat,nearby_pois[rp_drawer_focus].lon,z,&xq,&yq);
    int x=(xq+128)>>8,y=(yq+128)>>8;
    if(x>=10&&x<=W-10&&y>=10&&y<=H-10){
-    map_dot_q8_r(xq,yq,C_CYAN,13*128);
+    map_dot_q8_r(xq,yq,map_label_accent(),13*128);
     map_dot_q8_r(xq,yq,C_MAP_BG,10*128);
     poi_icon(nearby_pois[rp_drawer_focus].kind,x,y);
    }
@@ -3414,7 +3414,7 @@ static void rp_draw_pill_segments(struct HudBox b,int layout_w,const struct RpPi
 static void rp_draw_pill(u32 now){
  struct HudBox b=rp_pill_pose(now);
  if(b.a<=0||b.w<10)return;
- hud_glass(b,0);
+ hud_menu_glass(b,0);
  int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,ink=hud_ink_alpha;
  if(b.x+3>clip_x)clip_x=b.x+3;if(b.y+2>clip_y)clip_y=b.y+2;
  if(b.x+b.w-3<clip_right)clip_right=b.x+b.w-3;
@@ -3524,7 +3524,7 @@ static void rp_draw_sub_popover(struct HudBox drawer,u32 now){
  struct HudBox b=popup_lerp_box(from,target,prog);
  b.a=(b.a*dock_a+128)>>8;
  if(b.a<=0)return;
- hud_glass(b,0);
+ hud_menu_glass(b,0);
  int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,ink=hud_ink_alpha;
  if(b.x+2>clip_x)clip_x=b.x+2;if(b.y+2>clip_y)clip_y=b.y+2;
  if(b.x+b.w-2<clip_right)clip_right=b.x+b.w-2;
@@ -3557,7 +3557,7 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
  int kind=rp_drawer_open?rp_drawer:rp_drawer_last;
  struct HudBox b=rp_drawer_live_box(now);
  if(!kind||!b.a||b.h<4)return;
- hud_glass(b,0);
+ hud_menu_glass(b,0);
  int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,ink=hud_ink_alpha;
  if(b.x+2>clip_x)clip_x=b.x+2;if(b.y+2>clip_y)clip_y=b.y+2;
  if(b.x+b.w-2<clip_right)clip_right=b.x+b.w-2;
@@ -3748,7 +3748,7 @@ static void rp_draw_exit(u32 now){
   pb.y-=hud_lerp(0,6,q);
   pb.a=(pb.a*inv+128)>>8;
   if(pb.a>0){
-   hud_glass(pb,0);
+   hud_menu_glass(pb,0);
    int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom;
    if(pb.x+3>clip_x)clip_x=pb.x+3;if(pb.y+2>clip_y)clip_y=pb.y+2;
    if(pb.x+pb.w-3<clip_right)clip_right=pb.x+pb.w-3;
@@ -3762,14 +3762,14 @@ static void rp_draw_exit(u32 now){
   int dq=hud_ease(age,RP_EXIT_MS);
   db.y+=hud_lerp(0,12,dq);
   db.a=(db.a*(256-dq)+128)>>8;
-  if(db.a>0)hud_glass(db,0);
+  if(db.a>0)hud_menu_glass(db,0);
  }
  if(rp_exit.dock.a>0){
   struct HudBox dk=rp_exit.dock;
   int dkq=hud_ease(age,RP_EXIT_MS);
   dk.y+=hud_lerp(0,18,dkq);
   dk.a=(dk.a*(256-dkq)+128)>>8;
-  if(dk.a>0)hud_glass(dk,0);
+  if(dk.a>0)hud_menu_glass(dk,0);
  }
 }
 
@@ -3797,7 +3797,7 @@ static void rp_draw_overlay(u32 now){
  struct HudBox dock=rp_dock_pose(now);
  if(!dock.a)return;
  int alpha=(dock.a+8)>>4,ink=hud_ink_alpha;
- hud_glass(dock,0);
+ hud_menu_glass(dock,0);
  hud_ink_alpha=alpha;
 
  if(rp_mode==RP_MODE_DIVERSION){
@@ -3869,7 +3869,7 @@ static void rp_draw_overlay(u32 now){
    int is_sel=(k==options->applied);
    int is_focused=(k==options->selected)&&rp_focus_zone==RP_ZONE_ROUTES&&!rp_drawer_open;
    menu_tile(tx,ty,tab_w,th,is_focused,alpha);
-   if(is_sel)round_rect(tx+4,ty+th-2,tab_w-8,2,1,C_ROUTE,(15*alpha+8)/16);
+   if(is_sel)round_rect(tx+4,ty+th-2,tab_w-8,2,1,appearance_role(AP_LINE,C_ROUTE),(15*alpha+8)/16);
    hud_ink_alpha=alpha;
    char tlbl[28]="";
    append_eta(tlbl,sizeof(tlbl),sat_add32(options->alt[k].cost_ds,fut_cost));

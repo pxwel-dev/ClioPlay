@@ -297,10 +297,10 @@ V300_QR_SYNC_SAMPLES = sorted({0,14000} | {at+step for at,_ in V300_QR_SYNC_EVEN
                               | {at+step for at in (4900,5900,10200,11900) for step in EXPLORE_SAMPLES})
 
 V300_PHONE_LINK_EVENTS = (
-    (1600, 'preview_clp3_ping(10);menu_sync(hud_now_ms());menu_close(hud_now_ms());assert(screen==SCR_MAP);preview_clp3_trip_stop(1,0,3,7,"Shell Deansgate",5347420,-225120);assert(trip_stage.active&&trip_stage.received==1);'),
-    (2300, 'preview_clp3_trip_stop(2,1,3,7,"Manchester Piccadilly",5347740,-223090);assert(trip_stage.active&&trip_stage.received==2);'),
+    (1600, 'preview_clp3_ping(10);menu_sync(hud_now_ms());menu_close(hud_now_ms());assert(screen==SCR_MAP);preview_clp3_trip_stop(1,0,3,7,"Manchester Airport",5336500,-227280);assert(trip_stage.active&&trip_stage.received==1);'),
+    (2300, 'preview_clp3_trip_stop(2,1,3,7,"Stockport",5340830,-214940);assert(trip_stage.active&&trip_stage.received==2);'),
     (3000, 'preview_clp3_trip_stop(3,2,3,7,"MediaCityUK",5347220,-229900);assert(!trip_stage.active&&trip.active&&trip.count==3);preview_v300_finish_trip_routes();assert(route_status==R_READY);'),
-    (4600, 'key_handle(K_MAP);assert(rp_mode==RP_MODE_ROUTE&&trip.count==3);'),
+    (4600, 'key_handle(K_MAP);assert(rp_mode==RP_MODE_ROUTE&&trip.count==3&&rp_choice_tabs()==3&&!rp_show_confirm_button());'),
     (5250, 'while(rp_focus_zone!=RP_ZONE_ACTIONS||rp_action_focus!=RP_ACT_TRIP)key_handle(K_LEFT);key_handle(K_ENTER);assert(rp_drawer==RP_DRAWER_TRIP);'),
     (6400, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&!rp_drawer_open);preview_clp3_prefs(4);'),
     (7400, 'preview_clp3_qr(11,\'S\',0);assert(qr_pill_active==1&&qr_pill_total>=2&&sheet_page==P_CLOSED&&freecam);'),
@@ -2253,13 +2253,18 @@ static void coordinate_route_ready(void){
  assert(rp_active&&rp_mode==RP_MODE_ROUTE&&!rp_recalc&&freecam_anim_mode==FC_ANIM_FRAME_ROUTE);
 }
 static void map_point_preview(const char*stage){
- clear_trip();gps.mph10=0;auto_zoom_level=-1;screen=SCR_MAP;hud_navigation.kind=HUD_NONE;
+ clear_trip();rp_cached_count=0;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;
+ gps.lat=track_lat=5346050;gps.lon=track_lon=-233500;gps.course=track_course=display_course=180;
+ gps.fix=track_valid=display_course_valid=1;region_resolve(gps.lat,gps.lon);
+ gps.mph10=0;pref.autozoom=0;manual_zoom=5;auto_zoom_level=-1;screen=SCR_MAP;hud_navigation.kind=HUD_NONE;
  settle(); /* Seed the persistent clock before any Explore/route transition. */
  struct HudBox clock_box=hud_pose(&hud_tween[HC_CLOCK],hud_now_ms());
  if(streq(stage,"driving"))return;
  key_handle(K_LEFT);draw();explore_sample(500);
  key_handle(K_ESC);
- for(int i=0;i<11;i++)key_handle(K_LEFT);for(int i=0;i<5;i++)key_handle(K_UP);
+ /* Capture the real offline-map crosshair at the airport, not an arbitrary short route. */
+ for(int i=0;i<3;i++)key_handle(K_LEFT);for(int i=0;i<2;i++)key_handle(K_UP);
+ freecam_stop_framing();cam_lat=5336500;cam_lon=-227280;render_background_dirty=1;
  settle();
  assert(freecam&&rp_active&&rp_mode==RP_MODE_EXPLORE&&cam_lat!=car_lat()&&cam_lon!=car_lon());if(streq(stage,"selected"))return;
  s32 lat=cam_lat,lon=cam_lon;key_handle(K_ENTER);
@@ -2271,9 +2276,13 @@ static void map_point_preview(const char*stage){
  trip_service();trip_service();assert(rp_active&&route_status==R_CALC);
 }
 static void preview_map_point_framed(void){
- preview_route_calculation_done();
+ /* Preserve the armed preview so route-ready extracts all candidates before the arena is released. */
+ draw();hud_capture_ms+=1300u;draw();
+ u32 dl=s_now_ms()+120000u;
+ while(route_status==R_CALC&&time_before_u32(s_now_ms(),dl))route_service_until(s_now_ms()+15u);
  rp_service(hud_now_ms());
- assert(rp_active&&rp_mode==RP_MODE_ROUTE&&route_status==R_READY);
+ assert(rp_active&&rp_mode==RP_MODE_ROUTE&&route_status==R_READY&&rp_choice_tabs()==3&&!rp_show_confirm_button());
+ assert(route_target_lat==5336500&&route_target_lon==-227280);
  explore_sample(600);
 }
 static void preview_map_point_finish(void){
@@ -2537,9 +2546,10 @@ static void preview_v300_qr_sync_seed(void){
  render_background_dirty=1;
 }
 static void preview_v300_phone_link_seed(void){
- route_cancel();trip.active=0;trip.count=0;trip_plan_reset();trip_stage_clear();
- gps.lat=track_lat=5348390;gps.lon=track_lon=-224460;
- gps.course=track_course=display_course=210;
+ route_cancel();trip.active=0;trip.count=0;trip_plan_reset();trip_stage_clear();rp_cached_count=0;
+ pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;
+ gps.lat=track_lat=5346050;gps.lon=track_lon=-233500;
+ gps.course=track_course=display_course=180;
  track_valid=display_course_valid=1;gps.fix=1;gps.mph10=0;
  auto_zoom_level=-1;pref.autozoom=0;manual_zoom=5;
  region_resolve(gps.lat,gps.lon);
@@ -2569,9 +2579,16 @@ static void preview_v300_phone_link_seed(void){
  render_background_dirty=1;
 }
 static void preview_v300_finish_trip_routes(void){
- rp_armed=0;
- demo_v30_restore_manchester(0);
- manual_zoom=4;gps.mph10=0;
+ assert(trip.count==3&&streq(trip.target[0].name,"Manchester Airport"));
+ /* Process the real received CLP3 trip using the production routing pipeline. */
+ gps.mph10=0;rp_armed=0;trip_service();trip_service();
+ u32 dl=s_now_ms()+120000u;
+ while(route_status==R_CALC&&time_before_u32(s_now_ms(),dl))route_service_until(s_now_ms()+15u);
+ assert(route_status==R_READY&&route_n>20&&rp_cached_count==3&&rp_cached_valid());
+ trip_plan_reset();dl=s_now_ms()+15000u;
+ while(time_before_u32(s_now_ms(),dl)&&(trip_legs[1].status!=TLEG_READY||trip_legs[2].status!=TLEG_READY))trip_plan_service_until(s_now_ms()+15u);
+ assert(trip_legs[1].status==TLEG_READY&&trip_legs[2].status==TLEG_READY);
+ manual_zoom=4;render_background_dirty=1;
 }
 struct DemoV400Hwy {
  int ready, n, region, head, course;
@@ -2901,7 +2918,7 @@ static void boot_preview(unsigned elapsed){
  hud_reset_animations();draw();hud_capture_ms+=elapsed;
 }
 static void gallery_reset(int night){
- hud_capture_clock=1;hud_capture_ms=s_now_ms();gallery_motion=0;diversion_preview_clear();freecam_preview_framed=0;ml_reset();
+ ap_reset(&appearance);appearance_initialized=1;hud_capture_clock=1;hud_capture_ms=s_now_ms();gallery_motion=0;diversion_preview_clear();freecam_preview_framed=0;ml_reset();
  qr_pill_dismiss();rp_close();trip_discard_draft();ts_close();lw_reset();lg_close();
  memzero(&vehicle_can,sizeof(vehicle_can));
  trip_plan_reset();trip_stage_clear();phone_undo_clear();

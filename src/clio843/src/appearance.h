@@ -1,0 +1,63 @@
+/* ClioPlay 4.3 shared appearance codec, RGB565, no libc or heap. */
+#ifndef CLIO_APPEARANCE_H
+#define CLIO_APPEARANCE_H
+#define AP_ROLES 9
+#define AP_BYTES 42
+#define AP_HEX (AP_BYTES*2)
+enum {AP_HUD,AP_MENU,AP_TEXT,AP_MUTED,AP_FOCUS,AP_FOCUS_TEXT,AP_ACCENT,AP_LINE,AP_BORDER};
+struct Appearance {u32 revision;u8 enabled;u16 color[2][AP_ROLES];};
+#define AP_RGB(r,g,b) ((u16)(((r)>>3)<<11|((g)>>2)<<5|((b)>>3)))
+static const u16 ap_defaults[2][AP_ROLES]={
+ {AP_RGB(248,252,255),AP_RGB(248,252,255),AP_RGB(8,20,30),AP_RGB(28,44,58),AP_RGB(170,200,230),AP_RGB(8,20,30),AP_RGB(14,48,88),AP_RGB(128,14,68),AP_RGB(96,112,128)},
+ {AP_RGB(8,16,24),AP_RGB(8,16,24),AP_RGB(255,255,255),AP_RGB(224,232,240),AP_RGB(24,58,84),AP_RGB(255,255,255),AP_RGB(140,220,255),AP_RGB(255,155,210),AP_RGB(125,152,184)}
+};
+static void ap_reset(struct Appearance*p){p->revision=0;p->enabled=0;for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++)p->color[m][r]=ap_defaults[m][r];}
+static int ap_equal(const struct Appearance*a,const struct Appearance*b){if(a->enabled!=b->enabled)return 0;for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++)if(a->color[m][r]!=b->color[m][r])return 0;return 1;}
+static unsigned ap_chan(u16 c,int k){unsigned v=k==0?(c>>11)&31u:k==1?(c>>5)&63u:c&31u;return k==1?(v<<2)|(v>>4):(v<<3)|(v>>2);}
+static u16 ap_mix(u16 a,u16 b,unsigned q){unsigned r=(ap_chan(a,0)*q+ap_chan(b,0)*(16-q)+8)>>4,g=(ap_chan(a,1)*q+ap_chan(b,1)*(16-q)+8)>>4,bl=(ap_chan(a,2)*q+ap_chan(b,2)*(16-q)+8)>>4;return AP_RGB(r,g,bl);}
+/* sRGB relative luminance, scaled by 10000. */
+static const u16 ap_linear[256]={
+0,3,6,9,12,15,18,21,24,27,30,33,37,40,44,48,
+52,56,60,65,70,75,80,86,91,97,103,110,116,123,130,137,
+144,152,160,168,176,185,194,203,212,222,232,242,252,262,273,284,
+296,307,319,331,343,356,369,382,395,409,423,437,452,467,482,497,
+513,529,545,561,578,595,612,630,648,666,685,704,723,742,762,782,
+802,823,844,865,887,908,931,953,976,999,1022,1046,1070,1095,1119,1144,
+1170,1195,1221,1248,1274,1301,1329,1356,1384,1413,1441,1470,1500,1529,1559,1590,
+1620,1651,1683,1714,1746,1779,1812,1845,1878,1912,1946,1981,2016,2051,2086,2122,
+2159,2195,2232,2270,2307,2346,2384,2423,2462,2502,2542,2582,2623,2664,2705,2747,
+2789,2831,2874,2918,2961,3005,3050,3095,3140,3185,3231,3278,3325,3372,3419,3467,
+3515,3564,3613,3663,3712,3763,3813,3864,3916,3968,4020,4072,4125,4179,4233,4287,
+4342,4397,4452,4508,4564,4621,4678,4735,4793,4851,4910,4969,5029,5089,5149,5210,
+5271,5333,5395,5457,5520,5583,5647,5711,5776,5841,5906,5972,6038,6105,6172,6240,
+6308,6376,6445,6514,6584,6654,6724,6795,6867,6939,7011,7084,7157,7231,7305,7379,
+7454,7529,7605,7682,7758,7835,7913,7991,8070,8148,8228,8308,8388,8469,8550,8632,
+8714,8796,8879,8963,9047,9131,9216,9301,9387,9473,9560,9647,9734,9823,9911,10000
+};
+static unsigned ap_lum(u16 c){return (2126u*ap_linear[ap_chan(c,0)]+7152u*ap_linear[ap_chan(c,1)]+722u*ap_linear[ap_chan(c,2)]+5000u)/10000u;}
+static int ap_contrast(u16 a,u16 b,unsigned ratio10){unsigned x=ap_lum(a)+500,y=ap_lum(b)+500;return (x>y?x:y)*10u >= (x>y?y:x)*ratio10;}
+static int ap_valid(const struct Appearance*p){
+ if(p->enabled>1)return 0;
+ for(int m=0;m<2;m++){
+  const u16*c=p->color[m];
+  /* Preserve factory warning contrast polarity on day/night UI surfaces. */
+  for(int s=0;s<2;s++)if(m?ap_lum(c[s])>1600u:ap_lum(c[s])<7000u)return 0;
+  if(!ap_contrast(c[AP_FOCUS],c[AP_FOCUS_TEXT],45)||!ap_contrast(c[AP_FOCUS],c[AP_LINE],30))return 0;
+  for(int s=AP_HUD;s<=AP_MENU;s++)for(int b=0;b<2;b++){
+   u16 bg=ap_mix(c[s],b?65535:0,14);
+   if(!ap_contrast(bg,c[AP_TEXT],45)||!ap_contrast(bg,c[AP_MUTED],45)||!ap_contrast(bg,c[AP_ACCENT],45)||!ap_contrast(bg,c[AP_LINE],30))return 0;
+  }
+ }
+ return 1;
+}
+static void ap_pack(const struct Appearance*p,u8 out[AP_BYTES]){out[0]=1;out[1]=p->enabled;for(int i=0;i<4;i++)out[2+i]=(u8)(p->revision>>(8*i));int n=6;for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++){u16 c=p->color[m][r];out[n++]=(u8)c;out[n++]=(u8)(c>>8);}}
+static int ap_unpack(struct Appearance*out,const u8*in,int n){if(n!=AP_BYTES||in[0]!=1||in[1]>1)return 0;struct Appearance p;p.enabled=in[1];p.revision=0;for(int i=0;i<4;i++)p.revision|=(u32)in[2+i]<<(8*i);int at=6;for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++){p.color[m][r]=(u16)(in[at]|((u16)in[at+1]<<8));at+=2;}if(!ap_valid(&p))return 0;*out=p;return 1;}
+static int ap_nibble(char c){return c>='0'&&c<='9'?c-'0':c>='A'&&c<='F'?c-'A'+10:c>='a'&&c<='f'?c-'a'+10:-1;}
+static int ap_from_hex(struct Appearance*p,const char*s){u8 raw[AP_BYTES];for(int i=0;i<AP_BYTES;i++){if(!s[0]||!s[1])return 0;int h=ap_nibble(s[0]),l=ap_nibble(s[1]);if(h<0||l<0)return 0;raw[i]=(u8)((h<<4)|l);s+=2;}return !*s&&ap_unpack(p,raw,AP_BYTES);}
+static void ap_to_hex(const struct Appearance*p,char out[AP_HEX+1]){static const char h[]="0123456789ABCDEF";u8 raw[AP_BYTES];ap_pack(p,raw);for(int i=0;i<AP_BYTES;i++){out[2*i]=h[raw[i]>>4];out[2*i+1]=h[raw[i]&15];}out[AP_HEX]=0;}
+static int ap_accept(struct Appearance*current,const struct Appearance*incoming){if(!ap_valid(incoming))return 0;if(ap_equal(current,incoming))return incoming->revision==current->revision||(incoming->revision!=0xffffffffu&&incoming->revision+1==current->revision);if(incoming->revision!=current->revision||current->revision==0xffffffffu)return 0;u32 next=current->revision+1;*current=*incoming;current->revision=next;return 1;}
+static void ap_preset(struct Appearance*p,int preset){u32 rev=p->revision;ap_reset(p);p->revision=rev;if(!preset)return;p->enabled=1;
+ if(preset==2){p->color[0][AP_FOCUS]=AP_RGB(245,216,162);p->color[0][AP_ACCENT]=AP_RGB(88,38,8);p->color[0][AP_LINE]=AP_RGB(110,48,0);p->color[1][AP_FOCUS]=AP_RGB(88,38,8);p->color[1][AP_ACCENT]=AP_RGB(255,204,112);p->color[1][AP_LINE]=AP_RGB(255,190,90);}
+ if(preset==3){p->color[0][AP_FOCUS]=AP_RGB(222,198,248);p->color[0][AP_ACCENT]=AP_RGB(56,22,98);p->color[0][AP_LINE]=AP_RGB(82,30,112);p->color[1][AP_FOCUS]=AP_RGB(60,28,102);p->color[1][AP_ACCENT]=AP_RGB(222,192,255);p->color[1][AP_LINE]=AP_RGB(228,175,255);}
+}
+#endif

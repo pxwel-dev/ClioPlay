@@ -508,7 +508,7 @@ static void settings_categories(void){
   }
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g+bt_off);
  }
- assert(seen==(1u<<SETTING_COUNT)-1);
+ assert(seen==0xffffffffu);
  choose(3+bt_off);choose(3);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
  key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==3);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3+bt_off);

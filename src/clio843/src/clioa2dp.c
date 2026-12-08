@@ -349,7 +349,7 @@ struct NavPacket {
  u16 seq;
  s32 lat,lon,b;
  u32 a,c;
- char hex[25];
+ char hex[85];
 };
 static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
  if(!t||!out)return 0;memzero(out,sizeof(*out));
@@ -398,13 +398,14 @@ static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
   if(la<-9000000||la>9000000||lo<-18000000||lo>18000000)return 0;
   out->a=op;out->lat=la;out->lon=lo;return 1;
  }
- if(act=='P'){
-  if(nf!=5||fe[2]-fs[2]!=24)return 0;
-  for(int i=0;i<24;i++){
+ if(act=='P'||act=='A'){
+  int len=act=='P'?24:84;
+  if(nf!=5||fe[2]-fs[2]!=len)return 0;
+  for(int i=0;i<len;i++){
    int h=hexval0(fs[2][i]);if(h<0)return 0;
    out->hex[i]=(char)(h<10?'0'+h:'A'+h-10);
   }
-  out->hex[24]=0;return 1;
+  out->hex[len]=0;return 1;
  }
  if(act=='C'){
   if(fe[2]-fs[2]!=1)return 0;

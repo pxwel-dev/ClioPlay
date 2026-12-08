@@ -677,3 +677,7 @@ For device validation, compare Explore entry/exit with Bluetooth playing and
 paused, including simultaneous volume/track notices, reversal and route start.
 The camera and HUD target 20 FPS. Actual frame rates depend on the head unit and its workload.
 During route calculation the whole UI remains capped at 5 FPS.
+
+### Personalisation (v4.3 development)
+
+Settings → Personalisation combines the existing HUD layout with independent Day and Night interface colours. See [Personalisation and sync](docs/personalisation.md). Maps and traffic warning colours are unchanged.
