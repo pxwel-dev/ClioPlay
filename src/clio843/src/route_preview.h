@@ -51,17 +51,17 @@ struct RouteAlt {
 
 struct RouteOptions {
  struct RouteAlt alt[ROUTE_ALT_MAX];
- int count,selected;
+ /* selected is the preview/focus; applied is the confirmed route. */
+ int count,selected,applied;
 };
 static struct RouteOptions rp_main;
 #define rp_alt (rp_main.alt)
 #define rp_count (rp_main.count)
 #define rp_selected (rp_main.selected)
+#define rp_applied (rp_main.applied)
 /* Allocate the per-leg comparison data only while editing a multi-stop trip. */
 static struct RouteOptions *rp_future;
 static int rp_leg=-1,rp_update_pending,rp_frame_pending;
-/* The live route is not necessarily the highlighted preview tab. */
-static int rp_applied;
 static u32 rp_draft_paths[TRIP_MAX_TARGETS];
 static struct RouteOptions*rp_view(void){
  return rp_future&&rp_leg>trip.active_idx?&rp_future[rp_leg]:&rp_main;
@@ -797,7 +797,7 @@ static void rp_future_scan_road(u32 arc,u32 phys,u32 cost){
 
 static void rp_fill_future_primary(struct RouteOptions*options,int leg){
  const struct TripLeg*l=&trip_legs[leg];
- options->count=1;options->selected=0;
+ options->count=1;options->selected=options->applied=0;
  struct RouteAlt*a=&options->alt[0];
  memzero(a,sizeof(*a));
  a->cost_ds=a->rank_ds=l->cost_ds;a->dist_m=l->dist_m;
@@ -839,6 +839,7 @@ static void rp_future_options(int leg,int start_twin,int dest_twin,u32 now){
  int saved=rp_find_path(options,trip_leg_choice(leg));
  int best=saved>=0?saved:options->selected;
  if(best>0)rp_publish_future(leg,&options->alt[best]);
+ options->applied=best;
  int draft=rp_find_path(options,rp_draft_paths[leg]);
  if(draft>=0)options->selected=draft;
  else options->selected=best;
@@ -1920,6 +1921,7 @@ static void rp_accept_choices(u32 now,int exit_after){
    const struct RouteAlt*a=&options->alt[selected];
    rp_publish_future(leg,a);
    trip_set_leg_choice(leg,a->path_key);
+   options->applied=selected;
    choices_changed=1;
   }
  }
@@ -3864,14 +3866,14 @@ static void rp_draw_overlay(u32 now){
   int ty=dock.y+6,th=31;
   for(int k=0;k<options->count;k++){
    int tx=L.info_x+k*(tab_w+gap);
-   int is_sel=(k==options->selected);
-   int is_focused=is_sel&&rp_focus_zone==RP_ZONE_ROUTES&&!rp_drawer_open;
+   int is_sel=(k==options->applied);
+   int is_focused=(k==options->selected)&&rp_focus_zone==RP_ZONE_ROUTES&&!rp_drawer_open;
    menu_tile(tx,ty,tab_w,th,is_focused,alpha);
    if(is_sel)round_rect(tx+4,ty+th-2,tab_w-8,2,1,C_ROUTE,(15*alpha+8)/16);
    hud_ink_alpha=alpha;
    char tlbl[28]="";
    append_eta(tlbl,sizeof(tlbl),sat_add32(options->alt[k].cost_ds,fut_cost));
-   box_text(tx+2,ty,tab_w-4,th,is_sel?1:0,tlbl,is_focused?C_ACTIVE_TEXT:(is_sel?C_WHITE:C_MUTED));
+   box_text(tx+2,ty,tab_w-4,th,(is_sel||is_focused)?1:0,tlbl,is_focused?C_ACTIVE_TEXT:(is_sel?C_WHITE:C_MUTED));
   }
  }else{
   char line1[48]="";

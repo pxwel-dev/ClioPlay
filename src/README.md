@@ -342,8 +342,11 @@ grace period and then eases back to the GPS-based position, even while parked.
   **Trip** lists itinerary legs with their ETAs. Select a leg to frame it, then
   choose an alternative if one is available. The active leg and future legs
   retain their available alternatives (up to three), with the chosen route
-  selected when the preview is reopened. Press **OK** on a route choice to
-  apply the whole itinerary and stay in the preview. Use **MAP** or **BACK**
+  selected when the preview is reopened. The magenta underline marks the
+  confirmed route; the button highlight moves independently as you compare
+  alternatives. Press **OK** on a route choice to apply the whole itinerary
+  and update its confirmed-route indicators without leaving the preview.
+  Use **MAP** or **BACK**
   to return to driving; accepted changes are retained. **BACK** discards
   unconfirmed choices and cancels an unaccepted new or changed itinerary.
   Normal previews have no **Start / Update** button; use **MAP** to accept
