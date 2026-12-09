@@ -5,6 +5,8 @@ import contextlib
 import hashlib
 import json
 import os
+import re
+import struct
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,7 +16,7 @@ import time
 
 from desktop_resources import user_data,read_path
 from desktop_download import atomic_json,catalog,download
-from desktop_cards import choose,revalidate
+from desktop_cards import Folder,choose,revalidate,revalidate_folder
 
 ROOT=Path(__file__).resolve().parents[1]
 BUILDER=ROOT/'navigation-builder'
@@ -129,15 +131,17 @@ def choose_maps(data):
 def load_session(data):
     try:
         obj=json.loads((data/'last-build.json').read_text(encoding='utf-8'))
-        if obj['version']!=version():return None
+        release=obj['version']
+        if not isinstance(release,str) or not re.fullmatch(r'[0-9]+(?:\.[0-9]+){2,3}',release):return None
         paths=[Path(x) for x in obj['paths']]
-        if not paths or not all(p.is_file() for p in paths):return None
-        return paths,bool(obj['guidance'])
+        guidance=bool(obj['guidance'])
+        if not paths or (not all(p.is_file() for p in paths) and not (workspace(data,paths,guidance,release)/'output'/'build.json').is_file()):return None
+        return paths,guidance,release
     except (OSError,ValueError,KeyError,TypeError):return None
 
 
-def workspace(data,paths,guidance):
-    key=hashlib.sha256(json.dumps([version(),sorted(map(str,paths)),guidance],ensure_ascii=False).encode()).hexdigest()[:20]
+def workspace(data,paths,guidance,release=None):
+    key=hashlib.sha256(json.dumps([release or version(),sorted(map(str,paths)),guidance],ensure_ascii=False).encode()).hexdigest()[:20]
     return data/'jobs'/key
 
 
@@ -159,42 +163,104 @@ def build(data,paths,guidance):
     return output
 
 
-def install(data, output):
+def resume_output(data, paths, guidance, previous_version=None):
+    """Reuse checksum-valid bundles, including compatible output from a prior release."""
+    from install_nav import validate_bundle
+    candidates=[workspace(data,paths,guidance)/'output']
+    if previous_version and previous_version!=version():
+        candidates.append(workspace(data,paths,guidance,previous_version)/'output')
+    for output in candidates:
+        if not (output/'build.json').is_file():continue
+        try:
+            validate_bundle(output)
+        except (OSError,ValueError,KeyError,TypeError,struct.error) as e:
+            print('Previous output needs rebuilding: '+str(e))
+        else:
+            print('Reusing verified completed maps:',output)
+            return output
+    if not all(p.is_file() for p in paths):
+        raise ValueError('Previous map sources are missing and completed output could not be verified. Select the sources again.')
+    return build(data,paths,guidance)
+
+
+def checked_target(target, protected=()):
+    current=revalidate_folder(target) if isinstance(target,Folder) else revalidate(target)
+    # Do not install over the publication, build workspace, or their ancestors.
+    path=current.path.resolve()
+    for item in (ROOT.parent,*protected):
+        item=Path(item).resolve()
+        if path==item or path in item.parents or item in path.parents:
+            raise ValueError('Target must be separate from the extracted ClioPlay source and map workspace.')
+    return current
+
+
+def select_target(target=None, *, update=False, protected=()):
+    """Retry a changed/disconnected selection instead of throwing away the map build."""
+    while True:
+        if target is None:target=choose(update=update)
+        if target is None:return None
+        try:return checked_target(target,protected)
+        except (ValueError,OSError) as e:
+            print('Target cannot be used: '+str(e));target=None
+
+
+def install(data, output, target=None):
     from prepare_card import prepare
     from install_nav import install as write_card
     from update_card import verify_release
     verify_release(ROOT)
-    card=choose()
-    if card is None:return
+    protected=(data,output)
+    target=select_target(target,protected=protected)
+    if target is None:
+        print('Verified maps retained. Use Resume previous build to install or export later.')
+        return
     # Prepare firmware in the user-owned workspace, not on the card.
     with tempfile.TemporaryDirectory(prefix='runtime-',dir=data) as tmp:
         stage=Path(tmp);prepare(stage,cache=data/'cache')
-        card=revalidate(card)
-        print(f'\nTarget: {card.path} ({card.label}), {card.total/1e9:.1f} GB, {card.free/1e9:.1f} GB free.')
-        print('Turn the car off. Existing files are backed up; preferences and pairings are retained.')
-        if not yes('Install onto this exact card?'):return
-        lock=user_data()/'card-locks'/(hashlib.sha256(str(card.path).encode()).hexdigest()+'.lock')
+        target=select_target(target,protected=protected)
+        if target is None:
+            print('Verified maps retained. Use Resume previous build to install or export later.')
+            return
+        folder=isinstance(target,Folder)
+        if folder:
+            print(f'\nExport folder: {target.path}, {target.free/1e9:.1f} GB free.')
+            print('This prepares a complete installation for later copying; it does not install to an SD card.')
+            if not yes('Write complete installation to this exact empty folder?'):return
+        else:
+            print(f'\nTarget: {target.selection or target.path} ({target.label}), {target.total/1e9:.1f} GB, {target.free/1e9:.1f} GB free.')
+            print('Turn the car off. Existing files are backed up; preferences and pairings are retained.')
+            if not yes('Install onto this exact card?'):return
+        lock=user_data()/'card-locks'/(hashlib.sha256(str(target.path).encode()).hexdigest()+'.lock')
         with exclusive(lock):
-            revalidate(card)
-            backup=write_card(output,card.path,stage)
-        print('Installation complete. Backup:',backup)
-        print('Safely eject the card using your operating system before starting the car.')
+            checked_target(target,protected)
+            backup=write_card(output,target.path,stage)
+        if folder:
+            # Empty fresh exports have no original files to back up.
+            if backup.is_dir() and not any(backup.iterdir()):backup.rmdir()
+            print('Export complete:',target.path)
+            print('Copy the CONTENTS of this folder to a compatible FAT32 SD-card root. Do not copy the enclosing folder.')
+            print('For an existing ClioPlay card, prefer the normal installer to preserve its preferences and saved data.')
+        else:
+            print('Installation complete. Backup:',backup)
+            print('Safely eject the card using your operating system before starting the car.')
 
 
-def update():
+def update(data=None):
     from update_card import run_update,install as write_update
     doctor(False)
-    card=choose()
-    if card is None:return
-    revalidate(card)
-    run_update(card.path,True)
-    if yes(f'Update software on {card.path} without rebuilding maps?'):
-        lock=user_data()/'card-locks'/(hashlib.sha256(str(card.path).encode()).hexdigest()+'.lock')
+    protected=(data,) if data is not None else ()
+    target=select_target(update=True,protected=protected)
+    if target is None:return
+    run_update(target.path,True)
+    folder=isinstance(target,Folder)
+    if yes(f'Update software on {target.path} without rebuilding maps?'):
+        lock=user_data()/'card-locks'/(hashlib.sha256(str(target.path).encode()).hexdigest()+'.lock')
         with exclusive(lock):
-            revalidate(card)
-            backup=write_update(card.path,ROOT)
+            checked_target(target,protected)
+            backup=write_update(target.path,ROOT)
         print('Update complete. Software backup:',backup)
-        print('Safely eject the card before using it in the car.')
+        if folder:print('Local card copy updated; no SD-card write was performed.')
+        else:print('Safely eject the card before using it in the car.')
 
 
 def probe_osmium():
@@ -252,7 +318,7 @@ def main(argv=None):
                 choice=args.action or input('Select: ').strip()
                 if not choice:return 0
                 if choice=='2':
-                    update()
+                    update(data)
                     if args.action:return 0
                     continue
                 if choice=='5':
@@ -264,22 +330,30 @@ def main(argv=None):
                     instructions();continue
                 if choice not in ('1','3','4'):continue
                 doctor()
+                target=None
+                if choice=='1':
+                    print('\nCheck your installation target before downloading or building maps.')
+                    target=select_target(protected=(data,))
+                    if target is None and not yes('Build maps anyway and choose a target afterwards?'):
+                        if args.action:return 0
+                        continue
                 if choice=='4':
                     session=load_session(data)
                     if session is None:
                         print('No resumable selection for this version.')
                         if args.action:return 0
                         continue
-                    paths,guidance=session
+                    paths,guidance,previous_version=session
+                    print('Previous build version:',previous_version)
                     print('Previous sources:',*[str(p) for p in paths],sep='\n')
-                    if not yes('Reuse these sources?'):
+                    if not yes('Reuse this selection and any compatible completed maps?'):
                         if args.action:return 0
                         continue
                 else:
                     paths=choose_maps(data);guidance=yes('Include optional highway sign / lane guidance data?')
-                output=build(data,paths,guidance)
+                output=resume_output(data,paths,guidance,previous_version) if choice=='4' else build(data,paths,guidance)
                 print('Verified maps:',output)
-                if choice=='1' or (choice=='4' and yes('Install verified output to SD card?')):install(data,output)
+                if choice=='1' or (choice=='4' and yes('Install or export verified output?')):install(data,output,target)
                 if args.action:return 0
     except (KeyboardInterrupt,EOFError):
         print('\nCancelled. Completed regional caches are retained. If card writing had started, review rollback and the card backup.');return 130

@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 4.5.1 — installer target recovery
+
+- Improved SD-card discovery on Windows with native drive and volume queries,
+  plus mounted-volume fallback on macOS and Linux.
+- Manual mounted-card paths, rejection diagnostics, and local-folder export
+  or update of a verified local card copy.
+- Early target selection and reuse of compatible completed map builds after
+  cancellation or card detection failure. FAT32, capacity, identity checks,
+  confirmation, verified staging and rollback protections remain in place.
+- No changes to on-device navigation, map formats or driving-history data.
+
 ## Version 4.5.0 — Intelligent Navigation
 
 Software-only update; compatible Global navigation packs, saved trips, places,

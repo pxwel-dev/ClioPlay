@@ -62,9 +62,9 @@ class DesktopTests(unittest.TestCase):
     def test_card_swap_refused(self):
         p=Path('/media/card');original=Card(p,'device','vfat','original',8_000_000_000,3_000_000_000,False)
         changed=Card(p,'device','vfat','replacement',8_000_000_000,3_000_000_000,False)
-        with patch('desktop_cards.cards',return_value=[changed]):
+        with patch('desktop_cards.validate_card',return_value=changed):
             with self.assertRaises(ValueError):revalidate(original)
-        with patch('desktop_cards.cards',return_value=[original]):self.assertEqual(revalidate(original),original)
+        with patch('desktop_cards.validate_card',return_value=original):self.assertEqual(revalidate(original),original)
 
     def test_lock_released_and_conflicting_process_refused(self):
         with tempfile.TemporaryDirectory() as t:
