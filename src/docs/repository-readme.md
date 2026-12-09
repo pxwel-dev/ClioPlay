@@ -50,11 +50,6 @@ If you turn on **Learn driving history**, ClioPlay learns from the roads you act
 
 Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
 
-**Settings → Display** saves Day and Night brightness and contrast separately.
-Adjust either mode directly; software shadow correction helps distinguish dark
-colours on the original LCD. Selection uses the chosen fill and text colours
-without a vertical side marker. [Display calibration](src/docs/personalisation.md#calibrate-the-display)
-
 ### Music, trip summaries and Fast wake
 
 Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The car's controls still handle volume. At the end of a drive, **Trip Summary** can show distance, time and speed; scan its QR code with Link to keep a trip receipt on your phone. Turn on opt-in **Fast wake** in **Settings → System** to put the head unit into low-power Suspend-to-RAM at ignition-off for faster restarts, with an automatic **Sleep timeout** (up to 7 days) that completes a full power-off to protect the car battery. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
@@ -75,7 +70,7 @@ For a fresh install, use a FAT32-formatted SDHC card between 2 GB and 32 GB. An 
 
 | Computer | Start here |
 | --- | --- |
-| Windows 10 or 11 | Set up Ubuntu 24.04 in WSL 2, then open **Install.cmd** (parallel map build by default). [Windows guide](WINDOWS.md) |
+| Windows 10 or 11 | Set up Ubuntu 24.04 in WSL 2, then open **Install.cmd**. [Windows guide](WINDOWS.md) |
 | macOS | Install `python`, `osmium-tool`, `llvm` and `cabextract` with Homebrew, then open **Install.command**. |
 | Linux (Ubuntu 24.04) | Install `python3 python3-venv python3-pip build-essential osmium-tool cabextract` with `apt`, then run `python3 install.py`. |
 

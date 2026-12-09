@@ -261,7 +261,7 @@ V224_ML_ADAPTIVE_HUD_EVENTS = (
     (2600, 'key_handle(K_MAP);assert(zoom_override<0&&active_zoom()==7);'),
     (4000, 'roadctx.speed=50;roadctx.reverse_speed=50;gps.mph10=500;render_background_dirty=1;assert(active_zoom()==5);'),
     (5300, 'menu_open_setting(0,hud_now_ms());assert(sheet_page==P_SET_DISPLAY&&theme_resolved==0&&pref.bright==90);'),
-    (7000, 'vehicle_can.lights_valid=1;vehicle_can.lights_on=1;refresh_theme();menu_open_setting(DISPLAY_NIGHT_BRIGHT,hud_now_ms());render_background_dirty=1;assert(theme_resolved==1&&pref.bright==30);'),
+    (7000, 'vehicle_can.lights_valid=1;vehicle_can.lights_on=1;refresh_theme();render_background_dirty=1;assert(theme_resolved==1&&pref.bright==30);'),
     (8800, 'key_handle(K_MAP);assert(screen==SCR_MAP&&theme_resolved==1&&pref.bright==30);'),
     (9400, 'vehicle_can.lights_on=0;refresh_theme();assert(theme_resolved==0&&pref.bright==90);'),
 )
@@ -896,13 +896,6 @@ def modern_menus():
         key('Menu sheets',f'settings-category-{group}',title,f'menu_open(P_SETTINGS,{group}+settings_has_bt(),hud_now_ms());','key_handle(K_ENTER);',f'assert(sheet_page==P_SET_DISPLAY+{group});')
     for row,title in enumerate(('Brightness','Theme','Units','Auto zoom','Camera alerts','Clock','Debug log','Language','Day starts','Night starts','Top pill order','Bottom pill order','Learn driving history','Destination suggestions','Intelligent diversions','Clear driving history')):
         add('Menu sheets',f'settings-focus-{row}',title,f'menu_open_setting({row},hud_now_ms());')
-    for row,label,scene,check in (
-        ('DISPLAY_DAY_BRIGHT','Day brightness','display-day-brightness','assert(display_brightness[0]==60);'),
-        ('DISPLAY_NIGHT_BRIGHT','Night brightness','display-night-brightness','assert(display_brightness[1]==60);'),
-        ('DISPLAY_DAY_CONTRAST','Day contrast','display-day-contrast','assert(display_contrast[0]==10);'),
-        ('DISPLAY_NIGHT_CONTRAST','Night contrast','display-night-contrast','assert(display_contrast[1]==10);'),
-    ):
-        add('Menu sheets',scene,label, f'gps.mph10=0;menu_open_setting({row},hud_now_ms());', 'key_handle(K_RIGHT);',check)
     for tab,name in [(0,'recents'),(1,'favourites')]:
         add('Menu sheets',name+'-tab',name.title(),f'menu_open(P_TRIP,0,hud_now_ms());'+('key_handle(K_RIGHT);'*(tab+1)))
         for bottom in (False,True):
@@ -1013,7 +1006,7 @@ def modern_menus():
     motion(
         'Version 2.2.4',
         'preview-v224-ml-adaptive-hud',
-        'Adaptive Auto-zoom per speed band and automatic Day/Night saved brightness switch in Edinburgh',
+        'Adaptive Auto-zoom per speed band and automatic Day/Night learned brightness switch in Edinburgh',
         'preview_ml_adaptive_hud_seed();settle();',
         V224_ML_ADAPTIVE_HUD_EVENTS,
         V224_ML_ADAPTIVE_HUD_SAMPLES
@@ -2125,7 +2118,7 @@ static void preview_ml_slowdowns_seed(void)
 }
 static void preview_ml_adaptive_hud_seed(void)
 {
-    /* Edinburgh (Princes Street): Adaptive Auto-zoom & saved Day/Night display calibration demo. */
+    /* Edinburgh (Princes Street): Day/Night adaptive Auto-zoom & brightness demo. */
     assert(mapok && routeok);
     gps.lat = track_lat = 5595210;
     gps.lon = track_lon = -319650;
@@ -2153,7 +2146,10 @@ static void preview_ml_adaptive_hud_seed(void)
     gps.mph10 = 300;
     auto_zoom_level = -1;
     zoom_override = -1;
-    display_brightness[0]=90;display_brightness[1]=30;
+    ml_note_brightness(0, 90);
+    ml_note_brightness(0, 90);
+    ml_note_brightness(1, 30);
+    ml_note_brightness(1, 30);
     pref.bright = 90;
     apply_palette(0);
     trip.active = 0;
@@ -2979,7 +2975,6 @@ static void boot_preview(unsigned elapsed){
  hud_reset_animations();draw();hud_capture_ms+=elapsed;
 }
 static void gallery_reset(int night){
- display_brightness[0]=display_brightness[1]=50;display_contrast[0]=display_contrast[1]=0;
  ap_reset(&appearance);appearance_initialized=1;hud_capture_clock=1;hud_capture_ms=s_now_ms();gallery_motion=0;diversion_preview_clear();freecam_preview_framed=0;ml_reset();
  qr_pill_dismiss();rp_close();trip_discard_draft();ts_close();lw_reset();lg_close();
  memzero(&vehicle_can,sizeof(vehicle_can));

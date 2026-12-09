@@ -58,7 +58,6 @@ static void render_restore_rows(void){
 }
 
 static int frame_fb_fd=-1,frame_fb_ready=0,frame_fb_verified=0,frame_fb_legacy=0;
-static int frame_contrast_presented;
 
 /* Navcore's ttgfb exposes two RGB565 pages through the Linux framebuffer ABI.
  * Use the inactive page for camera frames while the LCD scans the current one. */
@@ -103,8 +102,7 @@ static int frame_fb_write_page(int page,int first,int end){
  unsigned offset=(unsigned)page*sizeof(fb)+(unsigned)first*W*sizeof(u16);
  unsigned bytes=(unsigned)(end-first)*W*sizeof(u16);
  if(s_lseek(frame_fb_fd,(long)offset,SEEK_SET_)!=(long)offset)return 0;
- const u16*output=display_output_pixels(fb+first*W,(unsigned)(end-first)*W);
- long written=s_write(frame_fb_fd,output,bytes);
+ long written=s_write(frame_fb_fd,fb+first*W,bytes);
  if(written>0)render_stats.fb_bytes+=(u32)written;
  return written==(long)bytes;
 }
@@ -127,22 +125,17 @@ static int frame_fb_restore_first_page(void){
 /* Check the full first partial update, including untouched rows. A driver
  * which ignores the seek or cannot verify readback uses the legacy write. */
 static int frame_fb_check(void){
- const u16*expected=display_output_pixels(fb,FB_PIX);
  u16 pixels[2048];
  long offset=(long)frame_fb_page*(long)sizeof(fb);
  if(s_lseek(frame_fb_fd,offset,SEEK_SET_)!=offset)return 0;
  for(unsigned i=0;i<FB_PIX;i+=2048u){
   unsigned n=FB_PIX-i;if(n>2048u)n=2048u;
   if(s_read(frame_fb_fd,pixels,n*sizeof(*pixels))!=(long)(n*sizeof(*pixels)))return 0;
-  for(unsigned j=0;j<n;j++)if(pixels[j]!=expected[i+j])return 0;
+  for(unsigned j=0;j<n;j++)if(pixels[j]!=fb[i+j])return 0;
  }
  return 1;
 }
 static int frame_fb_present(int full,const u8*rows,int camera){
- int level=display_contrast_level();
- if(level!=frame_contrast_presented){
-  frame_contrast_presented=level;full=1;frame_fb_ready=frame_fb_verified=0;
- }
  if(!frame_fb_legacy){
   if(frame_fb_fd<0)frame_fb_fd=(int)s_open(FB_PATH,O_RDWR_|O_CREAT_,0666);
   if(frame_fb_fd>=0){

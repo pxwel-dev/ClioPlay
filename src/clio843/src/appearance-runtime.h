@@ -2,7 +2,7 @@
 #include "appearance.h"
 static struct Appearance appearance;
 static int appearance_initialized;
-static int appearance_edit_mode,appearance_edit_role;
+static int appearance_edit_mode,appearance_edit_role,appearance_focus_mark;
 static struct Appearance appearance_draft,appearance_custom;
 static struct AppearanceLibrary appearance_library;
 static int appearance_slot,appearance_catalog_seen;
@@ -10,8 +10,10 @@ static void appearance_init(void){if(!appearance_initialized){ap_reset(&appearan
 static u16 appearance_role(int role,u16 fallback){return appearance.enabled?appearance.color[theme_resolved][role]:fallback;}
 static void appearance_apply_roles(void){
  appearance_init();
+ appearance_focus_mark=0;
  if(!appearance.enabled)return;
  const u16*c=appearance.color[theme_resolved];
+ appearance_focus_mark=ap_focus_needs_mark(c);
  C_PANEL=c[AP_MENU];C_PANEL2=ap_mix(c[AP_MENU],c[AP_TEXT],15);C_HEADER=C_PANEL2;C_BORDER=c[AP_BORDER];
  C_WHITE=c[AP_TEXT];C_MUTED=c[AP_MUTED];C_ACTIVE=c[AP_FOCUS];C_ACTIVE_TEXT=c[AP_FOCUS_TEXT];C_CYAN=C_ACCENT=c[AP_ACCENT];
 }

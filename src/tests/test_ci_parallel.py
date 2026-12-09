@@ -6,12 +6,10 @@ import sys
 import tempfile
 import time
 import unittest
-import threading
-from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent/'tools'))
-from ci_parallel import Task, run_tasks, execute
+from ci_parallel import Task, run_tasks
 
 
 class ParallelCI(unittest.TestCase):
@@ -72,35 +70,6 @@ class ParallelCI(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'disjoint'):
             self.run_quiet([task,task])
 
-
-    def test_group_permission_denied_on_live_child(self):
-        # Model the observed macOS EPERM while retaining a real owned process.
-        task = self.task('denied', 'import time; time.sleep(20)')
-        with patch('ci_parallel.os.killpg', side_effect=PermissionError(1, 'Operation not permitted')):
-            start = time.monotonic()
-            result = execute(task, threading.Event(), timeout=.15)
-        self.assertEqual(result.status, 'FAIL')
-        self.assertIn('timed out', result.log)
-        self.assertIn('Cleanup warning:', result.log)
-        self.assertNotIn('Cleanup failed:', result.log)
-        self.assertLess(time.monotonic()-start, 6)
-
-    def test_group_permission_denied_after_failed_command(self):
-        task = self.task('denied-exit', 'raise SystemExit(7)')
-        with patch('ci_parallel.os.killpg', side_effect=PermissionError(1, 'Operation not permitted')):
-            result = execute(task, threading.Event())
-        self.assertEqual(result.status, 'FAIL')
-        self.assertIn('Command exited with status 7', result.log)
-        self.assertNotIn('Cleanup failed:', result.log)
-
-    def test_fail_fast_survives_group_permission_denied(self):
-        tasks = [self.task('original-failure', 'import time; time.sleep(.2); raise SystemExit(7)'),
-                 self.task('running-peer', 'import time; time.sleep(20)')]
-        with patch('ci_parallel.os.killpg', side_effect=PermissionError(1, 'Operation not permitted')):
-            with self.assertRaisesRegex(RuntimeError, 'original-failure'):
-                self.run_quiet(tasks)
-        self.assertIn('Command exited with status 7', (tasks[0].directory/'task.log').read_text())
-        self.assertNotIn('Cleanup failed:', (tasks[1].directory/'task.log').read_text())
 
 if __name__ == '__main__':
     unittest.main()

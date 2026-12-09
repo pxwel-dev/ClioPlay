@@ -1,55 +1,5 @@
 # Changelog
 
-## Version 4.3.2
-
-Software-only update; existing Global navigation packs from 2.1.8 through
-4.2.0 remain compatible. Saved trips, places, themes, settings, pairings and
-learned driving data are retained.
-
-### Display and personalisation
-
-- **Settings → Display** now starts with four independent calibration rows:
-  **Day brightness**, **Night brightness**, **Day contrast** and **Night contrast**.
-  Adjust brightness from 10–100% and contrast from 0–100% in ten-point steps.
-  Contrast adjustments require parking; OK resets only the selected contrast
-  setting. Both modes can be edited without switching themes. The active mode
-  updates immediately; the other mode is recalled on the next theme transition.
-- Contrast uses a lightweight RGB565 shadow correction at LCD output. It improves
-  dark-colour separation without changing saved theme palettes or their sync
-  format. At 0% the original output is retained. This is software correction,
-  not a physical LCD contrast control; displayed map colours are corrected too.
-- Explicit brightness preferences replace automatic brightness learning. The
-  old single brightness value initialises both modes on upgrade; cold boot uses
-  the saved brightness for its resolved theme. The remaining driving-history
-  model, history replay and binary formats stay compatible.
-- Removed the vertical selection accent from menus, HUD controls, popups and
-  appearance previews on the car and Link. Selected fill and text colours remain;
-  the horizontal confirmed-route underline and saved themes are unchanged.
-
-### Installation and development
-
-- **Install.cmd** enables the existing parallel atlas pipeline inside WSL by
-  default. Automatic worker selection, explicit worker overrides and the
-  sequential opt-out remain available.
-- GIF regeneration uses bounded parallel native capture, image conversion and
-  encoding, with isolated work directories, serial fallback and an optional
-  raw-frame parity check. Only required scene/theme pairs are rendered.
-- Host CI runs independent Python, native and console tests concurrently using
-  private test roots. Added worker limits, grouped logs, keep-going and timeout
-  options, and hardened cancellation when macOS denies process-group signals.
-  Publication integrity checks remain enabled and sequential.
-- Updated calibration, menu, console parity, history replay and framebuffer
-  regression coverage, translations and release documentation.
-
-### ClioPlay Link
-
-- Removed the retired brightness-learning insight; existing history summaries
-  remain readable. The appearance preview no longer displays the side marker.
-- The existing settings packet retains a single brightness value. Scan the
-  current car settings before applying unrelated changes in Link; use the
-  Carminat Display menu for independent Day/Night calibration. Contrast remains
-  local to the Carminat. Updated the offline cache and release notice.
-
 ## Version 4.3.1
 
 This software-only update keeps compatibility with existing Global maps from
@@ -86,8 +36,8 @@ and keeps saved trips, places, driving history, settings and Bluetooth pairings.
   glass and accent colours. **Edit colours** shows a sample of the clock and
   route controls before you choose **Keep colours**. Your last **Custom**
   palette stays available when you switch presets.
-- At release, a side marker kept focus visible when the selection colour was close to
-  the glass (removed in 4.3.2). Motorway sign text keeps its own colours.
+- A side marker keeps focus visible when the selection colour is close to
+  the glass. Motorway sign text keeps its own colours.
 - In **ClioPlay Link**, preview the driving HUD and route choices in either
   theme. The colour editor identifies low-contrast pairs. Save on the phone
   and apply to the car separately. A rejected transfer gives you a way to
@@ -404,12 +354,12 @@ Software-only routing and close-up map bug-fix release, 100% compatible with exi
   - **Dwell-time, multi-leg trip chains & recurring intermediate stops:** tracks `(previous origin, current origin, dwell duration) -> destination` chains across reboots to improve contextual destination predictions, and detects recurring intermediate stops (from short `<= 45 min` chained stops or explicitly added stops) to offer **Usual stop available · OK to review** → **Add usual stop?** confirmation.
   - **Preferred-route ("Usual route") recommendations:** learns regularly driven arcs and voluntarily avoided arcs on forward off-route forks (ignoring U-turns, active traffic warnings and already-known congested arcs so temporary traffic detours never pollute permanent route preferences). Solidifies both visual and textual distinctions from historical traffic diversions: traffic offers highlight the congested bypassed section in yellow and display **Traffic diversion available** → **Take traffic diversion?** (**Likely traffic ahead**, **View diversion**, **Diversion selected** / **Diversion unavailable**, Itinerary **Diversion**), while usual-route proposals keep the active route in its normal route colour (no yellow) alongside the dashed teal usual road and display **Usual route available** → **Use usual route?** (**Based on your usual route**, **View route**, **Usual route selected** / **Route unavailable**, Itinerary **Usual route**).
   - **ETA reliability / uncertainty bands:** maintains online integer Mean Absolute Deviation (MAD) per directed road and 2-hour time bucket, displaying realistic **`~X-Y min`** ETA ranges in the HUD and Itinerary when route spread is at least 3 minutes and preferring more consistent diversion candidates.
-  - **Adaptive Auto-zoom personalisation:** gently learns per-speed-band Auto-zoom preferences (`±1` zoom level after consistent overrides, clamped to Z4–Z6).
+  - **Adaptive Auto-zoom & Day/Night brightness personalisation:** gently learns per-speed-band Auto-zoom preferences (`±1` zoom level after consistent overrides, clamped to Z4–Z6) and remembers separate Day and Night brightness levels applied automatically on **Auto** theme transitions.
   - **Learned Nearby-POI affinity & Usual Parking spot:** boosts regularly chosen Fuel, Parking and Hospital POIs in **Trip → Nearby** with a cyan star indicator, and offers **Usual parking available · OK to review** → **Route to usual parking?** confirmation when routing to a destination where you repeatedly park 100–600 m away.
   - **Repeat hard-braking / unmapped slowdown alerts:** detects recurring `>= 9.0 mph/s` deceleration hotspots across sessions (and separately in cold `<= 3 °C` weather), surfacing a subtle amber **Frequent slowdown ahead** or **Cold-weather slowdown ahead** cue once per road per trip and penalising bumpy cut-throughs in diversion ranking.
 - Added **route-coloured stop/destination endpoint markers and POI highlighting** on the map (`draw_trip_markers()`, `poi_trip_prepare()`, `poi_icon_tinted()`): every active and upcoming stop renders a route-coloured ring matching the diversion junction dot aesthetic, and the final destination renders a route-coloured bullseye ring. When a stop or destination targets a visible map POI (Fuel, Parking or Hospital), the POI badge itself is highlighted in the route colour (`C_ROUTE`) instead of drawing an overlapping dot over the icon.
 - Made the **secondary ("Then …") manoeuvre pill expandable for roundabouts**: `HC_TURN_NEXT` stays compact (`24 px`, 17 × 17 icon) for normal turns and smoothly expands upward (`43 px`, locked bottom edge via symmetric `hud_lerp()` rounding) when the follow-up manoeuvre is a roundabout so the full 35 × 35 roundabout diagram with centred exit number and **Take exit N** detail is clearly legible.
-- Added the desktop offline **`tools/replay_history.py`** CLI (Python stdlib only) to replay `history.prev.dat` / `history.dat` against a single `route.cpr` or multi-region `atlas.cpa` map rebuild, run pure-Python DBSCAN endpoint denoising, preserve UI preferences (`zoom`, `POI affinity`, `parking`), and emit verified `mobility.dat` (`MOB1`) and `mobility-ml.dat` (`MML1`) files without printing raw coordinates.
+- Added the desktop offline **`tools/replay_history.py`** CLI (Python stdlib only) to replay `history.prev.dat` / `history.dat` against a single `route.cpr` or multi-region `atlas.cpa` map rebuild, run pure-Python DBSCAN endpoint denoising, preserve UI preferences (`zoom`, `brightness`, `POI affinity`, `parking`), and emit verified `mobility.dat` (`MOB1`) and `mobility-ml.dat` (`MML1`) files without printing raw coordinates.
 - Added translations for all new local ML, traffic-diversion and usual-route prompts across all 18 interface languages, widened `notice_text` to prevent multi-byte UTF-8 truncation, added comprehensive UBSan host tests and Python↔C binary parity tests (`tests/test_replay_history.py`), and added/updated real-map demo GIFs (`v224-ml-eta-and-habits.gif` on a clear-road Durham route, `v224-ml-slowdowns.gif` on a York route, `v224-ml-parking-and-pois.gif`, `v224-ml-adaptive-hud.gif`, `v223-secondary-manoeuvre.gif`).
 
 ## Version 2.2.3 - Release

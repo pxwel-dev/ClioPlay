@@ -627,72 +627,6 @@ static void memory_and_overlay_model_checks(void){
  copystr(nearby_pois[0].name,sizeof(nearby_pois[0].name),"Esso");assert(overlay_model()!=n0);
  nearby_count=0;menu_close(200000);nav_next_type=MAN_NONE;
 }
-
-/* Exhaust the per-channel integer curve, then exercise the real framebuffer
- * writer, its readback comparison, neutral transition and legacy write. */
-static void lcd_contrast_checks(void){
- for(int k=0;k<=DISPLAY_CONTRAST_MAX;k++){
-  for(unsigned pivot=16;pivot<=32;pivot*=2){
-   unsigned previous=0;
-   for(unsigned x=0;x<2*pivot;x++){
-    unsigned y=display_contrast_channel(x,pivot,k);
-    assert(y>=previous&&y<2*pivot&&y>=x);
-    if(!k||!x||x>=pivot)assert(y==x);
-    previous=y;
-   }
-  }
- }
- assert(display_contrast_channel(3,16,100)>3);
- if(frame_fb_fd>=0)s_close(frame_fb_fd);
- frame_fb_fd=-1;frame_fb_legacy=frame_fb_ready=frame_fb_verified=0;
- frame_fb_pan_support=frame_fb_page=0;frame_fb_test_ioctl=0;
- render_fb=&display_fb;apply_palette(1);
- display_contrast[0]=0;display_contrast[1]=60;
- for(unsigned i=0;i<FB_PIX;i++)display_fb[i]=(u16)(i&65535u);
- static u16 logical[FB_PIX];memcpy(logical,display_fb,sizeof(logical));
- u8 rows[H]={0};
- assert(frame_fb_present(1,rows,0)&&frame_fb_check());
- assert(!memcmp(logical,display_fb,sizeof(logical)));
- const u16*expected=display_output_pixels(display_fb,FB_PIX);
- assert(expected!=display_fb&&expected[0]==0&&expected[65535]==65535u);
- FILE*f=fopen(FB_PATH,"rb");assert(f);
- assert(fread(written_frame,sizeof(written_frame),1,f)==1);fclose(f);
- assert(!memcmp(written_frame,expected,sizeof(written_frame)));
- /* Only one changed row should be transferred at the same contrast level. */
- u32 partial=render_stats.fb_partial;
- rows[23]=1;display_fb[23*W+5]=0x18c3;
- assert(frame_fb_present(0,rows,0)&&frame_fb_check());
- assert(render_stats.fb_partial==partial+1);
- assert(display_fb[23*W+5]==0x18c3);
- /* Switching calibration with no dirty rows must still repaint the display. */
- memzero(rows,sizeof(rows));apply_palette(0);
- assert(display_contrast_level()==0);
- assert(frame_fb_present(0,rows,0)&&frame_fb_check());
- assert_device_frame();
- assert(display_output_pixels(display_fb,FB_PIX)==display_fb);
- /* Settings persist independently. Malformed/out-of-range values clamp. */
- display_brightness[0]=90;display_brightness[1]=30;pref.bright=90;
- display_contrast[0]=20;display_contrast[1]=80;save_prefs();assert(prefs_last_write_ok);
- display_contrast[0]=display_contrast[1]=0;load_prefs();
- assert(display_contrast[0]==20&&display_contrast[1]==80);
- assert(display_brightness[0]==90&&display_brightness[1]==30);
- pref.learn_history=0;pref.theme=THEME_NIGHT;refresh_theme();assert(pref.bright==30);
- pref.theme=THEME_DAY;refresh_theme();assert(pref.bright==90);
- char old_contrast[]="nightcontrast=3";parse_pref_line(old_contrast);assert(display_contrast[1]==60);
- char bad_day[]="daycontrastpct=-5",bad_night[]="nightcontrastpct=999";
- parse_pref_line(bad_day);parse_pref_line(bad_night);
- assert(display_contrast[0]==0&&display_contrast[1]==DISPLAY_CONTRAST_MAX);
- apply_palette(1);
- assert(fb_flush());expected=display_output_pixels(display_fb,FB_PIX);
- f=fopen(FB_PATH,"rb");assert(f);
- assert(fread(written_frame,sizeof(written_frame),1,f)==1);fclose(f);
- assert(!memcmp(written_frame,expected,sizeof(written_frame)));
- display_contrast[0]=display_contrast[1]=0;
- display_brightness[0]=display_brightness[1]=pref.bright=50;
- s_unlink(PREF_PATH);
- puts("LCD contrast: monotonic RGB565 shadows, independent settings, full/partial and legacy output, neutral passthrough passed.");
-}
-
 int main(void){
  struct FrameClock clock={0};unsigned frames=0;
  for(u32 t=0;t<1000;t++)if(frame_due(t,clock.next)){frames++;frame_advance_ui(&clock,t,frame_ui_period(0));}
@@ -962,7 +896,6 @@ int main(void){
  prepared_overlay_checks();
  hud_priority_before_map_checks();
  memory_and_overlay_model_checks();
- lcd_contrast_checks();
  puts("Partial framebuffer output matches full presentation across pills, menus, popups, and map changes; a failed band restores the full frame.");
  puts("Prepared overlays and Explore play at 20 Hz without dropping queued frames, with immediate input, camera and route interrupts.");
  puts("HUD animations always complete before map camera transitions across Trips Preview, drawers, menus, OOM fallback and mid-playback interrupts.");

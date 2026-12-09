@@ -120,7 +120,7 @@ class ReplayHistoryTest(unittest.TestCase):
             for i in range(rh.MOB_ML_CLASSES):
                 struct.pack_into('<IHHHH', old_ml, 32 + i * 12, 256, 0, 256, 0, 0)
             tail_off = rh.MOB_ML_SIZE - 12
-            # zoom_bias_q4=[12, 0, -12], zoom_samples=[4, 0, 4], four nonzero retired bytes (must be cleared)
+            # zoom_bias_q4=[12, 0, -12], zoom_samples=[4, 0, 4], bright_day=90, bright_night=30, n=3, 3
             struct.pack_into('<3b3B6B', old_ml, tail_off, 12, 0, -12, 4, 0, 4, 90, 30, 3, 3, 0, 0)
             (t / 'mobility-ml.dat').write_bytes(bytes(old_ml) + struct.pack('<I', rh.fnv1a(old_ml)))
 
@@ -133,9 +133,6 @@ class ReplayHistoryTest(unittest.TestCase):
             self.assertIn('journeys: 8', out)
             self.assertIn('corrupt_records: 1', out)
             self.assertIn('preserved_ui_profile: 1', out)
-            replayed=(t / 'mobility-ml.dat').read_bytes()
-            self.assertEqual(replayed[tail_off:tail_off+6], old_ml[tail_off:tail_off+6])
-            self.assertEqual(replayed[tail_off+6:tail_off+10], bytes(4))
             for secret in ('5496980', '5497620', '5498600', '-161000'):
                 self.assertNotIn(secret, out)
 
@@ -167,7 +164,7 @@ int main(void){{
  assert(found_chain&&found_stop);
  /* Preserved UI preferences survived replay */
  assert(ml_autozoom_offset(100)==1&&ml_autozoom_offset(500)==-1);
- assert(!mob_ml.reserved_ui[0]&&!mob_ml.reserved_ui[1]&&!mob_ml.reserved_ui[2]&&!mob_ml.reserved_ui[3]);
+ assert(ml_learned_brightness(0)==90&&ml_learned_brightness(1)==30);
  return 0;
 }}
 ''')
