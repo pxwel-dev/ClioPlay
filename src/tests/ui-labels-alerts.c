@@ -196,9 +196,17 @@ static void test_menu_states(void){
  screen=SCR_SET;modal=MOD_NONE;
  hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
  hud_reset_animations();
- menu_open_setting(0,hud_now_ms());pref.bright=100;key_handle(K_RIGHT);assert(pref.bright==100);
- key_handle(K_DOWN);assert(set_focus==1);
- pref.bright=50;
+ /* Verify the real four-row Display layout, not the former flat row order. */
+ apply_palette(0);display_brightness[0]=pref.bright=100;display_brightness[1]=50;
+ menu_open_setting(DISPLAY_DAY_BRIGHT,hud_now_ms());
+ assert(sheet_page==P_SET_DISPLAY&&settings_row(sheet_page,sheet_focus)==DISPLAY_DAY_BRIGHT);
+ key_handle(K_RIGHT);assert(pref.bright==100&&display_brightness[0]==100);
+ key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==DISPLAY_NIGHT_BRIGHT);
+ key_handle(K_RIGHT);assert(display_brightness[1]==60&&pref.bright==100);
+ key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==DISPLAY_DAY_CONTRAST);
+ key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==DISPLAY_NIGHT_CONTRAST);
+ key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==1&&set_focus==1);
+ display_brightness[0]=display_brightness[1]=pref.bright=50;
  for(int i=0;i<8;i++){
   char b[96],before[96];copystr(before,sizeof(before),setting_value(i,b));
   menu_open_setting(i,hud_now_ms());set_focus=i;hud_capture_ms+=3000;key_handle(K_RIGHT);

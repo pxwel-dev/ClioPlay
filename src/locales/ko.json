@@ -388,5 +388,10 @@
   "Theme deleted": "테마를 삭제했습니다",
   "Theme saved": "테마를 저장했습니다",
   "Viridian": "Viridian",
-  "Voltage": "Voltage"
+  "Voltage": "Voltage",
+  "Contrast": "명암",
+  "Day brightness": "주간 밝기",
+  "Night brightness": "야간 밝기",
+  "Day contrast": "주간 명암",
+  "Night contrast": "야간 명암"
 }

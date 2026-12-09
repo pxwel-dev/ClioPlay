@@ -970,10 +970,10 @@ def replay(
         if existing_ml_path is not None:
             old = read_existing_ml_ui(existing_ml_path)
             if old is not None:
-                # Preserve POI affinity, parking spots, auto-zoom bias, and day/night brightness.
+                # Preserve POI affinity, parking spots and auto-zoom bias.
                 ml_buf[poi_off:poi_off + MOB_ML_POI_AFF * 16] = old[poi_off:poi_off + MOB_ML_POI_AFF * 16]
                 ml_buf[park_off:park_off + MOB_ML_PARKING * 20] = old[park_off:park_off + MOB_ML_PARKING * 20]
-                ml_buf[tail_off:tail_off + 10] = old[tail_off:tail_off + 10]
+                ml_buf[tail_off:tail_off + 6] = old[tail_off:tail_off + 6]
                 preserved_ui = 1
 
         ml_bytes = bytes(ml_buf) + struct.pack('<I', fnv1a(ml_buf))

@@ -388,5 +388,10 @@
   "Theme deleted": "Design gelöscht",
   "Theme saved": "Design gespeichert",
   "Viridian": "Viridian",
-  "Voltage": "Voltage"
+  "Voltage": "Voltage",
+  "Contrast": "Kontrast",
+  "Day brightness": "Helligkeit Tag",
+  "Night brightness": "Helligkeit Nacht",
+  "Day contrast": "Kontrast Tag",
+  "Night contrast": "Kontrast Nacht"
 }

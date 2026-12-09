@@ -137,8 +137,7 @@ int main(void){
  mob_ml.stops[0].count = 3;
  mob_ml.hazards[0].key = 555; mob_ml.hazards[0].lat = 5498000; mob_ml.hazards[0].lon = -163000;
  mob_ml.hazards[0].count = 5; mob_ml.hazards[0].cold_count = 2;
- mob_ml.bright_day = 85; mob_ml.bright_day_n = 5;
- mob_ml.bright_night = 30; mob_ml.bright_night_n = 4;
+ mob_ml.reserved_ui[0]=85;mob_ml.reserved_ui[1]=30; /* must not be exported */
 
  /* 3. Start floating QR pill via CLP3:Q:S and verify frame stream + exact binary reassembly! */
  assert(phone_qr_command('S', 0) == 1);
@@ -212,7 +211,7 @@ int main(void){
    assert(body[44] == qr_pace_pct(290)); /* cold pace */
    assert(rd_u16(body + 45) == 35); /* learned_roads */
    assert(body[47] == 1 && body[48] == 1 && body[49] == 1); /* park, stop, haz */
-   assert(body[50] == 85 && body[51] == 30); /* bright day/night */
+   assert(body[50] == 0 && body[51] == 0); /* reserved */
    assert(body[52] == 2); /* 2 clustered destinations */
   }
   pos += 3 + blen;

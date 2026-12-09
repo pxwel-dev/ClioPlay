@@ -3,8 +3,8 @@
 enum {P_CLOSED,P_HOME,P_SETTINGS,P_TRIP,P_PLACES,P_NEARBY,P_NEARBY_LIST,P_STOP,P_DEST,P_PLACE,
  P_NAME,P_COORD,P_REVIEW,P_LANG,P_PHONE,P_PHONE_ACTIONS,P_PAIR,P_CONFIRM,P_SOURCE,P_SET_DISPLAY,P_SET_HUD,P_SET_NAV,P_SET_HISTORY,P_SET_SYSTEM,P_SET_COLOURS,P_SET_THEMES};
 /* Settings IDs remain stable; categories only control navigation and presentation. */
-static const struct {const char*title;int count,rows[8];} settings_groups[]={
- {"Display",6,{0,1,17,18,8,9}}, {"Personalisation",5,{26,10,11,AP_EDIT_COLOURS,AP_SAVED_THEMES}}, {"Navigation",8,{2,3,4,16,19,20,21,23}},
+static const struct {const char*title;int count,rows[9];} settings_groups[]={
+ {"Display",9,{DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,1,17,18,8,9}}, {"Personalisation",5,{26,10,11,AP_EDIT_COLOURS,AP_SAVED_THEMES}}, {"Navigation",8,{2,3,4,16,19,20,21,23}},
  {"Driving history",4,{12,13,14,15}}, {"System",6,{7,22,5,24,25,6}},
  {"Edit colours",7,{27,28,29,30,31,AP_RESET_PALETTE,AP_KEEP_COLOURS}},
  {"Saved themes",4,{AP_SLOT,AP_SLOT_SAVE,AP_SLOT_LOAD,AP_SLOT_DELETE}}
@@ -226,7 +226,7 @@ static void menu_pair(u32 now){
  copystr(menu_pair_name,sizeof(menu_pair_name),btui.device);menu_push(P_PAIR,0,now);
 }
 static void setting_adjust(int code,u32 now){
- (void)now;int row=settings_row(sheet_page,sheet_focus);if(row==AP_SLOT){appearance_slot_move(code);return;}if(row>=0&&row<SETTING_COUNT){set_focus=row;settings_key(code);}
+ (void)now;int row=settings_row(sheet_page,sheet_focus);if(display_calibration_row(row)){display_calibration_adjust(row,code);return;}if(row==AP_SLOT){appearance_slot_move(code);return;}if(row>=0&&row<SETTING_COUNT){set_focus=row;settings_key(code);}
 }
 static int menu_itinerary_index(void){
  const struct TripState*itinerary=trip_itinerary();
@@ -366,6 +366,7 @@ static void menu_key(int code,u32 now){
  if(settings_group(sheet_page)>=0){
   int row=settings_row(sheet_page,sheet_focus);
   if(row==7){language_keyboard=0;menu_push(P_LANG,pref.language,now);}
+  else if(display_calibration_row(row)){setting_adjust(K_ENTER,now);}
   else if(row==AP_SAVED_THEMES){menu_push(P_SET_THEMES,0,now);}
   else if(row==AP_SLOT){appearance_slot_move(K_RIGHT);}
   else if(row==AP_SLOT_SAVE){appearance_slot_save();}
@@ -563,7 +564,6 @@ static void menu_key(int code,u32 now){
 static void menu_tile(int x,int y,int w,int h,int chosen,int opacity){
  int old=hud_ink_alpha;hud_ink_alpha=opacity;
  round_rect(x,y,w,h,5,chosen?C_ACTIVE:C_PANEL2,chosen?15:5);
- if(chosen&&appearance_focus_mark)ui_focus_mark(x,y,h,C_ACTIVE_TEXT,15);
  hud_ink_alpha=old;
 }
 static void text_value(int x,int y,int w,const char*s,int opacity){hud_ink_alpha=opacity;box_text(x,y,w,15,0,s,C_MUTED);}
@@ -848,21 +848,20 @@ static void review_content(struct HudBox b,int selected,int opacity){
 static void menu_appearance_sample(struct HudBox b,const struct Appearance *profile,int mode,int opacity){
  const u16 *c=appearance_preview_colours(profile,mode);
  int y=b.y+b.h-34,x=b.x+10,w=b.w-20;
- int a=opacity;
- round_rect(x,y,w,24,6,map_canvas[mode],a);
- int clock_x=x+4,clock_w=72,clock_y=y+3;
- round_rect(clock_x,clock_y,clock_w,18,4,c[AP_HUD],a);
- round_rect(clock_x,clock_y,clock_w,18,4,c[AP_BORDER],a/5);
- round_rect(clock_x+1,clock_y+1,clock_w-2,16,4,c[AP_HUD],a);
+ /* Apply the sheet fade once through the ink opacity. Shape alpha tops out at 15. */
  hud_ink_alpha=opacity;
+ round_rect(x,y,w,24,6,map_canvas[mode],15);
+ int clock_x=x+4,clock_w=72,clock_y=y+3;
+ round_rect(clock_x,clock_y,clock_w,18,4,c[AP_HUD],15);
+ round_rect(clock_x,clock_y,clock_w,18,4,c[AP_BORDER],3);
+ round_rect(clock_x+1,clock_y+1,clock_w-2,16,4,c[AP_HUD],15);
  box_text(clock_x,clock_y,clock_w,18,0,"13:35",c[AP_TEXT]);
  int dock_x=clock_x+clock_w+6,dock_w=w-clock_w-14;
- round_rect(dock_x,clock_y,dock_w,18,4,c[AP_MENU],a);
+ round_rect(dock_x,clock_y,dock_w,18,4,c[AP_MENU],15);
  int tab=dock_w/3;
  box_text(dock_x,clock_y,tab,18,0,ui_tr("Trip"),c[AP_TEXT]);
- round_rect(dock_x+9,clock_y+16,tab-18,1,0,c[AP_LINE],a);
- round_rect(dock_x+tab,clock_y+1,tab,16,4,c[AP_FOCUS],a);
- if(profile->enabled&&ap_focus_needs_mark(c))ui_focus_mark(dock_x+tab,clock_y+1,16,c[AP_FOCUS_TEXT],a);
+ round_rect(dock_x+9,clock_y+16,tab-18,1,0,c[AP_LINE],15);
+ round_rect(dock_x+tab,clock_y+1,tab,16,4,c[AP_FOCUS],15);
  box_text(dock_x+tab,clock_y,tab,18,0,ui_tr("Options"),c[AP_FOCUS_TEXT]);
  box_text(dock_x+2*tab,clock_y,dock_w-2*tab-12,18,0,ui_tr("More"),c[AP_MUTED]);
  box_text(dock_x+dock_w-14,clock_y,12,18,0,">",c[AP_ACCENT]);
@@ -883,6 +882,14 @@ static void settings_content(int page,struct HudBox b,int selected,int opacity,u
   }
   y+=2;
   int i=settings_row(page,focus),row_h=pitch-2;
+  if(display_calibration_row(i)){
+   char value[96];const char*v=display_calibration_value(i,value);
+   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
+   struct RowPair p=pair_layout(b,1,display_calibration_label(i),v,1);
+   int level=display_calibration_level(i);
+   pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,level>display_calibration_min(i),level<100);
+   continue;
+  }
   if(i==AP_SLOT){
    char slot[96];appearance_slot_value(slot,appearance_slot);
    row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
@@ -1068,6 +1075,7 @@ static void menu_open(int p,int selected,u32 now){
 #ifdef HOST_TEST
 /* Native fixtures enter the same category/row used by physical input. */
 static void menu_open_setting(int row,u32 now){
+ if(row==0)row=theme_resolved?DISPLAY_NIGHT_BRIGHT:DISPLAY_DAY_BRIGHT;
  menu_open(P_SETTINGS,0,now);
  for(int g=0;g<SETTINGS_GROUP_COUNT;g++)for(int i=0;i<settings_groups[g].count;i++)if(settings_groups[g].rows[i]==row){
   sheet_focus=g+settings_has_bt();menu_push(P_SET_DISPLAY+g,i,now);set_focus=row;theme_time_part=0;return;

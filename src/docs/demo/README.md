@@ -4,10 +4,14 @@ The captures show the current Trips Preview controls. Press **OK** on
 a route choice to apply it, or press **MAP** or **BACK** to drive on the
 preselected route after starting a trip. The phone demo combines a browser
 capture of ClioPlay Link with native Carminat frames. The provenance manifest
-records the inputs used for each GIF. The 4.3.1 Personalisation clip
+records the inputs used for each GIF. The Personalisation clip
 demonstrates the expanded preset collection, Day/Night appearance, colour
 editing and two saved themes. Other clips may reuse the earlier phone
 browser panel. See the [Personalisation guide](../personalisation.md).
+
+The adaptive HUD clip demonstrates speed-based Auto-zoom and the saved
+Day/Night brightness transition, rather than brightness learning. Raw captures
+show the rendered colours, not the physical LCD or its contrast correction.
 
 ## Featured previews
 

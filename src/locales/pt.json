@@ -388,5 +388,10 @@
   "Theme deleted": "Tema eliminado",
   "Theme saved": "Tema guardado",
   "Viridian": "Viridian",
-  "Voltage": "Voltage"
+  "Voltage": "Voltage",
+  "Contrast": "Contraste",
+  "Day brightness": "Brilho diurno",
+  "Night brightness": "Brilho noturno",
+  "Day contrast": "Contraste diurno",
+  "Night contrast": "Contraste noturno"
 }

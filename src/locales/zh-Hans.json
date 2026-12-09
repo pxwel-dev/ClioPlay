@@ -388,5 +388,10 @@
   "Theme deleted": "主题已删除",
   "Theme saved": "主题已保存",
   "Viridian": "Viridian",
-  "Voltage": "Voltage"
+  "Voltage": "Voltage",
+  "Contrast": "对比度",
+  "Day brightness": "日间亮度",
+  "Night brightness": "夜间亮度",
+  "Day contrast": "日间对比度",
+  "Night contrast": "夜间对比度"
 }

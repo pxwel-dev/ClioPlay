@@ -388,5 +388,10 @@
   "Theme deleted": "ערכת הנושא נמחקה",
   "Theme saved": "ערכת הנושא נשמרה",
   "Viridian": "Viridian",
-  "Voltage": "Voltage"
+  "Voltage": "Voltage",
+  "Contrast": "ניגודיות",
+  "Day brightness": "בהירות יום",
+  "Night brightness": "בהירות לילה",
+  "Day contrast": "ניגודיות יום",
+  "Night contrast": "ניגודיות לילה"
 }

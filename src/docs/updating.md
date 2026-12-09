@@ -93,13 +93,13 @@ The update backup contains its own checksums and version information.
 
 ## 4. Compatibility
 
-ClioPlay 4.3.1 reuses Global navigation packs from 2.1.8 through 4.2.0 with CPM5 display
+ClioPlay 4.3.2 reuses Global navigation packs from 2.1.8 through 4.2.0 with CPM5 display
 maps, CPR2 v5 routing and version-2 bundle or atlas manifests. QAD7 remains the
 optional route acceleration sidecar. Exact motorway, toll and ferry avoidance
 uses matching shortcut metadata on rebuilt maps. To add highway signboards and
 lane guidance, build an optional `guidance.cpg` for the matching routing graph.
 
-The updater preserves the card's data files. The 4.3.1 runtime reads CTR4
+The updater preserves the card's data files. The 4.3.2 runtime reads CTR4
 itineraries and saves them as CTR5 when it next writes the trip. Saved places
 remain CLP2. Keep the original card backup if you may roll back to a version
 that reads CTR4 only. A trip summary receipt is stored separately in
@@ -111,6 +111,11 @@ appearance profiles and saved theme slots are stored with the other settings
 in `prefs.ini`. The previous last Custom palette migrates into the new
 collection on upgrade. Keep a card backup before updating or rolling back.
 Link backups include its independent named theme collection.
+On upgrade to 4.3.2, the previous single brightness preference initially supplies
+both Day and Night; set each explicitly in **Settings → Display**. Contrast
+starts at 0% unless a previous calibration exists. Other driving-history data
+and existing theme slots are retained. Link still uses the legacy single
+brightness field; scan the current settings before applying Link changes.
 [Personalisation and phone sync](personalisation.md)
 
 When replacing navigation packs, use the [fresh install guide](../README.md#set-up-a-card).
