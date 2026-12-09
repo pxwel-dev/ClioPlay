@@ -114,7 +114,7 @@ def refresh(output=DEFAULT,check=False,reuse_previews=False):
   stage=Path(td)
   for name,p in files.items():
    if name in generated:continue
-   dest=stage/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,dest);dest.chmod(0o755 if name.startswith('src/') and p.stat().st_mode&0o111 or name.endswith('.command') else 0o644)
+   dest=stage/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,dest);dest.chmod(0o755 if name.startswith('src/') and p.stat().st_mode&0o111 or name.endswith('.command') or name == 'Install.sh' else 0o644)
   for name,raw in generated.items():
    dest=stage/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(raw)
   # Catch an edit during verification/copying before touching the delivery tree.

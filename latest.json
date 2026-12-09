@@ -1,6 +1,6 @@
 {
   "format": "clioplay-latest-1",
-  "updated_at": "2026-12-09T11:26:45+00:00",
+  "updated_at": "2026-12-09T11:37:58+00:00",
   "edition": "Global",
   "version": "4.4.0",
   "payload": "Source package, current binaries, legacy bootstrap, fresh-install and software-update tools; no vendor firmware, navigation packs or companion website",
@@ -1139,7 +1139,7 @@
     "tools/publication.py": "2e822cb1df6d2950aac65d03cae8ae1f3a98a87344612b5a7b7d4bb53a4e42bd",
     "tools/publication_install.py": "12c6a349e5edfdb267c07202312c962bc93f37297d9ca3b3042420e300961840",
     "tools/rebuild_arm.py": "c9486ce954b5a477f7cc6147a380e8e8c304af345a5aba641151a570f8ff7e60",
-    "tools/refresh_latest.py": "c4672741bfa8131df9dd3965fbba41efb29399c825282c280bff8dc647374e8d",
+    "tools/refresh_latest.py": "dccf0587da9c864a3903efef89fab0b80fd5ae87fe15ea6c1088f2ac3d3a7f3e",
     "tools/regenerate_gifs.py": "c379822e20a5273b31292482f46be2d95e99432131855ee56d0737109b9ec65b",
     "tools/release_version.py": "60af5fa9cfbd5fac724ae4f97d2b360517e37c365a966e5cbe789eb437e5871f",
     "tools/render_gallery.py": "648b2971b72cad9386341b1aff58564b2e3f8340bf460ffe139e8bd1ed2590fc",
@@ -1150,7 +1150,7 @@
     "tools/replay_history.py": "c863ccaa1b4711bb4eeba15a52f5f76bb6e67883fa7e1f064bf2bc5df1aeaf15",
     "tools/runtime_integrity.py": "d90f5996548ca4383a5574ee18556b56d69bfeafb337043bc0b72d422f830d61",
     "tools/test-cswd.py": "09f803bb41e6b47d356451f4d3b146daedbe94af05f8db90ef27b6a1c1f33dbf",
-    "tools/test_desktop_package.py": "bbb04d090158a6950d32a32503bb2f7b80a6305221d71665540145d7c3966d48",
+    "tools/test_desktop_package.py": "357e1b2be2f36f97ce94e278f70d9b1fc3459fd3ca762319b372ed302f3bcd7b",
     "tools/text_engine.py": "27a244e41899759de3ba647490d7e8d1971b2bf003a9ae608bbc3fb748910360",
     "tools/update_card.py": "ea524f3a7ad6495af3519b5fd26e38931e22f1be59b5442e37eac42fd3f21362",
     "tools/verify.py": "4540cbfb96be2f70253525fd4a299af57ea4df73227e9f19d966678b0ed14c44",
@@ -2715,7 +2715,7 @@
     "src/tools/publication.py": "2e822cb1df6d2950aac65d03cae8ae1f3a98a87344612b5a7b7d4bb53a4e42bd",
     "src/tools/publication_install.py": "12c6a349e5edfdb267c07202312c962bc93f37297d9ca3b3042420e300961840",
     "src/tools/rebuild_arm.py": "c9486ce954b5a477f7cc6147a380e8e8c304af345a5aba641151a570f8ff7e60",
-    "src/tools/refresh_latest.py": "c4672741bfa8131df9dd3965fbba41efb29399c825282c280bff8dc647374e8d",
+    "src/tools/refresh_latest.py": "dccf0587da9c864a3903efef89fab0b80fd5ae87fe15ea6c1088f2ac3d3a7f3e",
     "src/tools/regenerate_gifs.py": "c379822e20a5273b31292482f46be2d95e99432131855ee56d0737109b9ec65b",
     "src/tools/release_version.py": "60af5fa9cfbd5fac724ae4f97d2b360517e37c365a966e5cbe789eb437e5871f",
     "src/tools/render_gallery.py": "648b2971b72cad9386341b1aff58564b2e3f8340bf460ffe139e8bd1ed2590fc",
@@ -2726,7 +2726,7 @@
     "src/tools/replay_history.py": "c863ccaa1b4711bb4eeba15a52f5f76bb6e67883fa7e1f064bf2bc5df1aeaf15",
     "src/tools/runtime_integrity.py": "d90f5996548ca4383a5574ee18556b56d69bfeafb337043bc0b72d422f830d61",
     "src/tools/test-cswd.py": "09f803bb41e6b47d356451f4d3b146daedbe94af05f8db90ef27b6a1c1f33dbf",
-    "src/tools/test_desktop_package.py": "bbb04d090158a6950d32a32503bb2f7b80a6305221d71665540145d7c3966d48",
+    "src/tools/test_desktop_package.py": "357e1b2be2f36f97ce94e278f70d9b1fc3459fd3ca762319b372ed302f3bcd7b",
     "src/tools/text_engine.py": "27a244e41899759de3ba647490d7e8d1971b2bf003a9ae608bbc3fb748910360",
     "src/tools/update_card.py": "ea524f3a7ad6495af3519b5fd26e38931e22f1be59b5442e37eac42fd3f21362",
     "src/tools/verify.py": "4540cbfb96be2f70253525fd4a299af57ea4df73227e9f19d966678b0ed14c44",
@@ -2751,7 +2751,7 @@
     "src/tools/verify_splash.py": "b4070f1f9dde63797bdaeb8f250bfddcfad8880fc11b2fa7f28736e52e1a2a5a",
     "src/tools/verify_text_cache.py": "aa5cad2c209ae1e03e8cf28b60e4b2d5888a484b6a25475d2c2efd4d90b1f80a",
     "src/tools/verify_unicode.py": "ee9416a59d936efa7a266a46b79622d1950a198fe4f7afb8ef922430159fda52",
-    "SHA256SUMS": "621d4ff400824c5988edb14312db9aaebd5090f956dda5bd7968cd59e0bfe086"
+    "SHA256SUMS": "11c8616729c574d7087914b5fd0352af056b3a91956a1fc1d3416b084b2478b7"
   },
   "checks": {
     "publication": {

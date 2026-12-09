@@ -29,7 +29,7 @@ def main():
             command=['cmd.exe','/d','/c','Install.cmd','--self-test']
         else:
             env['PATH']='/usr/bin:/bin:/usr/sbin:/sbin'
-            command=['/bin/bash','Install.sh','--self-test']
+            command=[str(root/'Install.sh'),'--self-test']
         for i in range(2):
             run=subprocess.run(command,cwd=root,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                                text=True,encoding='utf-8',errors='replace',check=False)
