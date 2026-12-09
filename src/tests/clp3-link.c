@@ -58,6 +58,16 @@ static void test_prefs_codec(void){
  assert(strstr(ack,"SEQ=10\n")&&strstr(ack,"RES=OK\n")&&strstr(ack,"CHIME=3\n"));
  /* Ensure prefs.ini persistence includes navchimes. */
  save_prefs();pref.nav_chimes=0;load_prefs();assert(pref.nav_chimes==2);
+ assert(display_brightness[1]==80);
+ display_brightness[0]=90;
+ /* An unchanged legacy brightness field must not replace the target mode. */
+ packed[1]=80;packed[2]=(u8)((packed[2]&~3u)|THEME_DAY);
+ assert(clio_prefs_unpack_ex(packed,1));
+ assert(theme_resolved==0&&pref.bright==90&&display_brightness[1]==80);
+ /* A changed legacy value applies only to the resolved mode. */
+ packed[1]=60;assert(clio_prefs_unpack_ex(packed,1));
+ assert(pref.bright==60&&display_brightness[0]==60&&display_brightness[1]==80);
+ display_brightness[0]=display_brightness[1]=pref.bright=50;
 }
 static void test_atomic_trip_and_out_of_map(void){
  reset_state();

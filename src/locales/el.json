@@ -388,5 +388,10 @@
   "Theme deleted": "Το θέμα διαγράφηκε",
   "Theme saved": "Το θέμα αποθηκεύτηκε",
   "Viridian": "Viridian",
-  "Voltage": "Voltage"
+  "Voltage": "Voltage",
+  "Contrast": "Αντίθεση",
+  "Day brightness": "Φωτεινότητα ημέρας",
+  "Night brightness": "Φωτεινότητα νύχτας",
+  "Day contrast": "Αντίθεση ημέρας",
+  "Night contrast": "Αντίθεση νύχτας"
 }

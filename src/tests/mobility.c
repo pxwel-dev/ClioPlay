@@ -603,7 +603,7 @@ static void ml_features(void){
  assert(strstr(jbuf,"-")!=0&&strstr(jbuf,"min")!=0);
  pref.learn_history=0;hud_journey_text(jbuf,sizeof(jbuf));assert(strstr(jbuf,"-")==0);pref.learn_history=1;
  ml_route_var_ds=0;
- /* 5: Adaptive auto-zoom (aligned bands + hysteresis + sustained override) & Day/Night brightness */
+ /* 5: Adaptive auto-zoom (aligned bands + hysteresis + sustained override) */
  menu_reset(hud_now_ms());bt_control_mode=0;mh.minlvl=0;mh.maxlvl=6;
  pref.autozoom=1;screen=SCR_MAP;freecam=0;modal=MOD_NONE;zoom_override=-1;
  assert(ml_zoom_band(240)==0&&ml_zoom_band(250)==1&&ml_zoom_band(440)==1&&ml_zoom_band(450)==2);
@@ -650,13 +650,13 @@ static void ml_features(void){
  mob_ml.zoom_bias_q4[1]=0;mob_ml.zoom_samples[1]=0;
  hud_navigation.kind=HUD_NONE;hud_capture_ms+=2000u;
  gps.mph10=300;auto_zoom_level=6;assert(speed_auto_zoom()==6);
- ml_note_brightness(0,90);ml_note_brightness(0,90);
- ml_note_brightness(1,30);ml_note_brightness(1,30);
- assert(ml_learned_brightness(0)==90&&ml_learned_brightness(1)==30);
+ display_brightness[0]=90;display_brightness[1]=30;
+ pref.learn_history=0; /* calibration does not depend on recording */
  pref.theme=THEME_AUTO;theme_resolved=0;pref.bright=80;
  gps.hour=23;gps.min=0;pref.day_start=420;pref.night_start=1200;pref.hoff=0;pref.moff=0;
  refresh_theme();assert(theme_resolved==1&&pref.bright==30);
  gps.hour=12;refresh_theme();assert(theme_resolved==0&&pref.bright==90);
+ pref.learn_history=1;display_brightness[0]=display_brightness[1]=pref.bright=50;
  /* 6: Nearby POI affinity & Usual Parking spot */
  ml_record_poi_use(6,5497200,-161000,"SHELL");
  ml_record_poi_use(6,5497200,-161000,"SHELL");
@@ -957,7 +957,7 @@ static void ml_features(void){
  /* MML1 persistence round-trip, corrupt rejection, and full wipe on mob_clear() */
  assert(ml_save());
  ml_reset();assert(mob_ml.road_cls[3].count==0&&ml_hazard_level(991u,0)==0);
- ml_load();assert(mob_ml.road_cls[3].count==9&&mob_ml.road_cls[3].cold_count==4&&ml_hazard_level(991u,0)==1&&ml_learned_brightness(1)==30);
+ ml_load();assert(mob_ml.road_cls[3].count==9&&mob_ml.road_cls[3].cold_count==4&&ml_hazard_level(991u,0)==1&&!mob_ml.reserved_ui[0]);
  FILE*cf=fopen(MOB_ML_FILE,"r+b");assert(cf);fseek(cf,64,SEEK_SET);fputc(0xff,cf);fclose(cf);
  ml_load();assert(mob_ml.road_cls[3].count==0&&ml_hazard_level(991u,0)==0);
  assert(ml_save());mob_clear();assert(fopen(MOB_ML_FILE,"rb")==0);

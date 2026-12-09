@@ -57,8 +57,24 @@ if the distribution is not installed or needs updating.
 ## Run the installer
 
 Double-click **Install.cmd** in the extracted ClioPlay folder. The launcher checks
-Ubuntu and its tools, then opens the guided installer. At its prompts, use WSL
-paths:
+Ubuntu and its tools, then opens the guided installer. Parallel regional map
+extraction and construction are enabled by default inside WSL. Automatic worker
+selection uses the CPU and memory available to Ubuntu. To opt out, run from
+PowerShell in the project folder:
+
+```powershell
+$env:CLIOPLAY_PIPELINE = '0'
+.\Install.cmd
+Remove-Item Env:CLIOPLAY_PIPELINE
+```
+
+Advanced users can set `CLIOPLAY_EXTRACT_JOBS` and `CLIOPLAY_BUILD_JOBS` in the
+same PowerShell session; the launcher forwards these values into WSL. Do not
+run multiple installers against the same build directory. A large PBF and
+build workspace on Ubuntu's Linux filesystem can be faster than `/mnt/c`.
+For a direct Ubuntu invocation, use `CLIOPLAY_PIPELINE=1 python3 install.py`.
+
+At its prompts, use WSL paths:
 
 | Windows location | Path to enter in the installer |
 | --- | --- |

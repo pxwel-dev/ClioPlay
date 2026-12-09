@@ -196,7 +196,7 @@ journey card and the **Trip** drawer in **MAP** display a realistic range (for e
 also factors in reliability so volatile bottlenecks lose tie-breaks to steadier
 alternatives.
 
-### Adaptive Auto-zoom and Day/Night brightness
+### Adaptive Auto-zoom
 
 - **Auto-zoom:** manual zoom overrides while driving in **Auto zoom** are
   tracked across three speed regimes aligned with Auto zoom’s hysteresis tiers
@@ -209,10 +209,6 @@ alternatives.
   direction, Auto zoom gently shifts by `±1` zoom level in that band (always
   clamped to Z4–Z9); a single sustained override in the opposite direction
   cancels the shift back to neutral.
-- **Brightness:** manual brightness changes in **Settings → Display** are
-  remembered separately for Day and Night palettes. Once at least two
-  adjustments are learned for a theme, **Auto** Day↔Night switches automatically
-  apply your preferred brightness level (rounded to 10% steps).
 
 ### Learned Nearby-POI affinity and Usual Parking
 
@@ -398,7 +394,7 @@ with a bug report or include them in Git/publication packages.
 | `clio843/mobility.tmp` | Temporary replacement model during a save. |
 | `clio843/mobility-places.dat` | Private, checksummed frequent-place prompt locations. |
 | `clio843/mobility-places.tmp` | Temporary replacement of the prompt record. |
-| `clio843/mobility-ml.dat` | Checksummed companion ML model (`MML1`: road classes, chains, stops, preferred arcs, variance, POI affinity, parking, hazards, zoom/brightness). |
+| `clio843/mobility-ml.dat` | Checksummed companion ML model (`MML1`: road classes, chains, stops, preferred arcs, variance, POI affinity, parking, hazards, zoom). |
 | `clio843/mobility-ml.tmp` | Temporary replacement companion model during a save. |
 
 The raw format is 28 bytes per little-endian record (approximately 101 kB
@@ -443,8 +439,8 @@ python3 tools/inspect_history.py /path/to/card/clio843/history.prev.dat /path/to
   (Python stdlib only, strictly local, never prints raw coordinates) reads
   `history.prev.dat` and `history.dat`, runs pure-Python DBSCAN endpoint
   denoising, snaps 1 Hz traces onto a single CPR2 v5 `route.cpr` or multi-region
-  `atlas.cpa` maps folder, preserves existing UI preferences (Auto-zoom,
-  Day/Night brightness, POI affinity and usual parking) from `mobility-ml.dat`,
+  `atlas.cpa` maps folder, preserves existing learned preferences (Auto-zoom,
+  POI affinity and usual parking) from `mobility-ml.dat`,
   and writes verified `mobility.dat` (`MOB1`) and `mobility-ml.dat` (`MML1`):
 
 ```sh

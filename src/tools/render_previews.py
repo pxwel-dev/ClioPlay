@@ -370,7 +370,7 @@ def main():
             'v224-ml-adaptive-hud.gif': (
                 'Real Edinburgh (Princes Street) map tiles demonstrating production '
                 'ml_note_zoom_override() speed-band Auto-zoom personalisation and '
-                'ml_learned_brightness() automatic Day-to-Night brightness adjustment '
+                'the saved Day-to-Night brightness calibration '
                 'on an Auto theme transition.'),
             'v225-gps-panel.gif': (
                 'Real Liverpool Waterfront (Liver Street to Lime Street) driving map '

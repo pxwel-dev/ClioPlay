@@ -388,5 +388,10 @@
   "Theme deleted": "Тему видалено",
   "Theme saved": "Тему збережено",
   "Viridian": "Viridian",
-  "Voltage": "Voltage"
+  "Voltage": "Voltage",
+  "Contrast": "Контраст",
+  "Day brightness": "Денна яскравість",
+  "Night brightness": "Нічна яскравість",
+  "Day contrast": "Денний контраст",
+  "Night contrast": "Нічний контраст"
 }

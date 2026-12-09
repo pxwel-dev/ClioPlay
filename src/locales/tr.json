@@ -388,5 +388,10 @@
   "Theme deleted": "Tema silindi",
   "Theme saved": "Tema kaydedildi",
   "Viridian": "Viridian",
-  "Voltage": "Voltage"
+  "Voltage": "Voltage",
+  "Contrast": "Kontrast",
+  "Day brightness": "Gündüz parlaklık",
+  "Night brightness": "Gece parlaklık",
+  "Day contrast": "Gündüz kontrast",
+  "Night contrast": "Gece kontrast"
 }

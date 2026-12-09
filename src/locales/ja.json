@@ -388,5 +388,10 @@
   "Theme deleted": "テーマを削除しました",
   "Theme saved": "テーマを保存しました",
   "Viridian": "Viridian",
-  "Voltage": "Voltage"
+  "Voltage": "Voltage",
+  "Contrast": "コントラスト",
+  "Day brightness": "昼の明るさ",
+  "Night brightness": "夜の明るさ",
+  "Day contrast": "昼のコントラスト",
+  "Night contrast": "夜のコントラスト"
 }
