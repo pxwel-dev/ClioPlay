@@ -54,16 +54,17 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
 - **Fast wake (opt-in Suspend-to-RAM):** disabled by default (`fastwake=0` in
   `prefs.ini`). When enabled in **Settings → System → Fast wake**, turning off
   the ignition places the Carminat head unit into Linux Suspend-to-RAM instead of
-  a full shutdown. On wake, ClioPlay verifies the original SD card, then
-  restores the map and vehicle services in parallel. Startup copies the
-  small runtime binaries into RAM (`/tmp/clioplay-bin/`) so ClioPlay can close
-  open map/font files, stop Bluetooth helpers, and cleanly unmount the SD card
-  before suspending. ClioPlay arms and checks the hardware RTC wake alarm using **Settings → System → Sleep timeout** (`sleeptimeout` in minutes,
+  a full shutdown. When the ignition comes back on, ClioPlay verifies the
+  original SD card, then restores the map and vehicle services in parallel.
+  Startup copies the small runtime binaries into RAM (`/tmp/clioplay-bin/`)
+  so ClioPlay can close open map/font files, stop Bluetooth helpers, and cleanly
+  unmount the SD card before suspending. ClioPlay arms and checks the hardware
+  RTC wake alarm using **Settings → System → Sleep timeout** (`sleeptimeout` in minutes,
   default `1440` = `1d`, hard-capped to `15..10080` = `15m..7d`; out-of-range
-  manual edits to `prefs.ini` are clamped and rewritten on load) so a parked
-  head unit automatically powers down completely after the configured limit to
-  protect the vehicle battery. If RAM staging, SD unmount, or RTC alarm arming
-  fails, ClioPlay automatically falls back to a normal full shutdown. If the SD
+  manual edits to `prefs.ini` are clamped and rewritten on load). When the alarm
+  wakes the head unit and the ignition is still off, ClioPlay completes shutdown
+  before restoring the display or vehicle services. If RAM staging, SD unmount,
+  or RTC alarm arming fails, ClioPlay falls back to a normal full shutdown. If the SD
   card is swapped while asleep, wake detects the change and triggers a clean
   cold reboot. Waking within 30 minutes continues an active route directly;
   waking after 30 minutes or more prompts **Resume saved trip?**. Hardware
@@ -437,7 +438,8 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 The release version is shown at the bottom of Settings.
 
 In **Personalisation**, choose one of ten built-in appearances or open **Edit colours** while parked.
-The sample HUD shows the selected Day or Night palette as you adjust it.
+The sample clock and **Trip** underline show the selected Day or Night palette
+as you adjust it.
 Choose **Keep colours** to apply your edits. Open **Saved themes** to store up
 to eight independent palettes in numbered slots. Link supports up to eight
 named themes, previews and backups. The active palette syncs between devices;

@@ -48,7 +48,7 @@ If you turn on **Learn driving history**, ClioPlay learns from the roads you act
 
 ### Make it yours
 
-Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
+Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. **Edit colours** shows the palette you are editing on the clock and the underline beneath **Trip**. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
 
 **Settings → Display** saves Day and Night brightness and contrast separately.
 Adjust either mode directly; software shadow correction helps distinguish dark
@@ -57,7 +57,7 @@ without a vertical side marker. [Display calibration](src/docs/personalisation.m
 
 ### Music, trip summaries and Fast wake
 
-Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The car's controls still handle volume. At the end of a drive, **Trip Summary** can show distance, time and speed; scan its QR code with Link to keep a trip receipt on your phone. Turn on opt-in **Fast wake** in **Settings → System** to put the head unit into low-power Suspend-to-RAM at ignition-off for faster restarts, with an automatic **Sleep timeout** (up to 7 days) that completes a full power-off to protect the car battery. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
+Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The car's controls still handle volume. At the end of a drive, **Trip Summary** can show distance, time and speed. Scan its QR code with Link to keep a trip receipt on your phone. Turn on **Fast wake** in **Settings → System** to suspend the head unit at ignition-off for faster restarts. At the **Sleep timeout** (up to 7 days), the unit powers down fully if the ignition is still off. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
 
 ## Compatibility
 
