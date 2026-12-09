@@ -1,106 +1,86 @@
 # Install from Windows
 
-Use **Install.cmd**. It runs the same guided ClioPlay installer through
-**WSL 2 with Ubuntu 24.04**, which provides the map-building tools. Windows
-Python, macOS and a separate ARM cross-compiler are not needed to install the
-included programs. This is a WSL-based Windows path, not a native Windows builder.
-
-## Updating an existing card
-
-For an existing ClioPlay installation, use the [software-only update guide](src/docs/updating.md). It supports native Windows Python 3.11+ and does not require WSL or map-building tools. The remaining instructions are for a fresh install.
-
-## One-time setup
-
-On Windows 11, or Windows 10 version 2004/build 19041 or newer, open PowerShell
-**as administrator** and run:
+Download **ClioPlay-4.4.0.zip** and its checksum from the [official release](https://github.com/pxwel-dev/ClioPlay/releases). Verify it in PowerShell:
 
 ```powershell
-wsl --install -d Ubuntu-24.04
+Get-FileHash .\ClioPlay-4.4.0.zip -Algorithm SHA256
+Get-Content .\ClioPlay-4.4.0.zip.sha256
 ```
 
-Restart if prompted. Open **Ubuntu 24.04** from Start and create its Linux user
-account. In that Ubuntu window, install the desktop tools:
+Compare the hashes, extract the complete archive to a local folder (for example
+`C:\ClioPlay`), and double-click **Install.cmd**. Windows x64 (Windows 10 1903+
+or Windows 11) is the target; Windows ARM64 native support is not validated.
+
+## One-time prerequisites
+
+1. Install [Miniforge for Windows x86-64](https://github.com/conda-forge/miniforge/releases/latest)
+   with the default Just Me installation. Do not need to change the global Python
+   registration. If installed elsewhere, use the Miniforge Prompt, navigate to the
+   extracted directory and run `Install.cmd`.
+2. For fresh map builds only, install **Visual Studio 2022 Build Tools** from
+   [Microsoft](https://aka.ms/vs/17/release/vs_BuildTools.exe) (or use an
+   existing Visual Studio 2022 installation). Select **Desktop development with
+   C++**, including MSVC v143 x64/x86 build tools and a Windows 10/11 SDK.
+   CMake is installed locally by ClioPlay. A software-only update does not need
+   Visual Studio, Osmium, CMake or 7-Zip.
+3. Open `Install.cmd`. Choose your action. For map builds, approve the private
+   environment download and local helper compilation when prompted. The installer
+   fetches Python, Osmium, 7-Zip and Python libraries directly via Conda/PyPI.
+   ClioPlay enables UTF-8 application manifests in its **private** Python and
+   Osmium executable copies to support international filenames; it does not change
+   the system locale, Conda base, or provider package cache. These modified local
+   copies are not distributed and their original signatures may no longer apply.
+
+Dependencies live under `%LOCALAPPDATA%\ClioPlay\desktop` by default, separate
+from the source folder. Existing environments and locally built helpers are reused
+on subsequent runs. No WSL is required for the native path.
+
+## Install or update a card
+
+1. Turn off Carminat and back up the entire existing card to a private folder.
+2. Insert a FAT32-formatted SDHC card (2–32 GB recommended) mounted in Windows.
+3. Choose Fresh installation / replace maps, then search Geofabrik or choose
+   an existing `.osm.pbf`. Review coverage. Parallel builds are enabled by default.
+4. Select the actual card by drive letter, label and capacity, then confirm.
+5. Safely eject after completion. Insert it with the car off.
+
+For compatible existing maps choose Software-only update. No new firmware or
+map build is needed. See [update guide](src/docs/updating.md).
+
+## Troubleshooting
+
+In Command Prompt from the extracted folder:
+
+```bat
+Install.cmd --setup
+Install.cmd --doctor
+Install.cmd --repair
+Install.cmd --self-test
+Install.cmd --sequential
+Install.cmd --data-dir D:\ClioPlay-work
+```
+
+`--doctor` never installs dependencies; `--setup` asks before installing. For
+unusual Conda prefix issues (spaces, special characters or path length), choose
+an existing writable local location outside the release with `--env-dir`, or set
+`CLIOPLAY_ENV_DIR`. Keep that setting consistent. Use a short path for the
+Miniforge installation itself. Do not disable antivirus or security features.
+
+Resume from the main menu after interruptions. Do not use the SD card as map
+scratch storage. For advanced users, an existing correctly configured native
+Python/Osmium/CMake/Visual Studio environment can use `--system`; it is not
+modified by ClioPlay. The Unicode tool probe must pass.
+
+## Optional WSL source fallback
+
+If you prefer WSL 2 with Ubuntu 24.04, open Ubuntu directly and run:
 
 ```sh
 sudo apt update
 sudo apt install python3 python3-venv python3-pip build-essential osmium-tool cabextract
+cd /mnt/c/ClioPlay/ClioPlay-4.4.0
+CLIOPLAY_PIPELINE=1 python3 src/install.py
 ```
 
-The installer creates its own Python environment and installs the pinned map
-libraries automatically. Internet access is needed for dependencies and the
-verified official firmware download.
-
-See Microsoft's [WSL setup](https://learn.microsoft.com/en-us/windows/wsl/install)
-and [WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)
-if the distribution is not installed or needs updating.
-
-## Prepare the card
-
-1. Download/extract the whole ClioPlay repository to a local Windows folder.
-   Run it from the extracted folder, not inside the ZIP.
-2. Download one or more `.osm.pbf` extracts covering your journeys from
-   [Geofabrik Downloads](https://download.geofabrik.de/).
-3. Insert the SD card. Check its drive letter in File Explorer.
-4. If the card is not already visible in Ubuntu, mount its Windows drive letter.
-   **For a card shown as `E:` only**, run in Ubuntu:
-
-   ```sh
-   sudo mkdir -p /mnt/e
-   sudo mount -t drvfs E: /mnt/e
-   ```
-
-   Substitute your actual card letter. This mounts the existing filesystem; it
-   does not format it. Use the Windows drive-letter method for a card reader,
-   not `wsl --mount` with a physical-disk number. See Microsoft's
-   [drive-letter mounting guidance](https://learn.microsoft.com/en-us/windows/wsl/wsl2-mount-disk#differences-between-mounting-an-external-drive-with-windows-formatting-versus-linux-formatting).
-
-## Run the installer
-
-Double-click **Install.cmd** in the extracted ClioPlay folder. The launcher checks
-Ubuntu and its tools, then opens the guided installer. Parallel regional map
-extraction and construction are enabled by default inside WSL. Automatic worker
-selection uses the CPU and memory available to Ubuntu. To opt out, run from
-PowerShell in the project folder:
-
-```powershell
-$env:CLIOPLAY_PIPELINE = '0'
-.\Install.cmd
-Remove-Item Env:CLIOPLAY_PIPELINE
-```
-
-Advanced users can set `CLIOPLAY_EXTRACT_JOBS` and `CLIOPLAY_BUILD_JOBS` in the
-same PowerShell session; the launcher forwards these values into WSL. Do not
-run multiple installers against the same build directory. A large PBF and
-build workspace on Ubuntu's Linux filesystem can be faster than `/mnt/c`.
-For a direct Ubuntu invocation, use `CLIOPLAY_PIPELINE=1 python3 install.py`.
-
-At its prompts, use WSL paths:
-
-| Windows location | Path to enter in the installer |
-| --- | --- |
-| `C:\Users\you\Downloads\region.osm.pbf` | `/mnt/c/Users/you/Downloads/region.osm.pbf` |
-| SD card `E:\` mounted as above | `/mnt/e` |
-
-Enter each map path in turn, then press Enter on an empty prompt to start. Use
-matching snapshot downloads for multiple regions. Confirm the coverage, wait
-for the navigation build, then review and confirm
-the SD-card target. Existing preferences, pairings and saved places are retained;
-replaced files are backed up. The launcher never selects or formats a disk.
-
-After installation, close any Ubuntu terminals using the card, run `sync` and
-`sudo umount /mnt/e` in Ubuntu (using your card's mount path), then safely eject
-the card in Windows. Keep the car off while preparing the card.
-
-For a different installed Ubuntu distribution, run from PowerShell in the project
-folder, replacing the distribution name:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\src\tools\install_windows.ps1 -Distribution Ubuntu-24.04
-```
-
-The script's execution-policy override applies only to that PowerShell process.
-The optional local check `src/tests/test_windows_launcher.ps1` checks syntax,
-prerequisite failures, path forwarding and installer exit codes with a mocked
-WSL command. Run it manually in PowerShell; no automatic GitHub Actions workflow
-is included. An actual Windows/WSL card installation and vehicle boot still
-require manual validation.
+Use Linux paths, including manually mounted FAT32 card roots. This is a separate
+legacy CLI path, not required for native Windows. See [desktop distribution](src/docs/desktop-distribution.md).

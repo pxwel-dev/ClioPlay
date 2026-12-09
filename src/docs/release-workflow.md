@@ -1,5 +1,7 @@
 # ClioPlay rebuild and release workflow
 
+For v4.4, the shared release ZIP contains only the normal ClioPlay publication. The five-platform CI matrix provisions desktop dependencies locally from providers and verifies parity. See [desktop setup and distribution](desktop-distribution.md) for release and licence gates. The ARM rebuild and source-publication workflow below remains authoritative.
+
 This guide is for anyone rebuilding ClioPlay from source, whether for personal
 use, development, a contribution or an official release. It complements the
 [build guide](../BUILDING.md), which explains compiler requirements, optional
@@ -310,6 +312,41 @@ git push
 
 If no upstream is configured, choose the intended remote and branch explicitly.
 Git tags and hosted releases are separate, optional maintainer operations.
+
+## 7. Publish a versioned release automatically
+
+After the reviewed release changes are merged into `main`, check that the
+working tree is clean and the main-branch verification has passed. Confirm
+that the version, ARM build reports, publication and matching changelog
+section are current. Before pushing a release tag, review the distribution
+obligations and any outstanding physical hardware validation in the
+[desktop distribution guide](desktop-distribution.md).
+
+From the repository root:
+
+```sh
+git switch main
+git pull --ff-only origin main
+python3 src/tools/refresh_latest.py --check
+python3 src/tools/verify_publication.py
+version=$(cat src/VERSION)
+git tag -a "v$version" -m "ClioPlay v$version"
+git push origin "v$version"
+```
+
+A stable numeric `v` tag matching `src/VERSION` and reachable from `main`
+triggers the unified package build, five-platform local setup/Unicode tests,
+CPR2/QAD7 parity and complete release regression suite. Only when all pass
+will the workflow create a draft GitHub Release, upload the ZIP and checksum,
+verify the hosted bytes and make the release public. The workflow takes notes
+from the corresponding `## Version` section of the changelog. No manual asset
+upload is needed for a successful release. PR and manually dispatched runs
+never publish releases. Do not move a published tag or overwrite existing
+assets: fix failures and rerun the tagged workflow if its inputs are unchanged,
+or publish a new version if the code changed. The established routing fixture
+hashes remain an intentional regression gate; if a future change legitimately
+changes the format/fixture, review and update those expectations explicitly.
+ClioPlay Link remains a separate deployment after the release is live.
 
 ## Troubleshooting
 

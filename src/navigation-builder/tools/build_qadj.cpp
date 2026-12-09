@@ -7,11 +7,7 @@
 #include <vector>
 #include <algorithm>
 #include <unordered_map>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <unistd.h>
-#include <sys/mman.h>
+#include "desktop_io.h"
 
 static uint16_t rd16(const unsigned char* p){return (uint16_t)p[0]|((uint16_t)p[1]<<8);}
 static uint32_t rd32(const unsigned char* p){return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);}
@@ -19,7 +15,7 @@ static int32_t rds32(const unsigned char* p){return (int32_t)rd32(p);}
 static void wr16(unsigned char* p,uint16_t v){p[0]=(unsigned char)v;p[1]=(unsigned char)(v>>8);}
 static void wr32(unsigned char* p,uint32_t v){p[0]=(unsigned char)v;p[1]=(unsigned char)(v>>8);p[2]=(unsigned char)(v>>16);p[3]=(unsigned char)(v>>24);}
 static void die(const std::string& s){std::fprintf(stderr,"build_qadj: %s\n",s.c_str());std::exit(2);}
-static void write_all(int fd,const unsigned char* p,size_t n){while(n){ssize_t w=::write(fd,p,n);if(w<0){if(errno==EINTR)continue;die(std::string("write failed: ")+std::strerror(errno));}if(!w)die("short write");p+=w;n-=(size_t)w;}}
+static void write_all(int fd,const unsigned char* p,size_t n){while(n){std::int64_t w=cp_io::write(fd,p,n);if(w<0){if(errno==EINTR)continue;die(std::string("write failed: ")+std::strerror(errno));}if(!w)die("short write");p+=w;n-=(size_t)w;}}
 
 static const size_t CPR_HDR_SIZE=108;
 static const size_t CPR_NODE_SIZE=40;
@@ -45,12 +41,12 @@ static uint32_t sat_add(uint32_t a,uint32_t b){return a>0xffffffffu-b?0xffffffff
 static uint32_t ratio_q16(uint32_t num,uint32_t den){if(!den||!num)return 0;if(num>=den)return 65536u;while(den>65535u){den=(den+1u)>>1;num=(num+1u)>>1;if(num>=den)return 65536u;}return (num<<16)/den;}
 static uint32_t seg_m(int32_t la0,int32_t lo0,int32_t la1,int32_t lo1){uint32_t q=seg_units(la0,lo0,la1,lo1);return (q*111u+50u)/100u;}
 
-int main(int argc,char**argv){
- if(argc!=3){std::fprintf(stderr,"Usage: %s route.cpr route.qadj\n",argv[0]);return 2;}
- const char* in=argv[1];const char* out=argv[2];
- int fd=::open(in,O_RDONLY);if(fd<0)die(std::string("open route.cpr failed: ")+std::strerror(errno));
- struct stat st{};if(fstat(fd,&st)||st.st_size<(off_t)CPR_HDR_SIZE)die("route.cpr too small");size_t sz=(size_t)st.st_size;
- unsigned char* m=(unsigned char*)mmap(nullptr,sz,PROT_READ,MAP_PRIVATE,fd,0);if(m==MAP_FAILED)die(std::string("mmap failed: ")+std::strerror(errno));
+int CP_MAIN(int argc,cp_arg**argv){
+ if(argc!=3){std::fprintf(stderr,"Usage: build_qadj route.cpr route.qadj\n");return 2;}
+ const cp_io::path in=argv[1],out=argv[2];
+ int fd=cp_io::open_read(in);if(fd<0)die(std::string("open route.cpr failed: ")+std::strerror(errno));
+ auto length=cp_io::size(fd);if(length<(std::int64_t)CPR_HDR_SIZE||static_cast<uint64_t>(length)>0xffffffffULL||static_cast<uint64_t>(length)>std::numeric_limits<size_t>::max())die("route.cpr size invalid");size_t sz=(size_t)length;
+ unsigned char* m=cp_io::map_read(fd,sz);if(!m)die(std::string("mmap failed: ")+std::strerror(errno));
  if(std::memcmp(m,"CPR2",4)||rd16(m+4)!=5)die("route.cpr is not CPR2 v5");
  uint32_t nodes=rd32(m+8),base_edges=rd32(m+16),route_edges=rd32(m+20),ch_arcs=rd32(m+32),upf_count=rd32(m+36),upr_count=rd32(m+40),geom_points=rd32(m+44);
  uint32_t node_off=rd32(m+60),base_off=rd32(m+68),arc_off=rd32(m+76),upf_off=rd32(m+80),upr_off=rd32(m+84),geom_off=rd32(m+88);
@@ -115,7 +111,7 @@ int main(int argc,char**argv){
 
  uint64_t index_off=QAD7_HDR_SIZE,index_bytes=(uint64_t)nodes*4u,data_off=index_off+index_bytes,rmeta_off=data_off+data_bytes,rmeta_bytes=(uint64_t)ch_arcs*QREC7_SIZE,packet_off=rmeta_off+rmeta_bytes,out_size=packet_off+packet_bytes;
  if(out_size>0x7fffffffULL)die("route.qadj would exceed runtime 2 GiB file-offset limit");
- std::string tmp=std::string(out)+".new";int ofd=::open(tmp.c_str(),O_WRONLY|O_CREAT|O_TRUNC,0644);if(ofd<0)die(std::string("open output failed: ")+std::strerror(errno));
+ cp_io::path tmp=out;tmp+=".new";int ofd=cp_io::open_write(tmp);if(ofd<0)die(std::string("open output failed: ")+std::strerror(errno));
  unsigned char h[QAD7_HDR_SIZE]{};std::memcpy(h,"QAD7",4);wr16(h+4,7);wr16(h+6,(uint16_t)QADJ_ENTRY_SIZE);uint32_t hv[]={nodes,ch_arcs,upf_count,upr_count,route_edges,(uint32_t)sz,(uint32_t)index_off,(uint32_t)index_bytes,(uint32_t)data_off,(uint32_t)data_bytes,(uint32_t)rmeta_off,(uint32_t)rmeta_bytes,QAD_RECON_META|QAD7_LOCAL_ARC_IDS|QAD7_DIRECT_INDEX|QAD7_RANK_ORDER|QAD7_PACKET_GEOM,0u,(uint32_t)packet_off,(uint32_t)packet_bytes,(uint32_t)packet_points,QAD7_POINT_SIZE};for(int i=0;i<18;i++)wr32(h+8+i*4,hv[i]);write_all(ofd,h,sizeof(h));
  std::vector<unsigned char> ib((size_t)index_bytes);for(uint32_t n=0;n<nodes;n++)wr32(ib.data()+(uint64_t)n*4u,node_offs[n]);write_all(ofd,ib.data(),ib.size());
  const unsigned char* uf=m+upf_off;const unsigned char* ur=m+upr_off;std::vector<unsigned char> outbuf;outbuf.reserve(1024*1024+QAD_NODE_MAX);
@@ -139,9 +135,9 @@ int main(int argc,char**argv){
    for(uint32_t j=0;j<gc;j++){uint32_t qf=ratio_q16(cum[j],total),qr=ratio_q16(total>=cum[j]?total-cum[j]:0,total);uint16_t sf=(uint16_t)(qf>65535u?65535u:qf),sr=(uint16_t)(qr>65535u?65535u:qr),fl=(uint16_t)((qf>=65536u?1u:0u)|(qr>=65536u?2u:0u));if(ppos+QAD7_POINT_SIZE>pb.size())pflush();const unsigned char* pp=gp+(uint64_t)(gf+j)*8;wr32(pb.data()+ppos,rd32(pp));wr32(pb.data()+ppos+4,rd32(pp+4));wr16(pb.data()+ppos+8,sf);wr16(pb.data()+ppos+10,sr);wr16(pb.data()+ppos+12,mf[j]);wr16(pb.data()+ppos+14,mr[j]);wr16(pb.data()+ppos+16,fl);wr16(pb.data()+ppos+18,0);ppos+=QAD7_POINT_SIZE;}
  }
  pflush();
- if(fsync(ofd))die(std::string("fsync failed: ")+std::strerror(errno));
- off_t got=lseek(ofd,0,SEEK_END);if(got!=(off_t)out_size)die("route.qadj size mismatch after write");
- ::close(ofd);munmap(m,sz);::close(fd);if(::rename(tmp.c_str(),out))die(std::string("rename failed: ")+std::strerror(errno));
+ if(cp_io::flush(ofd))die(std::string("fsync failed: ")+std::strerror(errno));
+ auto got=cp_io::size(ofd);if(got<0||static_cast<uint64_t>(got)!=out_size)die("route.qadj size mismatch after write");
+ if(cp_io::close(ofd))die("close output failed");cp_io::unmap(m,sz);cp_io::close(fd);if(cp_io::replace(tmp,out))die(std::string("rename failed: ")+std::strerror(errno));
  std::fprintf(stderr,"QAD7: route=%zu bytes nodes=%u CH=%u forward=%u reverse=%u\n",sz,nodes,ch_arcs,upf_count,upr_count);
  std::fprintf(stderr,"QAD7: mmap index %.1f MiB, rank-ordered query data %.1f MiB\n",(double)index_bytes/1048576.0,(double)data_bytes/1048576.0);
  std::fprintf(stderr,"QAD7: reconstruction %.1f MiB + unified packets %.1f MiB (%zu unique polylines); wrote %.1f MiB\n",(double)rmeta_bytes/1048576.0,(double)packet_bytes/1048576.0,packets.size(),(double)out_size/1048576.0);return 0;

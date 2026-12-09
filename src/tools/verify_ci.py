@@ -46,6 +46,8 @@ def main():
     'test_update_card.py',
     'test_bundle_layout.py',
     'test_atlas_pipeline.py',
+    'test_desktop_installer.py',
+    'test_desktop_setup.py',
     'test_publication.py',
     'test_bootstrap.py',
     'test_release_version.py',

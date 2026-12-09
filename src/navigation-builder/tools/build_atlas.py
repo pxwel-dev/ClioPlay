@@ -4,7 +4,7 @@ Cores align with CPM Z0 tiles, so no tile straddles two owners. Smart extraction
 keeps complete restriction and area relations. CH boundary states contract last;
 all such states participate in the overlay, without proximity-based connectors.
 
-Set CLIOPLAY_PIPELINE=1 to enable bounded concurrent extraction and region-build
+Bounded concurrent extraction and region-build are enabled by default; set CLIOPLAY_PIPELINE=0 to opt out. The
 pools (sized from host RAM and physical cores, overridable via
 CLIOPLAY_EXTRACT_JOBS and CLIOPLAY_BUILD_JOBS). Sequential and pipelined modes
 share the exact same region naming, stamps, split rules and assembly, so a
@@ -42,12 +42,18 @@ def sha(p):
 def pipeline_enabled(override=None):
     if override is not None:
         return bool(override)
-    raw = os.environ.get('CLIOPLAY_PIPELINE', '').strip().lower()
+    raw = os.environ.get('CLIOPLAY_PIPELINE', '1').strip().lower()
     return raw not in ('', '0', 'false', 'no', 'off')
 
 
 def memory_total():
     """Return total host RAM in bytes (Linux, macOS, POSIX fallback)."""
+    if sys.platform == 'win32':
+        try:
+            import psutil
+            return psutil.virtual_memory().total
+        except (ImportError, OSError):
+            return 4 * 1024 ** 3
     try:
         with open('/proc/meminfo', encoding='utf-8') as f:
             for line in f:
@@ -77,6 +83,12 @@ def memory_total():
 
 def memory_available():
     """Return currently available RAM in bytes, or None if unavailable."""
+    if sys.platform == 'win32':
+        try:
+            import psutil
+            return psutil.virtual_memory().available
+        except (ImportError, OSError):
+            return 0
     try:
         with open('/proc/meminfo', encoding='utf-8') as f:
             for line in f:
@@ -104,6 +116,12 @@ def memory_available():
 def physical_cores():
     """Return physical CPU core count (Linux x86/ARM and macOS)."""
     logical = os.cpu_count() or 4
+    if sys.platform == 'win32':
+        try:
+            import psutil
+            return psutil.cpu_count(logical=False) or max(1, logical // 2)
+        except (ImportError, OSError):
+            return max(1, logical // 2)
     if sys.platform == 'darwin':
         try:
             out = subprocess.check_output(
@@ -272,6 +290,20 @@ class _ProcessTracker:
     def terminate_all(self):
         with self.lock:
             procs = list(self.active)
+        descendants = []
+        try:
+            import psutil
+        except ImportError:
+            psutil = None
+        if psutil is not None:
+            for proc in procs:
+                try:
+                    descendants.extend(psutil.Process(proc.pid).children(recursive=True))
+                except psutil.Error:
+                    pass
+            for child in reversed(descendants):
+                try: child.terminate()
+                except psutil.Error: pass
         for proc in procs:
             try:
                 proc.terminate()
@@ -287,6 +319,11 @@ class _ProcessTracker:
                     proc.kill()
                 except OSError:
                     pass
+        if descendants:
+            _, alive = psutil.wait_procs(descendants, timeout=1.0)
+            for child in alive:
+                try: child.kill()
+                except psutil.Error: pass
 
 
 SPLIT_MARKERS = (
@@ -332,15 +369,18 @@ def build(pbf, bounds, output, work, cache, imports=(), countries=(), speed_impo
     def builder_fingerprint():
         h = hashlib.sha256()
         files = [HERE / 'build_navigation.py', HERE / 'requirements.txt']
-        files += sorted(p for p in (HERE / 'tools').glob('*') if p.suffix in ('.py', '.cpp'))
+        files += sorted(p for p in (HERE / 'tools').glob('*') if p.suffix in ('.py', '.cpp', '.h'))
         files += sorted(p for p in (HERE / 'data').iterdir() if p.is_file() and p.name != '.DS_Store')
         for p in files:
-            h.update(str(p.relative_to(HERE)).encode() + b'\0')
+            h.update(p.relative_to(HERE).as_posix().encode() + b'\0')
             with p.open('rb') as f:
                 for chunk in iter(lambda: f.read(1024 * 1024), b''):
                     h.update(chunk)
         if correction:
             h.update(correction.path.read_bytes())
+        native_dir = os.environ.get('CLIOPLAY_NATIVE_DIR')
+        if native_dir:
+            h.update((Path(native_dir) / 'manifest.json').read_bytes())
         return h.hexdigest()
 
     builder_sha = builder_fingerprint()

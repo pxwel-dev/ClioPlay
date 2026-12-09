@@ -16,14 +16,13 @@ use the [fresh installation instructions](../README.md) instead.
    it may contain saved places, pairings, GPS history and other personal data.
    The updater also keeps a small software backup on the card, but it is not a
    substitute for a full backup on a different disk.
-3. Download the latest official [ClioPlay release](https://github.com/pxwel-dev/ClioPlay/releases/tag/Release)
+3. Download the latest official [ClioPlay release](https://github.com/pxwel-dev/ClioPlay/releases)
    and extract the complete package to a folder on your computer, not onto the
    SD card. The updater uses the packaged ARM programs and their build reports.
 4. Insert the existing SD card into your computer. Identify its root folder
    (the directory containing `ttn`, `ttsystem`, `vehicledaemon` and `clio843/`).
 
-Use Python 3.11 or newer. No compiler, WSL, map-building dependencies or
-additional Python packages are needed for this mode.
+Open the shared v4.4 installer with Python 3.11+ (or Miniforge) and select **Software-only update**, then select your mounted FAT32 card. If card discovery needs `psutil`, the launcher offers to install just that dependency in a private environment. Osmium, a C++ compiler and map-building dependencies are not required. The direct `python3 install.py --update PATH` CLI below remains standard-library-only.
 
 ## 2. Update
 
@@ -50,7 +49,7 @@ py -3 install.py --update E:/
 
 Alternatively, from WSL use `python3 install.py --update /mnt/e` after mounting
 the correct drive as described in the [Windows setup guide](../../WINDOWS.md).
-Do not double-click the fresh-install launcher for a software-only update.
+The native launcher has a dedicated Software-only update option; choose it instead of Fresh installation.
 
 Add `--dry-run` to any of these commands to check the package, card and
 available space without changing any card files. The normal command shows the

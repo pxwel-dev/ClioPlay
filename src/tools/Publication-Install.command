@@ -1,3 +1,4 @@
-#!/bin/sh
-cd "$(dirname "$0")" || exit 1
-exec python3 ./install.py
+#!/bin/bash
+ROOT="$(cd -- "$(dirname -- "$0")" && pwd -P)" || exit 1
+# Keep a single launcher implementation in the release root.
+exec /bin/bash "$ROOT/Install.sh" "$@"

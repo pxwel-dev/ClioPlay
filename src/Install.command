@@ -1,4 +1,7 @@
-#!/usr/bin/env bash
-set -euo pipefail
-HERE="$(cd "$(dirname "$0")" && pwd)"
-exec python3 "$HERE/install.py"
+#!/bin/bash
+set -e
+HERE="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+if [ -f "$HERE/../Install.sh" ]; then
+    exec /bin/bash "$HERE/../Install.sh" "$@"
+fi
+exec python3 "$HERE/tools/desktop_entry.py" "$@"

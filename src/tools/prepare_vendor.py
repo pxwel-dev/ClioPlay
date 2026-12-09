@@ -66,14 +66,14 @@ def extract(cab, output):
         raise ValueError('Unsupported CAB or checksum mismatch: ' + str(cab))
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError('Use an empty output folder; existing files will not be replaced')
-    extractor = shutil.which('cabextract') or shutil.which('7zz') or shutil.which('7z')
+    extractor = shutil.which('cabextract') or shutil.which('7zz') or shutil.which('7z') or shutil.which('7za')
     if not extractor:
         raise ValueError('Install cabextract or 7-Zip, then run the import again')
     with tempfile.TemporaryDirectory(prefix='clioplay-navcore-') as temporary:
         temporary = Path(temporary)
         unpack, stage = temporary / 'cab', temporary / 'files'
         unpack.mkdir(); stage.mkdir()
-        if Path(extractor).name == 'cabextract':
+        if Path(extractor).stem.lower() == 'cabextract':
             command = [extractor, '-q', '-d', str(unpack), str(cab)]
         else:
             command = [extractor, 'x', '-y', '-o' + str(unpack), str(cab)]

@@ -25,11 +25,13 @@ function Invoke-ClioPlayWindowsInstall {
             throw 'Cannot translate the project folder into a WSL path. Extract it to a local Windows drive.'
         }
         $linuxRoot = ($linuxRoot | Select-Object -Last 1).Trim()
-        $check = 'command -v python3 >/dev/null && command -v osmium >/dev/null && command -v c++ >/dev/null && command -v cabextract >/dev/null && python3 -c "import venv, ensurepip" >/dev/null 2>&1'
+        $check = 'command -v python3 >/dev/null && command -v osmium >/dev/null && command -v c++ >/dev/null && command -v cabextract >/dev/null'
         & wsl.exe --distribution $Distro --cd $linuxRoot --exec /bin/sh -c $check | Out-Host
         if ($LASTEXITCODE -ne 0) {
             throw 'Required Ubuntu tools are missing. Run the apt command in WINDOWS.md.'
         }
+        & wsl.exe --distribution $Distro --cd $linuxRoot --exec python3 -c 'import venv,ensurepip' | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw 'Install python3-venv inside Ubuntu.' }
         Write-Host 'ClioPlay installer - Windows through WSL'
         Write-Host 'Use Linux paths such as /mnt/c/Users/you/Downloads/map.osm.pbf. Enter each map path, then press Enter on an empty prompt.'
         Write-Host 'For SD-card drive letters and mounting, follow WINDOWS.md.'
@@ -47,7 +49,7 @@ function Invoke-ClioPlayWindowsInstall {
                 $arguments += "$key=$value"
             }
         }
-        $arguments += @('python3', './install.py')
+        $arguments += @('python3', './src/install.py')
         Write-Host "Map build pipeline: CLIOPLAY_PIPELINE=$pipeline"
         $line = ($arguments | ForEach-Object { ConvertTo-ClioPlayProcessArgument $_ }) -join ' '
         $process = Start-Process -FilePath 'wsl.exe' -ArgumentList $line -NoNewWindow -Wait -PassThru
