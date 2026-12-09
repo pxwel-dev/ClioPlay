@@ -53,13 +53,20 @@ class SetupTests(unittest.TestCase):
 
     def test_local_venv_reuse_marker_and_repair(self):
         if os.name=='nt':self.skipTest('POSIX native venv path')
-        with tempfile.TemporaryDirectory() as t, patch.object(setup,'native_tools',return_value=('osmium','cabextract','c++')),patch.object(setup,'find_conda',return_value=None),patch.object(setup,'check_python',side_effect=lambda python,env,full:Path(python)!=Path(sys.executable)),patch.object(setup.venv,'EnvBuilder') as builder,patch.object(setup,'run') as run:
+        with tempfile.TemporaryDirectory() as t, patch.object(setup,'native_tools',return_value=('osmium','cabextract','c++')),patch.object(setup,'find_conda',return_value=None),patch.object(setup.sys,'version_info',(3,12,0,'final',0)),patch.object(setup.subprocess,'run',return_value=subprocess.CompletedProcess([],0)),patch.object(setup,'check_python',side_effect=lambda python,env,full:Path(python)!=Path(sys.executable)),patch.object(setup.venv,'EnvBuilder') as builder,patch.object(setup,'run') as run:
             builder.return_value.create.side_effect=lambda prefix:prefix.mkdir(parents=True,exist_ok=True)
             root=Path(t);python,env=setup.provision(root,True,yes=True)
             self.assertTrue((python.parent.parent/'clioplay-ready.json').is_file())
             self.assertEqual(run.call_count,2);self.assertEqual(env['CLIOPLAY_DEPENDENCIES_READY'],'1')
             self.assertEqual(setup.provision(root,True,allow=False)[0],python)
             self.assertEqual(run.call_count,2);builder.assert_called_once()
+
+    def test_newer_bootstrap_python_requires_managed_fallback(self):
+        if os.name=='nt':self.skipTest('POSIX native venv fallback')
+        with tempfile.TemporaryDirectory() as t, patch.object(setup,'native_tools',return_value=('osmium','cabextract','c++')),patch.object(setup,'find_conda',return_value=None),patch.object(setup.sys,'version_info',(3,14,0,'final',0)),patch.object(setup.subprocess,'run',return_value=subprocess.CompletedProcess([],0)),patch.object(setup,'check_python',return_value=False),patch.object(setup.venv,'EnvBuilder') as builder,patch.object(setup,'run') as run:
+            with self.assertRaisesRegex(RuntimeError,'Miniforge/Conda not found'):
+                setup.provision(Path(t),True,yes=True)
+            builder.assert_not_called();run.assert_not_called()
 
     def test_direct_update_does_not_provision(self):
         with tempfile.TemporaryDirectory() as t, patch.object(setup,'provision') as provision,patch.object(subprocess,'call',return_value=0) as call:

@@ -116,9 +116,15 @@ settings to fix a dependency problem. Card writes are separately confirmed.
    diagnostics do not install dependencies, provisions the private environment,
    repeats the native Unicode fixture twice and checks that the environment is
    reused. The aggregate job requires byte-identical CPR2 and QAD7 hashes matching
-   the previously validated v4.4 fixture. No automatic release upload occurs.
-4. Verify the tagged workflow, inspect the shared ZIP and checksum, and publish
-   those two assets from the successful tagged run. Update ClioPlay Link after
+   the previously validated v4.4 fixture. Pull requests and manual workflow
+   dispatches produce candidate artifacts only.
+4. After review and merge to `main`, push a matching stable version tag (e.g.
+   `v4.4.0`). The tagged workflow requires the tag to match `src/VERSION`, be
+   reachable from `main`, pass full release verification and all five platform
+   jobs, and pass routing parity. It creates a draft GitHub Release, uploads
+   the shared ZIP and its checksum, verifies the hosted assets and publishes
+   the release with notes from the matching changelog section. It will not
+   overwrite conflicting assets. Update ClioPlay Link after
    the release is available. Actual regional maps, cancellation/recovery, physical
    FAT32 cards and Carminat operation remain separate release validation gates;
    do not claim that a successful fixture establishes physical validation.

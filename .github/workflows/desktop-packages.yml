@@ -2,7 +2,7 @@ name: Desktop installer candidates
 on:
   workflow_dispatch:
   push:
-    tags: ['v4.4.*']
+    tags: ['v*']
   pull_request:
     paths:
       - 'src/navigation-builder/**'
@@ -69,6 +69,8 @@ jobs:
           auto-activate-base: true
           channels: conda-forge
           channel-priority: strict
+      - name: Report bootstrap interpreter
+        run: python --version
       - name: Test bootstrap without map dependencies
         run: |
           python -m unittest discover -s src/tests -p 'test_desktop*.py' -v
@@ -96,7 +98,126 @@ jobs:
           reports = list(Path('candidates').rglob('native-smoke.json'))
           assert len(reports) == 5, reports
           records = [json.loads(p.read_text()) for p in reports]
+          assert {r['target'] for r in records} == {'Windows-x64', 'macOS-x64', 'macOS-arm64', 'Linux-x64', 'Linux-arm64'}, records
           assert all(r['CPR2_SHA256'] == records[0]['CPR2_SHA256'] and r['QAD7_SHA256'] == records[0]['QAD7_SHA256'] for r in records), records
           assert records[0]['CPR2_SHA256'] == '10d118aa9f38fd288c61faacccfb966f3b0031e70ad1a8121a8ac6ad6fd071dd', records
           assert records[0]['QAD7_SHA256'] == '96076e400b09c7b2bc7e0b2ffbad2aa9b9debfb7e811790e304f5bc6fe7f18a1', records
           print('Routing fixtures match across all five platforms and the validated v4.4 baseline.')
+
+  release-check:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require a matching stable version tag on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          test "$TAG" = "v$(cat src/VERSION)"
+          git fetch origin refs/heads/main:refs/remotes/origin/main
+          git merge-base --is-ancestor HEAD origin/main
+      - name: Run the complete release verification suite
+        run: |
+          sha256sum -c SHA256SUMS
+          python src/tools/verify_ci.py
+  publish:
+    needs: [source-archive, parity, release-check]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    concurrency:
+      group: clioplay-release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ClioPlay-unified
+          path: release-assets
+      - name: Verify exact release assets and extract version-specific notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(cat src/VERSION)
+          test "$TAG" = "v$version"
+          python - <<'NOTES'
+          import os, re
+          from pathlib import Path
+          version = os.environ['TAG'][1:]
+          base = 'ClioPlay-' + version + '.zip'
+          assets = Path('release-assets')
+          if {p.name for p in assets.iterdir()} != {base, base + '.sha256'}:
+              raise SystemExit('Unexpected release assets')
+          changelog = Path('src/docs/changelog.md').read_text(encoding='utf-8')
+          pattern = r'^## Version ' + re.escape(version) + r'(?=[ \t\n]|$)[^\n]*\n(.*?)(?=^## |\Z)'
+          matches = re.findall(pattern, changelog, re.M | re.S)
+          if len(matches) != 1 or not matches[0].strip():
+              raise SystemExit('Expected exactly one nonempty changelog section for ' + version)
+          Path('release-notes.md').write_text(matches[0].strip() + '\n\n' +
+              'Download `'+base+'` and its SHA-256 checksum below. ' +
+              'Extract the shared installer and follow the desktop setup guide. ' +
+              'Desktop dependencies are installed locally from their providers.\n', encoding='utf-8')
+          NOTES
+          cd release-assets
+          sha256sum -c "ClioPlay-$version.zip.sha256"
+      - name: Publish the validated archive and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          base="ClioPlay-${TAG#v}.zip"
+          # Create as a draft first, so an interrupted asset upload cannot
+          # expose an incomplete public release. Never overwrite a release.
+          if ! gh release view "$TAG" --json isDraft,assets > "$RUNNER_TEMP/release-state.json"; then
+            gh release create "$TAG" --verify-tag --draft --title "ClioPlay $TAG" --notes-file release-notes.md
+            gh release view "$TAG" --json isDraft,assets > "$RUNNER_TEMP/release-state.json"
+          fi
+          export BASE="$base"
+          # An existing release may be retried, but unexpected assets and
+          # different asset bytes require manual review rather than --clobber.
+          python - <<'STATE'
+          import json, os
+          from pathlib import Path
+          state = json.loads((Path(os.environ['RUNNER_TEMP'])/'release-state.json').read_text())
+          expected = {os.environ['BASE'], os.environ['BASE']+'.sha256'}
+          names = {a['name'] for a in state['assets']}
+          if not names <= expected or (not state['isDraft'] and names != expected):
+              raise SystemExit('Existing release assets differ; inspect manually (nothing overwritten)')
+          STATE
+          downloaded=$(mktemp -d)
+          for asset in "$base" "$base.sha256"; do
+            if jq -e --arg asset "$asset" '.assets | any(.name == $asset)' "$RUNNER_TEMP/release-state.json" >/dev/null; then
+              gh release download "$TAG" --pattern "$asset" --dir "$downloaded"
+              cmp "release-assets/$asset" "$downloaded/$asset"
+            else
+              # Only drafts can be missing assets; the state check above
+              # refuses to silently modify an existing public release.
+              gh release upload "$TAG" "release-assets/$asset"
+            fi
+          done
+          # Verify the actual hosted draft assets before making them public.
+          verified=$(mktemp -d)
+          gh release download "$TAG" --pattern "$base" --pattern "$base.sha256" --dir "$verified"
+          cmp "release-assets/$base" "$verified/$base"
+          cmp "release-assets/$base.sha256" "$verified/$base.sha256"
+          (cd "$verified" && sha256sum -c "$base.sha256")
+          if jq -e '.isDraft' "$RUNNER_TEMP/release-state.json" >/dev/null; then
+            gh release edit "$TAG" --draft=false
+          fi
+          gh release view "$TAG" --json url,isDraft,assets
