@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Fast wake checks the ignition again when the kernel wakes. If the car is
+  still off, ClioPlay completes shutdown before restoring the display or
+  vehicle services, preventing repeated sleep cycles after the timeout.
+- The **Edit colours** preview keeps the selected Day or Night palette as
+  the page fades in, including the underline beneath **Trip**.
+
 ## Version 4.3.2
 
 Software-only update; existing Global navigation packs from 2.1.8 through
