@@ -1,5 +1,33 @@
 # Changelog
 
+## Version 4.5.0 — Intelligent Navigation
+
+Software-only update; compatible Global navigation packs, saved trips, places,
+appearance settings, Bluetooth pairings and driving history are retained.
+
+- Intelligent Navigation is enabled by default on fresh installs and migrated
+  once from legacy opt-in preferences. A stationary first-use notice explains
+  local history and opens the renamed **Settings → Intelligent Navigation** tab;
+  recording and history-based assistance wait for acknowledgement. Later opt-outs
+  are retained. Manual, Assisted and Intelligent autonomy and independent automatic
+  action switches remain available.
+- Confidence-gated automatic destinations and legal traffic or familiar-route
+  changes, with BACK cancellation/undo. Inferred trips do not enter Recents or
+  resume storage until explicitly promoted. Calibration and voluntary route
+  evidence remain local in the checksummed MNI1 model.
+- Passive route choices resolve from fresh directed-road GPS observations, with
+  dynamic distance to the fork, consistent rounded estimates and removal of the
+  unselected overlay. No dedicated diversion confirmation screen.
+- Familiar destinations, favourites, parking and stops use timed invitations
+  with numeric countdowns. BT CTRL retains playback controls; physical console
+  and remote BACK can review invitations. Optional stops and parking are never
+  inserted automatically.
+- Refreshed the preview catalogue with four Intelligent Navigation showcases
+  and the updated interface, plus 18-language onboarding and native regressions.
+
+Historical traffic is not live traffic; automatic actions require sufficient
+independent evidence and calibration. See the [Intelligent Navigation guide](intelligent-navigation.md).
+
 ## Version 4.4.0 — desktop installer
 
 - One shared desktop publication for Windows x64, macOS x64/arm64 and Linux

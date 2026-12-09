@@ -163,7 +163,7 @@ static void diversion_badge(void){
    map_dot_q8(x,y,C_ROUTE_DIVERSION,5);map_dot_q8(x,y,C_MAP_BG,3);
   }
   memcpy(saved,fb,sizeof(fb));
-  nlbox=0;nav_card_w=0;traffic_saving=1200;
+  nlbox=0;nav_card_w=0;traffic_saving=1200;ni_offer_begin_view();
   char amount[112];diversion_saving_text(amount,sizeof(amount));assert(streq(amount,"Save ~2 min"));
   struct HudBox badge;assert(diversion_saving_box(5,width(amount,0)+18,&badge));
   /* The badge is the same glass renderer as the main HUD, with exact
@@ -171,7 +171,7 @@ static void diversion_badge(void){
   hud_ink_alpha=16;hud_glass(badge,0);box_text(badge.x+6,badge.y,badge.w-12,badge.h,0,amount,hud_status_colour(HUD_SUCCESS,C_WHITE));
   memcpy(saved,fb,sizeof(fb));
   nlbox=0;clear();draw_diversion_markers(5);assert(!memcmp(saved,fb,sizeof(fb)));
-  memcpy(saved,fb,sizeof(fb));nlbox=0;clear();traffic_saving=6000;draw_diversion_markers(5);assert(memcmp(saved,fb,sizeof(fb)));
+  memcpy(saved,fb,sizeof(fb));nlbox=0;clear();ni_offer_set_costs(7200,1200);draw_diversion_markers(5);assert(memcmp(saved,fb,sizeof(fb)));
   diversion_saving_text(amount,sizeof(amount));assert(streq(amount,"Save ~10 min"));
   /* A covering label forces the badge to stay hidden, not overlap. */
   nlbox=1;lbox[0]=(struct LBox){0,0,W,H};assert(!diversion_saving_box(5,width(amount,0)+18,&badge));nlbox=0;

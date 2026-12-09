@@ -257,7 +257,7 @@ static int ts_open(int mode,u32 now){
   trip_discard_draft();
   if(arrived_dest)clear_trip();
  }
- diversion_preview_clear();
+
  if(sheet_page)menu_close(now);
  coordinates_active=0;dest_pick_action=trip_pick_mode=DEST_PICK_NONE;
  modal=MOD_NONE;screen=SCR_MAP;driving_info_ok_armed=0;

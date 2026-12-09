@@ -1,7 +1,7 @@
 /* Extended bounded, integer-only on-device mobility learning (MML1).
  * Complements mobility.dat (MOB1) without altering existing map or MOB1 formats.
  * Zero heap allocation, zero floating point, FNV-1a checksummed atomic saves,
- * strictly opt-in under pref.learn_history and wiped by Clear driving history.
+ * gated by the acknowledged learning preference and wiped by Clear driving history.
  */
 #ifndef CLIO_MOBILITY_ML_H
 #define CLIO_MOBILITY_ML_H
@@ -253,7 +253,7 @@ static void ml_mark_dirty(u32 now){
 static void ml_poll_zoom_override(u32 now);
 static void ml_dirty_service(u32 now){
  ml_poll_zoom_override(now);
- if(ml_dirty && pref.learn_history && now - ml_dirty_at >= 3000u){
+ if(ml_dirty && ni_history_enabled() && now - ml_dirty_at >= 3000u){
   (void)ml_save();
  }
 }
@@ -304,7 +304,7 @@ static void ml_commit_classes(void){
 }
 /* Returns shrunk Q8 multiplier (256 = 1.00x) for an unfamiliar road class. */
 static u32 ml_class_factor_q8(unsigned cls, int roundabout, int cold){
- if(!pref.learn_history) return 256u;
+ if(!ni_history_enabled()) return 256u;
  unsigned idx = roundabout ? 0u : cls;
  if(idx >= MOB_ML_CLASSES) return 256u;
  const struct MobClassProfile *p = &mob_ml.road_cls[idx];
@@ -414,7 +414,7 @@ static void ml_record_stop_habit(struct MobPoint origin, struct MobPoint stop, s
  if(name && name[0]) copystr(s->name, sizeof(s->name), name);
 }
 static int ml_usual_stop_for(struct MobPoint origin, struct MobPoint dest, u32 epoch, struct MobStopHabit *out){
- if(!pref.learn_history || !pref.destination_predictions) return 0;
+ if(!ni_history_enabled() || !pref.destination_predictions) return 0;
  int best = -1; u16 best_c = 0;
  for(int i = 0; i < MOB_ML_STOPS; i++){
   const struct MobStopHabit *s = &mob_ml.stops[i];
@@ -501,12 +501,12 @@ static void ml_commit_pref_arcs(void){
  }
 }
 static int ml_pref_score(u32 key){
- if(!pref.learn_history || !key) return 0;
+ if(!ni_history_enabled() || !key) return 0;
  const struct MobPrefArc *e = ml_pref_find(key, 0);
  return e ? (int)e->score : 0;
 }
 static int ml_has_strong_pref(int min_score){
- if(!pref.learn_history) return 0;
+ if(!ni_history_enabled()) return 0;
  for(int i = 0; i < MOB_ML_PREF_ARCS; i++){
   if(mob_ml.pref_arcs[i].key && mob_ml.pref_arcs[i].score >= min_score) return 1;
  }
@@ -545,7 +545,7 @@ static void ml_commit_road_variance(u32 key, unsigned bucket, u32 prev_mean, u32
  v->stamp = st ? st : 1u;
 }
 static u32 ml_road_mad(u32 key, u32 epoch){
- if(!pref.learn_history || !key || epoch == MOB_UNKNOWN) return 0;
+ if(!ni_history_enabled() || !key || epoch == MOB_UNKNOWN) return 0;
  unsigned b = mob_bucket(epoch);
  const struct MobVar *v = ml_var_find(key, b, 0);
  if(v && v->count >= 3u) return (u32)v->mad_ds;
@@ -568,7 +568,7 @@ static int ml_zoom_band_for_level(int base_z){
  return base_z <= 5 ? 2 : (base_z == 6 ? 1 : 0);
 }
 static void ml_note_zoom_override_band(int band, int delta){
- if(!pref.learn_history || !pref.autozoom || !delta || band < 0 || band > 2) return;
+ if(!ni_history_enabled() || !pref.autozoom || !delta || band < 0 || band > 2) return;
  if(ml_zoom_nudged[band]) return;
  ml_zoom_nudged[band] = 1u;
  int cur = mob_ml.zoom_bias_q4[band];
@@ -585,7 +585,7 @@ static void ml_note_zoom_override(int mph10, int delta){
  ml_note_zoom_override_band(ml_zoom_band(mph10), delta);
 }
 static void ml_zoom_stage_override(int band, int base_zoom, int target_zoom, u32 now){
- if(!pref.learn_history || !pref.autozoom || band < 0 || band > 2 || ml_zoom_nudged[band]) return;
+ if(!ni_history_enabled() || !pref.autozoom || band < 0 || band > 2 || ml_zoom_nudged[band]) return;
  if(target_zoom == base_zoom){ ml_zoom_cancel_override(); return; }
  ml_zoom_pend_band = band;
  ml_zoom_pend_base = base_zoom;
@@ -599,7 +599,7 @@ static void ml_zoom_adjust_override(int target_zoom, u32 now){
 }
 static void ml_poll_zoom_override(u32 now){
  if(ml_zoom_pend_band < 0) return;
- if(!pref.learn_history || !pref.autozoom || freecam || zoom_override < 0){
+ if(!ni_history_enabled() || !pref.autozoom || freecam || zoom_override < 0){
   ml_zoom_cancel_override();
   return;
  }
@@ -610,7 +610,7 @@ static void ml_poll_zoom_override(u32 now){
  if(delta) ml_note_zoom_override_band(band, delta > 0 ? 1 : -1);
 }
 static int ml_autozoom_offset_band(int band){
- if(!pref.learn_history || band < 0 || band > 2) return 0;
+ if(!ni_history_enabled() || band < 0 || band > 2) return 0;
  if(mob_ml.zoom_samples[band] < 3u) return 0;
  int bias = mob_ml.zoom_bias_q4[band];
  if(bias >= 10) return 1;
@@ -633,7 +633,7 @@ static u32 ml_name_hash(const char *s){
  return h ? h : 1u;
 }
 static int ml_record_poi_use_nosave(u8 kind, s32 lat, s32 lon, const char *name){
- if(!pref.learn_history || kind < 6u || kind > 8u) return 0;
+ if(!ni_history_enabled() || kind < 6u || kind > 8u) return 0;
  u32 nh = (name && name[0] && !streq(name, "FUEL") && !streq(name, "PARKING") && !streq(name, "HOSPITAL")) ? ml_name_hash(name) : 0u;
  int empty = -1, oldest = 0;
  u16 st = (u16)((mob.serial + 1u) & 0xffffu); if(!st) st = 1u;
@@ -660,7 +660,7 @@ static void ml_record_poi_use(u8 kind, s32 lat, s32 lon, const char *name){
  }
 }
 static unsigned ml_poi_affinity(u8 kind, s32 lat, s32 lon, const char *name){
- if(!pref.learn_history) return 0u;
+ if(!ni_history_enabled()) return 0u;
  u32 nh = (name && name[0]) ? ml_name_hash(name) : 0u;
  unsigned best = 0u;
  for(int i = 0; i < MOB_ML_POI_AFF; i++){
@@ -700,7 +700,7 @@ static int ml_park_is_declined(struct MobPoint target){
  return 0;
 }
 static int ml_find_usual_parking(struct MobPoint target, struct MobPoint *out){
- if(!pref.learn_history || !pref.destination_predictions) return 0;
+ if(!ni_history_enabled() || !pref.destination_predictions) return 0;
  int best = -1; u16 best_c = 0;
  for(int i = 0; i < MOB_ML_PARKING; i++){
   const struct MobParking *p = &mob_ml.parking[i];
@@ -842,7 +842,7 @@ static void ml_commit_hazards(void){
 /* Returns 2 for cold-weather repeat hazard, 1 for general repeat slowdown, 0 otherwise.
  * Expires unvisited hotspots after 256 journeys (warm) or 512 journeys (cold). */
 static int ml_hazard_level(u32 key, int cold){
- if(!pref.learn_history || !key) return 0;
+ if(!ni_history_enabled() || !key) return 0;
  const struct MobHazard *h = ml_hazard_find(key, 0);
  if(!h) return 0;
  u16 st = (u16)(mob.serial & 0xffffu); if(!st) st = 1u;

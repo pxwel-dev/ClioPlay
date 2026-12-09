@@ -13,9 +13,20 @@ The adaptive HUD clip demonstrates speed-based Auto-zoom and the saved
 Day/Night brightness transition, rather than brightness learning. Raw captures
 show the rendered colours, not the physical LCD or its contrast correction.
 
-## Featured previews
+## New in v4.5.0 — Intelligent Navigation
 
-Start with the GIFs on the [main README](../../../README.md#ui-previews), or
+| Preview | What it shows |
+| --- | --- |
+| [Automatic destination guidance](v450-automatic-destination.gif) | The first-use notice precedes automatic guidance after departure using controlled learned visits and calibration. Physical console **BACK** cancels the inferred trip. |
+| [Passive traffic diversion](v450-traffic-passive.gif) | Follow the same London approach twice, watching the remaining distance decrease. Continue on the original route, then take the alternative; the unselected overlay disappears. |
+| [Passive usual-route choice](v450-usual-passive.gif) | Compare familiar and current routes, watch the signed time difference and remaining distance, and see both branch outcomes without confirmation. |
+| [Timed invitations, familiar stops and fuel](v450-timed-stops-and-fuel.gif) | Review parking, leave the invitation to expire (30 seconds of simulated time compressed for playback), use physical console **BACK** in BT CTRL to review a familiar stop, accept it and open Nearby Fuel. |
+
+The new clips use real map-backed native captures and controlled history, GPS and directed-road matcher inputs. They illustrate the state transitions, not measured prediction accuracy or physical GPS reliability.
+
+## Interface and driving previews
+
+Start with the GIFs on the [main README](../../../README.md#interface-and-driving-previews), or
 open a clip below to see it at full size.
 
 | Preview | What it shows |
@@ -24,12 +35,10 @@ open a clip below to see it at full size.
 | [Motorway signs and lane guidance](v400-navigation-lanes.gif) | Follow the M602 around Manchester in Day and Night modes. Signs and lane arrows guide you through exits. Camera warnings take over the road-name area when needed. |
 | [Send a trip from your phone](v300-clioplay-link.gif) | Pair with the Connect QR, send a multi-stop trip, then use **Car → Sync from Car** to bring saved places and driving history back to the phone. |
 | [Compare routes and manage stops](v400-route-preview.gif) | Open **MAP** on a three-stop trip in Manchester, compare routes, open the itinerary and try **Avoid motorways**. |
-| [Review detours and usual routes](v400-navigation-diversions.gif) | Compare **Keep / Detour** and **Current / Usual** on the map in central London, then return to guidance. |
 | [Bluetooth music and steering-wheel controls](bluetooth.gif) | The status bar shows the song and artist, playback position and controls. |
 | [Pick a destination on the offline map](map-point-route.gif) | Press an arrow to explore Manchester. Pan to a street, press **OK** and start the route. |
 | [Speed limits and camera alerts](v227-camera-alerts.gif) | See speeding, camera, red-light and average-speed warnings in central London. |
 | [Save a trip summary to your phone](v400-trip-summary.gif) | Turn off the car and scan the trip summary. The shutdown countdown pauses while the phone receives the trip. |
-| [Find fuel and review familiar stops](v224-ml-parking-and-pois.gif) | Compare usual parking and stop suggestions in Leeds, then use **MAP → Trip → Add stop → Nearby → Fuel**. |
 | [Slowdown and ice warnings](v224-ml-slowdowns.gif) | See repeat braking warnings, ice alerts and cold-weather ETA adjustments on a route in Liverpool. |
 | [Status and weather](status-notifications.gif) | The status bar shows GPS, volume, Bluetooth, ice risk, saved favourites and route calculation. |
 
@@ -40,8 +49,8 @@ open a clip below to see it at full size.
 
 | Preview | What it shows |
 | --- | --- |
-| [Learned routes and ETA ranges](v224-ml-eta-and-habits.gif) | Compare a usual route and check the estimated arrival range between Westminster and Paddington. |
-| [Suggested destinations](v220-destination-prediction.gif) | A matched favourite appears as a suggestion. Choose whether to start the trip. |
+| [Learned routes and ETA ranges](v224-ml-eta-and-habits.gif) | Follow a passive familiar-route alternative and check the estimated arrival range between Westminster and Paddington. |
+| [Suggested destinations](v220-destination-prediction.gif) | A matched favourite appears as a timed suggestion in BT CTRL. Use BACK to review and choose whether to start the trip. |
 | [Enter coordinates](coordinate-route.gif) | Open **MAP → More → Coordinates**, name the point and start the route. |
 | [Settings and MAP](menus.gif) | Open Settings, save a phone, change the display and return to the map. |
 | [HUD layout and colour editor](v216-hud-settings.gif) | Follow the settings steps for swapping the top and bottom pills and keeping a custom colour. |
@@ -85,7 +94,7 @@ With Pillow and a host C/C++ compiler, run from `src/`:
 python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps
 
 # Regenerate one or more individual GIFs (updates manifest.json in place)
-python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --only v400-navigation-diversions
+python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --only v450-traffic-passive v450-usual-passive
 python3 tools/regenerate_gifs.py --maps /path/to/clio843/maps --list
 
 python3 tools/refresh_latest.py

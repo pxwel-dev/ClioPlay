@@ -19,11 +19,11 @@ from render_gallery import (ANIMATION_SAMPLE_MS, BLUETOOTH_SAMPLES, PHONE_CALC_S
                             V220_DESTINATION_SAMPLES, V220_FREQUENT_PLACE_SAMPLES,
                             V223_SECONDARY_MANOEUVRE_SAMPLES,
                             V224_ML_ETA_HABITS_SAMPLES, V224_ML_SLOWDOWNS_SAMPLES,
-                            V224_ML_PARKING_POIS_SAMPLES, V224_ML_ADAPTIVE_HUD_SAMPLES,
+                            V224_ML_ADAPTIVE_HUD_SAMPLES,
                             V225_GPS_PANEL_SAMPLES, V227_CAMERA_ALERTS_SAMPLES,
                             V300_QR_SYNC_SAMPLES, V300_PHONE_LINK_SAMPLES,
                             V400_NAV_LANES_SAMPLES, V400_ROUTE_PREVIEW_SAMPLES,
-                            V400_NAV_DIV_SAMPLES,
+                            V450_DEST_SAMPLES, V450_TRAFFIC_SAMPLES, V450_USUAL_SAMPLES, V450_STOPS_SAMPLES,
                             V400_TRIP_SUMMARY_SAMPLES,
                             ROOT, sha)
 
@@ -50,14 +50,16 @@ def previews():
         'v223-secondary-manoeuvre.gif': timeline('night', timed_scenes('preview-v223-secondary-manoeuvre', V223_SECONDARY_MANOEUVRE_SAMPLES, 7800)),
         'v224-ml-eta-and-habits.gif': timeline('night', timed_scenes('preview-v224-ml-eta-and-habits', V224_ML_ETA_HABITS_SAMPLES, 7600)),
         'v224-ml-slowdowns.gif': timeline('night', timed_scenes('preview-v224-ml-slowdowns', V224_ML_SLOWDOWNS_SAMPLES, 10800)),
-        'v224-ml-parking-and-pois.gif': timeline('night', timed_scenes('preview-v224-ml-parking-and-pois', V224_ML_PARKING_POIS_SAMPLES, 11800)),
         'v224-ml-adaptive-hud.gif': timeline('day', timed_scenes('preview-v224-ml-adaptive-hud', V224_ML_ADAPTIVE_HUD_SAMPLES, 10100)),
         'v225-gps-panel.gif': timeline('night', timed_scenes('preview-v225-gps-panel', V225_GPS_PANEL_SAMPLES, 13100)),
         'v227-camera-alerts.gif': timeline('night', timed_scenes('preview-v227-camera-alerts', V227_CAMERA_ALERTS_SAMPLES, 8600)),
         'v300-qr-sync-and-connect.gif': timeline('night', timed_scenes('preview-v300-qr-sync', V300_QR_SYNC_SAMPLES, 14300)),
         'v400-navigation-lanes.gif': timeline('day', timed_scenes('preview-v400-nav-lanes', V400_NAV_LANES_SAMPLES, 11000)),
         'v400-route-preview.gif': timeline('day', timed_scenes('preview-v400-route-preview', V400_ROUTE_PREVIEW_SAMPLES, 11000)),
-        'v400-navigation-diversions.gif': timeline('day', timed_scenes('preview-v400-nav-div', V400_NAV_DIV_SAMPLES, 8600)),
+        'v450-automatic-destination.gif': timeline('day', timed_scenes('preview-v450-automatic-destination', V450_DEST_SAMPLES, 11500)),
+        'v450-traffic-passive.gif': timeline('day', timed_scenes('preview-v450-traffic-passive', V450_TRAFFIC_SAMPLES, 14500)),
+        'v450-usual-passive.gif': timeline('day', timed_scenes('preview-v450-usual-passive', V450_USUAL_SAMPLES, 14500)),
+        'v450-timed-stops-and-fuel.gif': timeline('night', timed_scenes('preview-v450-timed-stops-and-fuel', V450_STOPS_SAMPLES, 14900)),
         'v400-trip-summary.gif': timeline('night', timed_scenes('preview-v400-trip-summary', V400_TRIP_SUMMARY_SAMPLES, 8800)),
         'v220-frequent-place.gif': timeline('night', timed_scenes('preview-v220-frequent-place', V220_FREQUENT_PLACE_SAMPLES, 5900)),
         'v220-destination-prediction.gif': timeline('night', timed_scenes('preview-v220-destination-prediction', V220_DESTINATION_SAMPLES, 6500)),
@@ -346,7 +348,7 @@ def main():
                 'calculation display is a controlled preview interval, not a timing benchmark.'),
             'v223-secondary-manoeuvre.gif': (
                 'Real Milton Keynes (Central Milton Keynes to Bletchley) route calculated '
-                'by v2.2.6.2 production routing from the installed CPR2 routing graph '
+                'by current production routing from the installed CPR2 routing graph '
                 'with zero U-turn spurs. Vehicle movement along route vertices is '
                 'simulated; production nav_maneuver_find() and nav_next_maneuver_find() '
                 'drive both Turn cards across chained normal turns and roundabouts.'),
@@ -362,11 +364,6 @@ def main():
                 'ml_observe_decel() / ml_hazard_level() / traffic_scan_ex() '
                 'demonstrating warm repeat slowdown alerts, deduplication, cold-only '
                 'silence at 18C, cold-weather slowdown alerts at 1C and winter-calibrated ETA.'),
-            'v224-ml-parking-and-pois.gif': (
-                'Real Leeds city-centre routing (to Work / Q-Park The Light) and offline '
-                'CPM5 POI tiles, with controlled local ML parking, recurring-stop and '
-                'fuel-affinity records driving production confirmation sheets, '
-                'route-coloured POI highlighting and Nearby POI ranking.'),
             'v224-ml-adaptive-hud.gif': (
                 'Real Edinburgh (Princes Street) map tiles demonstrating production '
                 'ml_note_zoom_override() speed-band Auto-zoom personalisation and '
@@ -416,9 +413,27 @@ def main():
                 'footer framing Stockport in magenta while Leg 0 stays purple, rising Options drawer '
                 'recalculating Avoid motorways live, and smooth return to 3D driving. Alternative '
                 'geometry on the first leg is illustrative.'),
-            'v400-navigation-diversions.gif': (
-                'Real Central London routes comparing a historical traffic detour and a usual route. '
-                'OK opens the comparison from the driving prompt and confirms the selection.'),
+            'v450-automatic-destination.gif': (
+                'Native stationary first-use notice, acknowledged using the console, followed by a Manchester route from controlled history and calibration. '
+                'Simulated RMC observations trigger the real departure gate and predictor; the confidence '
+                'policy starts inferred guidance, actual CPR2 routing finishes, and physical console BACK '
+                'cancels the inferred trip. Calibration data are illustrative, not measured accuracy.'),
+            'v450-traffic-passive.gif': (
+                'Real Central London CPR2 geometry with a legal alternative found by the production '
+                'traffic search from controlled historical congestion. The same approach is replayed twice; '
+                'route-relative interpolated positions reduce the numeric distance to the fork. Three injected fresh '
+                'directed-road matches resolve each branch through the production passive tracker and splice. '
+                'No confirmation keys; original congestion remains when the original is followed.'),
+            'v450-usual-passive.gif': (
+                'Real Central London CPR2 geometry and a legal familiar alternative found by the production '
+                'usual-route search with controlled preference history. The signed comparison and remaining-distance '
+                'label precede both branch outcomes, using simulated directed-road observations; the '
+                'unselected overlay disappears and the alternative becomes active guidance when chosen.'),
+            'v450-timed-stops-and-fuel.gif': (
+                'Real Leeds routing and offline POI tiles with controlled parking, stop and fuel-affinity '
+                'records. Parking is reviewed, then left unattended; simulated clock advances compress its '
+                '30-second invitation for playback. BT CTRL and physical console BACK open a familiar stop, '
+                'which is accepted before opening Nearby Fuel. No optional stop is inserted automatically.'),
             'v400-trip-summary.gif': (
                 'Real Manchester route demonstrating v4.0 ignition-off Trip Summary: single '
                 '30-second Shut down countdown (instant on press), immediate countdown pause into '
@@ -448,7 +463,7 @@ def main():
                 'Manchester baseline (Deansgate to Salford Quays) plus Central London, '
                 'Milton Keynes, Liverpool, Leeds, Bristol, Edinburgh and Newcastle '
                 'routes with simulated car and phone inputs; all routes and diversions '
-                'are calculated by v2.2.6.2 production routing against the UK CPR2 graph'
+                'are calculated by current production routing against the UK CPR2 graph; learned records and GPS/matcher inputs are controlled'
             ),
             'native_sources': capture['native_sources'],
             'executables': capture['executables'],
@@ -458,6 +473,9 @@ def main():
         (work / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         for name in (*reports, 'manifest.json'):
             shutil.copyfile(work / name, output / name)
+        if not args.only:
+            for obsolete in ('v400-navigation-diversions.gif', 'v224-ml-parking-and-pois.gif'):
+                (output / obsolete).unlink(missing_ok=True)
     for name, report in reports.items():
         print(f'{name}: {report["duration_ms"] / 1000:g}s, {report["frames"]} frames')
 

@@ -620,7 +620,7 @@ static void memory_and_overlay_model_checks(void){
  assert(overlay_model()!=base);
  nav_next_type=MAN_LEFT;hud_driver_prepare(200000);
  menu_open(P_CONFIRM,0,200000);confirm_kind=0;u32 m0=overlay_model();
- confirm_kind=3;assert(overlay_model()!=m0);
+ confirm_kind=4;assert(overlay_model()!=m0);
  menu_open(P_NEARBY_LIST,0,200000);nearby_count=1;nearby_pois[0].dist_m=120;copystr(nearby_pois[0].name,sizeof(nearby_pois[0].name),"Shell");
  u32 n0=overlay_model();
  nearby_pois[0].dist_m=340;assert(overlay_model()!=n0);

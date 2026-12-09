@@ -1,0 +1,49 @@
+/* Included by hud.h after HUD_INV_* and rendered serial declarations. */
+#include "nav_invitation.h"
+static struct NiInviteBook hud_inv_book;
+static int hud_inv_equal(const struct NiInviteKey*a,const struct NiInviteKey*b){
+ if(a->kind!=b->kind)return 0;
+ if(mob_dist((struct MobPoint){a->lat,a->lon},(struct MobPoint){b->lat,b->lon})>MOB_DEST_RADIUS)return 0;
+ if(a->kind==HUD_INV_SUGGESTION)return 1;
+ return mob_dist((struct MobPoint){a->target_lat,a->target_lon},(struct MobPoint){b->target_lat,b->target_lon})<=MOB_DEST_RADIUS;
+}
+static int hud_inv_key(int kind,struct NiInviteKey*k){
+ *k=(struct NiInviteKey){(unsigned)kind,0,0,0,0};
+ if(kind==HUD_INV_SUGGESTION&&mob_suggest_valid){k->lat=mob_suggest_point.lat;k->lon=mob_suggest_point.lon;return 1;}
+ if(kind==HUD_INV_PARKING&&ml_park_valid){k->lat=ml_park_point.lat;k->lon=ml_park_point.lon;k->target_lat=ml_park_for_target.lat;k->target_lon=ml_park_for_target.lon;return 1;}
+ if(kind==HUD_INV_FAVOURITE&&ni_favourite_valid){k->lat=ni_favourite_point.lat;k->lon=ni_favourite_point.lon;return 1;}
+ if(kind==HUD_INV_STOP&&ml_stop_valid){k->lat=ml_stop_habit.stop.lat;k->lon=ml_stop_habit.stop.lon;k->target_lat=ml_stop_habit.dest.lat;k->target_lon=ml_stop_habit.dest.lon;return 1;}
+ return 0;
+}
+static void hud_inv_service(u32 now){
+ if(hud_inv_book.session!=mob_session_generation)ni_inv_reset(&hud_inv_book,mob_session_generation);
+ ni_inv_tick(&hud_inv_book,now);
+}
+static u32 hud_inv_remaining(int kind,u32 now){
+ struct NiInviteKey k;
+ if(!hud_inv_key(kind,&k))return 0;
+ if(hud_inv_book.session!=mob_session_generation)return NI_INV_DURATION_MS;
+ return ni_inv_remaining(&hud_inv_book,&k,hud_inv_equal,now);
+}
+static int hud_inv_timed_card(const struct HudCard*c){return c->suggestion_serial||c->parking_serial||c->stop_serial||c->favourite_serial;}
+static const char*hud_inv_hint(void){return ui_tr(bt_control_mode&&bt_controls_available()?"BACK to review":"OK to review");}
+static void hud_inv_disarm(void){hud_suggestion_invited=hud_parking_invited=hud_stop_invited=hud_favourite_invited=0;}
+/* Both evdev remote and physical CSW console input go through key_handle.
+ * Only intercept the advertised key; OK remains play/pause in BT CTRL. */
+static int hud_inv_review_key(int code){
+ const char*hint=hud_inv_hint();
+ return streq(hud_tween[HC_STATUS].target.traffic_hint,hint)&&code==(bt_control_mode&&bt_controls_available()?K_BACK:K_ENTER);
+}
+/* Called on successful framebuffer presentation, never while preparing a
+ * speculative overlay frame. The existing rendered serials are the proof
+ * that the actionable line was actually drawn. */
+static void hud_inv_note_presented(u32 now){
+ ni_action_presented=ni_action_drawn;ni_action_presented_kind=ni_action_drawn_kind;
+ struct NiInviteKey k;int kind=-1;
+ hud_inv_service(now);
+ if(hud_suggestion_invited&&hud_suggestion_invited==mob_suggest_serial)kind=HUD_INV_SUGGESTION;
+ else if(hud_parking_invited&&hud_parking_invited==ml_park_serial)kind=HUD_INV_PARKING;
+ else if(hud_stop_invited&&hud_stop_invited==ml_stop_serial)kind=HUD_INV_STOP;
+ else if(hud_favourite_invited&&hud_favourite_invited==ni_favourite_serial)kind=HUD_INV_FAVOURITE;
+ if(kind>=0&&hud_inv_key(kind,&k)&&!ni_inv_present(&hud_inv_book,&k,hud_inv_equal,now))hud_inv_disarm();
+}

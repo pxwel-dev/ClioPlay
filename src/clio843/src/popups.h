@@ -53,6 +53,15 @@ static void popup_build(struct PopupView*v,int key){
   append_int(hint,sizeof(hint),(int)((left+999u)/1000u));appendstr(hint,sizeof(hint),"s");
   popup_text(v,112,138,256,0,hint,C_CYAN,0);return;
  }
+ if(key==MOD_INTELLIGENCE_NOTICE){
+  v->box=hud_box(24,68,432,128);
+  popup_text(v,36,78,408,1,ui_tr("Intelligent Navigation"),C_WHITE,0);
+  popup_text(v,36,101,408,0,ui_tr("Learns from your journeys."),C_MUTED,0);
+  popup_text(v,36,119,408,0,ui_tr("Driving history stays on this device."),C_MUTED,0);
+  popup_text(v,36,137,408,0,ui_tr("Change or disable it in Settings."),C_MUTED,0);
+  popup_option(v,38,164,196,ui_tr("Driving settings"),0);
+  popup_option(v,246,164,196,ui_tr("Continue"),1);return;
+ }
  if(key==MOD_SOURCE_PICK){
   v->key+=dest_pick_action*256;v->box=hud_box(80,64,320,144);
   popup_text(v,92,74,296,1,ui_tr(dest_pick_action==DEST_PICK_CHANGE_DEST?"Change destination":"Add stop"),C_WHITE,0);

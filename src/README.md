@@ -17,7 +17,7 @@ Already installed? Use the [software-only update guide](docs/updating.md) to upd
 Current prebuilt programs are included in this source/publication folder.
 To change and rebuild the runtime, follow [BUILDING.md](BUILDING.md).
 
-Download the shared `ClioPlay-4.4.0.zip`, verify its checksum, and extract it.
+Download the shared `ClioPlay-4.5.0.zip`, verify its checksum, and extract it.
 Open `Install.cmd` on Windows, `Install.command` on macOS, or `./Install.sh` on
 Linux. Install the one-time prerequisites listed in the [desktop setup guide](docs/desktop-distribution.md#one-time-prerequisites).
 The common menu appears before dependency setup. Choose Fresh installation,
@@ -46,11 +46,15 @@ For an already configured developer environment, see `--system` in the desktop g
    stay in place. Failed commits attempt rollback, including atlas selectors.
 
 The installer accepts an SD-card root or a local folder for inspecting the
-complete installation. Rebuild with `python3 tools/rebuild_arm.py` after
-changing native code, then regenerate the previews and refresh the publication as
-described in [BUILDING.md](BUILDING.md). Current programs live in `clio843/`; `card-template/`
-contains only default startup scripts, preferences and the legacy helpers. The
-custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
+complete installation. Current programs live in `clio843/`; `card-template/`
+contains default startup scripts, preferences and legacy helpers. The custom
+`ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
+
+On a fresh installation or first upgrade from the previous preference schema,
+ClioPlay presents a one-time **Intelligent Navigation** notice when safely
+stationary. See [Intelligent navigation](#intelligent-navigation) for the
+onboarding choices and privacy controls. For source builds and release
+preparation, use [BUILDING.md](BUILDING.md).
 
 ## Behaviour
 
@@ -58,56 +62,39 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
   data load. ClioPlay opens the map at the last saved position and uses the first
   available frame immediately. The map finishes fading in over about a quarter
   of a second. Pressing a control reveals the UI immediately.
-- **Fast wake (opt-in Suspend-to-RAM):** disabled by default (`fastwake=0` in
-  `prefs.ini`). When enabled in **Settings → System → Fast wake**, turning off
-  the ignition places the Carminat head unit into Linux Suspend-to-RAM instead of
-  a full shutdown. When the ignition comes back on, ClioPlay verifies the
-  original SD card, then restores the map and vehicle services in parallel.
-  Startup copies the small runtime binaries into RAM (`/tmp/clioplay-bin/`)
-  so ClioPlay can close open map/font files, stop Bluetooth helpers, and cleanly
-  unmount the SD card before suspending. ClioPlay arms and checks the hardware
-  RTC wake alarm using **Settings → System → Sleep timeout** (`sleeptimeout` in minutes,
-  default `1440` = `1d`, hard-capped to `15..10080` = `15m..7d`; out-of-range
-  manual edits to `prefs.ini` are clamped and rewritten on load). When the alarm
-  wakes the head unit and the ignition is still off, ClioPlay completes shutdown
-  before restoring the display or vehicle services. If RAM staging, SD unmount,
-  or RTC alarm arming fails, ClioPlay falls back to a normal full shutdown. If the SD
-  card is swapped while asleep, wake detects the change and triggers a clean
-  cold reboot. Waking within 30 minutes continues an active route directly;
-  waking after 30 minutes or more prompts **Resume saved trip?**. Hardware
-  sleep/wake timing, standby draw and audio/Bluetooth resume require physical
-  head-unit testing. With Debug enabled, `state.log` records `STARTUP COLD` and
-  `STARTUP WAKE` timings for map presentation, input and route readiness.
-  On return from sleep it also records the RTC timeout and measured sleep time.
-  Wake checkpoints and their archived copies are also limited to Debug mode.
+- **Fast wake (opt-in Suspend-to-RAM):** disabled by default (`fastwake=0`).
+  Enable it under **Settings → System → Fast wake** to suspend rather than fully
+  shut down at ignition-off. On wake, ClioPlay verifies the original SD card and
+  restores the map and vehicle services. **Sleep timeout** defaults to one day
+  (`sleeptimeout=1440` minutes, range 15 minutes to 7 days); if the ignition
+  remains off when the RTC alarm fires, the unit shuts down. Failed RAM staging,
+  SD unmount or RTC alarm checks fall back to full shutdown; a changed SD card
+  triggers a cold reboot. Waking within 30 minutes continues an active route;
+  otherwise **Resume saved trip?** appears. Debug logs include cold-start,
+  wake and measured sleep timings. Hardware standby draw and resume behaviour
+  still require physical validation.
 
-- **Driving display:** the map fills the screen. The clock shows the outside
-  temperature when a valid reading is available. Audio, volume, connection and
-  navigation updates animate in as temporary notices. The road name appears
-  briefly in the centre when you enter a named road or press **OK**. It shares
-  its pill with any camera warning. The speed and turn pills flank it. When a
-  follow-up turn or roundabout occurs within 250 m of the next manoeuvre, a
-  **Then …** pill sits above the turn pill. It stays at `24 px` for ordinary
-  turns and expands to `43 px` for roundabouts. The next instruction moves into
-  the main turn pill as you complete the current manoeuvre. Active
-  and upcoming stops draw route-coloured endpoint rings on the map, with a
-  route-coloured bullseye ring marking the final destination (or a
-  route-coloured POI badge when heading directly to a mapped Fuel, Parking or
-  Hospital POI). Exceeding a confirmed limit pulses the speed pill red.
+- **Driving display:** the full-screen map shows speed, upcoming turns, time,
+  available outside temperature and temporary audio/navigation notices. The road
+  name appears briefly on entering a named road or pressing **OK**, sharing its
+  pill with camera warnings. A **Then …** pill shows a follow-up manoeuvre within
+  250 m of the next one. Active and upcoming stops have route-coloured endpoint
+  rings; the final destination has a bullseye or a mapped Fuel, Parking or
+  Hospital badge. Exceeding a confirmed limit pulses the speed pill red. Nearby
+  POIs use non-overlapping badges selected from the installed map tiles; missing
+  source POIs cannot be added by the renderer.
+
 - **Settings and MAP:** Settings opens as a glass sheet over the map. Trip
   controls open from the MAP dock, where the active route or Explore map stays
   visible. In Bluetooth control mode, Left and Right skip tracks, and OK toggles
   playback.
-- **Bluetooth audio:** on units with `hw_bluetooth=0`, the Bluetooth menu, phone
-  audio, phone destinations and related controls are unavailable. On equipped units,
-  selecting another audio source suspends decoding while
-  keeping the phone connection, controls and destination reception available.
-  AVRCP 1.3 `RegisterNotification` delivers track, playback-status and ClioPlay
-  Link updates immediately when supported by the phone, with automatic fallback
-  to periodic polling otherwise.
-  If a media stream stalls without suspending its transport, playback closes
-  after queued audio has had time to drain and restarts when packets return.
-  Phone-audio camera cues keep their own playback window, including while paused.
+- **Bluetooth audio:** units without Bluetooth hardware (`hw_bluetooth=0`) hide
+  the Bluetooth menu, phone audio, phone destinations and related controls.
+  Equipped units retain phone connectivity and destination reception when another
+  audio source suspends decoding. Track, playback and Link updates use AVRCP
+  notifications when supported, with polling fallback. Playback recovers when
+  packets return after a stall. See [Radio and Bluetooth source selection](#radio-and-bluetooth-source-selection).
+
 - **Units:** Auto / Metric / Imperial. Country profiles cover 260 territories;
   explicit mph road evidence is a fallback when country resolution is unavailable. Speed, limits and distances agree.
   Numeric metric limits retain their exact value, including 130 km/h.
@@ -125,28 +112,21 @@ custom `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
   Unresolved conditional access and purpose-only roads remain excluded from the
   all-times public graph. Roundabouts count legal exits where data permits, and
   their icons follow the country's driving side.
-- **Regional maps:** CPA1 connects exact shared OSM default routing states across
-  packs, preserving arrival restrictions. Atlas graph records are validated
-  lazily on first routing use so cold boot stays fast on large multi-region
-  atlases. Planning is scheduled in small slices;
-  QAD7 endpoint sweeps share work across gateways, with ordered fallback for
-  unreachable destination roads; geometry is built only for selected legs.
-  Deviations can repair the current leg while retaining its exact gateway
-  and remaining atlas plan. Paged query caches reset when changing packs.
-  Tiles have a single owner and gateways never become user stops. Each file stays
-  below the device's signed 2 GiB seek limit. Build one PBF covering the intended
-  journey; independently built country atlases are not automatically merged.
-- **Cameras:** OSM plus optional CSV imports; fixed, red-light and directional
-  average-speed sections with speed-scaled warning horizons, matching
-  supersampled icons for the upcoming camera on both the map and flush `43 px`
-  frosted-glass HUD pill, a 3 px capsule approach/zone progress bar, and a
-  synced red overspeed rim. Mapped road identities reject a different bridge or
-  parallel road when a route is active; unguided matching keeps close cross-track
-  tight while flaring gently on distant curves. Average speed starts only after
-  an observed entry (including 70 mph 1 Hz segment crossings), tracks along-route
-  remaining distance, auto-clears on sustained divergence, and cancels on GPS
-  loss/staleness. Speed values appear only on fixed/average-speed alerts;
-  red-light alerts show their icon, label and distance only.
+- **Regional maps:** CPA1 connects exact shared routing states between overlapping
+  packs, preserving arrival restrictions. Regional planning uses QAD7 endpoint
+  sweeps; deviations can repair the current leg without discarding its remaining
+  atlas plan. Gateways never become user stops, tiles have one owner, and each
+  file stays below the signed 2 GiB seek limit. Build a combined atlas covering
+  the intended journey; independently built country atlases are not automatically
+  merged. See [navigation builder](navigation-builder/README.md).
+
+- **Cameras:** mapped fixed, red-light and directional average-speed sections
+  (including optional CSV imports) show an icon, distance and applicable speed
+  limit. Approach and average-speed zone progress use a dedicated bottom HUD bar;
+  overspeed adds a red rim. Road identity and direction help exclude parallel
+  roads or bridges. Average speed starts only after observed entry and clears
+  on sustained divergence or stale GPS. Red-light alerts have no speed value.
+
 - **Camera policy:** information-only alerts enabled in **19 reviewed countries**;
   **FR/DE/CH/CY** excluded, with a conservative export border buffer. Other
   territories stay disabled pending review. Imports cannot bypass policy. See the
@@ -199,7 +179,7 @@ ClioPlay Link sync. ClioPlay enables Bluetooth features based on
 | Console control | Action |
 | --- | --- |
 | Top-left / top-right soft buttons | Same as remote soft-left / soft-right: zoom, delete, next or space according to the current page. |
-| BACK | Go back or cancel (does not toggle BT CTRL on the driving map, so extra presses exiting menus never turn off persistent BT CTRL). |
+| BACK | Go back or cancel; review an invitation in BT CTRL or cancel/undo guidance when the corresponding hint is visible. Does not toggle persistent BT CTRL on the driving map. |
 | INFO | Toggle persistent **BT CTRL** on or off (saved in `prefs.ini`; steps aside in menus, MAP hub, Explore, modals and non-BT sources, and resumes automatically on the driving map). |
 | MENU | Open or close Settings. |
 | LIGHT | Cycle Day, Night and Auto. |
@@ -210,11 +190,9 @@ ClioPlay Link sync. ClioPlay enables Bluetooth features based on
 | Knob rotation | Zoom the map; previous/next track in BT CTRL; scroll menus; select dialog choices; traverse keyboard and coordinate keypad keys. |
 | Knob press | OK/confirm; play/pause in BT CTRL; single press on the driving map briefly shows the road name and ETA (double knob press does not toggle GPS). |
 
-Duplicate evdev knob events are ignored only after a valid console FIFO record
-has been received. An open but idle FIFO does not claim the controls. Without
-valid FIFO input, evdev knob events remain usable and never acquire the
-Bluetooth remote’s input lock. The optional `cswmap.ini` mapping file is retained
-across installations.
+Duplicate evdev knob events are ignored only after valid console FIFO input;
+an open but idle FIFO does not claim the controls. The optional `cswmap.ini`
+configuration is retained across installations.
 
 Default mappings work without a configuration file. For overrides, copy
 [the contributed example](card-template/cswmap.example.ini) to the card as
@@ -233,31 +211,18 @@ five seconds; invalid/oversize files keep the last valid bindings. Deleting the
 file restores defaults. Long-press mapping is optional and remains unverified;
 neutral records never act as OK, and holds do not become repeated confirmations.
 
-**Both temperature sources remain active.** Valid Focus `cfstate` temperature
-wins. When it is absent/invalid, a valid VehicleStatus item 4 from interface 37
-is used. Unknown `-1024`, `999`, malformed packets and out-of-range readings
-are hidden. A connected source is not expired just because the temperature has
-not changed. Disconnecting VehicleStatus invalidates its cached reading; it
-falls back to Focus or hides the temperature until a fresh reading arrives.
-VehicleStatus temperature works independently of console input: no button press
-or prior console detection is needed.
+**Temperature:** valid Focus `cfstate` data takes priority, with VehicleStatus
+item 4 from interface 37 as a fallback. Invalid readings are hidden. A connected
+source does not expire just because the temperature is unchanged; disconnecting
+VehicleStatus invalidates its cached reading. Temperature works independently of
+console input.
 
-The inline receiver supplies the navigation-side PAC sinks reported by the
-contributor (3400/3401/3700/3800/4000/4001/5600/5700/5800), decodes only the
-11-byte temperature update, sends no replies and never logs identity/VIN
-payloads. It does not replace a live socket owned by another service or write
-into `focusd`'s state file. Startup creates the console FIFO before reconnecting
-the stock daemon, preserves existing FIFOs, and resolves the card mount before
-using relative runtime paths. Diagnostics remain Debug-only.
-
-The original protocol was vehicle-tested by the contributor on a 2010 Scénic
-III. The combined implementation has host tests for input framing, real FIFO
-reconnects, both inputs, UI contexts, temperature precedence and malformed data.
-Linux Unix-sequenced-packet transport tests run when that facility is available;
-some hosts cannot exercise that transport. Physical validation of this integrated
-build is still required, including detents, neutral/release frames, temperature
-reconnect and unchanged Bluetooth operation. Factory-radio audio remains a
-separate compatibility question. See [the contributed hardware findings](docs/scenic-iii-hardware.md).
+The protocol was vehicle-tested by a contributor on a 2010 Scénic III. The
+integrated implementation has host tests for FIFO reconnects, both inputs,
+UI contexts and temperature handling. Device-specific input, temperature and
+Bluetooth behaviour still need physical validation. See
+[contributed hardware findings](docs/scenic-iii-hardware.md) for transport,
+protocol and diagnostic details.
 
 ## Remote and console controls
 
@@ -288,27 +253,22 @@ bindings; the defaults provide complete remote-equivalent control.
 | --- | --- | --- | --- |
 | **MAP** | Restore Auto zoom after a temporary adjustment, or open the MAP hub. | Return to driving from Explore or a preview. | Restore Auto zoom or open the MAP hub (BT CTRL steps aside and resumes on return). |
 | **MENU** | Open Settings. | Fold open drawers and open Settings over the current map. | Open Settings (BT CTRL steps aside and resumes on return). |
-| **BACK** | On the Bluetooth remote, toggle persistent **BT CTRL** when Bluetooth audio is selected and a phone is connected. On the console, **INFO** toggles BT CTRL so extra **BACK** presses never turn it off. | Exit Explore or point confirmation. | On the Bluetooth remote, turn off BT CTRL. |
-| **Centre / OK** | Press once to briefly show the current road name and (during guidance) ETA and remaining distance; on the Bluetooth remote, press again within 4 seconds to toggle the live expandable **GPS** HUD on or off (use **REPEAT** on the console). | Open the route or add-stop prompt for the point under the crosshair. | Play or pause (temporary **OK to review** driving banners and phone-undo prompts take priority while visible). |
+| **BACK** | Cancel or undo an intelligent action when its hint is visible. Otherwise, the remote toggles persistent **BT CTRL** when available; the console uses **INFO** for that toggle. | Exit Explore or point confirmation. | Review a timed invitation or cancel/undo an intelligent action when indicated (both inputs). Otherwise, the remote turns off BT CTRL; the console uses INFO. |
+| **Centre / OK** | Review a timed invitation when **OK to review** is visible. Otherwise show road and journey information; a second remote press within 4 seconds toggles the GPS HUD (console: REPEAT). | Open the route or add-stop prompt for the point under the crosshair. | Play or pause; timed navigation invitations use BACK instead. |
 | **Up / Down** | Enter map browsing and pan. | Pan up or down. | |
 | **Left / Right** | Enter map browsing and pan. | Pan left or right. | Previous or next track. |
 | **Left / right soft keys** | Zoom out or in. With Auto zoom enabled, this sets a temporary override. | Zoom out or in. | Zoom out or in on the driving map. |
 
-With Auto zoom enabled, the soft keys temporarily adjust the driving zoom and
-show **Manual zoom**. **MAP** restores Auto zoom without entering Explore; a
-subsequent **MAP** opens the hub. Arrow keys can enter Explore and pan directly,
-including from temporary manual zoom (on the console, **DEST** also opens Explore
-directly, even while **BT CTRL** is active). **OK** briefly shows the road name
-in the centre pill and, during guidance, the journey estimate in the status
-pill; on the Bluetooth remote, pressing **OK** a second time within 4 seconds
-toggles the live expandable **GPS** HUD in the clock pill on or off (on the
-console, **REPEAT** toggles the GPS HUD directly). **BT CTRL** persists as
-`btctrl` in `prefs.ini` just like `gpshud`: it steps aside automatically during
-Settings, MAP hub, Explore, modals, QR sync and FM/AUX audio, resumes when you
-return to the driving map with Bluetooth audio active, and lets temporary
-driving banners (diversions, usual parking/stops, destination predictions and
-phone undo) appear and take **OK** priority while visible. The estimate also
-appears when a route calculation or reroute finishes.
+With Auto zoom enabled, soft keys temporarily adjust driving zoom. **MAP**
+restores Auto zoom before opening the hub on a subsequent press. Arrow keys
+enter Explore; console **DEST** can open it even in BT CTRL.
+
+BT CTRL persists as `btctrl` in `prefs.ini`. It steps aside during Settings,
+MAP, Explore, modals, QR sync and FM/AUX audio, then resumes when Bluetooth
+playback is active on the driving map. Timed invitations can remain visible
+alongside playback controls: **BACK to review** works on both the remote and
+physical console, while OK retains play/pause. Follow any displayed cancellation
+or undo shortcut; passive route alternatives need no button input.
 
 Explore shows one entry notice. Zooming and panning within Explore neither replay
 that notice nor extend it. Leaving Explore shows **Auto zoom**, or **Manual zoom**
@@ -336,10 +296,13 @@ Auto zoom selects across **Z9–Z4**, giving closer views at low speeds while ke
 | **Z5** | `45 to < 65 mph` (`72–105 km/h`) | `≥ 68 mph` (`≥ 109 km/h`) → Z4 | `≤ 42 mph` (`≤ 68 km/h`) → Z6 | ~1.47 km | Faster A-roads and dual carriageways |
 | **Z4** | `≥ 65 mph` (`≥ 105 km/h`) | None | `≤ 62 mph` (`≤ 100 km/h`) → Z5 | ~2.94 km | Motorway lookahead |
 
-At **Z6–Z9**, roads preserve all four fractional bits of Z6’s 12-bit tile coordinates for smooth close-up geometry, and display-only camera-coupled visual road matching aligns the driving camera, vehicle marker and active route origin cleanly to the cached Z6 road centreline (weighted by heading alignment, active-route corridor, road class and dual-carriageway hysteresis with smooth per-frame easing, while keeping raw GPS, routing, speed limits and ML history untouched). At **Z7–Z9**, road names from the installed map are placed beside visible clipped road segments where there is room on screen (keeping clear of the active route, car marker, Explore crosshair and HUD cards, and handing off cleanly with the temporary bottom street-name pill). Existing map packs support these improvements with no rebuild required.
-
-When the road match is lost, the display holds the previous offset for a short
-grace period and then eases back to the GPS-based position, even while parked.
+At **Z6–Z9**, display-only road matching aligns the camera, vehicle marker and
+active route origin with cached road geometry, using heading, active-route
+context and smooth easing. Raw GPS, routing, speed limits and learning are not
+changed by this visual adjustment. **Z7–Z9** show nearby street names where
+space permits. When matching is lost, the display briefly retains the previous
+offset before easing back to GPS-based positioning. Current map packs support
+these features.
 
 ### MAP, trips and Bluetooth
 
@@ -363,7 +326,9 @@ grace period and then eases back to the GPS-based position, even while parked.
   change in a single-route preview. The hands-free phone-start countdown also
   remains available.
   An itinerary can contain up to 24 targets, including
-  the destination and silent via-points sent from ClioPlay Link.
+  the destination and silent via-points sent from ClioPlay Link. These manual
+  route previews are separate from passive intelligent route choices, which
+  have no dedicated review screen or Trip drawer entry.
 - The **Trip** drawer keeps **Add stop**, **New** and **Cancel** at the bottom.
   **Add stop** opens the saved-place and Nearby choices. **More** provides
   **Coordinates**. During guidance, Nearby ranks forward along-route results
@@ -397,18 +362,68 @@ automatically.
 
 The panel stays in its usual corner while it folds and restores the altitude and
 coordinates tray when space returns. You can place the clock above the speed
-pill with **Settings → HUD layout → Top pill order** to keep the full panel
+pill with **Settings → Personalisation → Top pill order** to keep the full panel
 alongside lane guidance. GPS accuracy uses a recent GST estimate when available,
 with HDOP as a fallback.
 
 ### Intelligent navigation
 
-**Settings → Driving history** controls local learning, destination suggestions
-and historical diversions. During guidance an available diversion opens an
-on-map comparison. Use **Left / Right** to compare routes and **OK** to confirm
-the highlighted choice. **MAP** or **BACK** returns from the comparison. Weather from ClioPlay Link can adjust
-ETA estimates. See the [intelligent navigation guide](docs/intelligent-navigation.md)
-for the inputs, privacy controls and storage details.
+ClioPlay learns locally from completed journeys, including drives without active
+navigation. **Settings → Intelligent Navigation** controls learning, autonomy
+and individual features. Learning and Intelligent mode are enabled by default
+in v4.5.0, but history recording and history-dependent assistance wait until
+onboarding is acknowledged.
+
+**First use and upgrades:** the one-time notice appears on the idle driving map
+when fresh GPS observations confirm that the vehicle is stationary. Choose
+**Continue** to retain the selected preferences, or **Driving settings** to open
+the settings page and change them before returning to the driving map to
+acknowledge the notice. BACK, movement or loss of fresh GPS defers the notice.
+The upgrade applies the new defaults once, preserves existing history and
+unrelated settings, and respects subsequent opt-outs. Earlier preferences could
+not distinguish an untouched default from a deliberate opt-out, so review these
+settings if you previously disabled learning.
+
+| Autonomy | Behaviour |
+| --- | --- |
+| Manual | Learn without proactive navigation offers. |
+| Assisted | Timed invitations and passive route choices. |
+| Intelligent (default) | Assisted behaviour plus automatic destinations, traffic diversions and usual routes when evidence and safety checks permit. |
+
+**Destinations, stops and parking:** a familiar destination may be offered when
+no itinerary is active. In Intelligent mode, sufficiently supported predictions
+can start guidance after confirmed departure. Inferred journeys are not saved
+to Recents or the trip-resume record unless explicitly promoted. Use the visible
+**BACK to cancel** hint to cancel. Familiar stops, parking and frequent-place
+Favourite invitations always require explicit approval. Invitations show a
+numeric countdown of up to 30 seconds, starting when actually presented. Press
+**OK to review**, or **BACK to review** in BT CTRL (both controllers). Ignoring
+an invitation is not a rejection; an expired invitation disappears quietly.
+
+**Route choices:** while driving with guidance, a dashed teal alternative can
+appear ahead of the vehicle. For historical traffic, the affected section is
+highlighted in yellow and the pill shows the estimated saving and remaining
+road distance to the fork. Usual-route offers show a signed time comparison or
+**Similar journey time**, without treating a slower familiar route as a saving.
+Estimates use the same rounded value in the HUD and on-road label. Follow either
+branch; after fresh GPS observations confirm the choice, the unselected route
+highlighting disappears and the chosen route becomes active. If neither branch
+can be confirmed, normal route recovery resumes. Offers are revalidated before
+the fork. No button confirmation or dedicated intelligent diversion preview is
+required.
+
+With sufficiently strong independent evidence, Intelligent mode can also apply
+a legal route improvement automatically. Use the displayed **BACK to undo** hint
+to restore the displaced section before divergence or request legal guidance
+from the actual position afterwards. Explicit trip commands take priority.
+
+**Privacy and limitations:** history stays on the SD card. Turning off learning
+stops recording and history-dependent assistance without affecting ordinary
+navigation. **Clear driving history** deletes the recorded history and learned
+models, not saved places or trips. Historical traffic is not live traffic;
+estimates are approximate and automatic actions need sufficient independent
+calibration evidence. See the [Intelligent Navigation guide](docs/intelligent-navigation.md)
+for evidence requirements, data files, privacy controls and validation limits.
 
 ### Settings
 
@@ -431,10 +446,14 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Navigation | Avoid motorways / tolls / ferries | Toggle avoidance. The MAP Options drawer exposes the same preferences. | |
 | Navigation | Lane guidance | Toggle signboards and lane arrows when compatible guidance data is installed. | |
 | Navigation | Camera alerts | Cycle Off, Visual, Phone audio and Overspeed audio (Off/Visual only if Bluetooth hardware is absent). | |
-| Driving history | Learn driving history | Toggle recording and learning. | Toggle. |
-| Driving history | Destination suggestions | Toggle learned suggestions. | Toggle. |
-| Driving history | Intelligent diversions | Toggle historical traffic and diversion offers. | Toggle. |
-| Driving history | Clear driving history | | Open deletion confirmation. |
+| Intelligent Navigation | Learn driving history | Toggle recording and history-dependent assistance (default On). | Toggle. |
+| Intelligent Navigation | Navigation autonomy | Cycle Manual, Assisted and Intelligent (default). | Cycle. |
+| Intelligent Navigation | Destination suggestions | Toggle learned destination suggestions (default On). | Toggle. |
+| Intelligent Navigation | Intelligent diversions | Toggle historical traffic and learned route alternatives (default On). | Toggle. |
+| Intelligent Navigation | Automatic destinations | Toggle automatic destination guidance in Intelligent mode (default On). | Toggle. |
+| Intelligent Navigation | Automatic traffic diversions | Toggle automatic traffic route changes in Intelligent mode (default On). | Toggle. |
+| Intelligent Navigation | Automatic usual routes | Toggle automatic familiar-route selection in Intelligent mode (default On). | Toggle. |
+| Intelligent Navigation | Clear driving history | | Open deletion confirmation. |
 | System | Language | Cycle backwards or forwards. | Open the language chooser. |
 | System | Trip summary | Toggle the summary at power-off (shows **Suspend** when **Fast wake** is on). | Toggle. |
 | System | Clock | Set a manual UTC offset in 15-minute steps. | Toggle automatic and manual time. |
@@ -474,12 +493,14 @@ the saved collections remain local. [Personalisation and sync](docs/personalisat
 
 ## UI previews
 
-The [main README](../README.md#ui-previews) embeds curated native framebuffer GIFs
-highlighting ClioPlay's offline intelligence (local traffic diversions, usual routes,
-slowdown alerts, parking/Nearby POIs, destination prediction and adaptive Day/Night HUD),
-Bluetooth phone handoff and audio, offline cameras and live GPS telemetry, offline
-map/coordinate routing, and frosted-glass menus/HUD customisation. See the
-[preview notes and full capture index](docs/demo/README.md) for the sample inputs and regeneration steps.
+The main README includes four [Intelligent Navigation previews](../README.md#new-in-v450--intelligent-navigation):
+automatic destination guidance and onboarding, passive traffic diversion, passive
+usual-route choice, and timed invitations with familiar stops and fuel. The
+[interface and driving previews](../README.md#interface-and-driving-previews)
+cover the remaining driving, map, audio, phone and personalisation features.
+See the [capture index](docs/demo/README.md) for sample inputs and regeneration
+instructions. Intelligent Navigation demonstrations use controlled history and
+simulated driving observations; they are not field measurements of accuracy.
 
 ## Contents and validation
 
@@ -493,129 +514,57 @@ map/coordinate routing, and frosted-glass menus/HUD customisation. See the
 This is the single canonical Global edition. See
 [BUILDING.md](BUILDING.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-Host tests cover the unsplit reference graph versus restricted two- and three-pack atlases,
-including a long active via-way restriction,
-an actual Hendaye–Irun France/Spain route, native text, cameras, clock transitions,
-installer rollback, remote controls, water/bridge layering and antialiasing.
-Audio regressions check exact SBC arithmetic and folded synthesis, bounded
-reads/copies, identical PCM, rate fallbacks, source changes, camera cues, idle
-drain and maintenance timers independent of Bluetooth packet wakeups.
-Navigation bundles must finish building and pass their checks before installation.
-Host fixtures do not establish complete country-scale coverage. Geographic metadata
-is not a legal boundary survey; Auto units retain a manual override. Dateline-spanning/planet extracts and
-latitudes beyond ±85° remain unsupported.
+Host tests cover routing across regional packs, native UI and text, camera and
+speed evidence, clock transitions, installation and rollback, audio, controller
+input, Intelligent Navigation migration and acknowledgement, passive branch
+adoption and undo. See [BUILDING.md](BUILDING.md) for the verification commands.
+Navigation bundles must pass their checks before installation. Host fixtures do
+not establish complete country-scale coverage. Geographic metadata is not a legal
+boundary survey; Auto units retain a manual override. Dateline-spanning or
+planet extracts and latitudes beyond ±85° remain unsupported.
 
-**Vehicle validation remains open:** boot, Fast wake (Suspend-to-RAM and RTC
-sleep timeout), physical remote, AUX/radio, Bluetooth,
-frame timing and memory need the actual head unit. The legacy
-`focusd`/embedded AUX helpers remain binary-only; their original C source has not
-been recovered. Their hashes and role are documented in
-[source status](docs/source-status.md).
+**Vehicle validation remains open:** boot, Fast wake, controller input, AUX/radio,
+Bluetooth, actual frame timing, memory and real-world intelligent navigation
+performance require the head unit. The legacy `focusd`/embedded AUX helpers
+remain binary-only; see [source status](docs/source-status.md).
 
 For desktop-specific installation steps, see the root [README](../README.md)
 and [Windows setup](../WINDOWS.md). Windows uses the same installer inside WSL.
 
 ### Shared status notifications
 
-GPS acquisition/recovery, missing maps, positions outside map coverage, route failures
-and no-active-route changes use the animated status pill. Action confirmations and
-errors (for example, saving a favourite or adding a stop) also use that pill on both
-map and menu pages. They share space with audio, volume and Bluetooth feedback.
-Messages wait for space and receive about four seconds of display time; unchanged
-states are not repeated. Resolved GPS/map/route states cancel stale waiting messages.
-Navigation and menus share the same expanding status layout and animations. On
-menu pages the pill is centred in the header and can briefly overlay the upper
-content while expanded. Entering from navigation gives it a fresh fade-in at that
-anchor; all menu and settings pages share that same appearance and original timer.
-Moving within the menu tree never replays its entrance. New status changes still
-animate normally, and the clock/temperature pill stays persistent. Route calculation retains its moving
-progress indicator. Road names and camera alerts retain their dedicated bottom pill.
+GPS and map states, route updates, audio metadata, volume and action feedback
+share the animated status pill. Ordinary messages wait for space and display for
+about four seconds; unchanged states are not repeated and resolved states cancel
+stale messages. Menus share the same notification timers and appearance. Text
+uses neutral theme ink for information, green for confirmations, amber for
+warnings and red for errors.
 
-Status text uses neutral theme ink for information, green for confirmations, amber
-for warnings such as GPS acquisition, and red for errors. New Bluetooth song titles,
-artists/albums and radio station/frequency changes trigger a short animated update.
-Playback-position reports do not retrigger it. Blank or `--` metadata stays hidden.
-These updates also work in menus and during BT CTRL; volume and transport controls
-remain available alongside them.
-
-In BT CTRL, a thin playback progress bar sits above the control symbols. It uses
-reported track position and duration, smooths position/seek updates and freezes
-when paused. Unknown durations (including live streams) leave the bar hidden.
-The existing pill stays the same height; route calculation keeps its own moving
-loading indicator. The bar displays playback position only; it is not a seek control.
+Timed intelligent invitations use a numeric seconds countdown and passive route
+choices use a distance-to-fork label. Neither uses a playback-style progress
+bar. In BT CTRL, the thin bar above the transport symbols shows track position
+only, freezes when paused and hides when duration is unknown. It is not a seek
+control. Route calculation and camera approach/zone indicators retain their own
+progress displays.
 
 ### Frame scheduling
 
-The normal map refresh targets 10 FPS and drops to 5 FPS during initial routing
-and rerouting, whether parked or moving. During calculation the **entire display
-is capped at 5 FPS**, including pills, loading indicators, playback, speed warnings,
-menus and Explore rotation. This leaves more CPU time for routing. New input and
-status changes queue for the next frame; input, GPS and audio services keep running.
-On completion, failure or cancellation, normal presentation resumes immediately.
-Outside calculation, live and prepared animations and steady HUD updates target
-20 FPS. The compositor draws over the latest finished map. Whenever an action
-triggers both a HUD/menu transition and a map camera transition (such as
-entering or leaving Trips Preview, opening or switching drawers, framing a
-saved place or leg, or opening Settings), the fast overlay animation is always
-prepared and played first while the map camera holds its current pose; the
-multi-frame map rotation or route/pin framing runs afterwards over the settled
-HUD. Interrupting a running camera transition with a menu, drawer or alert
-pauses the map at its displayed pose, plays the HUD animation first, and then
-finishes the remaining camera frames. While parked, it holds the current map
-until the scene changes and prepares finite pill, popup and menu transitions
-before displaying them. The extra preparation adds a short delay. Routine
-playback and clock updates let the queued transition finish. Unchanged screens
-hold their last image. When the framebuffer driver supports partial writes,
-only the changed overlay rows are sent.
+The map targets 10 FPS normally; HUD and prepared transitions target 20 FPS.
+Initial routing and rerouting cap the entire display at 5 FPS so routing can use
+more CPU time. GPS, input and audio continue running. HUD/menu transitions take
+priority over camera transitions; the camera resumes from the displayed pose.
+Unchanged screens hold their last image, and supported framebuffer drivers can
+receive only the changed overlay rows.
 
-Frosted surfaces combine complete 8 × 8 backdrop areas with a separable
-1–2–1 blend over neighbouring areas in both axes, softening detail over a
-24 × 24 footprint. Three small rolling rows avoid a full-screen blur.
-They retain fractional colour
-precision through sampling, tint, interpolation and opacity. Full-strength,
-screen-anchored 8 × 8 ordered dithering at the final RGB565 write reduces colour
-banding in broad gradients, especially on large dark popups. It introduces fine
-fixed grain; the pattern does not cycle between frames. Text and symbols are
-drawn afterwards, and exact RGB565 colours such as selection blue stay exact.
-The dither uses a 256-byte constant table, without diffusion buffers or another
-image pass. Samples are reused while the
-finished background and pill geometry remain unchanged; overlapping cards and
-speed-limit insets are sampled afresh.
-
-All popup windows use this glass, including route confirmations, saved-place and
-itinerary actions, phone prompts, Bluetooth actions and keyboard language choices.
-Yes/No confirmations use compact cards with reduced padding; itinerary removal
-and cancellation retain the target name. Action menus size to their available
-choices. Their entrances, exits, resizing, text changes and moving selection highlights
-share the pills' independent 20 FPS animation clock (5 FPS during calculation).
-Popup-only input does not force a new map frame. Actions take effect immediately;
-copied popup content remains available while closing, including after deletion
-or a page change. A settled popup returns to the normal presentation cadence.
-
-Scrollable Itinerary, Recents, Favourites, saved-phone, Settings and keyboard-language lists
-show a proportional scrollbar only when more rows exist than fit onscreen.
-The thumb tracks the actual scrollable list size and visible window. The
-phone-pairing action is pinned separately above the device list. Popup scrollbars use translucent antialiased strokes over the glass
-and share its entrance, exit and content fades.
-
-Explore rotation and tilt follow a 500 ms elapsed-time transition rather than a
-fixed number of map frames. ClioPlay normally prepares the ten map backgrounds
-for the rotation before presenting them at 20 FPS. The HUD draws over each
-prepared background and keeps its own notification timers. Offscreen strokes are rejected
-conservatively before rasterisation, and tile coordinates use an exactly
-equivalent shift/remainder conversion instead of repeated software division. Live model updates keep
-running, and rotation never resets a pill's appearance or notification timer.
-Outside calculation, long map drawing yields at safe points to present overlays.
-Routing uses spare
-deadline budget in chunks of at most 5 ms, with periodic cooperative clock checks.
+Frosted glass surfaces use a bounded backdrop blur and fixed screen-anchored
+RGB565 dithering; text and symbols are drawn afterwards. Popups and scrollbars
+share the HUD's animation clock. Explore rotation targets a 500 ms transition.
+Routing uses cooperative deadline slices of at most 5 ms outside calculation.
 
 These are scheduling targets, not measured frame rates on the 400 MHz head unit.
-Slow SD reads or drawing can delay presentation. Live transitions sample the
-current time. Prepared sequences keep every frame in order and take longer when
-the unit is busy. With Debug enabled, five-second `FRAME 5S` summaries in the
-existing `state.log` report presentations, scheduled map frames, extra camera
-passes, lateness, drawing/routing time, animation preparation time and
-`RSS_KB`/`FREE_KB` memory telemetry. No frame log is written with Debug off.
+Slow SD reads or drawing may delay presentation. Enable Debug for five-second
+`FRAME 5S` summaries in `state.log`, including map and overlay scheduling,
+drawing/routing times, lateness and `RSS_KB`/`FREE_KB` telemetry.
 
 ### Radio and Bluetooth source selection
 
@@ -626,19 +575,13 @@ metadata and playback progress are available, and BT CTRL requires a connected
 phone. A later valid radio source takes priority. This fallback also applies at
 startup before a live source arrives; it does not classify the radio as incompatible.
 
-Cached radio/volume values are hidden. Neither an unknown volume on first boot
-nor a saved volume determines whether Bluetooth may play. Physical volume
-controls remain with the vehicle; ClioPlay has no user-adjustable software volume.
-Renault's [Carminat handbook, printed pages 5 and 16](https://www.user-manual.renault.com/sites/renault/files/Carminat-Tom-Tom-NX947_ENG.pdf)
-covers dashboard radio displays and adjusting guidance volume with the audio
-system's controls. This supports separating audio output from display telemetry;
-it does not establish that our mixer setup works on every radio. Independent
-playback, physical volume/mute response and coexistence with factory Bluetooth
-need vehicle testing. Missing telemetry alone does not prove a missing audio path.
-
-Source/track notices remain temporary and use the shared glass animations in
-navigation and menus. Console input uses the independent reader described in the
-[controls guide](#physical-console-and-temperature-sources).
+Cached radio/volume values are hidden. Neither an unknown volume nor a saved
+volume determines whether Bluetooth may play. The vehicle's physical controls
+handle volume; ClioPlay has no software volume adjustment. Renault's
+[Carminat handbook, printed pages 5 and 16](https://www.user-manual.renault.com/sites/renault/files/Carminat-Tom-Tom-NX947_ENG.pdf)
+describes radio displays and guidance-volume controls, not universal mixer
+compatibility. Independent playback, mute response and coexistence with factory
+Bluetooth require vehicle testing.
 
 ### Decimal-degree destinations
 
@@ -662,40 +605,23 @@ retained. Review offers the route/stop action, Edit coordinates, Edit name and
 Cancel; backing out of Edit coordinates restores the prior review values. MAP/MENU
 leave without saving. No saved places or itinerary targets change until confirmation.
 
-Latitude accepts −90…90, longitude −180…180; minus means south/west. Decimal
-points use `.` in every interface language. Up to seven fractional digits can be
-entered; the router stores 1e-5 degree integers and review displays the rounded
-five-decimal values. Exact geographic bounds are checked before rounding. Parsing
-uses bounded integer operations, without floating point or a geocoding service.
-An empty/space-only name becomes the coordinate pair. Saved names use the existing
-40-character Unicode limit. Recents and Favourites use CLP2 only; current saved places are retained.
-Trips use CTR5 with support for reading CTR4 itineraries. Older unsupported
-formats are left on disk. Current maps
-use CPM5, CPR2 version 5 and matching QAD7; the installer accepts version-2
-navigation/atlas manifests. Rebuild outdated navigation packs before use.
-Existing nearby-place deduplication applies to Recents. Coordinate entry does not
-expand map coverage; normal navigation-data/routing errors still apply.
+Latitude accepts −90…90 and longitude −180…180; minus means south/west. Use `.`
+for decimal points in every interface language. Up to seven fractional digits
+can be entered; the router stores five-decimal coordinates after checking the
+exact geographic bounds. An empty name becomes the coordinate pair; names have
+a 40-character Unicode limit. Existing saved places are retained. Coordinate
+entry does not expand map coverage, and normal routing errors still apply.
 
 Phone destinations wait while this editor is open. Explicit coordinate
 confirmation takes precedence over a phone destination received during entry;
 cancelling leaves the received destination available to the existing phone flow.
-Physical audio, controls and navigation behaviour still need the vehicle checks.
 
-POI layout uses a separate bounded candidate pool, reserves icon space before
-road/place names, and selects independently of tile traversal order. Driving
-and Explore share a limit of 16 non-overlapping icons. Status-pill animation
-does not change which POIs belong in the map background; pills overlay the
-finished map instead of removing its icons.
-Parking, fuel and hospitals use the POIs available in the installed zoom tiles.
-No map rebuild is required for this renderer correction; missing source POIs
-cannot be added by the renderer.
+### Data compatibility
 
-Fuel, parking and hospital POIs use 16 × 16 translucent rounded badges with
-precomputed antialiased vector symbols. Amber, blue and teal glyphs use stronger
-day inks and brighter night inks. The icons remain inside their existing layout
-footprints and add no runtime blur or font dependency.
-
-For device validation, compare Explore entry/exit with Bluetooth playing and
-paused, including simultaneous volume/track notices, reversal and route start.
-The camera and HUD target 20 FPS. Actual frame rates depend on the head unit and its workload.
-During route calculation the whole UI remains capped at 5 FPS.
+Current saved places use CLP2. Trips use CTR5 with support for reading CTR4;
+older unsupported formats are left on disk. Current maps use CPM5, CPR2 version
+5 and matching QAD7, and the installer accepts version-2 navigation/atlas
+manifests. Rebuild incompatible navigation packs before use. See
+[update compatibility](docs/updating.md#4-compatibility) and the
+[Intelligent Navigation guide](docs/intelligent-navigation.md) for learned-data
+formats and migration behaviour.

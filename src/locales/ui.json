@@ -1599,6 +1599,102 @@
     "Night contrast": [
       "Contraste nuit",
       "Contraste nocturno"
+    ],
+    "Navigation autonomy": [
+      "Autonomie de navigation",
+      "Autonomía de navegación"
+    ],
+    "Assisted": [
+      "Assistée",
+      "Asistida"
+    ],
+    "Intelligent": [
+      "Intelligente",
+      "Inteligente"
+    ],
+    "Automatic destinations": [
+      "Destinations automatiques",
+      "Destinos automáticos"
+    ],
+    "Automatic diversions": [
+      "Déviations automatiques",
+      "Desvíos automáticos"
+    ],
+    "Automatic usual routes": [
+      "Itinéraires habituels auto",
+      "Rutas habituales automáticas"
+    ],
+    "Diversion applied": [
+      "Déviation appliquée",
+      "Desvío aplicado"
+    ],
+    "Navigating to ": [
+      "Navigation vers ",
+      "Navegando a "
+    ],
+    "BACK to cancel": [
+      "RETOUR pour annuler",
+      "ATRÁS para cancelar"
+    ],
+    "BACK to undo": [
+      "RETOUR pour rétablir",
+      "ATRÁS para deshacer"
+    ],
+    "Recalculating route": [
+      "Recalcul de l’itinéraire",
+      "Recalculando ruta"
+    ],
+    "Alternative saves ~%s": [
+      "Gain alternatif ~%s",
+      "Alternativa ahorra ~%s"
+    ],
+    "~%s longer": [
+      "~%s de plus",
+      "~%s más"
+    ],
+    "~%s faster": [
+      "~%s plus rapide",
+      "~%s más rápido"
+    ],
+    "Similar journey time": [
+      "Temps de trajet similaire",
+      "Tiempo de viaje similar"
+    ],
+    "Alternative selected": [
+      "Alternative sélectionnée",
+      "Alternativa seleccionada"
+    ],
+    "Estimated saving: ~%s": [
+      "Gain estimé : ~%s",
+      "Ahorro estimado: ~%s"
+    ],
+    "Intelligent Navigation": [
+      "Navigation intelligente",
+      "Navegación inteligente"
+    ],
+    "Learns from your journeys.": [
+      "Apprend de vos trajets.",
+      "Aprende de tus trayectos."
+    ],
+    "Driving history stays on this device.": [
+      "Votre historique reste sur cet appareil.",
+      "Tu historial se queda en este dispositivo."
+    ],
+    "Change or disable it in Settings.": [
+      "Modifiez ou désactivez-la dans Réglages.",
+      "Cámbiala o desactívala en Ajustes."
+    ],
+    "Driving settings": [
+      "Réglages de conduite",
+      "Ajustes de conducción"
+    ],
+    "Continue": [
+      "Continuer",
+      "Continuar"
+    ],
+    "Could not save settings": [
+      "Impossible d’enregistrer les réglages",
+      "No se pudieron guardar los ajustes"
     ]
   },
   "language_names": {

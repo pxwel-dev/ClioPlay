@@ -1,6 +1,6 @@
-# ClioPlay v4.4 desktop setup and distribution
+# ClioPlay desktop setup and distribution
 
-The single `ClioPlay-4.4.0.zip` publication contains the source, ARM vehicle
+The single `ClioPlay-4.5.0.zip` publication contains the source, ARM vehicle
 programs, bootstrap, maps tooling and documentation, **not** a redistributed
 Python/Conda environment, Osmium, 7-Zip or prebuilt desktop compiler helpers.
 Desktop dependencies are acquired locally from their providers, with consent.
@@ -46,8 +46,8 @@ other native compilers are not promised to be supported by the guided path.
 ## Start the installer
 
 Download the shared ZIP and its `.zip.sha256` file from the official ClioPlay
-release. Verify before extracting (`shasum -a 256 -c ClioPlay-4.4.0.zip.sha256` on
-macOS, `sha256sum -c ClioPlay-4.4.0.zip.sha256` on Linux, or the Windows guide).
+release. Verify before extracting (`shasum -a 256 -c ClioPlay-4.5.0.zip.sha256` on
+macOS, `sha256sum -c ClioPlay-4.5.0.zip.sha256` on Linux, or the Windows guide).
 Extract the entire archive. Open `Install.cmd` on Windows, `Install.command`
 on macOS, or `./Install.sh` on Linux. If your unzip tool discards Unix permissions,
 run `chmod +x Install.command Install.sh` **inside the extracted ClioPlay folder**.
@@ -119,7 +119,7 @@ settings to fix a dependency problem. Card writes are separately confirmed.
    the previously validated v4.4 fixture. Pull requests and manual workflow
    dispatches produce candidate artifacts only.
 4. After review and merge to `main`, push a matching stable version tag (e.g.
-   `v4.4.0`). The tagged workflow requires the tag to match `src/VERSION`, be
+   `v4.5.0`). The tagged workflow requires the tag to match `src/VERSION`, be
    reachable from `main`, pass full release verification and all five platform
    jobs, and pass routing parity. It creates a draft GitHub Release, uploads
    the shared ZIP and its checksum, verifies the hosted assets and publishes

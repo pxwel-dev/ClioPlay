@@ -22,7 +22,7 @@ use the [fresh installation instructions](../README.md) instead.
 4. Insert the existing SD card into your computer. Identify its root folder
    (the directory containing `ttn`, `ttsystem`, `vehicledaemon` and `clio843/`).
 
-Open the shared v4.4 installer with Python 3.11+ (or Miniforge) and select **Software-only update**, then select your mounted FAT32 card. If card discovery needs `psutil`, the launcher offers to install just that dependency in a private environment. Osmium, a C++ compiler and map-building dependencies are not required. The direct `python3 install.py --update PATH` CLI below remains standard-library-only.
+Open the shared installer with Python 3.11+ (or Miniforge) and select **Software-only update**, then select your mounted FAT32 card. If card discovery needs `psutil`, the launcher offers to install just that dependency in a private environment. Osmium, a C++ compiler and map-building dependencies are not required. The direct `python3 install.py --update PATH` CLI below remains standard-library-only.
 
 ## 2. Update
 
@@ -83,8 +83,18 @@ The original software files are copied into a dated
 - `clio843/maps/` and map build manifests.
 - `clio843/prefs.ini` and any custom console configuration.
 - `bond.dat`, `faves.dat`, `recent.dat`, `trip.dat`, `lasttrip.dat`, `audlast.dat` and `gpslast.dat`.
-- `history.dat`, `history.prev.dat`, `mobility.dat`, `mobility-places.dat`, `mobility-ml.dat` and other learned data.
+- `history.dat`, `history.prev.dat`, `mobility.dat`, `mobility-places.dat`, `mobility-ml.dat`, `mobility-intel.dat` and other learned data.
 - Navcore firmware, other files and folders on the SD card.
+
+**Intelligent Navigation in v4.5.0:** the first boot from legacy preferences
+migrates learning, suggestions and automatic guidance to enabled defaults.
+Your existing history and unrelated settings remain intact. ClioPlay waits
+for a stationary GPS-confirmed opportunity to show a one-time notice; history
+recording and history-dependent assistance wait for acknowledgement. Choose
+**Driving settings** to opt out before recording begins, or **Continue** to
+retain your choices. Later updates respect those choices. Older releases may
+not preserve the new migration marker when saving preferences, so keep a card
+backup if rolling back. [Intelligent Navigation guide](intelligent-navigation.md)
 
 The existing `clio843/card-runtime.json`, if present, remains the record of the
 original full installation; it is not a live software-version manifest.
@@ -92,13 +102,13 @@ The update backup contains its own checksums and version information.
 
 ## 4. Compatibility
 
-ClioPlay 4.3.2 reuses Global navigation packs from 2.1.8 through 4.2.0 with CPM5 display
+ClioPlay 4.5.0 reuses Global navigation packs from 2.1.8 through 4.2.0 with CPM5 display
 maps, CPR2 v5 routing and version-2 bundle or atlas manifests. QAD7 remains the
 optional route acceleration sidecar. Exact motorway, toll and ferry avoidance
 uses matching shortcut metadata on rebuilt maps. To add highway signboards and
 lane guidance, build an optional `guidance.cpg` for the matching routing graph.
 
-The updater preserves the card's data files. The 4.3.2 runtime reads CTR4
+The updater preserves the card's data files. The runtime reads CTR4
 itineraries and saves them as CTR5 when it next writes the trip. Saved places
 remain CLP2. Keep the original card backup if you may roll back to a version
 that reads CTR4 only. A trip summary receipt is stored separately in
