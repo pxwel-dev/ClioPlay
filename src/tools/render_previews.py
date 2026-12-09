@@ -46,19 +46,19 @@ def previews():
     boot += [('boot-fade-0500', 400), ('boot-fade-0900', 700)]
     boot[0] = (boot[0][0], 750)
     plans = {
-        'personalisation.gif': timeline('day', timed_scenes('preview-personalisation', PERSONALISATION_SAMPLES, 14900)),
+        'personalisation.gif': timeline('night', timed_scenes('preview-personalisation', PERSONALISATION_SAMPLES, 14900)),
         'v223-secondary-manoeuvre.gif': timeline('night', timed_scenes('preview-v223-secondary-manoeuvre', V223_SECONDARY_MANOEUVRE_SAMPLES, 7800)),
         'v224-ml-eta-and-habits.gif': timeline('night', timed_scenes('preview-v224-ml-eta-and-habits', V224_ML_ETA_HABITS_SAMPLES, 7600)),
         'v224-ml-slowdowns.gif': timeline('night', timed_scenes('preview-v224-ml-slowdowns', V224_ML_SLOWDOWNS_SAMPLES, 10800)),
-        'v224-ml-adaptive-hud.gif': timeline('day', timed_scenes('preview-v224-ml-adaptive-hud', V224_ML_ADAPTIVE_HUD_SAMPLES, 10100)),
+        'v224-ml-adaptive-hud.gif': timeline('night', timed_scenes('preview-v224-ml-adaptive-hud', V224_ML_ADAPTIVE_HUD_SAMPLES, 10100)),
         'v225-gps-panel.gif': timeline('night', timed_scenes('preview-v225-gps-panel', V225_GPS_PANEL_SAMPLES, 13100)),
         'v227-camera-alerts.gif': timeline('night', timed_scenes('preview-v227-camera-alerts', V227_CAMERA_ALERTS_SAMPLES, 8600)),
         'v300-qr-sync-and-connect.gif': timeline('night', timed_scenes('preview-v300-qr-sync', V300_QR_SYNC_SAMPLES, 14300)),
-        'v400-navigation-lanes.gif': timeline('day', timed_scenes('preview-v400-nav-lanes', V400_NAV_LANES_SAMPLES, 11000)),
-        'v400-route-preview.gif': timeline('day', timed_scenes('preview-v400-route-preview', V400_ROUTE_PREVIEW_SAMPLES, 11000)),
-        'v450-automatic-destination.gif': timeline('day', timed_scenes('preview-v450-automatic-destination', V450_DEST_SAMPLES, 11500)),
-        'v450-traffic-passive.gif': timeline('day', timed_scenes('preview-v450-traffic-passive', V450_TRAFFIC_SAMPLES, 14500)),
-        'v450-usual-passive.gif': timeline('day', timed_scenes('preview-v450-usual-passive', V450_USUAL_SAMPLES, 14500)),
+        'v400-navigation-lanes.gif': timeline('night', timed_scenes('preview-v400-nav-lanes', V400_NAV_LANES_SAMPLES, 11000)),
+        'v400-route-preview.gif': timeline('night', timed_scenes('preview-v400-route-preview', V400_ROUTE_PREVIEW_SAMPLES, 11000)),
+        'v450-automatic-destination.gif': timeline('night', timed_scenes('preview-v450-automatic-destination', V450_DEST_SAMPLES, 11500)),
+        'v450-traffic-passive.gif': timeline('night', timed_scenes('preview-v450-traffic-passive', V450_TRAFFIC_SAMPLES, 14500)),
+        'v450-usual-passive.gif': timeline('night', timed_scenes('preview-v450-usual-passive', V450_USUAL_SAMPLES, 14500)),
         'v450-timed-stops-and-fuel.gif': timeline('night', timed_scenes('preview-v450-timed-stops-and-fuel', V450_STOPS_SAMPLES, 14900)),
         'v400-trip-summary.gif': timeline('night', timed_scenes('preview-v400-trip-summary', V400_TRIP_SUMMARY_SAMPLES, 8800)),
         'v220-frequent-place.gif': timeline('night', timed_scenes('preview-v220-frequent-place', V220_FREQUENT_PLACE_SAMPLES, 5900)),
@@ -66,7 +66,6 @@ def previews():
         'v216-hud-settings.gif': timeline('night', timed_scenes('preview-v216-hud-settings', V216_HUD_SETTINGS_SAMPLES, 10000)),
         'v216-bluetooth-hidden.gif': timeline('night', timed_scenes('preview-v216-bluetooth-hidden', V216_BLUETOOTH_HIDDEN_SAMPLES, 9600)),
         'trips-empty-layout.gif': timeline('night', timed_scenes('preview-trips-empty', TRIPS_EMPTY_SAMPLES, 10500)),
-        'boot-day.gif': timeline('day', boot),
         'boot-night.gif': timeline('night', boot),
         'metadata-updates.gif': timeline('night', timed_scenes('preview-metadata', metadata_samples, 9600)),
         'status-notifications.gif': timeline('night', timed_scenes('preview-status', status_samples, 14400)),
@@ -307,6 +306,8 @@ def main():
     output = ROOT / 'docs/demo'
     frames = sorted({relative for sequence in plans.values() for relative, _ in sequence})
     themes = sorted({Path(relative).parts[0] for sequence in plans.values() for relative, _ in sequence})
+    if themes != ['night']:
+        raise ValueError('Published previews must use Night frames only')
     with tempfile.TemporaryDirectory(prefix='clioplay-readme-previews-') as temp:
         work = Path(temp)
         captures = work / 'captures'
@@ -314,7 +315,7 @@ def main():
         selection.write_text(json.dumps(frames))
         command = [sys.executable, str(ROOT / 'tools/render_gallery.py'),
                    '--maps', str(args.maps.resolve()), '--output', str(captures),
-                   '--frame-pairs', str(selection), '--themes', *themes, '--frames-only',
+                   '--frame-pairs', str(selection), '--themes', *themes, '--frames-only', '--night-only',
                    '--jobs', str(args.jobs)]
         if args.verify_parallel:
             command.append('--verify-parallel')
@@ -330,9 +331,8 @@ def main():
         provenance = {
             'personalisation.gif': (
                 'Native settings and route preview on a calculated Greater Manchester trip. '
-                'The clip begins with Graphite in Day mode, triggers Night with simulated '
-                'headlights, and cycles Apex, Viridian, Petrol, Voltage and Rally. The parked '
-                'editor previews both palettes and modifies the Night accent. Production '
+                'The clip begins with Graphite in Night mode and cycles Apex, Viridian, '
+                'Petrol, Voltage and Rally. The parked editor modifies the Night accent. Production '
                 'remote handlers save the custom palette and Graphite into distinct slots, '
                 'then reload the custom palette before opening a real three-alternative '
                 'route preview. Slot contents and route count are asserted.'),
@@ -367,8 +367,7 @@ def main():
             'v224-ml-adaptive-hud.gif': (
                 'Real Edinburgh (Princes Street) map tiles demonstrating production '
                 'ml_note_zoom_override() speed-band Auto-zoom personalisation and '
-                'the saved Day-to-Night brightness calibration '
-                'on an Auto theme transition.'),
+                'saved Night brightness calibration without switching the capture theme.'),
             'v225-gps-panel.gif': (
                 'Real Liverpool Waterfront (Liver Street to Lime Street) driving map '
                 'demonstrating the expandable Clock/GPS HUD pill: double-OK expansion '
@@ -474,7 +473,7 @@ def main():
         for name in (*reports, 'manifest.json'):
             shutil.copyfile(work / name, output / name)
         if not args.only:
-            for obsolete in ('v400-navigation-diversions.gif', 'v224-ml-parking-and-pois.gif'):
+            for obsolete in ('v400-navigation-diversions.gif', 'v224-ml-parking-and-pois.gif', 'boot-day.gif'):
                 (output / obsolete).unlink(missing_ok=True)
     for name, report in reports.items():
         print(f'{name}: {report["duration_ms"] / 1000:g}s, {report["frames"]} frames')

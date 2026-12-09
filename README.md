@@ -24,7 +24,7 @@ See the custom palettes, motorway guidance, phone sync and route comparison on r
 
 | Personalise the dashboard | Motorway signs and lane guidance |
 | --- | --- |
-| ![Explore six new presets, edit Day and Night colours, save two themes and reload a custom palette](src/docs/demo/personalisation.gif) | ![Motorway signs and lane arrows around Manchester in Day and Night modes](src/docs/demo/v400-navigation-lanes.gif) |
+| ![Explore six new presets, edit Night colours, save two themes and reload a custom palette](src/docs/demo/personalisation.gif) | ![Motorway signs and lane arrows around Manchester in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
 
 | Send a trip from your phone | Compare routes and manage stops |
 | --- | --- |
@@ -79,7 +79,7 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
-Download the single **ClioPlay-4.5.0.zip** from the official release, verify its
+Download the single **ClioPlay-4.5.1.zip** from the official release, verify its
 SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.

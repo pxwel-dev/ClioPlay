@@ -57,6 +57,7 @@ static void story_{index}(void){{
     switch(t){{{cases}default:break;}}
     if(t==0)settle(); /* First frame begins on a readable, completed pose. */
     draw();
+    assert(pref.theme==THEME_NIGHT&&theme_resolved==1);
     if(sheet_page&&sheet_page!=P_NAME){{
       assert(sheet_to_box.y>=40);
       assert(sheet_to_box.y+sheet_to_box.h<=HUD_BOTTOM_Y-7);

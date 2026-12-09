@@ -17,7 +17,7 @@ Already installed? Use the [software-only update guide](docs/updating.md) to upd
 Current prebuilt programs are included in this source/publication folder.
 To change and rebuild the runtime, follow [BUILDING.md](BUILDING.md).
 
-Download the shared `ClioPlay-4.5.0.zip`, verify its checksum, and extract it.
+Download the current shared ClioPlay release ZIP, verify its checksum, and extract it.
 Open `Install.cmd` on Windows, `Install.command` on macOS, or `./Install.sh` on
 Linux. Install the one-time prerequisites listed in the [desktop setup guide](docs/desktop-distribution.md#one-time-prerequisites).
 The common menu appears before dependency setup. Choose Fresh installation,
@@ -25,6 +25,11 @@ Software-only update, Build maps only, or Resume. Approve downloads only when th
 selected action needs them; dependencies are installed directly from providers
 in a reusable private directory on your computer. No bundled desktop runtime.
 For an already configured developer environment, see `--system` in the desktop guide.
+
+Before building maps, select a detected card, use **P** to enter its drive
+letter or mounted path, or use **S** to export to an empty local folder.
+**D** shows detection diagnostics; **R** rescans. You can defer selection until
+after building. See [target selection](docs/desktop-distribution.md#selecting-an-sd-card-or-local-installation-folder).
 
 1. Search Geofabrik for a region or enter your first `.osm.pbf` path. Add more paths when prompted, then
    press Enter on an empty prompt to continue. For multiple files, choose extracts
@@ -36,7 +41,7 @@ For an already configured developer environment, see `--system` in the desktop g
    timezone boundaries and offline DST rules are bundled; coastline data is
    downloaded and cached automatically on first use.
 3. A large combined extract automatically becomes an atlas of overlapping regional packs.
-   Small extracts remain a single pack. Select the SD-card root after building.
+   Small extracts remain a single pack. The selected target is rechecked after building.
 4. The installer automatically downloads and caches TomTom Navcore 8.843,
    verifies its checksum, and combines `ttsystem` and `vehicledaemon` with the full AUX/remote/Bluetooth bootstrap,
    current programs, fonts and navigation. No previous ClioPlay installation is
@@ -45,8 +50,10 @@ For an already configured developer environment, see `--system` in the desktop g
    replaced files and saved places/trip are backed up. Preferences and pairings
    stay in place. Failed commits attempt rollback, including atlas selectors.
 
-The installer accepts an SD-card root or a local folder for inspecting the
-complete installation. Current programs live in `clio843/`; `card-template/`
+If target selection or installation is interrupted, **Resume previous build**
+can reuse a complete bundle after verification, including compatible maps from
+a previous version. Export to an empty folder is available without an SD card;
+copy the exported contents to a compatible FAT32 card root later. Current programs live in `clio843/`; `card-template/`
 contains default startup scripts, preferences and legacy helpers. The custom
 `ttn` embeds AUX initialization; the installer omits `PNDNavigator`.
 

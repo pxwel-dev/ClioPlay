@@ -142,7 +142,7 @@ V216_HUD_SETTINGS_EVENTS = (
     (4800, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==11);'),
     (5200, 'key_handle(K_RIGHT);assert(pref.bottom_swap);'),
     (6050, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS);'),
-    (6900, 'key_handle(K_RIGHT);assert(appearance_edit_mode!=theme_resolved);'),
+    (6900, 'assert(appearance_edit_mode==theme_resolved);'),
     (7700, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_LEFT);assert(!ap_equal(&appearance_draft,&appearance));'),
     (9000, 'key_handle(K_UP);key_handle(K_UP);key_handle(K_UP);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM);'),
 )
@@ -150,15 +150,15 @@ V216_HUD_SETTINGS_SAMPLES = sorted({at+step for at,_ in V216_HUD_SETTINGS_EVENTS
 PERSONALISATION_EVENTS = (
     (700, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'),
     (1200, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_GRAPHITE);'),
-    (1900, 'vehicle_can.lights_on=1;refresh_theme();assert(theme_resolved==1&&appearance_preset_index()==AP_GRAPHITE);'),
+    (1900, 'assert(theme_resolved==1&&appearance_preset_index()==AP_GRAPHITE);'),
     (2700, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_APEX);'),
     (3500, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_VIRIDIAN);'),
     (4300, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_PETROL);'),
     (5100, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_VOLTAGE);'),
     (5900, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_RALLY);'),
     (6600, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==1);'),
-    (7200, 'key_handle(K_RIGHT);assert(appearance_edit_mode==0&&theme_resolved==1);'),
-    (7800, 'key_handle(K_RIGHT);key_handle(K_DOWN);for(int i=0;i<AP_ACCENT;i++)key_handle(K_RIGHT);key_handle(K_DOWN);assert(appearance_edit_role==AP_ACCENT&&appearance_edit_mode==1&&settings_row(sheet_page,sheet_focus)==29);for(int i=0;i<5;i++)key_handle(K_LEFT);assert(ap_valid(&appearance_draft)&&!ap_equal(&appearance_draft,&appearance));'),
+    (7200, 'assert(appearance_edit_mode==1&&theme_resolved==1);'),
+    (7800, 'key_handle(K_DOWN);for(int i=0;i<AP_ACCENT;i++)key_handle(K_RIGHT);key_handle(K_DOWN);assert(appearance_edit_role==AP_ACCENT&&appearance_edit_mode==1&&settings_row(sheet_page,sheet_focus)==29);for(int i=0;i<5;i++)key_handle(K_LEFT);assert(ap_valid(&appearance_draft)&&!ap_equal(&appearance_draft,&appearance));'),
     (8500, 'key_handle(K_UP);key_handle(K_UP);key_handle(K_UP);assert(settings_row(sheet_page,sheet_focus)==AP_KEEP_COLOURS);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM);'),
     (9200, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_SAVED_THEMES);key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&appearance_slot==0);'),
     (9800, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_SLOT_SAVE);key_handle(K_ENTER);assert(prefs_last_write_ok&&appearance_library.slot[0].enabled&&ap_equal(&appearance_library.slot[0],&appearance));'),
@@ -252,10 +252,10 @@ V224_ML_ADAPTIVE_HUD_EVENTS = (
     (1200, 'key_handle(K_SR);assert(active_zoom()==7);ml_poll_zoom_override(hud_now_ms()+ML_ZOOM_SETTLE_MS);for(int i=0;i<3;i++){memzero(ml_zoom_nudged,sizeof(ml_zoom_nudged));ml_note_zoom_override(300,1);}assert(ml_autozoom_offset(300)==1);'),
     (2600, 'key_handle(K_MAP);assert(zoom_override<0&&active_zoom()==7);'),
     (4000, 'roadctx.speed=50;roadctx.reverse_speed=50;gps.mph10=500;render_background_dirty=1;assert(active_zoom()==5);'),
-    (5300, 'menu_open_setting(0,hud_now_ms());assert(sheet_page==P_SET_DISPLAY&&theme_resolved==0&&pref.bright==90);'),
-    (7000, 'vehicle_can.lights_valid=1;vehicle_can.lights_on=1;refresh_theme();menu_open_setting(DISPLAY_NIGHT_BRIGHT,hud_now_ms());render_background_dirty=1;assert(theme_resolved==1&&pref.bright==30);'),
-    (8800, 'key_handle(K_MAP);assert(screen==SCR_MAP&&theme_resolved==1&&pref.bright==30);'),
-    (9400, 'vehicle_can.lights_on=0;refresh_theme();assert(theme_resolved==0&&pref.bright==90);'),
+    (5300, 'menu_open_setting(DISPLAY_NIGHT_BRIGHT,hud_now_ms());assert(sheet_page==P_SET_DISPLAY&&theme_resolved==1&&pref.bright==30);'),
+    (7000, 'key_handle(K_RIGHT);assert(theme_resolved==1&&pref.bright==40);'),
+    (8800, 'key_handle(K_MAP);assert(screen==SCR_MAP&&theme_resolved==1&&pref.bright==40);'),
+    (9400, 'assert(theme_resolved==1&&pref.bright==40);'),
 )
 V224_ML_ADAPTIVE_HUD_SAMPLES = sorted({0} | {at+step for at,_ in V224_ML_ADAPTIVE_HUD_EVENTS for step in TWEEN_STEPS} | {10000})
 
@@ -328,7 +328,7 @@ V300_PHONE_LINK_SAMPLES = sorted({0,10600} | {at+step for at,_ in V300_PHONE_LIN
 V400_NAV_LANES_EVENTS = (
     (1800, 'preview_v400_set_sign_primary();render_background_dirty=1;'),
     (3600, 'show_camera(1,0);camera_current.speed=70;camera_distance=140;render_background_dirty=1;'),
-    (5400, 'camera_clear();pref.theme=THEME_NIGHT;refresh_theme();preview_v400_set_sign_night();render_background_dirty=1;'),
+    (5400, 'camera_clear();preview_v400_set_sign_night();render_background_dirty=1;'),
     (9450, 'render_background_dirty=1;'),
 )
 V400_NAV_LANES_SAMPLES = sorted({0} | {at+step for at,_ in V400_NAV_LANES_EVENTS for step in TWEEN_STEPS} | {10600})
@@ -341,7 +341,7 @@ V400_ROUTE_PREVIEW_EVENTS = (
     (5300, 'key_handle(K_UP);assert(rp_leg==0);key_handle(K_BACK);assert(!rp_drawer_open);'),
     (6100, 'key_handle(K_RIGHT);assert(rp_action_focus==RP_ACT_OPTIONS);key_handle(K_ENTER);assert(rp_drawer_open&&rp_drawer==RP_DRAWER_OPTIONS);'),
     (7200, 'key_handle(K_ENTER);preview_v400_finish_recalc();assert(rp_active&&pref.avoid_motorways);'),
-    (8100, 'pref.theme=THEME_NIGHT;refresh_theme();assert(theme_resolved==1&&rp_drawer==RP_DRAWER_OPTIONS);'),
+    (8100, 'assert(rp_drawer==RP_DRAWER_OPTIONS);'),
     (8700, 'key_handle(K_BACK);assert(!rp_drawer_open);'),
     (9200, 'assert(!rp_show_confirm_button());key_handle(K_MAP);pref.autozoom=0;manual_zoom=6;gps.mph10=280;render_background_dirty=1;assert(!rp_active&&screen==SCR_MAP&&route_status==R_READY);'),
 )
@@ -911,7 +911,7 @@ def modern_menus():
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_HUD_SETTINGS_EVENTS, V216_HUD_SETTINGS_SAMPLES)
     motion(
         'Personalisation', 'preview-personalisation',
-        'Six new presets, Day and Night previews, a custom accent, and two saved themes',
+        'Six new presets, Night palette editing, a custom accent, and two saved themes',
         'preview_personalisation_seed();settle();',
         PERSONALISATION_EVENTS, PERSONALISATION_SAMPLES
     )
@@ -974,7 +974,7 @@ def modern_menus():
     motion(
         'Version 2.2.4',
         'preview-v224-ml-adaptive-hud',
-        'Adaptive Auto-zoom per speed band and automatic Day/Night saved brightness switch in Edinburgh',
+        'Adaptive Auto-zoom per speed band and Night brightness adjustment in Edinburgh',
         'preview_ml_adaptive_hud_seed();settle();',
         V224_ML_ADAPTIVE_HUD_EVENTS,
         V224_ML_ADAPTIVE_HUD_SAMPLES
@@ -2085,7 +2085,7 @@ static void preview_ml_slowdowns_seed(void)
 }
 static void preview_ml_adaptive_hud_seed(void)
 {
-    /* Edinburgh (Princes Street): Adaptive Auto-zoom & saved Day/Night display calibration demo. */
+    /* Edinburgh (Princes Street): Adaptive Auto-zoom & Night display calibration demo. */
     assert(mapok && routeok);
     gps.lat = track_lat = 5595210;
     gps.lon = track_lon = -319650;
@@ -2099,7 +2099,7 @@ static void preview_ml_adaptive_hud_seed(void)
     ml_reset();
     pref.learn_history = 1;
     pref.autozoom = 1;
-    pref.theme = THEME_AUTO;
+    pref.theme = THEME_NIGHT;
     pref.day_start = 420;
     pref.night_start = 1200;
     pref.hoff = 0;
@@ -2114,15 +2114,15 @@ static void preview_ml_adaptive_hud_seed(void)
     auto_zoom_level = -1;
     zoom_override = -1;
     display_brightness[0]=90;display_brightness[1]=30;
-    pref.bright = 90;
-    apply_palette(0);
+    pref.bright = 30;
+    apply_palette(1);
     trip.active = 0;
     trip.count = 0;
     route_status = R_IDLE;
     hud_observed_route = R_IDLE;
     hud_navigation.kind = HUD_NONE;
     render_background_dirty = 1;
-    assert(theme_resolved == 0 && pref.bright == 90 && active_zoom() == 6);
+    assert(theme_resolved == 1 && pref.bright == 30 && active_zoom() == 6);
 }
 static int demo_gps_n, demo_gps_region = -1;
 static u32 demo_gps_m, demo_gps_cost;
@@ -2705,7 +2705,7 @@ static void preview_v400_set_sign_night(void){
 }
 static void preview_v400_nav_lanes_seed(void){
  demo_v400_hwy_restore();
- pref.theme=THEME_DAY;refresh_theme();
+ pref.theme=gallery_night?THEME_NIGHT:THEME_DAY;refresh_theme();
  pref.lane_guidance=1;
  preview_v400_set_sign_mway();
  screen=SCR_MAP;render_background_dirty=1;
@@ -2806,7 +2806,7 @@ static void preview_v400_route_preview_seed(void){
  copystr(roadctx.street,sizeof(roadctx.street),"A5081 Parkway");
  copystr(hud_last_road,sizeof(hud_last_road),"A5081 Parkway");hud_road_live=1;hud_road_at=hud_now_ms();
  nav_maneuver_find();
- pref.theme=THEME_DAY;refresh_theme();
+ pref.theme=gallery_night?THEME_NIGHT:THEME_DAY;refresh_theme();
  pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;
  rp_clear_state();
  rp_cached_count=demo_v400_rp_alt_n;
@@ -2824,10 +2824,10 @@ static void preview_personalisation_seed(void){
  ap_reset(&appearance_custom);
  ap_library_reset(&appearance_library);appearance_slot=0;appearance_catalog_seen=1;
  ap_preset(&appearance,AP_GRAPHITE);
- pref.theme=THEME_AUTO;pref.auto_solar=0;pref.auto_lights=1;
+ pref.theme=THEME_NIGHT;pref.auto_solar=0;pref.auto_lights=0;
  vehicle_can.lights_valid=1;vehicle_can.lights_on=0;
  refresh_theme();apply_palette(theme_resolved);
- assert(theme_resolved==0&&appearance_preset_index()==AP_GRAPHITE);
+ assert(theme_resolved==1&&appearance_preset_index()==AP_GRAPHITE);
 }
 static void preview_v400_open_route_preview(void){
  key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_ROUTE&&screen==SCR_MAP&&rp_count>=3);
@@ -2853,7 +2853,7 @@ static void preview_v400_div_setup(int mode){
  menu_close(hud_now_ms());
 
  hud_status_reset();
- pref.theme=THEME_DAY;refresh_theme();
+ pref.theme=gallery_night?THEME_NIGHT:THEME_DAY;refresh_theme();
  if(mode==1){
   preview_ml_eta_habits_seed();
  }else{
@@ -3214,8 +3214,11 @@ def main():
     ap.add_argument('--verify-parallel',action='store_true',help='compare raw native frames against serial rendering')
     ap.add_argument('--themes',nargs='+',choices=('day','night'),default=['day','night'])
     ap.add_argument('--record-inputs',action='store_true',help='capture before/after every actual remote invocation for the full video')
+    ap.add_argument('--night-only',action='store_true',help='require explicit Night mode for every published framebuffer')
     ap.add_argument('--frames-only',action='store_true',help='skip gallery pages and overview/GIF assets')
     args=ap.parse_args();maps=args.maps.resolve();out=args.output.resolve();out.mkdir(parents=True,exist_ok=True)
+    if args.night_only and (args.themes != ['night'] or not args.frames_only):
+        ap.error('--night-only requires --themes night --frames-only')
     scenes=catalog(json.loads(args.sender_receipts.read_text()) if args.sender_receipts else None);assert len({s['id'] for s in scenes})==len(scenes)
     need_splash = True
     if args.scene_ids:
@@ -3272,8 +3275,8 @@ static void key_handle(int code){gallery_production_key_handle(code);if(gallery_
 '''.replace('GALLERY_INPUTS',str(int(args.record_inputs)))
         program='#define CLIO_BOOT_ART '+json.dumps(str(ROOT/'clio843/src/boot_art.h'))+'\n#define key_handle gallery_production_key_handle\n'+harness+HELPERS+wrappers+'''
 int main(int argc,char**argv){assert(argc==3);outdir=argv[1];setbuf(stdout,0);fixture();assert(load_font());assert(cliou_load(CLIO_HOST_ROOT "clio843/maps/fonts.cpf"));assert(load_regions());assert(load_timezones());assert(load_map());assert(load_route_data());gps.lat=track_lat=5348080;gps.lon=track_lon=-224260;gps.mph10=0;assert(route_start(5347200,-229600));u32 deadline=s_now_ms()+120000;while(route_status==R_CALC&&time_before_u32(s_now_ms(),deadline))route_service_until(s_now_ms()+12);assert(route_status==R_READY&&route_n>1);save_route();printf("Baseline real route: %d points, %u m, %u ds\\n",saved_n,saved_m,saved_cost);static const char*names[]={NAMES};
-FILE*tasks=fopen(argv[2],"r");assert(tasks);int night;unsigned i;while(fscanf(tasks,"%d %u",&night,&i)==2){assert((night==0||night==1)&&i<sizeof(names)/sizeof(names[0]));gallery_night=night;gallery_reset(night);gallery_scene=names[i];switch(i){CASES}if(gallery_motion)draw();else settle();char name[180];snprintf(name,sizeof(name),"%s/%s",night?"night":"day",names[i]);snapshot(name);printf("%s %s\\n",night?"night":"day",names[i]);}assert(feof(tasks));fclose(tasks);return 0;}
-'''.replace('NAMES',names).replace('CASES',cases)
+FILE*tasks=fopen(argv[2],"r");assert(tasks);int night;unsigned i;while(fscanf(tasks,"%d %u",&night,&i)==2){assert((night==0||night==1)&&i<sizeof(names)/sizeof(names[0]));gallery_night=night;gallery_reset(night);gallery_scene=names[i];switch(i){CASES}if(gallery_motion)draw();else settle();if(GALLERY_NIGHT_ONLY){assert(night==1&&pref.theme==THEME_NIGHT&&theme_resolved==1);}char name[180];snprintf(name,sizeof(name),"%s/%s",night?"night":"day",names[i]);snapshot(name);printf("%s %s\\n",night?"night":"day",names[i]);}assert(feof(tasks));fclose(tasks);return 0;}
+'''.replace('NAMES',names).replace('CASES',cases).replace('GALLERY_NIGHT_ONLY',str(int(args.night_only)))
         c=temp/'gallery.c';c.write_text(program)
         flags=['-O1','-g','-fsanitize=undefined','-fno-sanitize-recover=all','-Wno-unused-function','-DCLIO_UNICODE=1','-DCLIO_SOURCE="'+str(ROOT/'clio843/src/clio040.c')+'"','-DCLIO_HOST_ROOT="host/"']
         obj=temp/'gallery.o';exe=temp/'gallery'

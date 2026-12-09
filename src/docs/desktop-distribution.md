@@ -1,6 +1,6 @@
 # ClioPlay desktop setup and distribution
 
-The single `ClioPlay-4.5.0.zip` publication contains the source, ARM vehicle
+The single `ClioPlay-4.5.1.zip` publication contains the source, ARM vehicle
 programs, bootstrap, maps tooling and documentation, **not** a redistributed
 Python/Conda environment, Osmium, 7-Zip or prebuilt desktop compiler helpers.
 Desktop dependencies are acquired locally from their providers, with consent.
@@ -46,8 +46,8 @@ other native compilers are not promised to be supported by the guided path.
 ## Start the installer
 
 Download the shared ZIP and its `.zip.sha256` file from the official ClioPlay
-release. Verify before extracting (`shasum -a 256 -c ClioPlay-4.5.0.zip.sha256` on
-macOS, `sha256sum -c ClioPlay-4.5.0.zip.sha256` on Linux, or the Windows guide).
+release. Verify before extracting (`shasum -a 256 -c ClioPlay-4.5.1.zip.sha256` on
+macOS, `sha256sum -c ClioPlay-4.5.1.zip.sha256` on Linux, or the Windows guide).
 Extract the entire archive. Open `Install.cmd` on Windows, `Install.command`
 on macOS, or `./Install.sh` on Linux. If your unzip tool discards Unix permissions,
 run `chmod +x Install.command Install.sh` **inside the extracted ClioPlay folder**.
@@ -70,6 +70,43 @@ This changes executable signatures; the local modification and hashes are
 recorded in `clioplay-windows-utf8.json`. `--system` never patches external
 executables and requires compatible Unicode paths already. Do not bypass the
 Unicode probe. Windows 10 1903+ is required for the UTF-8 application manifest.
+
+## Selecting an SD card or local installation folder
+
+Fresh installation checks the target before downloading or building maps. You
+can still build maps with no card inserted and select the target afterwards.
+The installer lists compatible mounted FAT32 volumes and provides these options:
+
+- **R** — rescan drives after inserting or mounting a card.
+- **P** — enter the mounted volume's root manually. On Windows, `E`, `E:` or
+  `E:\` are equivalent; an actual mounted-volume folder such as
+  `C:\Mounts\SDCard` is also supported when Windows can identify its volume.
+  On macOS use e.g. `/Volumes/SANDISK`, on Linux `/media/user/SANDISK` or a
+  custom mount point. Quoted paths and spaces are accepted. Do not select a
+  subdirectory within a card.
+- **D** — see why detected volumes were excluded, including incompatible
+  filesystems, read-only volumes, capacity or identification errors.
+- **S** — for fresh installation, export the complete verified installation to
+  an existing empty local folder. Afterwards copy its **contents** to a
+  compatible FAT32 card root. For software-only update, select an existing
+  local ClioPlay card copy instead; it must pass the normal update checks.
+- **Q** or Enter — cancel target selection without writing to a card.
+
+Windows combines native drive discovery with general mounted-volume discovery.
+A USB reader may report a fixed rather than removable drive; its volume still
+needs to pass the FAT32, capacity and identity checks. Manual paths do not
+bypass these checks, and the installer never formats a drive. If an exFAT card
+is rejected, back up its contents and use a compatible FAT32 card; the installer
+will not reformat it for you. A card must be mounted and writable in the OS.
+All targets require explicit confirmation before files are written.
+
+If a card disappears or a build is finished without installation, select
+**Resume previous build** to reuse the previous map selection. A complete bundle
+is verified by the current installer before reuse, including compatible output
+from an earlier release. Only incomplete or invalid output needs rebuilding
+(and then the original PBFs are needed). Keep your map workspace until the card
+has been installed successfully. Use a separate empty export folder, not the
+publication directory or the map/dependency workspace.
 
 ## Commands and storage
 
@@ -119,7 +156,7 @@ settings to fix a dependency problem. Card writes are separately confirmed.
    the previously validated v4.4 fixture. Pull requests and manual workflow
    dispatches produce candidate artifacts only.
 4. After review and merge to `main`, push a matching stable version tag (e.g.
-   `v4.5.0`). The tagged workflow requires the tag to match `src/VERSION`, be
+   `v4.5.1`). The tagged workflow requires the tag to match `src/VERSION`, be
    reachable from `main`, pass full release verification and all five platform
    jobs, and pass routing parity. It creates a draft GitHub Release, uploads
    the shared ZIP and its checksum, verifies the hosted assets and publishes

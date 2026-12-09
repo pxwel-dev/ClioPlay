@@ -5,12 +5,12 @@ a route choice to apply it, or press **MAP** or **BACK** to drive on the
 preselected route after starting a trip. The phone demo combines a browser
 capture of ClioPlay Link with native Carminat frames. The provenance manifest
 records the inputs used for each GIF. The Personalisation clip
-demonstrates the expanded preset collection, Day/Night appearance, colour
+demonstrates the expanded preset collection, Night appearance, colour
 editing and two saved themes. Other clips may reuse the earlier phone
 browser panel. See the [Personalisation guide](../personalisation.md).
 
-The adaptive HUD clip demonstrates speed-based Auto-zoom and the saved
-Day/Night brightness transition, rather than brightness learning. Raw captures
+All native GIFs use a fixed Night theme. The adaptive HUD clip demonstrates
+speed-based Auto-zoom and Night brightness adjustment. Raw captures
 show the rendered colours, not the physical LCD or its contrast correction.
 
 ## New in v4.5.0 — Intelligent Navigation
@@ -31,8 +31,8 @@ open a clip below to see it at full size.
 
 | Preview | What it shows |
 | --- | --- |
-| [Personalise the dashboard](personalisation.gif) | Explore Graphite, Apex, Viridian, Petrol, Voltage and Rally. Preview Day and Night, edit an accent, save two independent palettes, and reload one for Trips Preview. |
-| [Motorway signs and lane guidance](v400-navigation-lanes.gif) | Follow the M602 around Manchester in Day and Night modes. Signs and lane arrows guide you through exits. Camera warnings take over the road-name area when needed. |
+| [Personalise the dashboard](personalisation.gif) | Explore Graphite, Apex, Viridian, Petrol, Voltage and Rally. Edit a Night accent, save two independent palettes, and reload one for Trips Preview. |
+| [Motorway signs and lane guidance](v400-navigation-lanes.gif) | Follow the M602 around Manchester in Night mode. Signs and lane arrows guide you through exits. Camera warnings take over the road-name area when needed. |
 | [Send a trip from your phone](v300-clioplay-link.gif) | Pair with the Connect QR, send a multi-stop trip, then use **Car → Sync from Car** to bring saved places and driving history back to the phone. |
 | [Compare routes and manage stops](v400-route-preview.gif) | Open **MAP** on a three-stop trip in Manchester, compare routes, open the itinerary and try **Avoid motorways**. |
 | [Bluetooth music and steering-wheel controls](bluetooth.gif) | The status bar shows the song and artist, playback position and controls. |
@@ -54,7 +54,7 @@ open a clip below to see it at full size.
 | [Enter coordinates](coordinate-route.gif) | Open **MAP → More → Coordinates**, name the point and start the route. |
 | [Settings and MAP](menus.gif) | Open Settings, save a phone, change the display and return to the map. |
 | [HUD layout and colour editor](v216-hud-settings.gif) | Follow the settings steps for swapping the top and bottom pills and keeping a custom colour. |
-| [Automatic Day and Night themes](v224-ml-adaptive-hud.gif) | See speed-based zoom and immediate headlight-driven theme changes on Princes Street in Edinburgh. |
+| [Adaptive Auto-zoom and brightness](v224-ml-adaptive-hud.gif) | See speed-based zoom and Night brightness adjustment on Princes Street in Edinburgh. |
 | [QR sync in Explore and driving](v300-qr-sync-and-connect.gif) | Request a sync while browsing or driving. The open prompt or expanded GPS panel folds away so the QR fits. |
 | [Next manoeuvre](v223-secondary-manoeuvre.gif) | The **Then** panel expands for a roundabout and shrinks for an ordinary turn. |
 | [Adaptive GPS panel with lane guidance](v225-gps-panel.gif) | Press **OK** twice for GPS details. The panel makes room for lane guidance and other notices, then opens again when space returns. |
@@ -62,7 +62,7 @@ open a clip below to see it at full size.
 | [Map browsing](map-browsing.gif) | Pan and zoom around Manchester. |
 | [Song and radio updates](metadata-updates.gif) | See track title changes and FM tuning. |
 | [Save a frequent place](v220-frequent-place.gif) | After repeated visits, name a suggested place and save it as a favourite. |
-| [Day boot](boot-day.gif) and [Night boot](boot-night.gif) | The startup logo fades into the map in each theme. |
+| [Night boot](boot-night.gif) | The startup logo fades into the Night map. |
 | [Driving](driving.gif) | The current road name appears before a camera warning takes over. |
 | [Roundabout and ETA](roundabout-eta.gif) | Follow the third exit and press **OK** for the ETA and distance. |
 | [MAP without an active trip](trips-empty-layout.gif) | Browse Recents, Favourites, Nearby, Explore and More from the map. |
@@ -81,7 +81,7 @@ Motion is sampled at 20 frames per second during short transitions and 5 frames
 per second during route calculation. The coordinate-entry and Explore clips
 hold the calculating screen for 1.3 seconds so it is visible. The startup hold
 is illustrative. GIF encoding reduces the palette and preserves the pointer's
-Day and Night colours.
+Night colours.
 
 
 ## Regenerate
