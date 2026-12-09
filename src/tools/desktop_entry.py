@@ -27,6 +27,13 @@ def main():
                 else:command=[sys.executable,str(script)]
                 subprocess.run(command,check=True)
                 marker.write_text(expected,encoding='utf-8')
+        # Conda-forge installs 7-Zip into runtime/bin on Windows,
+        # which is not included in the standard Windows activation PATH.
+        if os.name == 'nt':
+            os.environ['PATH'] = (
+                str(runtime / 'bin') + os.pathsep
+                + os.environ.get('PATH', '')
+            )
         os.environ['CLIOPLAY_PACKAGED']='1'
         os.environ['CLIOPLAY_NATIVE_DIR']=str(ROOT/'desktop-tools')
         os.environ['PYTHONNOUSERSITE']='1'
