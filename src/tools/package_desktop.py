@@ -53,6 +53,102 @@ def copy_publication(stage):
     shutil.copy2(ROOT/'latest.json',stage/'latest.json')
 
 
+def enable_windows_utf8(runtime, work):
+    """Enable Unicode narrow-path APIs in packaged Windows processes."""
+    if os.name != 'nt':
+        return
+
+    import xml.etree.ElementTree as ET
+
+    mt = shutil.which('mt.exe')
+    if not mt:
+        sdk = Path(os.environ['ProgramFiles(x86)']) / 'Windows Kits/10/bin'
+        candidates = sorted(sdk.glob('*/x64/mt.exe'), reverse=True)
+        if not candidates:
+            raise RuntimeError('Windows SDK manifest tool not found')
+        mt = str(candidates[0])
+
+    ns1 = 'urn:schemas-microsoft-com:asm.v1'
+    ns3 = 'urn:schemas-microsoft-com:asm.v3'
+    ns19 = 'http://schemas.microsoft.com/SMI/2019/WindowsSettings'
+
+    ET.register_namespace('', ns1)
+    ET.register_namespace('asmv3', ns3)
+
+    targets = [
+        runtime / 'python.exe',
+        runtime / 'Library/bin/osmium.exe',
+    ]
+
+    records = {}
+
+    for exe in targets:
+        if not exe.is_file():
+            raise RuntimeError(f'Missing packaged executable: {exe}')
+
+        original_hash = sha(exe)
+        manifest = work / (exe.stem + '-original.manifest')
+        modified = work / (exe.stem + '-utf8.manifest')
+
+        run(mt, '-nologo',
+            f'-inputresource:{exe};#1',
+            f'-out:{manifest}')
+
+        tree = ET.parse(manifest)
+        root = tree.getroot()
+
+        application = root.find(f'{{{ns3}}}application')
+        if application is None:
+            application = ET.SubElement(root, f'{{{ns3}}}application')
+
+        settings = application.find(f'{{{ns3}}}windowsSettings')
+        if settings is None:
+            settings = ET.SubElement(
+                application, f'{{{ns3}}}windowsSettings'
+            )
+
+        codepage = settings.find(f'{{{ns19}}}activeCodePage')
+        if codepage is None:
+            codepage = ET.SubElement(
+                settings, f'{{{ns19}}}activeCodePage'
+            )
+
+        if codepage.text != 'UTF-8':
+            codepage.text = 'UTF-8'
+            tree.write(modified, encoding='utf-8', xml_declaration=True)
+
+            run(mt, '-nologo',
+                '-manifest', modified,
+                f'-outputresource:{exe};#1')
+
+        # Read back the embedded manifest to verify the modification.
+        verified = work / (exe.stem + '-verified.manifest')
+
+        run(mt, '-nologo',
+            f'-inputresource:{exe};#1',
+            f'-out:{verified}')
+
+        actual = ET.parse(verified).find(
+            f'.//{{{ns19}}}activeCodePage'
+        )
+
+        if actual is None or actual.text != 'UTF-8':
+            raise RuntimeError(f'UTF-8 manifest verification failed: {exe}')
+
+        records[exe.relative_to(runtime).as_posix()] = {
+            'original_sha256': original_hash,
+            'packaged_sha256': sha(exe),
+            'activeCodePage': 'UTF-8',
+        }
+
+        print(f'Windows UTF-8 manifest verified: {exe.name}')
+
+    (runtime / 'clioplay-windows-utf8.json').write_text(
+        json.dumps(records, indent=2) + '\\n',
+        encoding='utf-8'
+    )
+
+
 def pack(prefix,stage,work):
     runtime=stage/'runtime';runtime.mkdir()
     archive=work/('runtime.zip' if os.name=='nt' else 'runtime.tar.gz')
@@ -63,6 +159,7 @@ def pack(prefix,stage,work):
     else:
         with tarfile.open(archive) as t:t.extractall(runtime,filter='data')
     archive.unlink()
+    enable_windows_utf8(runtime, work)
     tools=stage/'desktop-tools';tools.mkdir()
     run('cmake','-S',HELPERS,'-B',work/'native','-DCMAKE_BUILD_TYPE=Release')
     run('cmake','--build',work/'native','--config','Release','--parallel','2')

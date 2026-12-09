@@ -195,6 +195,11 @@ def update():
 def smoke():
     """Native routing and QAD7 parity fixture, independent of map/firmware servers."""
     doctor()
+    if os.name == 'nt' and os.environ.get('CLIOPLAY_PACKAGED') == '1':
+        import ctypes
+        if ctypes.windll.kernel32.GetACP() != 65001:
+            raise RuntimeError('Packaged Python process is not using UTF-8')
+        print('Windows UTF-8 process code page verified.')
     with tempfile.TemporaryDirectory(prefix='ClioPlay test Łódź ') as tmp:
         d=Path(tmp);route=d/'route.cpr';qadj=d/'route.qadj'
         # Exercise the actual packaged Osmium executable with a Unicode PBF path.
@@ -203,6 +208,12 @@ def smoke():
         cmd('osmium','cat',xml,'-o',pbf)
         info=json.loads(subprocess.check_output(['osmium','fileinfo','-e','-j',str(pbf)],text=True,encoding='utf-8'))
         if info['data']['count']['nodes']!=2 or info['data']['count']['ways']!=1:raise RuntimeError('Osmium PBF fixture mismatch')
+        # Exercise the Python native extension using the same Unicode path.
+        import osmium
+        count = sum(1 for _ in osmium.FileProcessor(str(pbf)))
+        if count != 3:
+            raise RuntimeError(f'PyOsmium Unicode fixture mismatch: {count}')
+        print('Osmium CLI and PyOsmium Unicode paths verified.')
         # Check the extraction executable can start, not just that it is on PATH.
         extractor=next(shutil.which(x) for x in ('cabextract','7zz','7z','7za') if shutil.which(x))
         if Path(extractor).stem.lower()=='cabextract':cmd(extractor,'--version')
