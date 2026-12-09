@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from desktop_native import bundled_helper
 
 _COMPILER_CACHE = {}
 _CHMOD_IGNORED = tuple(
@@ -56,6 +57,8 @@ def compiler_identity(cc):
 def cache_key(src, flags, cc):
     h = hashlib.sha256()
     h.update(Path(src).read_bytes())
+    header = Path(src).parent / 'desktop_io.h'
+    if header.is_file(): h.update(header.read_bytes())
     h.update(b'\0' + sys.platform.encode() + b'\0' + platform.machine().encode())
     h.update(b'\0' + compiler_identity(cc).encode())
     h.update(b'\0' + '\0'.join(flags).encode())
@@ -133,15 +136,24 @@ def _compile_into(target_dir, exe_name, src, flags, cc, log=None):
 
 def ensure_compiled(name, src, flags, cc=None, cache_base=None, fallback_dir=None, log=None):
     """Compile src into the private helper cache (reusing across regions) and return its path."""
+    packaged = bundled_helper(name, src)
+    if packaged is not None: return packaged
     cc = cc or find_compiler()
     src = Path(src)
-    exe_name = f'{name}-{cache_key(src, flags, cc)}'
+    if os.name == 'nt' and name in ('ch_preprocess', 'build_qadj'):
+        flags = [*flags, '-municode']
+    exe_name = f'{name}-{cache_key(src, flags, cc)}' + ('.exe' if os.name == 'nt' else '')
     cache_dir = private_cache_dir(base_dir=cache_base, fallback_dir=fallback_dir)
     return _compile_into(cache_dir, exe_name, src, flags, cc, log=log)
 
 
 def run_compiled(name, src, flags, args, cc=None, cache_base=None, fallback_dir=None, log=None):
     """Run a cached helper binary, falling back to fallback_dir if cache_dir is mounted noexec."""
+    packaged = bundled_helper(name, src)
+    if packaged is not None:
+        cmd = [str(packaged), *map(str, args)]
+        if log: log('+', ' '.join(cmd))
+        return subprocess.run(cmd, check=True)
     cc = cc or find_compiler()
     src = Path(src)
     exe = ensure_compiled(

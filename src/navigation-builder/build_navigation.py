@@ -24,14 +24,14 @@ def dependencies():
     except PackageNotFoundError: pass
     environment = HERE/'.venv'
     python = environment/('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
-    if os.environ.get('CLIOPLAY_DEPENDENCIES_READY'):
+    if os.environ.get('CLIOPLAY_DEPENDENCIES_READY') or os.environ.get('CLIOPLAY_PACKAGED') == '1':
         raise SystemExit('Python dependencies could not be loaded from the build environment.')
     if not python.exists():
         print('Creating a local Python build environment...',flush=True)
         venv.EnvBuilder(with_pip=True).create(environment)
     subprocess.run([str(python),'-m','pip','install','-r',str(HERE/'requirements.txt')],check=True)
     env = dict(os.environ, CLIOPLAY_DEPENDENCIES_READY='1')
-    os.execve(str(python),[str(python),str(Path(__file__).resolve()),*sys.argv[1:]],env)
+    raise SystemExit(subprocess.call([str(python),str(Path(__file__).resolve()),*sys.argv[1:]],env=env))
 
 
 def run(script,*args):
@@ -59,6 +59,8 @@ def prompt_extracts():
         # and escaped paths pasted or dragged into a terminal.
         if Path(entered).expanduser().is_file():
             paths.append(Path(entered))
+        elif os.name == 'nt':
+            paths.append(Path(entered.strip('\"')))
         else:
             try:
                 parts = shlex.split(entered)
@@ -180,7 +182,8 @@ def main():
     if args.atlas_region and len(paths) != 1:
         parser.error('An internal atlas region requires a single PBF')
     if not shutil.which('osmium'): parser.error('Install osmium-tool first; see README.md.')
-    if not shutil.which('c++'): parser.error('Install a C++17 compiler (command: c++); see README.md.')
+    if not os.environ.get('CLIOPLAY_NATIVE_DIR') and not any(shutil.which(x) for x in ('c++','g++','clang++')):
+        parser.error('Install a C++17 compiler or use the native desktop package.')
     for path in args.camera_import:
         if not path.expanduser().is_file(): parser.error(f'camera CSV not found: {path}')
     if args.speed_import and not args.speed_import.expanduser().is_file():parser.error('Speed import not found')

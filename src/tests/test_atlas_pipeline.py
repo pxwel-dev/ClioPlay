@@ -23,7 +23,7 @@ import native_helper
 class AtlasPipelineTest(unittest.TestCase):
     def test_workers_sizing_and_overrides(self):
         with patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(build_atlas.workers(), (1, 1))
+            self.assertTrue(build_atlas.pipeline_enabled())
             self.assertEqual(build_atlas.workers(pipeline=False), (1, 1))
 
         cases = [

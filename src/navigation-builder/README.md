@@ -7,6 +7,8 @@ Roads are drawn above all fill layers.
 
 ## Setup and guided build
 
+For ordinary installs, use the matching v4.4 native desktop package; it includes the necessary map-building tools. Regional atlas parallelism is now enabled by default. Use `CLIOPLAY_PIPELINE=0` for sequential diagnostics. The source-development instructions below remain available.
+
 Use Python 3.11+, osmium-tool and a C++17 compiler (`c++`). On macOS:
 
 ```sh

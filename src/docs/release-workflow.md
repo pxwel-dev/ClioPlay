@@ -1,5 +1,7 @@
 # ClioPlay rebuild and release workflow
 
+For the v4.4 native desktop matrix, release-package checks, licensing and physical-card gates, see [desktop distribution](desktop-distribution.md). The ARM rebuild and source-publication workflow below remains authoritative.
+
 This guide is for anyone rebuilding ClioPlay from source, whether for personal
 use, development, a contribution or an official release. It complements the
 [build guide](../BUILDING.md), which explains compiler requirements, optional

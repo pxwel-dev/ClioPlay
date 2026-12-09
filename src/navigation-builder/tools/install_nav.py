@@ -41,7 +41,9 @@ def validate_bundle(bundle):
  return m
 
 def install(bundle,sd,runtime=None):
- bundle=Path(bundle).resolve();sd=Path(sd).resolve();manifest=validate_bundle(bundle);names=bundle_names(manifest)
+ bundle=Path(bundle).resolve();sd=Path(sd).absolute()
+ if sd.is_symlink() or getattr(sd,'is_junction',lambda:False)():raise ValueError('Refusing redirected target root')
+ sd=sd.resolve();manifest=validate_bundle(bundle);names=bundle_names(manifest)
  if not sd.is_dir():raise ValueError('Choose an existing SD-card root or local folder')
  if sd==bundle or sd in bundle.parents or bundle in sd.parents:raise ValueError('bundle and card must be separate')
  files=[(bundle/n,Path('clio843/maps')/n) for n in names]+[(bundle/'build.json',Path('clio843/maps/build.json'))]
@@ -63,7 +65,7 @@ def install(bundle,sd,runtime=None):
  for src,rel in files:
   target=sd/rel
   while target!=sd:
-   if target.is_symlink():raise ValueError('Card path is a symbolic link: '+str(target))
+   if target.is_symlink() or getattr(target,'is_junction',lambda:False)():raise ValueError('Card path is a symbolic link: '+str(target))
    target=target.parent
  obsolete=[Path('clio843/maps/search.cps')] if 'search.cps' not in names else []
  old=sd/'clio843/maps/build.json'
@@ -77,7 +79,7 @@ def install(bundle,sd,runtime=None):
  for rel in obsolete:
   target=sd/rel
   while target!=sd:
-   if target.is_symlink():raise ValueError('Obsolete card path is a symbolic link: '+str(target))
+   if target.is_symlink() or getattr(target,'is_junction',lambda:False)():raise ValueError('Obsolete card path is a symbolic link: '+str(target))
    target=target.parent
  need=sum(src.stat().st_size for src,dst in files)
  if shutil.disk_usage(sd).free<need+16*1024*1024:raise ValueError('not enough free space to stage the complete bundle')

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Launch the self-contained source tree's sequential card installer."""
+"""Launch the common ClioPlay desktop installer or existing CLI options."""
 from pathlib import Path
-import subprocess
+import runpy
 import sys
 
 if __name__ == '__main__':
-    raise SystemExit(subprocess.call([
-        sys.executable, str(Path(__file__).resolve().parent / 'src/install.py'), *sys.argv[1:]
-    ]))
+    entry=Path(__file__).resolve().parent/'src/tools/desktop_entry.py'
+    sys.path.insert(0,str(entry.parent))
+    runpy.run_path(str(entry),run_name='__main__')

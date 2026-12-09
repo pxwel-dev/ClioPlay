@@ -17,9 +17,9 @@ Already installed? Use the [software-only update guide](docs/updating.md) to upd
 Current prebuilt programs are included in this source/publication folder.
 To change and rebuild the runtime, follow [BUILDING.md](BUILDING.md).
 
-Install Python 3.11+, osmium-tool, a C++17 compiler, and cabextract or 7-Zip. Run `Install.command` on macOS, or `python3 install.py`.
+Download the matching native platform archive and extract it to your computer. Open `Install.cmd` on Windows, `Install.command` on macOS, or `./Install.sh` on Linux. Choose Fresh installation, Software-only update, Build maps only, or Resume. Native packages contain their own tools. See [desktop distribution](docs/desktop-distribution.md). Developers can still run `python3 install.py` with the existing source dependencies.
 
-1. Enter or drag in your first `.osm.pbf` path. Add more paths when prompted, then
+1. Search Geofabrik for a region or enter your first `.osm.pbf` path. Add more paths when prompted, then
    press Enter on an empty prompt to continue. For multiple files, choose extracts
    from the same provider and snapshot. The installer merges them locally, rejects
    conflicting versions of shared objects and asks you to verify the coverage.

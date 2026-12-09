@@ -1,5 +1,26 @@
 # Changelog
 
+## Version 4.4.0 — desktop installer
+
+- Unified native desktop installation candidate for Windows x64, macOS x64/arm64
+  and Linux x64/arm64. The release packages contain the private Python runtime,
+  Osmium, CAB extraction tools and prebuilt C++17 navigation helpers.
+- One guided menu for fresh installs, software-only updates, maps-only builds,
+  resuming builds and desktop diagnostics. Geofabrik search and verified map
+  downloads complement local PBF selection.
+- Parallel regional builds are enabled by default; resource detection includes
+  Windows. `--sequential` and the existing worker overrides remain available.
+- QAD7's desktop file I/O supports native Windows memory mapping and wide paths,
+  while preserving the map formats, algorithms and existing device ABI.
+- Mounted FAT32 card discovery, explicit target confirmation, verified staging,
+  backups, and rollback protections. No disk formatting or automatic drive writes.
+- Existing compatible Global maps, settings, pairings, saved places, trips and
+  driving history are retained by software-only updates.
+- Platform package generation, relocation smoke tests and cross-platform native
+  fixture parity are release gates. See the desktop distribution guide
+  for supported targets and required validation. No new on-device navigation
+  format or Link transport protocol is introduced.
+
 ## Version 4.3.2
 
 Software-only update; existing Global navigation packs from 2.1.8 through

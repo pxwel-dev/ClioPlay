@@ -1,0 +1,78 @@
+name: Desktop installer candidates
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v4.4.*']
+  pull_request:
+    paths:
+      - 'src/navigation-builder/**'
+      - 'src/tools/desktop*'
+      - 'src/tools/package_desktop.py'
+      - '.github/workflows/desktop-packages.yml'
+permissions:
+  contents: read
+jobs:
+  packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            target: Windows-x64
+          - runner: macos-15-intel
+            target: macOS-x64
+          - runner: macos-15
+            target: macOS-arm64
+          - runner: ubuntu-22.04
+            target: Linux-x64
+          - runner: ubuntu-24.04-arm
+            target: Linux-arm64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: ''
+          auto-activate-base: true
+          channels: conda-forge
+          channel-priority: strict
+      - name: Assemble the desktop runtime (no build dependencies on the end-user PC)
+        run: |
+          conda install -n base -y -c conda-forge conda-pack=0.8.1
+          conda create -y -p "$RUNNER_TEMP/clioplay-runtime" --override-channels -c conda-forge python=3.12 pip osmium-tool=1.19.1 7zip=26.06 psutil=7.2
+          conda run -p "$RUNNER_TEMP/clioplay-runtime" python -m pip install --only-binary=:all: -r src/navigation-builder/requirements.txt
+          conda run -p "$RUNNER_TEMP/clioplay-runtime" python -m pip check
+          conda run -p "$RUNNER_TEMP/clioplay-runtime" python -m unittest discover -s src/tests -p test_desktop_installer.py -v
+      - name: Validate source package and build candidate archive
+        run: |
+          python src/tools/verify_publication.py
+          python src/tools/package_desktop.py --prefix "$RUNNER_TEMP/clioplay-runtime" --platform '${{ matrix.target }}' --output "$RUNNER_TEMP/desktop-assets"
+      - name: Extract and exercise the actual candidate in a different path
+        run: |
+          python src/tools/test_desktop_package.py "$RUNNER_TEMP/desktop-assets" '${{ matrix.target }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClioPlay-${{ matrix.target }}
+          path: ${{ runner.temp }}/desktop-assets/*
+          if-no-files-found: error
+  parity:
+    needs: packages
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: candidates
+      - name: Require byte-identical native routing fixture outputs
+        shell: python
+        run: |
+          import json
+          from pathlib import Path
+          reports = list(Path('candidates').rglob('native-smoke.json'))
+          assert len(reports) == 5, reports
+          records = [json.loads(p.read_text()) for p in reports]
+          assert all(r['CPR2_SHA256'] == records[0]['CPR2_SHA256'] and r['QAD7_SHA256'] == records[0]['QAD7_SHA256'] for r in records), records
+          print('Routing fixture outputs match across all five candidate platforms.')

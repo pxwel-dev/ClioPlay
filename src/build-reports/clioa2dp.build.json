@@ -3,7 +3,7 @@
   "abi": "ELF32 EABI5 soft-float; Linux OABI syscalls",
   "entry": "0x2146c",
   "bytes": 73160,
-  "sha256": "13f06baa6caf05f4dedd2f5edb5437c73688f0f7758efe7b3f1d90089cb464ef",
+  "sha256": "ef483bd6e54027511fbf8706d8cab7c018372aa0f910c42e85e4dec34b457d9a",
   "sections": {
     ".text": {
       "address": "0x213e4",
@@ -22,9 +22,9 @@
       "bytes": 5712
     }
   },
-  "version": "4.3.2",
+  "version": "4.4.0",
   "source": "clio843/src/clioa2dp.c",
-  "source_tree_sha256": "f1aed1efa3c1354cb0ec58d52898d7124737314c88d1d4a09e76303778f7813b",
+  "source_tree_sha256": "8f16051cc8f0a57fdb12f30e6896a9e8cd2a8eb59861220558b9014259b860b8",
   "inputs": {
     "clio843/src/appearance-runtime.h": "1912e4602cb6704e1e8449caad92efd27605b00b4539ebdf2253f40396e4499b",
     "clio843/src/appearance-settings.h": "3289bb07191d76a9c632391e00253b308cda0f428b708971ce3abca128806aa1",
@@ -84,7 +84,7 @@
     "clio843/src/power_sleep.h": "e4a85f3a3e32521cae4e53c840933661e56ae63ad2fdd7f7890e615f77244920",
     "clio843/src/qr_encode.h": "978a2d4bd23c9059d8814e201226e8433700dd4586196b8269fb6fae78aa3841",
     "clio843/src/qr_sync.h": "3b66d40cd67b8154058b8ff54602e5995bbbd8a6264f5db83b8faa0a0dbdd54e",
-    "clio843/src/release_version.h": "44767933188b544e900a94ef60cdef21593828ff6a7a7c7873c75fd610114c63",
+    "clio843/src/release_version.h": "54e16c71bc5c6c1c2d1f41fa457d5c7d139176e046d65e2b304d9d87556cd4e3",
     "clio843/src/road_layout.h": "a80fe8f1a22c65331ef0b2ded1473b080145a938f7cabbd655ce0f5f1c016935",
     "clio843/src/route_preview.h": "f076c012327e7de40cf8a9650a8724b097df75b4e964a33d0022b5dd93694243",
     "clio843/src/solar_theme.h": "2fc759bf55794af643933fd6e72f9e6906b52011fb4293e5ff5d729d9238feee",
@@ -1060,7 +1060,7 @@
     "clio843/src/vstatd.c": "a359d214853cdd511fb79e905fafc52f5413b635bb3288b268d04c15724a666f",
     "clio843/src/weather_icons.h": "a92708ec8d9cf1fb8cdd403969f290bb2dde5ea3aeccdb8c46632bc0038c0fc4",
     "tools/build_ui.py": "1a798223efbdb12d49da3ceb06bb4f4d1c88f6e48a3bc5dcd6b69f7e032a18da",
-    "VERSION": "fbc46b597011d49d5f65319ba52aeff0e0683f1c56775214e5b2c8a9137e6ee8",
+    "VERSION": "d4e4d4e812e1dafc4e760f5ee12c48ef76f8af41d27cbf3bf2ff065505b9cfe6",
     "tools/release_version.py": "60af5fa9cfbd5fac724ae4f97d2b360517e37c365a966e5cbe789eb437e5871f",
     "tools/text_engine.py": "27a244e41899759de3ba647490d7e8d1971b2bf003a9ae608bbc3fb748910360",
     "tools/build_translations.py": "f0970483186937bbbc3b86f4bab877a2a6fe244830e99ee9ac82c2f58858e6f0",

@@ -69,17 +69,19 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
+Download the platform-specific release archive (not the source ZIP). Native packages bundle the desktop tools and use the same guided menu. Select a Geofabrik region or local PBF, then select a mounted FAT32 card. [Desktop package details](src/docs/desktop-distribution.md).
+
 **Already using ClioPlay?** Use the software-only updater to keep your maps, settings, saved places, Bluetooth pairings and driving history. [Update guide](src/docs/updating.md)
 
-For a fresh install, use a FAT32-formatted SDHC card between 2 GB and 32 GB. An 8 GB card is a good starting point. Download the `.osm.pbf` files for the regions you drive in. If you need several extracts, use the same provider and snapshot. [Geofabrik map downloads](https://download.geofabrik.de/)
+For a fresh install, use a FAT32-formatted SDHC card between 2 GB and 32 GB. An 8 GB card is a good starting point. Download maps in the installer or supply existing `.osm.pbf` files for the regions you drive in. If you need several extracts, use the same provider and snapshot. [Geofabrik map downloads](https://download.geofabrik.de/)
 
 | Computer | Start here |
 | --- | --- |
-| Windows 10 or 11 | Set up Ubuntu 24.04 in WSL 2, then open **Install.cmd** (parallel map build by default). [Windows guide](WINDOWS.md) |
-| macOS | Install `python`, `osmium-tool`, `llvm` and `cabextract` with Homebrew, then open **Install.command**. |
-| Linux (Ubuntu 24.04) | Install `python3 python3-venv python3-pip build-essential osmium-tool cabextract` with `apt`, then run `python3 install.py`. |
+| Windows 10/11 x64 | Download the Windows-x64 native archive, extract it, then open **Install.cmd**. [Windows guide](WINDOWS.md) |
+| macOS (Apple Silicon / Intel) | Download the matching macOS archive, extract it, then open **Install.command**. |
+| Linux x64 / arm64 | Download the matching Linux archive, extract it, then run `./Install.sh`. |
 
-1. Enter or drag in each `.osm.pbf` file. Press Enter at an empty prompt and check the coverage.
+1. Select Fresh installation, then search for your region or enter each existing `.osm.pbf` path. Check the displayed coverage.
 2. Let the installer build and verify the maps. Large extracts take longer.
 3. Choose the root of the SD card, confirm the installation, then safely eject the card.
 
