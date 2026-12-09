@@ -280,6 +280,8 @@ static void qr_sync_build_insights(u8* sec, int* slen, int cap){
  for(int i = 0; i < MOB_ML_PARKING; i++) if(mob_ml.parking[i].count) learned_park++;
  for(int i = 0; i < MOB_ML_STOPS; i++) if(mob_ml.stops[i].count) learned_stops++;
  for(int i = 0; i < MOB_ML_HAZARDS; i++) if(mob_ml.hazards[i].key && mob_ml.hazards[i].count) learned_haz++;
+ u8 bday = mob_ml.bright_day_n >= 3u ? mob_ml.bright_day : 0;
+ u8 bnight = mob_ml.bright_night_n >= 3u ? mob_ml.bright_night : 0;
 
  /* Write 51-byte fixed summary header. */
  qr_put_u16(sec, &p, cap, jcnt);
@@ -294,9 +296,8 @@ static void qr_sync_build_insights(u8* sec, int* slen, int cap){
  qr_put_u8(sec, &p, cap, learned_park);
  qr_put_u8(sec, &p, cap, learned_stops);
  qr_put_u8(sec, &p, cap, learned_haz);
- /* Reserved legacy bytes: keep the CS1 insights layout stable. */
- qr_put_u8(sec, &p, cap, 0);
- qr_put_u8(sec, &p, cap, 0);
+ qr_put_u8(sec, &p, cap, bday);
+ qr_put_u8(sec, &p, cap, bnight);
 
  /* Sort clusters descending and export Top 5 visited places. */
  for(int i = 0; i < nclust; i++){

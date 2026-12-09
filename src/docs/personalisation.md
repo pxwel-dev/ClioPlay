@@ -6,37 +6,6 @@ Link has the corresponding controls under **Settings → Car → Personalisation
 Map palettes, route geometry, warning colours and motorway sign text remain
 independent of appearance profiles.
 
-## Calibrate the display
-
-Open **Settings → Display**. The first four rows are **Day brightness**,
-**Night brightness**, **Day contrast**, and **Night contrast**, in that order.
-Left / Right adjust the selected mode by 10 percentage points. Brightness is
-the physical backlight (10–100%). Contrast is software shadow correction
-(0–100%, with 0% original output); while parked, press OK on either contrast
-row to reset only that mode to 0%. You can configure either mode without
-switching themes. The active mode changes immediately; inactive calibration
-is applied on the next theme switch. To see the inactive mode on the LCD,
-select it using Theme while parked, then restore Auto if desired. All four
-settings persist independently and apply
-on manual, scheduled and headlight-driven theme switches, independently of
-recording driving history. Start with Night contrast around 40–60% and adjust
-for your LCD and viewing angle.
-
-On upgrade, a previous single brightness value initialises both modes;
-subsequent changes affect only the selected mode. Existing 0–5 contrast levels
-convert to percentages (for example, +3 becomes 60%). The cold splash uses the
-saved backlight level for its resolved theme. Older Link settings packets
-still contain one brightness field: a changed value applies to the mode
-resolved after the packet, while an unchanged value preserves the stored
-level on theme switches. Scan from the car before applying Link settings to
-avoid reapplying a stale brightness value. Contrast is local to the Carminat.
-
-The contrast percentage is correction strength, not a physical contrast
-ratio. Black, white and upper channel values are unchanged; the shadow curve
-is applied only at LCD output, including the displayed map. Saved palettes,
-route geometry, warnings, sync bytes and raw gallery captures are unchanged.
-The early splash retains its original colours.
-
 ## Choose a built-in appearance
 
 | Appearance | Character |
@@ -67,10 +36,9 @@ not an additional built-in preset.
    the draft. **Reset this palette** restores the editable starting colours
    for the selected Day or Night palette.
 
-The editor protects text contrast on both glass surfaces. Selection uses the
-chosen fill and text colours without an inset side marker. Choose a selection
-box colour that stands apart from the glass so focused items are easy to find.
-**Top pill order** and **Bottom pill order** remain in Personalisation.
+The editor protects text contrast on both glass surfaces. A side mark keeps
+focus visible if a selection fill is close to the surrounding glass. **Top pill
+order** and **Bottom pill order** remain in Personalisation.
 
 ## Save multiple themes on the Carminat
 

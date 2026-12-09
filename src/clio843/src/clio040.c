@@ -354,7 +354,6 @@ static u16 display_fb[FB_PIX] __attribute__((aligned(4)));
 /* Array indirection preserves sizeof(fb) for the native renderer/test tools. */
 static u16 (*render_fb)[FB_PIX]=&display_fb;
 #define fb (*render_fb)
-#include "display_contrast.h"
 static int render_background_dirty=1;
 static u32 overlay_input_serial;
 static void render_checkpoint(void);
@@ -436,8 +435,12 @@ void cliou_pixel(int x,int y,unsigned short colour,int alpha){blend_pixel(x,y,co
 static void compact_center(int cx,int y,int w,int face,const char*s,u16 c){int tw=width(s,face);compact_fit(cx-(tw<w?tw:w)/2,y,w,face,s,c);}
 static void ui_surface(int x,int y,int w,int h,u16 c){round_rect(x,y,w,h,4,c,15);}
 static void ui_panel(int x,int y,int w,int h,int active){ui_surface(x,y,w,h,active?C_PANEL2:C_PANEL);}
+static void ui_focus_mark(int x,int y,int h,u16 ink,int alpha){
+ if(h>=12)round_rect(x+3,y+h/4,2,h-2*(h/4),1,ink,alpha);
+}
 static void ui_choice(int x,int y,int w,int h,int selected){
  ui_surface(x,y,w,h,selected?C_ACTIVE:C_PANEL2);
+ if(selected&&appearance_focus_mark)ui_focus_mark(x,y,h,C_ACTIVE_TEXT,15);
 }
 /* Proportional list position; no indicator when the complete list fits. */
 struct UiScroll {int top,height;};
@@ -482,7 +485,7 @@ static void text_center_fit(int cx,int y,int maxw,const char*s,u16 c){
 
 #include "boot_transition.h"
 
-static int fb_flush(void){long fd=s_open(FB_PATH,O_WRONLY_|O_CREAT_,0666);if(fd<0)return 0;s_lseek((int)fd,0,SEEK_SET_);long n=s_write((int)fd,display_output_pixels(fb,FB_PIX),sizeof(fb));s_close((int)fd);return n==(long)sizeof(fb);}
+static int fb_flush(void){long fd=s_open(FB_PATH,O_WRONLY_|O_CREAT_,0666);if(fd<0)return 0;s_lseek((int)fd,0,SEEK_SET_);long n=s_write((int)fd,fb,sizeof(fb));s_close((int)fd);return n==(long)sizeof(fb);}
 
 #include "power_sleep.h"
 
@@ -530,15 +533,7 @@ static int pref_saw_auto_solar=0;
 static int pref_sleep_timeout_clamped=0;
 static int prefs_last_write_ok;
 static void save_prefs(void);
-static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq)return;*eq++=0;
- if(streq(ln,"daybright")){display_brightness[0]=display_brightness_clamp(display_percent_parse(eq));return;}
- if(streq(ln,"nightbright")){display_brightness[1]=display_brightness_clamp(display_percent_parse(eq));return;}
- if(streq(ln,"daycontrastpct")){display_contrast[0]=display_percent_parse(eq);return;}
- if(streq(ln,"nightcontrastpct")){display_contrast[1]=display_percent_parse(eq);return;}
- /* Upgrade the original local 0..5 shadow calibration if it was installed. */
- if(streq(ln,"daycontrast")){int n=display_percent_parse(eq);display_contrast[0]=display_contrast_clamp(n*20);return;}
- if(streq(ln,"nightcontrast")){int n=display_percent_parse(eq);display_contrast[1]=display_contrast_clamp(n*20);return;}
- if(streq(ln,"appearancecatalog")){appearance_catalog_seen=streq(eq,"1");return;}
+static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq)return;*eq++=0;if(streq(ln,"appearancecatalog")){appearance_catalog_seen=streq(eq,"1");return;}
  if(starts(ln,"appearanceslot")&&ln[14]>='1'&&ln[14]<='8'&&!ln[15]){
   struct Appearance p;
   if(ap_from_hex(&p,eq)&&p.enabled){p.revision=0;appearance_library.slot[ln[14]-'1']=p;}
@@ -568,20 +563,12 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"tripsummary"))pref.trip_summary=v?1:0;
  else if(streq(ln,"laneguidance"))pref.lane_guidance=v?1:0;
  else if(streq(ln,"fastwake"))pref.fast_wake=v?1:0;}
-static void load_prefs(void){pref.bright=50;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[2048],ln[128];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
- for(int m=0;m<2;m++)if(display_brightness[m]<0)display_brightness[m]=pref.bright;
- pref.bright=display_brightness[theme_resolved?1:0];
- if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(manual_zoom<0)manual_zoom=0;if(manual_zoom>MAX_EXPLORE_ZOOM)manual_zoom=MAX_EXPLORE_ZOOM;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}if(appearance.enabled&&appearance_preset_index()==AP_CUSTOM&&!appearance_custom.enabled)appearance_custom=appearance;if(!appearance_catalog_seen&&appearance_custom.enabled&&!appearance_library.slot[0].enabled)
+static void load_prefs(void){ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[2048],ln[128];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(manual_zoom<0)manual_zoom=0;if(manual_zoom>MAX_EXPLORE_ZOOM)manual_zoom=MAX_EXPLORE_ZOOM;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}if(appearance.enabled&&appearance_preset_index()==AP_CUSTOM&&!appearance_custom.enabled)appearance_custom=appearance;if(!appearance_catalog_seen&&appearance_custom.enabled&&!appearance_library.slot[0].enabled)
   (void)ap_library_save(&appearance_library,0,&appearance_custom);
  if(pref_sleep_timeout_clamped)save_prefs();}
 /* Shared with the splash; the definition follows the wall-clock helpers. */
 static void seed_boot_theme(void);
-static void save_prefs(void){char b[2048];b[0]=0;appendstr(b,sizeof(b),"version=10\nbright=");append_int(b,sizeof(b),pref.bright);
- appendstr(b,sizeof(b),"\ndaybright=");append_int(b,sizeof(b),display_brightness_clamp(display_brightness[0]));
- appendstr(b,sizeof(b),"\nnightbright=");append_int(b,sizeof(b),display_brightness_clamp(display_brightness[1]));
- appendstr(b,sizeof(b),"\nhoff=");append_int(b,sizeof(b),pref.hoff);appendstr(b,sizeof(b),"\nmoff=");append_int(b,sizeof(b),pref.moff);appendstr(b,sizeof(b),"\nautozoom=");append_int(b,sizeof(b),pref.autozoom);appendstr(b,sizeof(b),"\ndebug=");append_int(b,sizeof(b),pref.debug);appendstr(b,sizeof(b),"\ntheme=");append_int(b,sizeof(b),pref.theme);appendstr(b,sizeof(b),"\nunits=");append_int(b,sizeof(b),pref.units);appendstr(b,sizeof(b),"\ncameras=");append_int(b,sizeof(b),pref.cameras);appendstr(b,sizeof(b),"\nclockauto=");append_int(b,sizeof(b),pref.clock_auto);appendstr(b,sizeof(b),"\nlanguage=");append_int(b,sizeof(b),pref.language);appendstr(b,sizeof(b),"\ndaystart=");append_int(b,sizeof(b),pref.day_start);appendstr(b,sizeof(b),"\nnightstart=");append_int(b,sizeof(b),pref.night_start);appendstr(b,sizeof(b),"\nmanualzoom=");append_int(b,sizeof(b),manual_zoom);appendstr(b,sizeof(b),"\nkeyboardlanguage=");append_int(b,sizeof(b),pref_keyboard_language);
- appendstr(b,sizeof(b),"\ndaycontrastpct=");append_int(b,sizeof(b),display_contrast_clamp(display_contrast[0]));
- appendstr(b,sizeof(b),"\nnightcontrastpct=");append_int(b,sizeof(b),display_contrast_clamp(display_contrast[1]));
+static void save_prefs(void){char b[2048];b[0]=0;appendstr(b,sizeof(b),"version=10\nbright=");append_int(b,sizeof(b),pref.bright);appendstr(b,sizeof(b),"\nhoff=");append_int(b,sizeof(b),pref.hoff);appendstr(b,sizeof(b),"\nmoff=");append_int(b,sizeof(b),pref.moff);appendstr(b,sizeof(b),"\nautozoom=");append_int(b,sizeof(b),pref.autozoom);appendstr(b,sizeof(b),"\ndebug=");append_int(b,sizeof(b),pref.debug);appendstr(b,sizeof(b),"\ntheme=");append_int(b,sizeof(b),pref.theme);appendstr(b,sizeof(b),"\nunits=");append_int(b,sizeof(b),pref.units);appendstr(b,sizeof(b),"\ncameras=");append_int(b,sizeof(b),pref.cameras);appendstr(b,sizeof(b),"\nclockauto=");append_int(b,sizeof(b),pref.clock_auto);appendstr(b,sizeof(b),"\nlanguage=");append_int(b,sizeof(b),pref.language);appendstr(b,sizeof(b),"\ndaystart=");append_int(b,sizeof(b),pref.day_start);appendstr(b,sizeof(b),"\nnightstart=");append_int(b,sizeof(b),pref.night_start);appendstr(b,sizeof(b),"\nmanualzoom=");append_int(b,sizeof(b),manual_zoom);appendstr(b,sizeof(b),"\nkeyboardlanguage=");append_int(b,sizeof(b),pref_keyboard_language);
  appendstr(b,sizeof(b),"\nhudtopswap=");append_int(b,sizeof(b),pref.top_swap);
  appendstr(b,sizeof(b),"\nhudbottomswap=");append_int(b,sizeof(b),pref.bottom_swap);
  appendstr(b,sizeof(b),"\nlearnhistory=");append_int(b,sizeof(b),pref.learn_history);
@@ -691,7 +678,7 @@ static long theme_wall_clock_utc(void){
  time_t t=time(0);return t==(time_t)-1?-1:(long)t;
 #endif
 }
-static void seed_boot_theme(void){apply_palette(clio_boot_night_ex(pref.theme,pref.auto_solar,theme_wall_clock_utc(),pref.hoff*60+pref.moff,pref.day_start,pref.night_start,lastfix_valid,lastfix_lat,lastfix_lon,read_theme_state_raw()));pref.bright=display_brightness[theme_resolved?1:0];}
+static void seed_boot_theme(void){apply_palette(clio_boot_night_ex(pref.theme,pref.auto_solar,theme_wall_clock_utc(),pref.hoff*60+pref.moff,pref.day_start,pref.night_start,lastfix_valid,lastfix_lat,lastfix_lon,read_theme_state_raw()));}
 static int save_last_fix(void){if(!lastfix_valid)return 0;struct LastFixDisk d;d.magic[0]='L';d.magic[1]='G';d.magic[2]='P';d.magic[3]='1';d.lat=lastfix_lat;d.lon=lastfix_lon;d.course=(u16)(lastfix_course>=0&&lastfix_course<=359?lastfix_course:0);d.pad=0;d.check=lastfix_check(d.lat,d.lon,d.course);long fd=s_open(LASTGPS_PATH,O_WRONLY_|O_CREAT_|O_TRUNC_,0666);if(fd<0)return-1;long n=s_write((int)fd,&d,sizeof(d));s_close((int)fd);return n==(long)sizeof(d)?1:-1;}
 static void remember_live_fix(void){if(!gps.fix)return;lastfix_lat=gps.lat;lastfix_lon=gps.lon;/* Preserve the last trustworthy moving orientation instead of overwriting it with stationary GPS-course noise. */if(!lastfix_valid||gps.mph10>=DISPLAY_COURSE_UPDATE_MPH10)lastfix_course=gps.course;lastfix_valid=1;if(!lastfix_live_seen){save_last_fix();lastfix_live_seen=1;}}
 static u32 isqrt32(u32 v){u32 r=0,bit=1u<<30;while(bit>v)bit>>=2;while(bit){if(v>=r+bit){v-=r+bit;r=(r>>1)+bit;}else r>>=1;bit>>=2;}return r;}
@@ -798,6 +785,7 @@ static int auto_is_night(void){
  int night=clio_schedule_night(minute,pref.day_start,pref.night_start);
  return night>=0?night:theme_resolved;
 }
+static int ml_learned_brightness(int night);
 static int ml_zoom_band_for_level(int base_z);
 static int ml_autozoom_offset_band(int band);
 static void traffic_note_offroute_avoidance(void);
@@ -805,8 +793,10 @@ static void refresh_theme(void){
  int night=pref.theme==THEME_NIGHT?1:(pref.theme==THEME_DAY?0:auto_is_night());
  if(night!=theme_resolved){
   apply_palette(night);
-  pref.bright=display_brightness[night?1:0];
-  apply_brightness();
+  if(pref.theme==THEME_AUTO){
+   int lb=ml_learned_brightness(night);
+   if(lb&&lb!=pref.bright){pref.bright=lb;apply_brightness();}
+  }
  }
 }
 static int split_csv(char*s,char**f,int max){int n=0;f[n++]=s;while(*s&&n<max){if(*s==','){*s=0;f[n++]=s+1;}s++;}return n;}
@@ -4642,7 +4632,7 @@ static int clio_prefs_unpack_ex(const u8 in[12],int has_v4){
  if(!clio_theme_schedule_valid(day_s,night_s)||tz<-720||tz>840)return 0;
  int old_learn=pref.learn_history,old_pred=pref.destination_predictions,old_div=pref.diversions,old_auto=pref.autozoom;
  int old_avoid=(pref.avoid_motorways?1:0)|(pref.avoid_tolls?2:0)|(pref.avoid_ferries?4:0);
- int old_bright=pref.bright;pref.theme=theme;pref.units=units;
+ pref.bright=bright;pref.theme=theme;pref.units=units;
  pref.cameras=hw_bluetooth_enabled?cameras:(cameras?1:0);
  pref.nav_chimes=hw_bluetooth_enabled?chimes:0;
  pref.autozoom=(in[3]&1)?1:0;pref.clock_auto=(in[3]&2)?1:0;
@@ -4667,9 +4657,7 @@ static int clio_prefs_unpack_ex(const u8 in[12],int has_v4){
  if(old_div!=pref.diversions)traffic_invalidate();
  int new_avoid=(pref.avoid_motorways?1:0)|(pref.avoid_tolls?2:0)|(pref.avoid_ferries?4:0);
  if(new_avoid!=old_avoid&&trip.active&&route_status==R_READY)trip_schedule_route();
- refresh_theme();
- if(bright!=old_bright){pref.bright=bright;display_brightness[theme_resolved?1:0]=bright;}
- apply_brightness();debug_state_write();
+ apply_brightness();refresh_theme();debug_state_write();
  if(!pref.debug)remove_stale_logs();
  clock_next_ms=0;prefs_mark_dirty();render_background_dirty=1;
  return 1;
@@ -5355,56 +5343,11 @@ static int theme_time_part;
 static const char* setting_names[]={"Brightness","Theme","Units","Auto zoom","Camera alerts","Clock","Debug log","Language","Day starts","Night starts","Top pill order","Bottom pill order","Learn driving history","Destination suggestions","Intelligent diversions","Clear driving history","Navigation chimes","Auto schedule","Headlight night","Avoid motorways","Avoid tolls","Avoid ferries","Trip summary","Lane guidance","Fast wake","Sleep timeout","Appearance profile","Edit palette","Colour role","Red","Green","Blue"};
 static const char* units_value(void){return pref.units==1?ui_tr("Metric"):pref.units==2?ui_tr("Imperial"):ui_tr("Auto");}
 #include "appearance-settings.h"
-
-/* Four explicit local calibration settings. The original ordinary ID 0 is
- * retained for the old flat settings handler and fixture compatibility. */
-enum {DISPLAY_DAY_BRIGHT=AP_SLOT_DELETE+1,DISPLAY_NIGHT_BRIGHT,
-      DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST};
-static int display_calibration_row(int row){
- return row>=DISPLAY_DAY_BRIGHT&&row<=DISPLAY_NIGHT_CONTRAST;
-}
-static int display_calibration_mode(int row){return (row-DISPLAY_DAY_BRIGHT)&1;}
-static int display_calibration_is_contrast(int row){return row>=DISPLAY_DAY_CONTRAST;}
-static int display_calibration_min(int row){return display_calibration_is_contrast(row)?0:10;}
-static int display_calibration_level(int row){
- int mode=display_calibration_mode(row);
- return display_calibration_is_contrast(row)?display_contrast_clamp(display_contrast[mode]):
-  display_brightness_clamp(mode==theme_resolved?pref.bright:display_brightness[mode]);
-}
-static const char*display_calibration_label(int row){
- switch(row){
- case DISPLAY_DAY_BRIGHT:return ui_tr("Day brightness");
- case DISPLAY_NIGHT_BRIGHT:return ui_tr("Night brightness");
- case DISPLAY_DAY_CONTRAST:return ui_tr("Day contrast");
- default:return ui_tr("Night contrast");
- }
-}
-static const char*display_calibration_value(int row,char b[96]){
- b[0]=0;append_int(b,96,display_calibration_level(row));appendstr(b,96,"%");return b;
-}
-static void display_calibration_adjust(int row,int code){
- if(!display_calibration_row(row))return;
- int contrast=display_calibration_is_contrast(row),mode=display_calibration_mode(row);
- if(code!=K_LEFT&&code!=K_RIGHT&&!(contrast&&code==K_ENTER))return;
- if(contrast&&gps.mph10>=50){notice_fail(ui_tr("Park to edit colours"));return;}
- int old=display_calibration_level(row);
- int next=code==K_ENTER?0:old+(code==K_RIGHT?DISPLAY_CALIBRATION_STEP:-DISPLAY_CALIBRATION_STEP);
- next=contrast?display_contrast_clamp(next):display_brightness_clamp(next);
- if(next==old)return;
- if(contrast)display_contrast[mode]=next;
- else{
-  display_brightness[mode]=next;
-  if(mode==theme_resolved){pref.bright=next;apply_brightness();}
- }
- /* Redraw the selected value even if editing the inactive mode; only the
-  * active display receives a changed backlight or shadow correction. */
- render_background_dirty=1;prefs_mark_dirty();
-}
 static const char* setting_value(int row,char b[96]){
  if(row>=26&&row<SETTING_COUNT)return appearance_setting_value(row,b);
  switch(row){
  case 0:
-  copystr(b,96,ui_tr(theme_resolved?"Night":"Day"));appendstr(b,96," ");append_int(b,96,pref.bright);appendstr(b,96,"%");return b;
+  b[0]=0;append_int(b,96,pref.bright);appendstr(b,96,"%");return b;
  case 1:return pref.theme==THEME_DAY?ui_tr("Day"):pref.theme==THEME_NIGHT?ui_tr("Night"):ui_tr("Auto");
  case 2:return units_value();
  case 3:return ui_tr(pref.autozoom?"On":"Off");
@@ -5480,7 +5423,7 @@ static void settings_key(int code){
   case 0:{
    int next=pref.bright+d*10;if(next<10)next=10;if(next>100)next=100;
    if(next==pref.bright)return;
-   pref.bright=next;display_brightness[theme_resolved?1:0]=next;apply_brightness();break;
+   pref.bright=next;apply_brightness();ml_note_brightness(theme_resolved,pref.bright);break;
   }
   case 1:
    pref.theme+=d;if(pref.theme<THEME_DAY)pref.theme=THEME_AUTO;if(pref.theme>THEME_AUTO)pref.theme=THEME_DAY;

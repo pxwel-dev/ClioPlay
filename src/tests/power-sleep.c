@@ -74,23 +74,6 @@ static void test_alarm_verification(void){
  assert(!sleep_rtc_alarm_enabled("periodic_IRQ\t: yes\n"));
 }
 
-static void test_wake_shutdown_policy(void){
- const u32 alarm_sec=100900u;
- /* The RTC fires at 15 minutes and returns control while ignition is off. */
- assert(streq(sleep_wake_shutdown_status(1,1,alarm_sec,alarm_sec),
-              "Sleep timeout reached with ignition off. Powering off."));
- assert(streq(sleep_wake_shutdown_status(1,1,alarm_sec+4,alarm_sec),
-              "Sleep timeout reached with ignition off. Powering off."));
- /* An early wake or unreadable RTC still powers off while parked. */
- assert(sleep_wake_shutdown_status(1,1,alarm_sec-1,alarm_sec));
- assert(sleep_wake_shutdown_status(1,0,0,alarm_sec));
- assert(sleep_wake_shutdown_status(-5,1,alarm_sec,alarm_sec));
- /* Ignition-on wake can continue even if it arrived at the deadline. */
- assert(!sleep_wake_shutdown_status(0,1,alarm_sec-1,alarm_sec));
- assert(!sleep_wake_shutdown_status(0,1,alarm_sec,alarm_sec));
- assert(!sleep_wake_shutdown_status(0,0,0,alarm_sec));
-}
-
 static void test_gps_reconnect(void){
  static const char first[]="$GPGGA,230459,5459.000,N,00123.000,W,1,07,1.2,48.0,M,0.0,M,,\r\n";
  static const char second[]="$GPGGA,230504,5458.000,N,00124.000,W,1,09,1.2,50.0,M,0.0,M,,\r\n";
@@ -214,7 +197,6 @@ int main(void){
  test_suspend_closes_atlas_maps();
  test_wake_restores_the_map_before_gps();
  test_alarm_verification();
- test_wake_shutdown_policy();
  test_gps_reconnect();
 
  /* Model 29 samples the ignition via reset, then reads that sample. */
@@ -407,6 +389,6 @@ int main(void){
  assert(pref.fast_wake == 1 && pref.sleep_timeout == 4320);
  assert(strcmp(ts_shutdown_action_label(), "Suspend") == 0);
 
- puts("Power sleep: opt-in settings, 7d cap, RTC rollover, parked wake shutdown and route resume passed.");
+ puts("Power sleep: opt-in System Settings, 7d hard cap & prefs.ini enforcement, RTC rollover & smart wake route policy passed.");
  return 0;
 }

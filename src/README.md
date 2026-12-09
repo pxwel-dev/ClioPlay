@@ -408,8 +408,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 
 | Category | Setting | Left / Right | Centre / OK |
 | --- | --- | --- | --- |
-| Display | Day brightness / Night brightness | Adjust the named mode's backlight (10–100%, 10-point steps). | |
-| Display | Day contrast / Night contrast | While parked, adjust the named mode's shadow correction (0–100%, 10-point steps). | Reset the selected mode to 0%. |
+| Display | Brightness | Adjust in 10-point steps. | |
 | Display | Theme | Cycle Day, Night and Auto. | |
 | Display | Auto schedule / Headlight night | Choose Solar or Custom and enable instant Night when the headlights are on. | |
 | Display | Day starts / Night starts | Adjust the highlighted hour or minute. | Switch between editing hours and minutes. |

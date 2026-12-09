@@ -36,6 +36,15 @@ static const u16 ap_linear[256]={
 };
 static unsigned ap_lum(u16 c){return (2126u*ap_linear[ap_chan(c,0)]+7152u*ap_linear[ap_chan(c,1)]+722u*ap_linear[ap_chan(c,2)]+5000u)/10000u;}
 static int ap_contrast(u16 a,u16 b,unsigned ratio10){unsigned x=ap_lum(a)+500,y=ap_lum(b)+500;return (x>y?x:y)*10u >= (x>y?y:x)*ratio10;}
+/* A low-contrast fill still needs a visible focus indicator. Keep older
+ * saved palettes intact and use the selected text ink for an inset mark. */
+static int ap_focus_needs_mark(const u16 *c){
+ for(int surface=AP_HUD;surface<=AP_MENU;surface++){
+  if(!ap_contrast(c[AP_FOCUS],ap_mix(c[surface],0,14),15)||
+     !ap_contrast(c[AP_FOCUS],ap_mix(c[surface],65535,14),15))return 1;
+ }
+ return 0;
+}
 static int ap_valid(const struct Appearance*p){
  if(p->enabled>1)return 0;
  for(int m=0;m<2;m++){

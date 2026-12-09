@@ -91,7 +91,6 @@ int main(void){
  // Legacy prefs.ini upgrade: untouched defaults enable Solar; custom times stay Custom.
  preferences("version=8\ntheme=2\nbright=60\n");
  load_prefs();assert(pref.day_start==420&&pref.night_start==1080&&pref.bright==60&&pref.auto_solar==1);
- assert(display_brightness[0]==60&&display_brightness[1]==60);
  preferences("version=8\ntheme=2\ndaystart=557\nnightstart=1062\n");
  load_prefs();assert(pref.day_start==557&&pref.night_start==1062&&pref.auto_solar==0);
  pref.auto_solar=1;pref.day_start=557;pref.night_start=1062;save_prefs();
@@ -115,81 +114,21 @@ int main(void){
  menu_open_setting(8,hud_now_ms());set_focus=8;theme_time_part=0;
  key_handle(K_RIGHT);assert(pref.auto_solar==0);
 #ifdef CLIO_CONSOLE_TEST
- // Compare physical console records against the real remote handler.
- // Both inputs must start from identical preferences AND runtime calibration.
- // Row 0 is the retired ordinary brightness ID; exercise the four actual
- // Display rows explicitly instead of the legacy host-fixture alias.
+ // Compare real console input against the remote handler for every setting,
+ // both hour/minute edit modes, including navigation and confirmation keys.
  struct Prefs saved=pref;
- const int saved_theme=theme_resolved;
- const int saved_b[2]={display_brightness[0],display_brightness[1]};
- const int saved_c[2]={display_contrast[0],display_contrast[1]};
- const struct Appearance saved_ap=appearance,saved_custom=appearance_custom,saved_draft=appearance_draft;
- const int saved_ap_init=appearance_initialized,saved_role=appearance_edit_role,saved_mode=appearance_edit_mode;
- const int saved_speed=gps.mph10;
  const int keys[]={K_LEFT,K_RIGHT,K_ENTER,K_UP,K_DOWN};
- const int rows[]={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
-                   DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST};
- for(unsigned r=0;r<sizeof(rows)/sizeof(rows[0]);r++){
-  int row=rows[r],calibration=display_calibration_row(row);
-  // Exercise calibration rows with either Day or Night active. Other rows
-  // retain the original Auto-theme fixture (including schedule editing).
-  for(int m=0;m<(calibration?2:1);m++)for(int part=0;part<2;part++)
-   for(unsigned k=0;k<sizeof(keys)/sizeof(keys[0]);k++){
-    struct Prefs expected;
-    struct Appearance expected_ap,expected_custom,expected_draft;
-    int expected_b[2],expected_c[2],expected_theme=0,focus=0,edit=0,page=0,selection=0,role=0,mode=0;
-    for(int input=0;input<2;input++){
-     // Remote may have mutated any of these; never let console inherit it.
-     modal=MOD_NONE;pref=saved;
-     display_brightness[0]=saved_b[0];display_brightness[1]=saved_b[1];
-     display_contrast[0]=saved_c[0];display_contrast[1]=saved_c[1];
-     appearance=saved_ap;appearance_custom=saved_custom;appearance_draft=saved_draft;
-     appearance_initialized=saved_ap_init;appearance_edit_role=saved_role;appearance_edit_mode=saved_mode;
-     gps.mph10=saved_speed;
-     if(calibration){
-      // Different non-boundary values make accidental cross-mode edits visible.
-      pref.theme=m?THEME_NIGHT:THEME_DAY;gps.mph10=0;
-      display_brightness[0]=80;display_brightness[1]=40;
-      display_contrast[0]=20;display_contrast[1]=60;
-      pref.bright=display_brightness[m];
-     }
-     apply_palette(calibration?m:saved_theme);apply_brightness();
-     if(row>=27&&row<=31){
-      appearance_begin_edit();menu_open(P_SET_COLOURS,row-27,hud_now_ms());
-     }else menu_open_setting(row,hud_now_ms());
-     assert(settings_row(sheet_page,sheet_focus)==row);
-     set_focus=row;theme_time_part=part;
-     if(!input){
-      (key_handle)(keys[k]); // Bypass the fixture macro: real remote handler.
-      expected=pref;expected_theme=theme_resolved;
-      expected_b[0]=display_brightness[0];expected_b[1]=display_brightness[1];
-      expected_c[0]=display_contrast[0];expected_c[1]=display_contrast[1];
-      expected_ap=appearance;expected_custom=appearance_custom;expected_draft=appearance_draft;
-      role=appearance_edit_role;mode=appearance_edit_mode;
-      focus=set_focus;edit=theme_time_part;page=sheet_page;selection=sheet_focus;
-     }else{
-      key_handle(keys[k]); // Production console decoder via fixture macro.
-      int same=memcmp(&pref,&expected,sizeof(pref))==0&&theme_resolved==expected_theme&&
-       memcmp(display_brightness,expected_b,sizeof(expected_b))==0&&
-       memcmp(display_contrast,expected_c,sizeof(expected_c))==0&&
-       ap_equal(&appearance,&expected_ap)&&appearance.revision==expected_ap.revision&&
-       ap_equal(&appearance_custom,&expected_custom)&&appearance_custom.revision==expected_custom.revision&&
-       ap_equal(&appearance_draft,&expected_draft)&&appearance_draft.revision==expected_draft.revision&&
-       appearance_edit_role==role&&appearance_edit_mode==mode&&
-       set_focus==focus&&theme_time_part==edit&&sheet_page==page&&sheet_focus==selection;
-      if(!same)fprintf(stderr,"Console parity mismatch: row=%d start_mode=%d part=%d key=%d\n",row,calibration?m:saved_theme,part,keys[k]);
-      assert(same);
-     }
-    }
-   }
- }
- pref=saved;display_brightness[0]=saved_b[0];display_brightness[1]=saved_b[1];
- display_contrast[0]=saved_c[0];display_contrast[1]=saved_c[1];
- appearance=saved_ap;appearance_custom=saved_custom;appearance_draft=saved_draft;
- appearance_initialized=saved_ap_init;appearance_edit_role=saved_role;appearance_edit_mode=saved_mode;
- gps.mph10=saved_speed;apply_palette(saved_theme);apply_brightness();
- modal=MOD_NONE;menu_open_setting(9,hud_now_ms());set_focus=9;theme_time_part=0;
- puts("Console Settings parity: ordinary rows, four calibration rows in both themes, colour editor, both edit parts and all navigation/value/OK actions match remote input.");
+ for(int row=0;row<SETTING_COUNT;row++)for(int part=0;part<2;part++)
+  for(unsigned k=0;k<sizeof(keys)/sizeof(keys[0]);k++){
+   modal=MOD_NONE;pref=saved;menu_open_setting(row,hud_now_ms());set_focus=row;theme_time_part=part;
+   (key_handle)(keys[k]); // Parentheses select the real remote function.
+   struct Prefs expected=pref;int focus=set_focus,edit=theme_time_part;
+   pref=saved;menu_open_setting(row,hud_now_ms());set_focus=row;theme_time_part=part;
+   key_handle(keys[k]);
+   assert(memcmp(&pref,&expected,sizeof(pref))==0&&set_focus==focus&&theme_time_part==edit);
+  }
+ pref=saved;set_focus=9;theme_time_part=0;
+ puts("Console Settings parity: every row, both edit parts and all navigation/value/OK actions match remote input.");
 #endif
  // Draw both scrolled schedule rows through the normal page entry point.
  menu_contents(sheet_page,sheet_focus,menu_box(sheet_page),16,hud_now_ms());

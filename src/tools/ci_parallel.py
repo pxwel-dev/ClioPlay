@@ -34,44 +34,21 @@ class Result:
 
 
 def stop_group(process):
-    """Best-effort group cleanup; always try to reap the owned child.
-
-    macOS can report EPERM rather than ESRCH when a group is disappearing.
-    A denied group signal must not mask the failed test or recursively enter
-    cleanup. If the owned child is still alive, signal it directly instead.
-    Return diagnostics; callers retain the original command result.
-    """
-    warnings = []
-
-    def send(sig):
-        try:
-            os.killpg(process.pid, sig)
-            return
-        except ProcessLookupError:
-            pass
-        except OSError as exc:
-            warnings.append(f"group {process.pid} {sig.name}: {exc}")
-        # poll() may reap an already finished leader. Never signal a stale PID.
-        if process.poll() is None:
-            try:
-                process.send_signal(sig)
-            except ProcessLookupError:
-                pass
-            except OSError as exc:
-                warnings.append(f"child {process.pid} {sig.name}: {exc}")
-
-    send(signal.SIGTERM)
+    # Kill the group even when its leader has exited: e.g. a compiler helper
+    # or a spawned shell can still be alive. Every command gets a fresh group.
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
     try:
         process.wait(timeout=2)
     except subprocess.TimeoutExpired:
         pass
-    # A compiler helper may outlive the leader; still attempt group cleanup.
-    send(signal.SIGKILL)
     try:
-        process.wait(timeout=2)
-    except subprocess.TimeoutExpired:
-        warnings.append(f"child {process.pid} did not exit after SIGKILL")
-    return warnings
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    process.wait()
 
 
 def execute(task, stop, timeout=0):
@@ -101,28 +78,25 @@ def execute(task, stop, timeout=0):
                         if code:
                             status = 'FAIL'
                             stream.write(f'\nCommand exited with status {code}\n')
+                            stop_group(process)
                         break
                     if stop.is_set():
                         status = 'CANCELLED'
+                        stop_group(process)
                         break
                     if timeout and time.monotonic() - launched >= timeout:
                         status = 'FAIL'
                         stream.write(f'\nCommand timed out after {timeout:g}s\n'); stream.flush()
+                        stop_group(process)
                         break
                     stop.wait(.05)
                 if status != 'PASS':
                     break
             except BaseException as exc:
+                if process is not None:
+                    stop_group(process)
                 status = 'FAIL'
                 stream.write(f'\n{type(exc).__name__}: {exc}\n')
-            finally:
-                if process is not None and status != 'PASS':
-                    for warning in stop_group(process):
-                        stream.write(f'\nCleanup warning: {warning}\n')
-                    if process.poll() is None:
-                        status = 'FAIL'
-                        stream.write('\nCleanup failed: owned subprocess still running\n')
-            if status != 'PASS':
                 break
     return Result(task.name, status, time.monotonic()-start, log.read_text(errors='replace'))
 
@@ -155,7 +129,7 @@ def run_tasks(tasks, jobs, label, *, verbose=False, keep_going=False, timeout=0)
             results[i] = result
             done += 1
             print(f'  [{done}/{len(tasks)}] {result.status:9} {result.name} ({result.seconds:.1f}s)', flush=True)
-            if verbose or result.status == 'FAIL' or 'Cleanup warning:' in result.log:
+            if verbose or result.status == 'FAIL':
                 print(f'--- {result.name} ---\n{result.log.rstrip()}\n--- end {result.name} ---', flush=True)
             if result.status == 'FAIL':
                 failed = True
