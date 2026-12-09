@@ -14,4 +14,4 @@ focusd binary
 hidd binary
 clioaux-init binary
 # Batch entry points are stored as CRLF; preserve checksum bytes.
-*.cmd -text
+*.cmd -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

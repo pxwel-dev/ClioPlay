@@ -6,8 +6,12 @@ on:
   pull_request:
     paths:
       - 'src/navigation-builder/**'
-      - 'src/tools/desktop*'
-      - 'src/tools/package_desktop.py'
+      - 'src/tools/**'
+      - 'src/tests/**'
+      - 'src/repository/**'
+      - 'src/docs/**'
+      - 'src/README.md'
+      - 'Install*'
       - '.github/workflows/desktop-packages.yml'
 permissions:
   contents: read
@@ -15,7 +19,25 @@ permissions:
 env:
   PYTHONUTF8: "1"
 jobs:
-  packages:
+  source-archive:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify and package the single source publication
+        run: |
+          python src/tools/refresh_latest.py --check
+          python src/tools/verify_publication.py
+          python src/tools/package_desktop.py --output "$RUNNER_TEMP/desktop-assets"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClioPlay-unified
+          path: ${{ runner.temp }}/desktop-assets/*
+          if-no-files-found: error
+  platforms:
+    needs: source-archive
     strategy:
       fail-fast: false
       matrix:
@@ -36,6 +58,10 @@ jobs:
         shell: bash -el {0}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ClioPlay-unified
+          path: ${{ runner.temp }}/desktop-assets
       - uses: conda-incubator/setup-miniconda@v3
         with:
           miniforge-version: latest
@@ -43,32 +69,24 @@ jobs:
           auto-activate-base: true
           channels: conda-forge
           channel-priority: strict
-      - name: Assemble the desktop runtime (no build dependencies on the end-user PC)
+      - name: Test bootstrap without map dependencies
         run: |
-          conda install -n base -y -c conda-forge conda-pack=0.9.2
-          conda-pack --version
-          conda create -y -p "$RUNNER_TEMP/clioplay-runtime" --override-channels -c conda-forge python=3.12 pip osmium-tool=1.19.1 7zip=26.06 psutil=7.2
-          conda run -p "$RUNNER_TEMP/clioplay-runtime" python -m pip install --only-binary=:all: -r src/navigation-builder/requirements.txt
-          conda run -p "$RUNNER_TEMP/clioplay-runtime" python -m pip check
-          conda run -p "$RUNNER_TEMP/clioplay-runtime" python -m unittest discover -s src/tests -p test_desktop_installer.py -v
-      - name: Validate source package and build candidate archive
+          python -m unittest discover -s src/tests -p 'test_desktop*.py' -v
+      - name: Run source installer and local dependency setup from relocated archive
         run: |
-          python src/tools/verify_publication.py
-          python src/tools/package_desktop.py --prefix "$RUNNER_TEMP/clioplay-runtime" --platform '${{ matrix.target }}' --output "$RUNNER_TEMP/desktop-assets"
-      - name: Extract and exercise the actual candidate in a different path
-        run: |
-          python src/tools/test_desktop_package.py "$RUNNER_TEMP/desktop-assets" '${{ matrix.target }}'
+          python src/tools/test_desktop_package.py "$RUNNER_TEMP/desktop-assets" '${{ matrix.target }}' "$RUNNER_TEMP/desktop-reports"
       - uses: actions/upload-artifact@v4
         with:
-          name: ClioPlay-${{ matrix.target }}
-          path: ${{ runner.temp }}/desktop-assets/*
+          name: ClioPlay-validation-${{ matrix.target }}
+          path: ${{ runner.temp }}/desktop-reports/*
           if-no-files-found: error
   parity:
-    needs: packages
+    needs: platforms
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: ClioPlay-validation-*
           path: candidates
       - name: Require byte-identical native routing fixture outputs
         shell: python
@@ -79,4 +97,6 @@ jobs:
           assert len(reports) == 5, reports
           records = [json.loads(p.read_text()) for p in reports]
           assert all(r['CPR2_SHA256'] == records[0]['CPR2_SHA256'] and r['QAD7_SHA256'] == records[0]['QAD7_SHA256'] for r in records), records
-          print('Routing fixture outputs match across all five candidate platforms.')
+          assert records[0]['CPR2_SHA256'] == '10d118aa9f38fd288c61faacccfb966f3b0031e70ad1a8121a8ac6ad6fd071dd', records
+          assert records[0]['QAD7_SHA256'] == '96076e400b09c7b2bc7e0b2ffbad2aa9b9debfb7e811790e304f5bc6fe7f18a1', records
+          print('Routing fixtures match across all five platforms and the validated v4.4 baseline.')

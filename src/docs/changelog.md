@@ -2,9 +2,11 @@
 
 ## Version 4.4.0 — desktop installer
 
-- Unified native desktop installation candidate for Windows x64, macOS x64/arm64
-  and Linux x64/arm64. The release packages contain the private Python runtime,
-  Osmium, CAB extraction tools and prebuilt C++17 navigation helpers.
+- One shared desktop publication for Windows x64, macOS x64/arm64 and Linux
+  x64/arm64. First-run setup uses user-installed Miniforge or compatible existing
+  tools, provisions dependencies locally after approval, and reuses the environment
+  across releases. C++17 helpers compile locally; no desktop third-party runtime
+  is redistributed. Software-only updates need only Python and card discovery.
 - One guided menu for fresh installs, software-only updates, maps-only builds,
   resuming builds and desktop diagnostics. Geofabrik search and verified map
   downloads complement local PBF selection.
@@ -16,8 +18,9 @@
   backups, and rollback protections. No disk formatting or automatic drive writes.
 - Existing compatible Global maps, settings, pairings, saved places, trips and
   driving history are retained by software-only updates.
-- Platform package generation, relocation smoke tests and cross-platform native
-  fixture parity are release gates. See the desktop distribution guide
+- Single source archive generation, local dependency setup and Unicode relocation
+  smoke tests on all five platforms, and byte-identical native fixture parity are
+  release gates. See the desktop distribution guide
   for supported targets and required validation. No new on-device navigation
   format or Link transport protocol is introduced.
 

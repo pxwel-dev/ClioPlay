@@ -31,7 +31,7 @@ def prepare(output,cab=None,cache=None):
    source=ROOT/'card-template'/name if name in BOOTSTRAP else ROOT/name
    shutil.copyfile(source,dst)
   for name in ('ttn','vehicledaemon','clio843/btstart.sh','clio843/focusd','clio843/hidd','clio843/clio040','clio843/cliospl','clio843/clioa2dp'):(stage/name).chmod(0o755)
-  manifest={'format':'global-card-runtime-2','navcore':'8.843 non-LIVE','files':{str(p.relative_to(stage)):sha(p) for p in sorted(stage.rglob('*')) if p.is_file()},'vendor_source':CAB_URL,'vendor_archive_sha256':CAB_SHA}
+  manifest={'format':'global-card-runtime-2','navcore':'8.843 non-LIVE','files':{p.relative_to(stage).as_posix():sha(p) for p in sorted(stage.rglob('*')) if p.is_file()},'vendor_source':CAB_URL,'vendor_archive_sha256':CAB_SHA}
   (stage/'card-runtime.json').write_text(json.dumps(manifest,indent=2)+'\n')
   output.mkdir(parents=True,exist_ok=True)
   shutil.copytree(stage,output,dirs_exist_ok=True)

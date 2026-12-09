@@ -1,71 +1,137 @@
-# ClioPlay v4.4 desktop distribution
+# ClioPlay v4.4 desktop setup and distribution
 
-## Architecture and platform coverage
+The single `ClioPlay-4.4.0.zip` publication contains the source, ARM vehicle
+programs, bootstrap, maps tooling and documentation, **not** a redistributed
+Python/Conda environment, Osmium, 7-Zip or prebuilt desktop compiler helpers.
+Desktop dependencies are acquired locally from their providers, with consent.
+Original TomTom firmware is downloaded and verified locally as before.
 
-The native desktop package contains a relocatable, private Python environment,
-Osmium CLI, 7-Zip, and release-built host C++ helpers. It uses the existing Python
-navigation builder, vendor checksum checks, bundle validator and transactional
-card writer. The ARM vehicle programs are still built by the established ARM
-release process. No stock TomTom firmware is redistributed.
+## One-time prerequisites
 
-Candidate targets: Windows x64, macOS x64 and arm64, Linux x64 and arm64. Linux
-binaries depend on the supported runner's glibc baseline and CPU architecture;
-older systems, musl distributions and Windows ARM64 are not native tested targets.
-Do not describe untested configurations as supported. Windows on ARM may use x64
-emulation on supported Windows versions. Linux card discovery expects a mounted
-FAT32 SD card under a conventional mount directory; it does not mount or format.
+Install [Miniforge](https://github.com/conda-forge/miniforge/releases/latest)
+for your OS and architecture, or use an existing compatible Python 3.11+ and
+system tools. Miniforge includes Python and a package manager. Install it for
+just your user, in its default location (custom locations can launch from its
+activated prompt or set `CLIOPLAY_PYTHON` and `CONDA_EXE`). No global Python
+registration is necessary. On macOS or Linux, the installer prefers existing
+compatible Osmium, CAB extraction and C++17 tools; otherwise it offers a
+private Conda environment. `--managed` explicitly selects Conda for map builds.
 
-The `desktop-packages.yml` workflow produces candidate archives and SHA-256 files,
-then relocates the actual archive to a path containing spaces and Unicode,
-verifies the packaged dependencies and runs a routing/QAD7 fixture twice. A
-separate job compares the fixture hashes across all five targets. A failed target
-blocks the parity job. It does not automatically upload anything to public releases.
+| Platform | Additional toolchain for map building only |
+| --- | --- |
+| Windows 10 1903+ / 11 x64 | Visual Studio **2022** Build Tools, Desktop development with C++ (MSVC v143 x64/x86 and Windows SDK). [Windows guide](../../WINDOWS.md) |
+| macOS x64 / arm64 | Xcode Command Line Tools: `xcode-select --install` |
+| Linux x64 / arm64 | A C++17 compiler; Debian/Ubuntu: `sudo apt install build-essential` |
 
-## Build/release checklist
+Users who already prefer system package managers on macOS/Linux can skip Conda
+by installing the full system tool set (Python 3.11–3.13 recommended for the
+pinned wheels). Examples:
 
-1. Run the version synchronizer and rebuild the ARM binaries with their reports.
-2. Run host-only verification. Because this release focuses on installation,
-   retain existing previews only via the documented `--reuse-previews` mechanism
-   (never falsify the capture hashes). Refresh and check the publication.
-3. Commit the refreshed publication. Run **Desktop installer candidates** on the
-   release commit. Download all five artifacts only after the matrix and parity
-   job pass. Verify archive SHA-256 values and review the environment package list.
-4. Run real small and large PBF builds on clean Windows, macOS and Linux machines,
-   including a multi-extract atlas. Compare sequential vs parallel output, test
-   interrupted builds/resume, paths with spaces/non-ASCII, low-memory machines,
-   and a failed firmware download. Check a genuine removable FAT32 card, a software
-   update, and an injected write error/rollback. Test on an actual Carminat.
-5. Complete the third-party distribution obligations and signing review below.
-   Publish the platform archives and checksums only after all required checks.
-   Update ClioPlay Link's release notice after the real release is available.
+```sh
+# macOS, after installing Homebrew and Xcode Command Line Tools
+brew install python@3.12 osmium-tool sevenzip
+# Ubuntu 24.04+, with a suitable Python available
+sudo apt update
+sudo apt install python3 python3-venv python3-pip build-essential osmium-tool cabextract
+```
 
-The CI fixture is deliberately network-independent after provisioning; it does
-not establish real regional map equivalence, CAB compatibility, USB-card
-behaviour, OS minimum-version compatibility or actual head-unit operation.
+Then launch normally; the installer reuses a compatible active interpreter or
+creates a private Python venv and installs pinned libraries after approval. Advanced users can supply an existing
+fully provisioned environment with `--system` (no third-party package installs).
+On Linux distributions other than Debian/Ubuntu, install equivalent packages
+using your distribution's package manager. Do not install global Python packages
+with elevated privileges. Windows native setup uses the tested MSVC toolchain;
+other native compilers are not promised to be supported by the guided path.
 
-## Third-party runtime redistribution
+## Start the installer
 
-The bundle includes third-party packages from conda-forge and PyPI. They remain
-under their respective licenses, not ClioPlay's license. The archive contains
-`desktop-environment.explicit.txt`, `desktop-python-lock.txt` and `runtime/conda-meta`
-with the exact solved binary inputs. Preserve applicable Python distribution
-license files and conda package licenses. Review all components (including
-transitive native libraries, certificate data, CPython, Shapely/GEOS, PyOsmium,
-Osmium Tool, psutil and 7-Zip). Osmium Tool is GPLv3; 7-Zip includes LGPL and
-other terms depending on the distributed components. Before public distribution,
-provide the complete corresponding source (including exact downstream patches,
-recipes and applicable build scripts) for copyleft binaries, along with all
-required notices and license texts, in the same release or another compliant
-source-delivery arrangement. Upstream links alone are not a completed audit.
+Download the shared ZIP and its `.zip.sha256` file from the official ClioPlay
+release. Verify before extracting (`shasum -a 256 -c ClioPlay-4.4.0.zip.sha256` on
+macOS, `sha256sum -c ClioPlay-4.4.0.zip.sha256` on Linux, or the Windows guide).
+Extract the entire archive. Open `Install.cmd` on Windows, `Install.command`
+on macOS, or `./Install.sh` on Linux. If your unzip tool discards Unix permissions,
+run `chmod +x Install.command Install.sh` **inside the extracted ClioPlay folder**.
+These are text launchers; no unsigned third-party executable tree is distributed.
+If macOS blocks the text launcher, verify its origin and use the normal macOS
+Open Anyway control for that file, or run `/bin/bash ./Install.sh` in Terminal.
+Do not disable Gatekeeper or recursively remove quarantine from unrelated files.
+Provider-installed tools are subject to their own security policies.
 
-Upstream reference projects:
+Choose an action before dependency installation. The guided software updater
+requires Python and `psutil` only. The direct `python3 install.py --update PATH`
+command needs only Python. For map builds, the launcher checks the tools,
+asks before downloading a private environment, and verifies Python versions and
+actual Unicode PBF read/write. Windows locally compiles the two C++ helpers via
+CMake/MSVC and caches them with source/binary checksums. Unix helpers compile on
+first use and use the existing private native-helper cache. On Windows, the SDK
+manifest tool enables UTF-8 in private copies of Python/Osmium; this preserves
+international paths without changing the system code page or provider caches.
+This changes executable signatures; the local modification and hashes are
+recorded in `clioplay-windows-utf8.json`. `--system` never patches external
+executables and requires compatible Unicode paths already. Do not bypass the
+Unicode probe. Windows 10 1903+ is required for the UTF-8 application manifest.
 
-- https://osmcode.org/osmium-tool/ and https://github.com/conda-forge/osmium-tool-feedstock
-- https://www.7-zip.org/ and https://github.com/conda-forge/7zip-feedstock
-- https://github.com/conda/conda-pack
-- https://github.com/conda-forge/ and https://pypi.org/
+## Commands and storage
 
-No automatic public release step is included. Release maintainers must review
-redistribution, attach license/corresponding-source material and sign/notarize
-where appropriate. Candidate archives are not yet signed. A checksum detects
-corruption but does not replace a trusted signed distribution channel.
+Use `Install.cmd` instead of `./Install.sh` on Windows:
+
+```sh
+./Install.sh --setup           # request one-time map dependency setup
+./Install.sh --doctor          # verify, never install dependencies
+./Install.sh --repair          # reinstall/repair local map dependencies after approval
+./Install.sh --self-test       # Unicode PBF and deterministic CPR2/QAD7 fixture
+./Install.sh --software-only   # card updater without map dependencies
+./Install.sh --sequential      # serial build diagnostics
+./Install.sh --managed         # prefer Conda for map setup
+./Install.sh --system          # already-provisioned tools only
+./Install.sh --env-dir /path/to/local/deps --data-dir /path/to/map/workspace
+```
+
+`--yes` approves local dependency installation and local helper compilation
+for automation, **never** SD-card writes. The default user directory is
+`~/Library/Application Support/ClioPlay` on macOS, `%LOCALAPPDATA%/ClioPlay` on
+Windows and `$XDG_DATA_HOME/clioplay` (or `~/.local/share/clioplay`) on Linux.
+The `desktop` subfolder stores dependencies separately from map `jobs`,
+`downloads` and `cache`. Reuse it across release updates. `--env-dir` and
+`CLIOPLAY_ENV_DIR` select a different dependency location; `--data-dir` controls
+only map storage. Keep both outside the extracted publication and off the SD
+card. If Conda has restrictions on a particular prefix name, choose a short
+writable local path. Unicode/space paths for the release and map data are
+explicitly tested; this is not a promise about every third-party installer path.
+If setup is interrupted, rerun it or use `--repair` if a ready environment no
+longer works; an incomplete non-Conda prefix may need to
+be renamed before retrying. Do not remove map caches or change system security
+settings to fix a dependency problem. Card writes are separately confirmed.
+
+## Release workflow and validation
+
+1. Keep ARM build reports and the version current. Run host tests and refresh
+   publication using the documented `--reuse-previews` option if appropriate.
+2. `python3 src/tools/package_desktop.py --output /path/outside/checkout`
+   creates the manifest-verified shared ZIP and checksum. Only managed files
+   are included, with Unix launcher executable permissions retained.
+3. The **Desktop installer candidates** workflow builds one shared ZIP and
+   downloads it on each of Windows x64, macOS x64/arm64, Linux x64/arm64.
+   Each runner uses a user-installed-equivalent Miniforge, verifies that
+   diagnostics do not install dependencies, provisions the private environment,
+   repeats the native Unicode fixture twice and checks that the environment is
+   reused. The aggregate job requires byte-identical CPR2 and QAD7 hashes matching
+   the previously validated v4.4 fixture. No automatic release upload occurs.
+4. Verify the tagged workflow, inspect the shared ZIP and checksum, and publish
+   those two assets from the successful tagged run. Update ClioPlay Link after
+   the release is available. Actual regional maps, cancellation/recovery, physical
+   FAT32 cards and Carminat operation remain separate release validation gates;
+   do not claim that a successful fixture establishes physical validation.
+
+## Redistribution and trust
+
+No desktop third-party runtime is distributed by this workflow. Conda/PyPI and
+system package managers deliver tools directly to the user's machine under their
+own terms. Do not attach earlier self-contained candidate archives or local
+`desktop`, `runtime`, helper caches or dependency environments to the release.
+Existing third-party obligations for the ClioPlay publication (vehicle programs,
+legacy helpers, font and map-related assets, etc.) still apply; see
+[third-party notices](../THIRD_PARTY_NOTICES.md). Removing desktop runtime bundling
+is not a legal determination that all other redistribution obligations are met.
+Official checksums detect corruption but are not a substitute for a trusted,
+signed distribution channel.

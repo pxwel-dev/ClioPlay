@@ -21,6 +21,9 @@ BUILDER=ROOT/'navigation-builder'
 TOOLS=BUILDER/'tools'
 sys.path.insert(0,str(TOOLS))
 
+MENU = ('1. Fresh installation / replace maps\n2. Software-only update\n3. Build maps only\n'
+        '4. Resume previous build\n5. Verify desktop tools\n6. Dependency setup instructions\nEnter. Exit')
+
 
 @contextlib.contextmanager
 def exclusive(path):
@@ -59,27 +62,29 @@ def doctor(full=True):
     from update_card import verify_release
     verify_release(ROOT)
     print('Runtime release and bootstrap checks passed.')
-    if not full:return
     try:import psutil
-    except ImportError:raise RuntimeError('psutil missing. Use the native release package or install developer dependencies.')
+    except ImportError:raise RuntimeError('psutil missing. Start the root installer to set up card discovery.')
+    if not full:return
     print(f'{psutil.cpu_count(logical=False) or os.cpu_count()} physical/estimated CPU cores; '
           f'{psutil.virtual_memory().available/1024**3:.1f} GiB RAM available.')
     from native_helper import bundled_helper, find_compiler
     for tool in ('osmium',):
-        if not shutil.which(tool):raise RuntimeError(f'{tool} not found; use the packaged installer.')
+        if not shutil.which(tool):raise RuntimeError(f'{tool} not found; run the root installer with --setup.')
     if not any(shutil.which(x) for x in ('cabextract','7zz','7z','7za')):
-        raise RuntimeError('CAB extractor not found; use the packaged installer.')
+        raise RuntimeError('CAB extractor not found; run the root installer with --setup.')
     if os.environ.get('CLIOPLAY_NATIVE_DIR'):
         for name in ('ch_preprocess','build_qadj'):bundled_helper(name,TOOLS/(name+'.cpp'))
-    else:find_compiler()
+    else:cmd(find_compiler(),'--version',stdout=subprocess.DEVNULL)
     cmd('osmium','--version',stdout=subprocess.DEVNULL)
-    if os.environ.get('CLIOPLAY_PACKAGED')=='1':
-        from importlib.metadata import version as package_version
-        for requirement in (BUILDER/'requirements.txt').read_text().splitlines():
-            if '==' in requirement:
-                name,wanted=requirement.split('==',1)
-                if package_version(name)!=wanted:raise RuntimeError(f'Packaged dependency mismatch: {name}')
-        import shapely,shapefile,osmium,tzdata
+    from importlib.metadata import version as package_version
+    for requirement in (BUILDER/'requirements.txt').read_text(encoding='utf-8').splitlines():
+        if '==' in requirement:
+            name,wanted=requirement.split('==',1)
+            if package_version(name)!=wanted:raise RuntimeError(f'Local dependency mismatch: {name}; run --setup')
+    import shapely,shapefile,osmium,tzdata
+    probe_osmium()
+    extractor=next(shutil.which(x) for x in ('cabextract','7zz','7z','7za') if shutil.which(x))
+    cmd(extractor,'--version' if Path(extractor).stem.lower()=='cabextract' else 'i',stdout=subprocess.DEVNULL)
     print('Desktop tools ready.')
 
 
@@ -192,17 +197,10 @@ def update():
         print('Safely eject the card before using it in the car.')
 
 
-def smoke():
-    """Native routing and QAD7 parity fixture, independent of map/firmware servers."""
-    doctor()
-    if os.name == 'nt' and os.environ.get('CLIOPLAY_PACKAGED') == '1':
-        import ctypes
-        if ctypes.windll.kernel32.GetACP() != 65001:
-            raise RuntimeError('Packaged Python process is not using UTF-8')
-        print('Windows UTF-8 process code page verified.')
+def probe_osmium():
+    """Fail early on broken Unicode CLI or PyOsmium paths."""
     with tempfile.TemporaryDirectory(prefix='ClioPlay test Łódź ') as tmp:
-        d=Path(tmp);route=d/'route.cpr';qadj=d/'route.qadj'
-        # Exercise the actual packaged Osmium executable with a Unicode PBF path.
+        d=Path(tmp)
         xml=d/'map input.osm';pbf=d/'map Łódź.osm.pbf'
         xml.write_text('<?xml version="1.0" encoding="UTF-8"?><osm version="0.6" generator="ClioPlay-smoke"><node id="1" version="1" lat="52.0" lon="21.0"/><node id="2" version="1" lat="52.001" lon="21.001"/><way id="3" version="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way></osm>',encoding='utf-8')
         cmd('osmium','cat',xml,'-o',pbf)
@@ -214,10 +212,13 @@ def smoke():
         if count != 3:
             raise RuntimeError(f'PyOsmium Unicode fixture mismatch: {count}')
         print('Osmium CLI and PyOsmium Unicode paths verified.')
-        # Check the extraction executable can start, not just that it is on PATH.
-        extractor=next(shutil.which(x) for x in ('cabextract','7zz','7z','7za') if shutil.which(x))
-        if Path(extractor).stem.lower()=='cabextract':cmd(extractor,'--version')
-        else:cmd(extractor,'i')
+
+
+def smoke():
+    """Native routing and QAD7 parity fixture, independent of map/firmware servers."""
+    doctor()
+    with tempfile.TemporaryDirectory(prefix='ClioPlay test Łódź ') as tmp:
+        d=Path(tmp);route=d/'route.cpr';qadj=d/'route.qadj'
         cmd(sys.executable,TOOLS/'build_route.py','--demo','--out',route,'--work',d/'scratch')
         cmd(sys.executable,TOOLS/'inspect_route.py',route)
         cmd(sys.executable,TOOLS/'build_qadj.py',route,qadj)
@@ -235,6 +236,7 @@ def main(argv=None):
     parser.add_argument('--doctor',action='store_true');parser.add_argument('--self-test',action='store_true')
     parser.add_argument('--data-dir',type=Path,default=user_data())
     parser.add_argument('--sequential',action='store_true')
+    parser.add_argument('--action',choices=('1','2','3','4','5'),help=argparse.SUPPRESS)
     args=parser.parse_args(argv)
     if args.sequential:os.environ['CLIOPLAY_PIPELINE']='0'
     else:os.environ.setdefault('CLIOPLAY_PIPELINE','1')
@@ -244,26 +246,41 @@ def main(argv=None):
         if not sys.stdin.isatty():raise RuntimeError('Open the installer in an interactive terminal.')
         data=args.data_dir.expanduser().resolve();data.mkdir(parents=True,exist_ok=True)
         with exclusive(data/'installer.lock'):
-            print(f'\nClioPlay {version()} · {sys.platform}\nWorkspace: {data}')
+            if not args.action:print(f'\nClioPlay {version()} · {sys.platform}\nWorkspace: {data}')
             while True:
-                print('\n1. Fresh installation / replace maps\n2. Software-only update\n3. Build maps only\n4. Resume previous build\n5. Verify desktop tools\nEnter. Exit')
-                choice=input('Select: ').strip()
+                if not args.action:print(MENU)
+                choice=args.action or input('Select: ').strip()
                 if not choice:return 0
-                if choice=='2':update();continue
-                if choice=='5':doctor();continue
+                if choice=='2':
+                    update()
+                    if args.action:return 0
+                    continue
+                if choice=='5':
+                    doctor()
+                    if args.action:return 0
+                    continue
+                if choice=='6':
+                    from desktop_setup import instructions
+                    instructions();continue
                 if choice not in ('1','3','4'):continue
                 doctor()
                 if choice=='4':
                     session=load_session(data)
-                    if session is None:print('No resumable selection for this version.');continue
+                    if session is None:
+                        print('No resumable selection for this version.')
+                        if args.action:return 0
+                        continue
                     paths,guidance=session
                     print('Previous sources:',*[str(p) for p in paths],sep='\n')
-                    if not yes('Reuse these sources?'):continue
+                    if not yes('Reuse these sources?'):
+                        if args.action:return 0
+                        continue
                 else:
                     paths=choose_maps(data);guidance=yes('Include optional highway sign / lane guidance data?')
                 output=build(data,paths,guidance)
                 print('Verified maps:',output)
                 if choice=='1' or (choice=='4' and yes('Install verified output to SD card?')):install(data,output)
+                if args.action:return 0
     except (KeyboardInterrupt,EOFError):
         print('\nCancelled. Completed regional caches are retained. If card writing had started, review rollback and the card backup.');return 130
     except (OSError,ValueError,RuntimeError,ImportError,subprocess.CalledProcessError) as e:

@@ -22,7 +22,7 @@ use the [fresh installation instructions](../README.md) instead.
 4. Insert the existing SD card into your computer. Identify its root folder
    (the directory containing `ttn`, `ttsystem`, `vehicledaemon` and `clio843/`).
 
-The v4.4 native release package includes Python. Open its installer and select **Software-only update**, then select your mounted FAT32 card. No map-building dependencies or system Python are required for the native package. The source-only CLI below remains available with Python 3.11+.
+Open the shared v4.4 installer with Python 3.11+ (or Miniforge) and select **Software-only update**, then select your mounted FAT32 card. If card discovery needs `psutil`, the launcher offers to install just that dependency in a private environment. Osmium, a C++ compiler and map-building dependencies are not required. The direct `python3 install.py --update PATH` CLI below remains standard-library-only.
 
 ## 2. Update
 

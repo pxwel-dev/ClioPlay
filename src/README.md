@@ -17,7 +17,14 @@ Already installed? Use the [software-only update guide](docs/updating.md) to upd
 Current prebuilt programs are included in this source/publication folder.
 To change and rebuild the runtime, follow [BUILDING.md](BUILDING.md).
 
-Download the matching native platform archive and extract it to your computer. Open `Install.cmd` on Windows, `Install.command` on macOS, or `./Install.sh` on Linux. Choose Fresh installation, Software-only update, Build maps only, or Resume. Native packages contain their own tools. See [desktop distribution](docs/desktop-distribution.md). Developers can still run `python3 install.py` with the existing source dependencies.
+Download the shared `ClioPlay-4.4.0.zip`, verify its checksum, and extract it.
+Open `Install.cmd` on Windows, `Install.command` on macOS, or `./Install.sh` on
+Linux. Install the one-time prerequisites listed in the [desktop setup guide](docs/desktop-distribution.md#one-time-prerequisites).
+The common menu appears before dependency setup. Choose Fresh installation,
+Software-only update, Build maps only, or Resume. Approve downloads only when the
+selected action needs them; dependencies are installed directly from providers
+in a reusable private directory on your computer. No bundled desktop runtime.
+For an already configured developer environment, see `--system` in the desktop guide.
 
 1. Search Geofabrik for a region or enter your first `.osm.pbf` path. Add more paths when prompted, then
    press Enter on an empty prompt to continue. For multiple files, choose extracts

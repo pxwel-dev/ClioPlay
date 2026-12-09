@@ -69,23 +69,35 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
-Download the platform-specific release archive (not the source ZIP). Native packages bundle the desktop tools and use the same guided menu. Select a Geofabrik region or local PBF, then select a mounted FAT32 card. [Desktop package details](src/docs/desktop-distribution.md).
+Download the single **ClioPlay-4.4.0.zip** from the official release, verify its
+SHA-256 and extract it fully. All supported desktop platforms use the same
+publication and guided menu. Desktop dependencies are installed on your computer,
+not shipped inside the archive.
 
-**Already using ClioPlay?** Use the software-only updater to keep your maps, settings, saved places, Bluetooth pairings and driving history. [Update guide](src/docs/updating.md)
+**Already using ClioPlay?** Choose Software-only update to keep compatible maps,
+settings, saved places, Bluetooth pairings and driving history. Only Python 3.11+
+and card discovery are needed; no map toolchain. [Update guide](src/docs/updating.md)
 
-For a fresh install, use a FAT32-formatted SDHC card between 2 GB and 32 GB. An 8 GB card is a good starting point. Download maps in the installer or supply existing `.osm.pbf` files for the regions you drive in. If you need several extracts, use the same provider and snapshot. [Geofabrik map downloads](https://download.geofabrik.de/)
+| Computer | One-time setup | Start ClioPlay |
+| --- | --- | --- |
+| Windows 10 (1903+)/11 x64 | [Miniforge and Visual Studio 2022 C++ Build Tools](WINDOWS.md) | **Install.cmd** |
+| macOS (Apple Silicon / Intel) | [Miniforge and Xcode Command Line Tools](src/docs/desktop-distribution.md#one-time-prerequisites) | **Install.command** |
+| Linux x64 / arm64 | [Miniforge and a C++17 compiler](src/docs/desktop-distribution.md#one-time-prerequisites) | `./Install.sh` |
 
-| Computer | Start here |
-| --- | --- |
-| Windows 10/11 x64 | Download the Windows-x64 native archive, extract it, then open **Install.cmd**. [Windows guide](WINDOWS.md) |
-| macOS (Apple Silicon / Intel) | Download the matching macOS archive, extract it, then open **Install.command**. |
-| Linux x64 / arm64 | Download the matching Linux archive, extract it, then run `./Install.sh`. |
+Already have compatible Python, Osmium, a CAB extractor and a compiler on macOS
+or Linux? The installer can create a small local Python environment using those
+system tools instead. See the [desktop setup and troubleshooting guide](src/docs/desktop-distribution.md).
 
-1. Select Fresh installation, then search for your region or enter each existing `.osm.pbf` path. Check the displayed coverage.
-2. Let the installer build and verify the maps. Large extracts take longer.
-3. Choose the root of the SD card, confirm the installation, then safely eject the card.
+1. Open the launcher. Select Fresh installation or Build maps only. On first use,
+   approve installation of missing dependencies into a private local environment.
+2. Search Geofabrik for your region or enter an existing `.osm.pbf` path. For
+   multiple files use the same provider and snapshot. Check the displayed coverage.
+3. Let the installer build and verify the maps, then select the mounted FAT32 SDHC
+   card (2–32 GB recommended). Confirm the target and safely eject after completion.
 
-The installer verifies the required TomTom firmware download. It backs up files it replaces and leaves formatting to you. [Full installation guide](src/README.md#set-up-a-card)
+Map generation runs locally and parallel by default. Completed stages and verified
+downloads can be resumed. The installer checks the required TomTom download,
+backs up replaced files and leaves formatting to you. [Full installation guide](src/README.md#set-up-a-card)
 
 ## Use your remote or console
 

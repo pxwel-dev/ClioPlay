@@ -51,7 +51,7 @@ def main(argv=None):
    raise SystemExit(f'Runtime preparation failed: {error} The target has not been changed.') from None
   print(f'Install the complete Global runtime, Navcore compatibility files and navigation onto {sd}. Replaced files are backed up; existing preferences and paired phones are retained.')
   if input('Install onto this target? [y/N] ').strip().lower() not in ('y','yes'):return
-  python=Path(sys.executable) if os.environ.get('CLIOPLAY_PACKAGED')=='1' else BUILDER/'.venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
+  python=Path(sys.executable) if os.environ.get('CLIOPLAY_DEPENDENCIES_READY')=='1' or os.environ.get('CLIOPLAY_PACKAGED')=='1' else BUILDER/'.venv'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
   subprocess.run([str(python if python.exists() else sys.executable),str(BUILDER/'tools/install_nav.py'),str(ROOT/'navigation-output'),str(sd),'--runtime',str(runtime)],check=True)
  print('Installation complete. Safely eject the card before starting the car.')
 if __name__=='__main__':main()

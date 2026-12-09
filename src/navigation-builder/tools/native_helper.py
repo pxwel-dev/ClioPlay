@@ -69,6 +69,10 @@ def private_cache_dir(base_dir=None, fallback_dir=None):
     """Return a private 0700 directory owned by the current user, rejecting symlinks."""
     uid = os.getuid() if hasattr(os, 'getuid') else None
     suffix = str(uid) if uid is not None else os.environ.get('USERNAME', 'user')
+    if base_dir is None and os.environ.get('CLIOPLAY_HELPER_CACHE'):
+        base_dir = Path(os.environ['CLIOPLAY_HELPER_CACHE'])
+        base_dir.mkdir(mode=0o700,parents=True,exist_ok=True)
+        if base_dir.is_symlink():raise RuntimeError('Native helper cache must not be a symlink')
     root = Path(base_dir) if base_dir is not None else Path(tempfile.gettempdir())
     candidate = root / f'clioplay-helpers-{suffix}'
 
