@@ -11,6 +11,9 @@ on:
       - '.github/workflows/desktop-packages.yml'
 permissions:
   contents: read
+
+env:
+  PYTHONUTF8: "1"
 jobs:
   packages:
     strategy:
@@ -42,7 +45,8 @@ jobs:
           channel-priority: strict
       - name: Assemble the desktop runtime (no build dependencies on the end-user PC)
         run: |
-          conda install -n base -y -c conda-forge conda-pack=0.8.1
+          conda install -n base -y -c conda-forge conda-pack=0.9.2
+          conda-pack --version
           conda create -y -p "$RUNNER_TEMP/clioplay-runtime" --override-channels -c conda-forge python=3.12 pip osmium-tool=1.19.1 7zip=26.06 psutil=7.2
           conda run -p "$RUNNER_TEMP/clioplay-runtime" python -m pip install --only-binary=:all: -r src/navigation-builder/requirements.txt
           conda run -p "$RUNNER_TEMP/clioplay-runtime" python -m pip check

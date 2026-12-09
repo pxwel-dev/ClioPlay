@@ -65,7 +65,7 @@ def verify_text_and_links(folder, paths):
     if (folder/'SECURITY.md').is_file():docs += ('SECURITY.md',)
     for name in docs:
         path = folder/name
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         links = re.findall(r'\[[^\]\n]*\]\(([^)\s]+)\)', text)
         links += re.findall(r'(?:href|src|srcset)="([^"]+)"', text)
         for link in links:
@@ -82,7 +82,7 @@ def verify_text_and_links(folder, paths):
 def verify_previews(source, readme, retained=None):
     demo = source / 'docs/demo'
     manifest_path = demo / 'manifest.json'
-    manifest = json.loads(manifest_path.read_text())
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     previews = manifest['previews']
     if manifest['schema'] != 'clioplay-readme-previews-1' or set(previews) != set(PREVIEW_GIFS):
         raise ValueError('Missing or unexpected README previews')
@@ -91,7 +91,7 @@ def verify_previews(source, readme, retained=None):
     if retained is not None:
         if (not isinstance(retained, dict) or set(retained) != {'for_version', 'from_version', 'manifest_sha256'}
                 or not isinstance(retained['from_version'], str)
-                or retained['for_version'] != (source / 'VERSION').read_text().strip()
+                or retained['for_version'] != (source / 'VERSION').read_text(encoding="utf-8").strip()
                 or retained['manifest_sha256'] != sha(manifest_path)):
             raise ValueError('Retained preview record does not match the release and original manifest')
         validate_version(retained['from_version'])
@@ -113,7 +113,7 @@ def verify_previews(source, readme, retained=None):
         raise ValueError('Preview executables are stale; run tools/render_previews.py')
     for name, report in previews.items():
         # The demo index is the complete catalogue; the root README is a subset.
-        indexed = f']({name})' in (demo / 'README.md').read_text()
+        indexed = f']({name})' in (demo / 'README.md').read_text(encoding="utf-8")
         embedded = (f'](src/docs/demo/{name})' in readme or
                     f'src="src/docs/demo/{name}"' in readme)
         if not embedded and not indexed:
@@ -140,7 +140,7 @@ def verify_tree(folder, retained_previews=None):
         raise ValueError('Companion website must stay outside the ClioPlay publication')
     if (folder/'SD-CARD').exists() or (source/'sd-card').exists():
         raise ValueError('Obsolete update overlay in clean-install publication')
-    publication = json.loads(manifest.read_text()) if manifest.exists() else None
+    publication = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else None
     managed = publication['files'] if publication else None
     if publication:
         retained_previews = publication.get('retained_previews')
@@ -169,22 +169,22 @@ def verify_tree(folder, retained_previews=None):
             raise ValueError('Publication checksum mismatch: ' + str(path))
     text_report = verify_text_and_links(folder, paths)
     for name in ('clio040', 'cliospl', 'clioa2dp'):
-        report = json.loads((source / 'build-reports' / (name + '.build.json')).read_text())
+        report = json.loads((source / 'build-reports' / (name + '.build.json')).read_text(encoding="utf-8"))
         for directory in ('clio843',):
             if sha(source / directory / name) != report['sha256']:
                 raise ValueError('Stale source-tree executable: ' + name)
         for relative, digest in report['inputs'].items():
             if sha(source / relative) != digest:
                 raise ValueError('Missing/changed build source: ' + relative)
-    bootstrap = json.loads((source / 'bootstrap-SHA256.json').read_text())
+    bootstrap = json.loads((source / 'bootstrap-SHA256.json').read_text(encoding="utf-8"))
     for relative, digest in bootstrap.items():
         if sha(source / 'card-template' / relative) != digest:
             raise ValueError('Changed default bootstrap: ' + relative)
-    legacy = json.loads((source / 'legacy-binaries/manifest.json').read_text())
+    legacy = json.loads((source / 'legacy-binaries/manifest.json').read_text(encoding="utf-8"))
     for relative, info in legacy['files'].items():
         if sha(source / relative) != info['sha256']:
             raise ValueError('Changed legacy binary: ' + relative)
-    embedded = (source / 'card-template/ttn').read_text().split('write_aux_init(){', 1)[1].split('\n}', 1)[0]
+    embedded = (source / 'card-template/ttn').read_text(encoding="utf-8").split('write_aux_init(){', 1)[1].split('\n}', 1)[0]
     octets = ''.join(re.findall(r"'([^']*)'", embedded))
     if not re.fullmatch(r'(?:\\[0-7]{3})+', octets):
         raise ValueError('Unsupported embedded AUX format')
@@ -198,8 +198,8 @@ def verify_tree(folder, retained_previews=None):
         raise ValueError('Missing available hidd upstream source')
     if not (source / 'clio843/src/recovered/focusd.ghidra.c').is_file():
         raise ValueError('Missing available focusd reference')
-    preview_report = verify_previews(source, (folder / 'README.md').read_text(), retained_previews)
-    return {'source_files': sum(str(p.relative_to(folder)).startswith('src/') for p in paths),
+    preview_report = verify_previews(source, (folder / 'README.md').read_text(encoding="utf-8"), retained_previews)
+    return {'source_files': sum(p.relative_to(folder).as_posix().startswith('src/') for p in paths),
             'text_and_links': text_report,
             'runtime_source_inputs': 'all present and match supplied build reports',
             'bootstrap': 'default scripts, focusd, hidd and extracted AUX verified',
