@@ -848,20 +848,20 @@ static void review_content(struct HudBox b,int selected,int opacity){
 static void menu_appearance_sample(struct HudBox b,const struct Appearance *profile,int mode,int opacity){
  const u16 *c=appearance_preview_colours(profile,mode);
  int y=b.y+b.h-34,x=b.x+10,w=b.w-20;
- int a=opacity;
- round_rect(x,y,w,24,6,map_canvas[mode],a);
- int clock_x=x+4,clock_w=72,clock_y=y+3;
- round_rect(clock_x,clock_y,clock_w,18,4,c[AP_HUD],a);
- round_rect(clock_x,clock_y,clock_w,18,4,c[AP_BORDER],a/5);
- round_rect(clock_x+1,clock_y+1,clock_w-2,16,4,c[AP_HUD],a);
+ /* Apply the sheet fade once through the ink opacity. Shape alpha tops out at 15. */
  hud_ink_alpha=opacity;
+ round_rect(x,y,w,24,6,map_canvas[mode],15);
+ int clock_x=x+4,clock_w=72,clock_y=y+3;
+ round_rect(clock_x,clock_y,clock_w,18,4,c[AP_HUD],15);
+ round_rect(clock_x,clock_y,clock_w,18,4,c[AP_BORDER],3);
+ round_rect(clock_x+1,clock_y+1,clock_w-2,16,4,c[AP_HUD],15);
  box_text(clock_x,clock_y,clock_w,18,0,"13:35",c[AP_TEXT]);
  int dock_x=clock_x+clock_w+6,dock_w=w-clock_w-14;
- round_rect(dock_x,clock_y,dock_w,18,4,c[AP_MENU],a);
+ round_rect(dock_x,clock_y,dock_w,18,4,c[AP_MENU],15);
  int tab=dock_w/3;
  box_text(dock_x,clock_y,tab,18,0,ui_tr("Trip"),c[AP_TEXT]);
- round_rect(dock_x+9,clock_y+16,tab-18,1,0,c[AP_LINE],a);
- round_rect(dock_x+tab,clock_y+1,tab,16,4,c[AP_FOCUS],a);
+ round_rect(dock_x+9,clock_y+16,tab-18,1,0,c[AP_LINE],15);
+ round_rect(dock_x+tab,clock_y+1,tab,16,4,c[AP_FOCUS],15);
  box_text(dock_x+tab,clock_y,tab,18,0,ui_tr("Options"),c[AP_FOCUS_TEXT]);
  box_text(dock_x+2*tab,clock_y,dock_w-2*tab-12,18,0,ui_tr("More"),c[AP_MUTED]);
  box_text(dock_x+dock_w-14,clock_y,12,18,0,">",c[AP_ACCENT]);

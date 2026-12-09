@@ -633,6 +633,39 @@ static void appearance_editor(void){
  ap_reset(&appearance);ap_reset(&appearance_custom);apply_palette(0);
  s_unlink(PREF_PATH);
 }
+static void appearance_preview_line(void){
+ load_font();
+ for(int preset=AP_FACTORY;preset<=AP_CUSTOM;preset++){
+  ap_preset(&appearance,preset==AP_CUSTOM?AP_RALLY:preset);
+  if(preset==AP_CUSTOM){
+   appearance.color[0][AP_LINE]=AP_RGB(120,45,0);
+   assert(ap_valid(&appearance)&&appearance_preset_index()==AP_CUSTOM);
+  }
+  for(int night=0;night<2;night++){
+   reset();gps.mph10=0;apply_palette(night);
+   menu_open(P_SET_HUD,3,hud_now_ms());menu_settle(hud_now_ms());
+   for(int visit=0;visit<2;visit++){
+    key_handle(K_ENTER);
+    assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==night);
+    u16 expected=appearance_preview_colours(&appearance_draft,night)[AP_LINE];
+    const u32 frames[]={200,220,320};
+    for(unsigned i=0;i<sizeof(frames)/sizeof(frames[0]);i++){
+     hud_capture_ms=menu_at+frames[i];
+     fill(0,0,W,H,C_BG);
+     hud_glass_frame_begin();menu_draw(hud_capture_ms);hud_glass_frame_end();
+     struct HudBox b=menu_pose(hud_capture_ms);
+     /* Sample the centre of the Trip underline after the content fade. */
+     int x=b.x+92+(b.w-106)/6,y=b.y+b.h-15;
+     if(frames[i]>=220)assert(fb[y*W+x]==expected);
+    }
+    key_handle(K_BACK);
+    assert(sheet_page==P_SET_HUD);
+    menu_settle(hud_now_ms());
+   }
+  }
+ }
+ ap_reset(&appearance);apply_palette(0);
+}
 static void input_wrap(void){
  reset();menu_close(hud_now_ms());key_handle(K_MENU);key_handle(K_UP);assert(sheet_focus==menu_count(P_SETTINGS)-1);
  key_handle(K_DOWN);assert(sheet_focus==0);
@@ -650,4 +683,4 @@ static void input_wrap(void){
  }
  pref_keyboard_language=-1;
 }
-int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();appearance_editor();puts("Menu sheets: four tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds passed.");}
+int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();appearance_editor();appearance_preview_line();puts("Menu sheets: four tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds and appearance preview colours passed.");}

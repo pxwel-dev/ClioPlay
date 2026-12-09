@@ -239,6 +239,15 @@ static inline int sleep_hw_switch_state(int hwfd, long (*driver_ioctl)(int, u32,
  return (hw[1] & 1u) != 0;
 }
 
+/* The RTC alarm can resume the kernel even if firmware leaves the power rail
+ * on. Only a fresh ignition-on sample allows navigation to resume. */
+static const char *sleep_wake_shutdown_status(int switch_state,int rtc_ok,u32 wake_sec,u32 alarm_sec){
+ if(switch_state<0)return "Could not read the ignition state after waking.";
+ if(switch_state==0)return 0;
+ if(rtc_ok&&wake_sec>=alarm_sec)return "Sleep timeout reached with ignition off. Powering off.";
+ return "Woke with ignition off. Powering off.";
+}
+
 #endif /* POWER_SLEEP_CORE_H */
 
 #if defined(POWER_SLEEP_RUNTIME)
@@ -398,17 +407,6 @@ static int sleep_finish_resume_services(int wdfd){
  return result;
 }
 
-static int sleep_rtc_read(struct clio_rtc_time *out){
- if(!out) return 0;
- memzero(out, sizeof(*out));
- long fd = s_open(CLIO_RTC_PATH, O_RDONLY_, 0);
- if(fd < 0) fd = s_open(CLIO_RTC_PATH, O_RDWR_, 0);
- if(fd < 0) return 0;
- long rc = s_ioctl((int)fd, CLIO_RTC_RD_TIME, (long)out);
- s_close((int)fd);
- return rc >= 0 && sleep_rtc_valid(out);
-}
-
 static void sleep_disarm_rtc_suicide(int hwfd,int rfd){
  struct clio_rtc_wkalrm disabled={0};
  (void)s_ioctl(hwfd,CLIO_IOW_RTCALARM_SUICIDE,0);
@@ -436,7 +434,7 @@ static int sleep_arm_rtc_suicide(int hwfd,int minutes,u32 *sleep_sec,u32 *alarm_
  return rfd;
 }
 
-static int sleep_fail_after_unmount(const char *sd_root, int wdfd, const char *status, int result){
+static int sleep_shutdown_after_unmount(const char *sd_root, int wdfd, const char *status, int result){
  /* A missing or changed card keeps the last status recorded before unmount. */
  if(sleep_run_cmd("remount", wdfd) == 0) sleep_record_status(sd_root, status, result);
  return 0;
@@ -566,12 +564,12 @@ static int sleep_enter_and_resume(int wdfd){
  /* Arm RTC suicide alarm before entering S3C2443 SLEEP. Refuse to sleep if
   * the suicide alarm cannot be armed (car battery protection). */
  long hwfd = s_open(CLIO_HWSTATUS_PATH, O_RDWR_, 0);
- if(hwfd < 0) return sleep_fail_after_unmount(sd_root, wdfd, "Could not open the hardware status device.", (int)hwfd);
+ if(hwfd < 0) return sleep_shutdown_after_unmount(sd_root, wdfd, "Could not open the hardware status device.", (int)hwfd);
  u32 sleep_sec=0,alarm_sec=0;
  int rfd=sleep_arm_rtc_suicide((int)hwfd,pref.sleep_timeout,&sleep_sec,&alarm_sec);
  if(rfd<0){
   s_close((int)hwfd);
-  return sleep_fail_after_unmount(sd_root, wdfd, "Could not arm the RTC power-off alarm.", 0);
+  return sleep_shutdown_after_unmount(sd_root, wdfd, "Could not arm the RTC power-off alarm.", 0);
  }
 
  /* Keep the power rail enabled and sample the ignition as PNDNavigator does. */
@@ -593,13 +591,22 @@ static int sleep_enter_and_resume(int wdfd){
  u32 woke_at=s_now_ms();
  startup_timing_begin(woke_at,1);
  if(wdfd >= 0) s_write(wdfd, "W", 1);
+ int suspended=switch_state>0&&suspend_result==3;
+ int wake_switch_state=suspended?sleep_hw_switch_state((int)hwfd,s_ioctl):0;
+ if(!suspended)(void)s_ioctl((int)hwfd, CLIO_IOW_RESET_ONOFF, 0);
+ struct clio_rtc_time wake_rtc={0};
+ u32 wake_sec=0;
+ int wake_rtc_ok=s_ioctl(rfd,CLIO_RTC_RD_TIME,(long)&wake_rtc)>=0&&sleep_rtc_to_epoch(&wake_rtc,&wake_sec);
  sleep_disarm_rtc_suicide((int)hwfd,rfd);
- (void)s_ioctl((int)hwfd, CLIO_IOW_RESET_ONOFF, 0);
  power_clear_onoff();
  s_close((int)hwfd);
- if(switch_state < 0) return sleep_fail_after_unmount(sd_root, wdfd, "Could not read the ignition state.", switch_state);
- if(switch_state > 0 && suspend_result != 3){
-  return sleep_fail_after_unmount(sd_root, wdfd, "The kernel did not accept the suspend request.", (int)suspend_result);
+ if(switch_state < 0) return sleep_shutdown_after_unmount(sd_root, wdfd, "Could not read the ignition state.", switch_state);
+ if(switch_state > 0 && !suspended){
+  return sleep_shutdown_after_unmount(sd_root, wdfd, "The kernel did not accept the suspend request.", (int)suspend_result);
+ }
+ const char *shutdown_status=sleep_wake_shutdown_status(wake_switch_state,wake_rtc_ok,wake_sec,alarm_sec);
+ if(shutdown_status){
+  return sleep_shutdown_after_unmount(sd_root,wdfd,shutdown_status,wake_switch_state<0?wake_switch_state:0);
  }
 
  /* The kernel may have reset the display. Enable the backlight only after
@@ -613,10 +620,7 @@ static int sleep_enter_and_resume(int wdfd){
  }
 
  u32 splash_at=s_now_ms();
- struct clio_rtc_time wake_rtc;
- u32 wake_sec = 0;
- int wake_rtc_ok=sleep_rtc_read(&wake_rtc)&&sleep_rtc_to_epoch(&wake_rtc,&wake_sec);
- if(switch_state>0){
+ if(suspended){
   /* Uptime can stop advancing in sleep, so the old Bluetooth time sample
    * cannot be extrapolated across the parked interval. */
   phone_clock_valid=0;
@@ -671,7 +675,7 @@ static int sleep_enter_and_resume(int wdfd){
 
  int prompt_trip = 0;
  if(trip.active){
-  prompt_trip = switch_state > 0 && sleep_should_prompt_resume_trip(wake_rtc_ok, sleep_sec, wake_sec);
+  prompt_trip = suspended && sleep_should_prompt_resume_trip(wake_rtc_ok, sleep_sec, wake_sec);
   if(prompt_trip){
    modal = MOD_RESUME_TRIP;
    modal_choice = 0;
