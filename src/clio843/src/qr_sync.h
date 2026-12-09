@@ -383,7 +383,7 @@ static int qr_sync_build(void){
  s16 la0 = 0, la1 = 0, lo0 = 0, lo1 = 0;
  qr_map_bbox(&la0, &la1, &lo0, &lo1);
  u8 flags = (u8)((mapok ? 1u : 0u) | (display_imperial() ? 2u : 0u) |
-                 (pref.learn_history ? 4u : 0u) | (clock_valid ? 8u : 0u));
+                 (ni_history_enabled() ? 4u : 0u) | (clock_valid ? 8u : 0u));
  u8 packed_prefs[12];
  clio_prefs_pack(packed_prefs);
 
@@ -462,7 +462,7 @@ static int qr_sync_build(void){
 
  /* Section 0x04: Driving Insights (mobility.h + mobility_ml.h) before Recents
   * so insights are guaranteed a budget even with 25 favourites. */
- if(pref.learn_history && mob.n > 0){
+ if(ni_history_enabled() && mob.n > 0){
   int avail = QR_SYNC_MAX_BYTES - qr_sync_len - 5;
   if(avail > 560) avail = 560;
   if(avail >= 64){

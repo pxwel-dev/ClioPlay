@@ -24,7 +24,7 @@ static void settle(void){
 }
 static void fixture(void){
  mob_stop_recording();mob_model_reset();mob_current_epoch=MOB_UNKNOWN;traffic_invalidate();traffic_learning_reset();
- pref.learn_history=0;pref.destination_predictions=pref.diversions=1;
+ pref.learn_history=0;pref.destination_predictions=pref.diversions=1;pref.nav_autonomy=NI_ASSISTED;pref.nav_auto_dest=pref.nav_auto_traffic=pref.nav_auto_usual=1;
  boot_fade_cancel();
  pref_keyboard_language=-1;kbd_language=kbd_page=kbd_picker=kbd_column=0;kbd_clear_composition();
  gps.fix=track_valid=display_course_valid=1;gps.lat=track_lat=cp_route[0][0];gps.lon=track_lon=cp_route[0][1];gps.course=track_course=display_course=0;gps.mph10=240;gps.hour=21;gps.min=41;gps.day=19;gps.mon=10;gps.year=2026;
@@ -54,7 +54,7 @@ static void fixture(void){
  * sample presents the output of a synthetic legal-state fixture; the
  * actual candidate search and splice are tested in mobility.c. */
 static void preview_prediction_seed(void){
- clear_trip();pref.learn_history=pref.destination_predictions=1;
+ clear_trip();pref.nav_autonomy=NI_ASSISTED;pref.learn_history=pref.destination_predictions=1;
  mob_model_reset();mob_origin_valid=1;mob_origin_confirmed=0;mob_started=0;mob_declined_n=0;mob_suggest_valid=0;
  mob_live.origin=(struct MobPoint){car_lat(),car_lon()};
  u32 e=mob_epoch(2010,1,4,7,30,0);
@@ -75,7 +75,7 @@ static void preview_frequent_refresh(void){
  mob_rmc(now,epoch+(now-mob_begin_ms)/1000u,1,gps.lat,gps.lon,0,0);
 }
 static void preview_frequent_seed(void){
- clear_trip();pref.learn_history=pref.destination_predictions=1;pref.language=0;pref_keyboard_language=-1;
+ clear_trip();pref.nav_autonomy=NI_ASSISTED;pref.learn_history=pref.destination_predictions=1;pref.language=0;pref_keyboard_language=-1;
  mob_model_reset();mob_fave_reset();nfaves=0;nrecents=1;gps.fix=1;gps.mph10=0;bt_control_mode=0;freecam=0;
  struct MobPoint p={car_lat(),car_lon()};gps.lat=track_lat=p.lat;gps.lon=track_lon=p.lon;
  recents[0].lat=p.lat;recents[0].lon=p.lon;copystr(recents[0].name,sizeof(recents[0].name),"Work 2");
@@ -91,7 +91,7 @@ static void preview_frequent_seed(void){
  for(unsigned i=0;i<5;i++){struct MobJourney*j=&mob.journey[i];j->origin=(struct MobPoint){p.lat+1000,p.lon};j->dest=p;j->depart=epoch-(5u-i)*86400u;j->serial=i+1;j->duration=600;}
  mob.n=mob.head=mob.serial=5;
  for(unsigned i=1;i<=5;i++){hud_capture_ms=now-5000u+i*1000u;preview_frequent_refresh();int fresh=mob_sample(hud_now_ms());frequent_startup_service(hud_now_ms(),fresh);}
- assert(sheet_page==P_CONFIRM&&confirm_kind==5&&sheet_focus==1&&nfaves==0);
+ assert(ni_favourite_valid&&sheet_page==P_CLOSED&&nfaves==0);
 }
 static void preview_diversion_seed(void){
  /* This is a presentation fixture, not an assertion about real roads.

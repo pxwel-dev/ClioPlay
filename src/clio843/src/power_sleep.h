@@ -666,7 +666,7 @@ static int sleep_enter_and_resume(int wdfd){
  u32 wnow = s_now_ms();
  rp_close();
  leave_freecam();
- diversion_preview_clear();
+
  if(sheet_page) menu_close(wnow);
  coordinates_active = 0;
  dest_pick_action = trip_pick_mode = DEST_PICK_NONE;
@@ -700,7 +700,7 @@ static int sleep_enter_and_resume(int wdfd){
   return 0;
  }
  startup_load_navigation();
- if(pref.learn_history){
+ if(ni_history_enabled()){
   mob_session_begin(wnow,lastfix_valid,lastfix_lat,lastfix_lon);
   frequent_arm_startup();
  }

@@ -11,7 +11,7 @@ EXCLUDED_NAMES = {
     'audlast.dat', 'ui_translations 2.h', 'history.dat',
     'history.prev.dat', 'mobility.dat', 'mobility.tmp',
     'mobility-places.dat', 'mobility-places.tmp',
-    'mobility-ml.dat', 'mobility-ml.tmp',
+    'mobility-ml.dat', 'mobility-ml.tmp', 'mobility-intel.dat', 'mobility-intel.tmp',
     'gpslast.dat', 'prepare_minimal_release.py'
 }
 PREVIEW_GIFS = ('personalisation.gif', 'boot-day.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
@@ -20,11 +20,12 @@ PREVIEW_GIFS = ('personalisation.gif', 'boot-day.gif', 'boot-night.gif', 'drivin
                 'v220-destination-prediction.gif', 'v220-frequent-place.gif',
                 'v223-secondary-manoeuvre.gif',
                 'v224-ml-eta-and-habits.gif', 'v224-ml-slowdowns.gif',
-                'v224-ml-parking-and-pois.gif', 'v224-ml-adaptive-hud.gif',
+                'v224-ml-adaptive-hud.gif',
                 'v225-gps-panel.gif', 'v227-camera-alerts.gif',
                 'v300-qr-sync-and-connect.gif',
                 'v400-navigation-lanes.gif', 'v400-route-preview.gif',
-                'v400-navigation-diversions.gif',
+                'v450-automatic-destination.gif', 'v450-traffic-passive.gif',
+                'v450-usual-passive.gif', 'v450-timed-stops-and-fuel.gif',
                 'v400-trip-summary.gif')
 
 def source_files(root, reports):
@@ -88,6 +89,8 @@ def gitignore():
 **/mobility-places.tmp
 **/mobility-ml.dat
 **/mobility-ml.tmp
+**/mobility-intel.dat
+**/mobility-intel.tmp
 **/cswmap.ini
 /csw
 /vstat

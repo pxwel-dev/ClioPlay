@@ -1,6 +1,6 @@
 # ClioPlay rebuild and release workflow
 
-For v4.4, the shared release ZIP contains only the normal ClioPlay publication. The five-platform CI matrix provisions desktop dependencies locally from providers and verifies parity. See [desktop setup and distribution](desktop-distribution.md) for release and licence gates. The ARM rebuild and source-publication workflow below remains authoritative.
+The shared release ZIP contains only the normal ClioPlay publication. The five-platform CI matrix provisions desktop dependencies locally from providers and verifies parity. See [desktop setup and distribution](desktop-distribution.md) for release and licence gates. The ARM rebuild and source-publication workflow below remains authoritative.
 
 This guide is for anyone rebuilding ClioPlay from source, whether for personal
 use, development, a contribution or an official release. It complements the
@@ -67,8 +67,8 @@ python3 -m pip install Pillow
 
 Use that same environment for subsequent commands.
 
-The three intelligent navigation previews use controlled fixtures. The full
-GIF regeneration command includes all three. See [intelligent navigation](intelligent-navigation.md) for testing and privacy requirements.
+The four Intelligent Navigation previews use controlled history and simulated
+GPS. The full GIF regeneration command includes all four. See [intelligent navigation](intelligent-navigation.md) for testing and privacy requirements.
 
 ## 2. Check the version and rebuild
 
@@ -160,7 +160,7 @@ quickly re-render one or more individual GIFs during development):
 
 ```sh
 python3 tools/regenerate_gifs.py --maps /path/to/your/maps
-python3 tools/regenerate_gifs.py --maps /path/to/your/maps --only v400-navigation-diversions
+python3 tools/regenerate_gifs.py --maps /path/to/your/maps --only v450-traffic-passive v450-usual-passive
 python3 tools/regenerate_gifs.py --maps /path/to/your/maps --list
 ```
 

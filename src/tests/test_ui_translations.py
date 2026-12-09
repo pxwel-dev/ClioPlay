@@ -55,6 +55,13 @@ class TranslationCoverage(unittest.TestCase):
                 for frag in fragments:
                     self.assertEqual({json.loads(x) for x in STRINGS.findall(frag)}-keys, set(), (file, frag))
 
+    def test_passive_duration_templates(self):
+        data = build_translations.load()
+        for key in ('Alternative saves ~%s', '~%s longer', '~%s faster', 'Estimated saving: ~%s'):
+            for value in [key, *data['strings'][key]]:
+                self.assertEqual(value.count('%s'), 1, (key, value))
+                self.assertNotIn('%', value.replace('%s', ''), (key, value))
+
     def test_generated_header(self):
         data = build_translations.load()
         header = (ROOT/'clio843/src/ui_translations.h').read_text()

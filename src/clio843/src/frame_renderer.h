@@ -5,7 +5,7 @@ static u16 render_maps[2][FB_PIX] __attribute__((aligned(4)));
 static u16 (*render_front)[FB_PIX]=&render_maps[0],(*render_work)[FB_PIX]=&render_maps[1];
 struct RenderMapScene {
  int zoom,close_road_hud;
- u32 state[32];
+ u32 state[33];
 };
 #define FRAME_PREVIEW_MAP_MS 1000u
 static struct {
@@ -192,11 +192,16 @@ static struct RenderMapScene render_map_scene(void){
   (u32)gps.fix,(u32)track_valid,(u32)display_course_valid,(u32)mapok,(u32)mapfmt,
   (u32)route,route?(u32)route_n:0,route?(u32)route_head:0,
   route?traffic_route_revision:0,route?(u32)nav_man_idx:0,route?(u32)nav_man_type:0,
-  (u32)offer,offer?traffic_offer_serial:0,offer?traffic_saving:0,offer?(u32)pref.language:0,
+  (u32)(offer?1|((ni_offer_view_current()&&ni_offer_view.delta_known)?2:0)|(ml_offer_kind<<2):0),offer?traffic_offer_serial:0,offer?(u32)(ni_offer_view_current()&&ni_offer_view.delta_known?ni_offer_view.delta_ds:(s32)traffic_saving):0,offer?(u32)pref.language:0,
   (u32)visual_snap.dlat4,(u32)visual_snap.dlon4,
   (u32)cam_m,cam_m?camera_current.id:0,cam_m?(u32)(camera_average|(camera_is_overspeed()<<1)):0,
-  (u32)rp_active,(u32)rp_mode,(u32)rp_recalc,(u32)rp_count,(u32)rp_selected,rp_active?rp_serial:0,(u32)(rp_div_focus|(rp_sug_focus<<1)|(rp_sug_kind<<2)),(u32)rp_pin_valid
+  (u32)rp_active,(u32)rp_mode,(u32)rp_recalc,(u32)rp_count,(u32)rp_selected,rp_active?rp_serial:0,(u32)((rp_sug_focus<<1)|(rp_sug_kind<<2)),(u32)rp_pin_valid,ni_slow_serial
  }};
+}
+/* A passive comparison is one map/HUD snapshot. Do not publish a new
+ * numerical estimate over the previous cached map during a cooperative yield. */
+static int render_same_comparison(const struct RenderMapScene*a,const struct RenderMapScene*b){
+ return a->state[14]==b->state[14]&&a->state[15]==b->state[15]&&a->state[16]==b->state[16]&&a->state[17]==b->state[17];
 }
 static int render_same_scene(const struct RenderMapScene*a,const struct RenderMapScene*b){
  if(a->zoom!=b->zoom||a->close_road_hud!=b->close_road_hud)return 0;
@@ -208,7 +213,7 @@ static int render_same_scene(const struct RenderMapScene*a,const struct RenderMa
  * focus serial) so moving cars never abort pre-processed camera/overlay batches. */
 static int render_explore_same_scene(const struct RenderMapScene*a,const struct RenderMapScene*b){
  if(a->zoom!=b->zoom)return 0;
- static const u8 idx[]={0,1,2,3,6,7,8,9,11,14,15,17,23,24,25,26,27,29,30};
+ static const u8 idx[]={0,1,2,3,6,7,8,9,11,14,15,16,17,23,24,25,26,27,29,30,31,32};
  for(unsigned i=0;i<sizeof(idx);i++)if(a->state[idx[i]]!=b->state[idx[i]])return 0;
  return 1;
 }
@@ -234,6 +239,7 @@ static int render_transition_active(u32 now){
 }
 static int render_animation_active(u32 now){
  if(render_transition_active(now)||
+    (screen==SCR_MAP&&(hud_inv_timed_card(&hud_tween[HC_STATUS].target)||ni_action_live(now)||ni_action_presented))||
     (rp_active&&rp_countdown_active)||
     (ts_active&&(ts_mode==1||ts_mode==2))||
     (screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&bt_control_mode&&bt_controls_available()&&hud_playback.valid&&(hud_playback.playing||now-hud_playback.at<320u))||
@@ -286,10 +292,10 @@ static void render_present(void){
   render_copy(fb,explore.frames[explore_idx]);
   now=hud_now_ms();renderer.present_at=now;
   for(int row=0;row<H;row++)current[row]=explore.rows[explore_idx][row];
-  hud_diversion_invited=explore.diversion[explore_idx];
+  ni_action_drawn=0;
   hud_suggestion_invited=explore.suggestion[explore_idx];
   hud_parking_invited=explore.parking[explore_idx];
-  hud_stop_invited=explore.stop[explore_idx];
+  hud_stop_invited=explore.stop[explore_idx];hud_favourite_invited=explore.favourite[explore_idx];
   hud_suggestion_place=explore.place[explore_idx];
   paint_at=explore.frame_at[explore_idx];
   batched=1;
@@ -312,8 +318,9 @@ static void render_present(void){
     render_copy_pixels(fb+start,prepared->pixels+start,(unsigned)(band.end-band.first)*W);
    }
    for(int row=0;row<H;row++)current[row]=prepared->rows[row];
-   hud_diversion_invited=prepared->diversion;hud_suggestion_invited=prepared->suggestion;
-   hud_parking_invited=prepared->parking;hud_stop_invited=prepared->stop;
+   ni_action_drawn=0;
+   hud_suggestion_invited=prepared->suggestion;
+   hud_parking_invited=prepared->parking;hud_stop_invited=prepared->stop;hud_favourite_invited=prepared->favourite;
    hud_suggestion_place=prepared->place;paint_at=prepared->at;
   }else render_paint_overlay(now,current);
  }
@@ -327,6 +334,8 @@ static void render_present(void){
  renderer.last_fade=fading;
  u32 flush_at=pref.debug?hud_now_ms():0;
  int shown=frame_fb_present(full||camera,dirty,camera);
+ if(shown){hud_inv_note_presented(hud_now_ms());ni_notice_note_presented(paint_at);}
+ else{hud_inv_disarm();ni_action_presented=0;}
  if(shown&&startup_timing.active&&!startup_timing.fade_shown&&screen==SCR_MAP&&mapok){
   u32 presented=s_now_ms();
   if(!startup_timing.map_shown){
@@ -365,6 +374,8 @@ static void render_checkpoint(void){
  renderer.check_at=now+2u;
  if(!frame_due(now,renderer.ui.next))return;
  if(!renderer.model_pending&&!render_animation_active(now))return;
+ struct RenderMapScene current=render_map_scene();
+ if(!render_same_comparison(&renderer.scene,&current))return;
  u16(*saved)[FB_PIX]=render_fb;
  struct ExploreView prepared;
  if(explore_live){
@@ -434,7 +445,8 @@ static void render_runtime_step(u32 now,int model_changed){
   ((!explore.frames&&(renderer.hud_input_serial!=overlay_input_serial||
     renderer.hud_rp_serial!=rp_serial||menu_pending))||explore_ui_dirty);
  int hud_camera_defer=hud_finite||hud_input_dirty;
- int hud_map_defer=hud_can_lead&&(overlay.batch_count||(hud_finite&&overlay_batch_moving_allowed(now))||
+ int comparison_changed=renderer.valid&&!render_same_comparison(&renderer.scene,&scene);
+ int hud_map_defer=!comparison_changed&&hud_can_lead&&(overlay.batch_count||(hud_finite&&overlay_batch_moving_allowed(now))||
   (hud_camera_defer&&freecam_transition_active()));
  /* Prioritize HUD animations ahead of camera transitions: pause/defer the map
   * animation at its displayed pose until the fast overlay pass completes. */

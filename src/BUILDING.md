@@ -11,7 +11,7 @@ For the complete maintainer release sequence, including version bumps, ARM
 rebuilds, GIFs, publication checks and Git, see the
 [release workflow](docs/release-workflow.md).
 
-The [intelligent navigation guide](docs/intelligent-navigation.md) describes the bounded native learning model, private files, local history inspector and new mobility regression. No new navigation format or map rebuild is needed for current packs.
+The [intelligent navigation guide](docs/intelligent-navigation.md) describes the bounded native learning model, private files, local history inspector and mobility and Intelligent Navigation regression tests. No new navigation format or map rebuild is needed for current packs.
 
 ## ARM programs
 

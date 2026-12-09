@@ -60,6 +60,8 @@ int main(void){
  load_font();
  hw_bluetooth_enabled = 1;
  load_prefs();
+ /* This fixture represents a user who has acknowledged local learning. */
+ ni_notice_pending=0;
  pref.theme = THEME_NIGHT;
  apply_palette(1);
  pref.units = 2; /* Imperial */

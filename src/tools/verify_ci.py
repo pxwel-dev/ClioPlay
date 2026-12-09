@@ -60,6 +60,8 @@ def main():
     'test_build_guidance.py',
     'test_ci_parallel.py')
     native_tests = (   'mobility',
+    'nav-intelligence',
+    'nav-onboarding',
     'current-formats',
     'map-antialias',
     'map-areas',

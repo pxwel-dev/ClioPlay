@@ -278,6 +278,7 @@ static void gps_panel(void){
  mob_suggest_valid=1;mob_suggest_serial++;
  mob_suggest_point=(struct MobPoint){5497800,-161700};nfaves=1;faves[0].lat=5497800;faves[0].lon=-161700;copystr(faves[0].name,sizeof(faves[0].name),"Home");
  assert(suggested_place(&hud_suggestion_place));hud_suggestion_invited=mob_suggest_serial;
+ copystr(hud_tween[HC_STATUS].target.traffic_hint,sizeof(hud_tween[HC_STATUS].target.traffic_hint),hud_inv_hint());
  assert(hud_suggestion_shortcut_ready());
  hud_capture_ms=50500;key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&!pref.gps_hud);
  mob_suggest_valid=0;hud_suggestion_invited=0;pref.learn_history=0;key_handle(K_MAP);
@@ -498,7 +499,7 @@ static void settings_categories(void){
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
  }
  unsigned seen=1u; /* retired ordinary brightness ID 0 */
- int calibration_seen=0;
+ int calibration_seen=0,ni_seen=0;
  for(int g=0;g<SETTINGS_GROUP_COUNT;g++){
   choose(g+bt_off);assert(sheet_page==P_SET_DISPLAY+g&&sheet_focus==0&&screen==SCR_SET);
   key_handle(K_UP);assert(sheet_focus==menu_count(sheet_page)-1);
@@ -544,6 +545,15 @@ static void settings_categories(void){
     assert(theme_resolved==active);
     display_brightness[0]=old_b[0];display_brightness[1]=old_b[1];pref.bright=old_active;apply_brightness();
     display_contrast[0]=old_c[0];display_contrast[1]=old_c[1];gps.mph10=speed;
+   }else if(id>=NI_SET_MODE&&id<=NI_SET_USUAL){
+    int bit=1<<(id-NI_SET_MODE);assert(sheet_page==P_SET_HISTORY&&!(ni_seen&bit));ni_seen|=bit;
+    int old=pref.nav_autonomy,od=pref.nav_auto_dest,ot=pref.nav_auto_traffic,ou=pref.nav_auto_usual;
+    key_handle(K_RIGHT);
+    if(id==NI_SET_MODE)assert(pref.nav_autonomy==(old+1)%3);
+    if(id==NI_SET_DEST)assert(pref.nav_auto_dest!=od);
+    if(id==NI_SET_TRAFFIC)assert(pref.nav_auto_traffic!=ot);
+    if(id==NI_SET_USUAL)assert(pref.nav_auto_usual!=ou);
+    pref.nav_autonomy=old;pref.nav_auto_dest=od;pref.nav_auto_traffic=ot;pref.nav_auto_usual=ou;
    }else if(id==AP_SAVED_THEMES){
     key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&sheet_focus==0);
     key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row);
@@ -554,9 +564,9 @@ static void settings_categories(void){
   }
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g+bt_off);
  }
- assert(seen==0xffffffffu&&calibration_seen==15);
- choose(3+bt_off);choose(3);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
- key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==3);
+ assert(seen==0xffffffffu&&calibration_seen==15&&ni_seen==15);
+ choose(3+bt_off);choose(7);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
+ key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==7);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3+bt_off);
  choose(4+bt_off);choose(0);assert(sheet_page==P_LANG&&!language_keyboard);
  key_handle(K_UP);assert(sheet_focus==UI_LANGUAGE_COUNT-1);

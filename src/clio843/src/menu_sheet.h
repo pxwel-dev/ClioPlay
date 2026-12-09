@@ -5,7 +5,7 @@ enum {P_CLOSED,P_HOME,P_SETTINGS,P_TRIP,P_PLACES,P_NEARBY,P_NEARBY_LIST,P_STOP,P
 /* Settings IDs remain stable; categories only control navigation and presentation. */
 static const struct {const char*title;int count,rows[9];} settings_groups[]={
  {"Display",9,{DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,1,17,18,8,9}}, {"Personalisation",5,{26,10,11,AP_EDIT_COLOURS,AP_SAVED_THEMES}}, {"Navigation",8,{2,3,4,16,19,20,21,23}},
- {"Driving history",4,{12,13,14,15}}, {"System",6,{7,22,5,24,25,6}},
+ {"Intelligent Navigation",8,{12,NI_SET_MODE,13,14,NI_SET_DEST,NI_SET_TRAFFIC,NI_SET_USUAL,15}}, {"System",6,{7,22,5,24,25,6}},
  {"Edit colours",7,{27,28,29,30,31,AP_RESET_PALETTE,AP_KEEP_COLOURS}},
  {"Saved themes",4,{AP_SLOT,AP_SLOT_SAVE,AP_SLOT_LOAD,AP_SLOT_DELETE}}
 };
@@ -15,9 +15,7 @@ static int settings_group(int p){return p>=P_SET_DISPLAY&&p<=P_SET_THEMES?p-P_SE
 static int settings_row(int p,int focus){int g=settings_group(p);return g>=0&&focus>=0&&focus<settings_groups[g].count?settings_groups[g].rows[focus]:-1;}
 static int sheet_page,sheet_focus,sheet_old_page,sheet_old_focus,sheet_stack_page[12],sheet_stack_focus[12],sheet_depth;
 static int places_tab,place_index,place_from_nearby,stop_index,flow_action,language_keyboard,trip_tab_focus[4];
-static int keyboard_origin,phone_index,confirm_kind,confirm_top_focus;
-static u32 confirm_diversion_revision,confirm_diversion_serial;
-static int confirm_diversion_map,confirm_diversion_kind;
+static int keyboard_origin,phone_index,confirm_kind;
 static struct SavedPlace confirm_suggestion;
 static struct MobPoint confirm_frequent;
 static u32 confirm_parking_serial,confirm_stop_serial;
@@ -36,14 +34,6 @@ static int menu_parking_current(void){
 static int menu_stop_current(void){
  return trip.active&&trip.count==1&&route_status==R_READY&&ml_stop_valid&&confirm_stop_serial&&confirm_stop_serial==ml_stop_serial;
 }
-static int confirm_diversion_begin,confirm_diversion_join;
-/* A delayed response must never act on a replacement offer. */
-static int menu_diversion_current(void){
- return traffic_offer_valid()&&confirm_diversion_revision==traffic_offer_revision&&confirm_diversion_serial==traffic_offer_serial&&
-  confirm_diversion_begin==traffic_begin_idx&&confirm_diversion_join==traffic_join_idx;
-}
-static int confirm_has_view(void){return confirm_kind==3&&menu_diversion_current();}
-static int confirm_usual_no_saving(void){return confirm_kind==3&&menu_diversion_current()&&confirm_diversion_kind==1&&traffic_saving<600u;}
 static char phone_addr[18];
 static int places_picker,review_from_place,source_action;
 static struct CoordinateDraft coord_before_edit;
@@ -98,7 +88,7 @@ static struct HudBox menu_box_at_top(int p,int top){
  if(p==P_STOP||p==P_DEST||p==P_PLACE){w=356;h=p==P_PLACE?174:154;}
  if(p==P_PHONE_ACTIONS){int idx=-1;for(int i=0;i<nbtdev;i++)if(streq(btdev[i].addr,phone_addr)){idx=i;break;}if(idx>=0&&btdev[idx].connected){w=384;h=166;}else{w=324;h=136;}}
  if(p==P_PAIR){w=384;h=166;}
- if(p==P_CONFIRM){w=280;h=confirm_has_view()?(confirm_usual_no_saving()?108:122):92;
+ if(p==P_CONFIRM){w=280;h=92;
   if(confirm_kind==4&&width(place_display_name(confirm_suggestion.name),0)>252){w=356;h=106;}
   if(confirm_kind==6||confirm_kind==7){w=312;h=96;}
  }
@@ -137,9 +127,6 @@ static void menu_change(int next,int selected,u32 now){
 }
 static void menu_push(int next,int selected,u32 now){if(sheet_depth>=12)return;sheet_stack_page[sheet_depth]=sheet_page;sheet_stack_focus[sheet_depth++]=sheet_focus;menu_change(next,selected,now);}
 static void menu_back(u32 now){if(sheet_depth){sheet_depth--;menu_change(sheet_stack_page[sheet_depth],sheet_stack_focus[sheet_depth],now);}else menu_change(P_CLOSED,0,now);}
-static void menu_open_diversion(int from_map,u32 now){
- rp_open_diversion(from_map,now);
-}
 static void menu_open_suggestion(u32 now){
  if(!suggested_place(&confirm_suggestion))return;
  confirm_suggestion_serial=mob_suggest_serial;confirm_kind=4;sheet_depth=0;menu_change(P_CONFIRM,0,now);menu_pending=1;
@@ -159,25 +146,30 @@ static void menu_open_parking(u32 now){
 static void menu_open_stop(u32 now){
  rp_open_stop(now);
 }
+static void menu_open_frequent(u32 now){
+ if(!ni_favourite_valid||!frequent_current(ni_favourite_point,now)||!mob_fave_mark(ni_favourite_point))return;
+ confirm_frequent=ni_favourite_point;ni_favourite_valid=0;confirm_kind=5;sheet_depth=0;menu_change(P_CONFIRM,1,now);menu_pending=1;
+}
 static void frequent_startup_service(u32 now,int fresh){
+ if(ni_favourite_valid&&(!frequent_current(ni_favourite_point,now)||!hud_inv_remaining(HUD_INV_FAVOURITE,now))){ni_favourite_valid=0;render_background_dirty=1;}
  if(!frequent_boot_pending)return;
- if(!pref.learn_history||!pref.destination_predictions||mob_session_generation!=frequent_boot_session||mob_started||now-mob_begin_ms>180000u||trip.active||trip.count){frequent_boot_pending=0;return;}
+ if(!ni_history_enabled()||pref.nav_autonomy==NI_MANUAL||!pref.destination_predictions||mob_session_generation!=frequent_boot_session||mob_started||now-mob_begin_ms>180000u||trip.active||trip.count){frequent_boot_pending=0;return;}
  if(!fresh){if(!mob_rmc_fix||now-mob_rmc_ms>2500u)frequent_still=0;return;}
  if(mob_rmc_speed>10){frequent_still=0;return;}
  if(!frequent_still||now-frequent_last_at>2500u||mob_dist(frequent_still_point,mob_rmc_point)>20u){frequent_still=1;frequent_still_at=now;frequent_still_point=mob_rmc_point;frequent_last_at=now;return;}
  frequent_last_at=now;
  if(now-frequent_still_at<3000u||ts_active||qr_pill_presenting()||screen!=SCR_MAP||sheet_page!=P_CLOSED||modal!=MOD_NONE||freecam||boot_fade.image||!gps.fix||mob_time(now)==MOB_UNKNOWN)return;
  struct MobPoint p;frequent_boot_pending=0;
- if(!mob_frequent_destination(mob_time(now),mob_rmc_point,&p)||!frequent_current(p,now)||!mob_fave_mark(p))return;
- confirm_frequent=p;confirm_kind=5;sheet_depth=0;menu_change(P_CONFIRM,1,now);menu_pending=1;
+ if(!mob_frequent_destination(mob_time(now),mob_rmc_point,&p)||!frequent_current(p,now)||mob_fave_prompted(p))return;
+ ni_favourite_point=p;ni_favourite_valid=1;if(!++ni_favourite_serial)ni_favourite_serial++;render_background_dirty=1;
 }
 static int place_count(void){return places_tab?nfaves:nrecents;}
-enum { TRIP_ACTION_ADD,TRIP_ACTION_PREVIEW,TRIP_ACTION_CANCEL,TRIP_ACTION_DIVERSION };
-static int menu_trip_action_count(void){return 3+(!trip_draft_valid&&traffic_offer_valid());}
+enum { TRIP_ACTION_ADD,TRIP_ACTION_PREVIEW,TRIP_ACTION_CANCEL };
+static int menu_trip_action_count(void){return 3;}
 static int menu_count(int p){
  return p==P_HOME?(hw_bluetooth_enabled?3:2):p==P_SOURCE?4:p==P_SETTINGS?(SETTINGS_GROUP_COUNT+settings_has_bt()):settings_group(p)>=0?settings_groups[settings_group(p)].count:p==P_TRIP?(trip_itinerary()->count?trip_itinerary()->count+menu_trip_action_count():(ts_has_receipt()?2:1)):p==P_PLACES?place_count():p==P_NEARBY?NEARBY_CAT_COUNT:p==P_NEARBY_LIST?nearby_count:
  p==P_STOP?3:p==P_DEST?3:p==P_PLACE?((!place_from_nearby&&places_tab)?4:3):p==P_PHONE?nbtdev+1:
- p==P_PHONE_ACTIONS?2:p==P_PAIR?(menu_pair_connected?1:0):p==P_REVIEW?4:p==P_CONFIRM?(confirm_has_view()?3:2):0;
+ p==P_PHONE_ACTIONS?2:p==P_PAIR?(menu_pair_connected?1:0):p==P_REVIEW?4:p==P_CONFIRM?2:0;
 }
 static void selected_focus(int next,u32 now){if(next!=sheet_focus){sheet_old_focus=sheet_focus;sheet_focus=next;focus_at=menu_interaction_at=now;}}
 static void open_sources(int action,u32 now){source_action=flow_action=action;places_picker=review_from_place=0;menu_push(P_SOURCE,0,now);}
@@ -191,22 +183,6 @@ static void trip_tab_move(int delta,u32 now){
 }
 static void menu_return_trip(int selected,u32 now){sheet_depth=1;sheet_stack_page[0]=P_HOME;sheet_stack_focus[0]=0;menu_change(P_TRIP,selected,now);}
 static void menu_close(u32 now){coordinates_active=0;kbd_picker=0;sheet_depth=0;menu_change(P_CLOSED,0,now);}
-static void menu_view_diversion(u32 now){
- if(!menu_diversion_current())return;
- struct PreviewBounds bounds={traffic_path[0].lon,traffic_path[0].lat,traffic_path[0].lat,0,0};
- for(int i=traffic_begin_idx;i<=traffic_join_idx;i++)preview_bounds_extend(&bounds,route_lat[i],route_lon[i]);
- for(int i=1;i<traffic_offer_n;i++)preview_bounds_extend(&bounds,traffic_path[i].lat,traffic_path[i].lon);
- diversion_preview_active=1;
- diversion_preview_from_map=confirm_diversion_map;
- diversion_preview_kind=confirm_diversion_kind;
- diversion_preview_revision=confirm_diversion_revision;
- diversion_preview_serial=confirm_diversion_serial;
- diversion_preview_begin=confirm_diversion_begin;
- diversion_preview_join=confirm_diversion_join;
- menu_close(now);
- preview_frame_bounds_at(bounds,W-32,H-32,MAP_ANCHOR_X,H/2);
- hud_pulse(&hud_navigation,HUD_EXPLORE,1800);
-}
 static void start_name(int origin,u32 now){
  const struct TripState*itinerary=trip_itinerary();
  keyboard_origin=origin;
@@ -226,7 +202,7 @@ static void menu_pair(u32 now){
  copystr(menu_pair_name,sizeof(menu_pair_name),btui.device);menu_push(P_PAIR,0,now);
 }
 static void setting_adjust(int code,u32 now){
- (void)now;int row=settings_row(sheet_page,sheet_focus);if(display_calibration_row(row)){display_calibration_adjust(row,code);return;}if(row==AP_SLOT){appearance_slot_move(code);return;}if(row>=0&&row<SETTING_COUNT){set_focus=row;settings_key(code);}
+ (void)now;int row=settings_row(sheet_page,sheet_focus);if(row>=NI_SET_MODE&&row<=NI_SET_USUAL){ni_settings_adjust(row,code);return;}if(display_calibration_row(row)){display_calibration_adjust(row,code);return;}if(row==AP_SLOT){appearance_slot_move(code);return;}if(row>=0&&row<SETTING_COUNT){set_focus=row;settings_key(code);}
 }
 static int menu_itinerary_index(void){
  const struct TripState*itinerary=trip_itinerary();
@@ -248,11 +224,6 @@ static void menu_key(int code,u32 now){
   int d=code==K_ROTCW?1:-1;
   if(sheet_page==P_NAME){pk_prepare();pk_rotate(d);return;}
   if(sheet_page==P_COORD){coordinate_move(code);return;}
-  if(sheet_page==P_CONFIRM&&confirm_has_view()){
-   selected_focus(wrap_focus(sheet_focus,d,3),now);
-   if(sheet_focus<2)confirm_top_focus=sheet_focus;
-   return;
-  }
   code=d>0?K_DOWN:K_UP;
  }
  if(code==K_BACK&&sheet_page==P_TRIP&&trip_draft_valid){
@@ -339,16 +310,7 @@ static void menu_key(int code,u32 now){
  }
  if((sheet_page==P_TRIP||sheet_page==P_PLACES||(sheet_page==P_NEARBY&&!places_picker))&&horizontal){trip_tab_move(delta,now);return;}
  if(sheet_page==P_CONFIRM&&horizontal){
-  if(confirm_has_view()){
-   selected_focus(sheet_focus<2?(sheet_focus^1):(code==K_LEFT?0:1),now);
-   confirm_top_focus=sheet_focus;return;
-  }
   selected_focus(wrap_focus(sheet_focus,delta,2),now);return;
- }
- if(sheet_page==P_CONFIRM&&vertical&&confirm_has_view()){
-  if(sheet_focus<2){confirm_top_focus=sheet_focus;selected_focus(2,now);}
-  else selected_focus(confirm_top_focus,now);
-  return;
  }
  if(code==K_BACK){menu_back(now);return;}
  if(settings_group(sheet_page)>=0&&horizontal){setting_adjust(code,now);return;}
@@ -420,7 +382,6 @@ static void menu_key(int code,u32 now){
    case TRIP_ACTION_ADD:if(count<TRIP_MAX_TARGETS)open_sources(DEST_PICK_ADD_STOP,now);break;
    case TRIP_ACTION_PREVIEW:rp_request_manual(now);break;
    case TRIP_ACTION_CANCEL:confirm_kind=0;menu_push(P_CONFIRM,1,now);break;
-   case TRIP_ACTION_DIVERSION:if(!trip_draft_valid&&traffic_offer_valid())menu_open_diversion(0,now);break;
   }
   return;
  }
@@ -547,16 +508,6 @@ static void menu_key(int code,u32 now){
    }
    menu_close(now);return;
   }
-  if(confirm_kind==3){
-   if(sheet_focus==2){
-    if(menu_diversion_current()){menu_view_diversion(now);return;}
-   }else if(menu_diversion_current()){
-    int is_usual=confirm_diversion_kind==1;
-    if(sheet_focus==0){if(traffic_accept()){notice_success(ui_tr(is_usual?"Usual route selected":"Diversion selected"));menu_close(now);if(freecam)leave_freecam();return;}}
-    else traffic_reject();
-   }
-   if(confirm_diversion_map)menu_close(now);else menu_return_trip(trip.active_idx,now);return;
-  }
   if(sheet_focus==0){if(confirm_kind==0){clear_trip();notice_success(ui_tr("Route cancelled"));}else trip_remove_stop(stop_index);}
   menu_return_trip(stop_index<trip_itinerary()->count?stop_index:0,now);return;
  }
@@ -567,7 +518,7 @@ static void menu_tile(int x,int y,int w,int h,int chosen,int opacity){
  hud_ink_alpha=old;
 }
 static void text_value(int x,int y,int w,const char*s,int opacity){hud_ink_alpha=opacity;box_text(x,y,w,15,0,s,C_MUTED);}
-static const char*menu_title(int p){return p==P_HOME?"Menu":p==P_SETTINGS?"Settings":p==P_TRIP||p==P_PLACES?"Trip":p==P_NEARBY?"Nearby":p==P_NEARBY_LIST?(nearby_category==0?"Fuel":nearby_category==1?"Parking":"Hospital"):p==P_STOP?"Stop":p==P_DEST?"Destination":p==P_PLACE?"Saved place":p==P_NAME?"Rename":p==P_COORD?"Coordinates":p==P_REVIEW?"Review":p==P_LANG?(language_keyboard?"Keyboard language":"Language"):p==P_CONFIRM?(confirm_kind==8?"Delete saved theme?":confirm_kind==7?"Add usual stop?":confirm_kind==6?"Route to usual parking?":confirm_kind==5?"Add to favourites?":confirm_kind==4?"Start suggested trip?":confirm_kind==3?(confirm_diversion_kind==1?"Use usual route?":"Take traffic diversion?"):confirm_kind==2?"Clear driving history?":confirm_kind?"Remove stop?":"Cancel route?"):p==P_PHONE_ACTIONS?"Device":p==P_PAIR?"Pair new phone":p==P_SOURCE?(source_action==DEST_PICK_ADD_STOP?"Add stop":source_action==DEST_PICK_CHANGE_DEST?"Change destination":"Choose source"):"Bluetooth";}
+static const char*menu_title(int p){return p==P_HOME?"Menu":p==P_SETTINGS?"Settings":p==P_TRIP||p==P_PLACES?"Trip":p==P_NEARBY?"Nearby":p==P_NEARBY_LIST?(nearby_category==0?"Fuel":nearby_category==1?"Parking":"Hospital"):p==P_STOP?"Stop":p==P_DEST?"Destination":p==P_PLACE?"Saved place":p==P_NAME?"Rename":p==P_COORD?"Coordinates":p==P_REVIEW?"Review":p==P_LANG?(language_keyboard?"Keyboard language":"Language"):p==P_CONFIRM?(confirm_kind==8?"Delete saved theme?":confirm_kind==7?"Add usual stop?":confirm_kind==6?"Route to usual parking?":confirm_kind==5?"Add to favourites?":confirm_kind==4?"Start suggested trip?":confirm_kind==2?"Clear driving history?":confirm_kind?"Remove stop?":"Cancel route?"):p==P_PHONE_ACTIONS?"Device":p==P_PAIR?"Pair new phone":p==P_SOURCE?(source_action==DEST_PICK_ADD_STOP?"Add stop":source_action==DEST_PICK_CHANGE_DEST?"Change destination":"Choose source"):"Bluetooth";}
 /* Scroll by screen pixels so a one-pixel resize cannot move the list
  * by a whole row. The viewport clips rows as they enter or leave it. */
 struct MenuRows {int first,end,offset,top,height,previous_top,previous_bottom;};
@@ -698,7 +649,7 @@ static void trip_content(struct HudBox b,int selected,int opacity){
   disclosure(b,text_cy,active?C_ACTIVE_TEXT:C_MUTED);
  }
  menu_rows_end(rows,b.x+b.w-6,step,itinerary->count,opacity);
- const char*actions[]={"+ Add stop","Preview trip","Cancel route",ml_offer_kind==1?"Usual route":"Diversion"};int action_n=menu_trip_action_count(),w=(b.w-20-(action_n-1)*8)/action_n;
+ const char*actions[]={"+ Add stop","Preview trip","Cancel route"};int action_n=menu_trip_action_count(),w=(b.w-20-(action_n-1)*8)/action_n;
  for(int i=0;i<action_n;i++){int x=b.x+10+i*(w+8),s=selected==itinerary->count+i;menu_tile(x,b.y+b.h-25,w,21,s,opacity);
   hud_ink_alpha=opacity;box_text(x,b.y+b.h-25,w,21,0,ui_tr(actions[i]),i==0&&itinerary->count>=TRIP_MAX_TARGETS?C_BORDER:s?C_ACTIVE_TEXT:C_MUTED);}
 }
@@ -890,6 +841,12 @@ static void settings_content(int page,struct HudBox b,int selected,int opacity,u
    pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,level>display_calibration_min(i),level<100);
    continue;
   }
+  if(i>=NI_SET_MODE&&i<=NI_SET_USUAL){
+   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
+   struct RowPair p=pair_layout(b,1,ni_setting_name(i),ni_setting_value(i),1);
+   pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,1,1);
+   continue;
+  }
   if(i==AP_SLOT){
    char slot[96];appearance_slot_value(slot,appearance_slot);
    row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
@@ -1006,12 +963,6 @@ static void menu_contents(int p,int selected,struct HudBox b,int opacity,u32 now
   else if(confirm_kind==6)copystr(detail,sizeof(detail),menu_parking_current()?(confirm_parking_name[0]?place_display_name(confirm_parking_name):ui_tr("Usual parking available")):ui_tr("Suggestion unavailable"));
   else if(confirm_kind==5)copystr(detail,sizeof(detail),ui_tr("You come here often"));
   else if(confirm_kind==4)copystr(detail,sizeof(detail),menu_suggestion_current()?place_display_name(confirm_suggestion.name):ui_tr("Suggestion unavailable"));
-  else if(confirm_kind==3){
-   if(menu_diversion_current()){
-    if(confirm_diversion_kind==1&&traffic_saving<600u)copystr(detail,sizeof(detail),ui_tr("Based on driving history"));
-    else{copystr(detail,sizeof(detail),ui_tr("Save approximately "));append_eta(detail,sizeof(detail),traffic_saving);}
-   }else copystr(detail,sizeof(detail),ui_tr(confirm_diversion_kind==1?"Route unavailable":"Diversion unavailable"));
-  }
   else if(confirm_kind==2)copystr(detail,sizeof(detail),ui_tr("Delete learned journeys and traffic"));
   else copystr(detail,sizeof(detail),place_display_name(confirm_kind?context_name:trip.count?trip.target[trip.count-1].name:""));
   int detail_y=b.y+29;
@@ -1023,19 +974,13 @@ static void menu_contents(int p,int selected,struct HudBox b,int opacity,u32 now
    }
   }
   box_text(b.x+14,detail_y,b.w-28,14,0,detail,C_MUTED);
-  if(b.h>=92&&!confirm_usual_no_saving()&&((confirm_kind==3&&menu_diversion_current())||(confirm_kind==4&&menu_suggestion_current())||
+  if(b.h>=92&&((confirm_kind==4&&menu_suggestion_current())||
      (confirm_kind==6&&menu_parking_current())||(confirm_kind==7&&menu_stop_current()))){
-   const char*sub=confirm_kind==3&&confirm_diversion_kind==0?ui_tr("Likely traffic ahead"):ui_tr("Based on driving history");
+   const char*sub=ui_tr("Based on driving history");
    box_text(b.x+14,detail_y+14,b.w-28,14,0,sub,C_MUTED);
   }
-  int has_view=confirm_has_view()&&b.h>=104;
-  int w=(b.w-40)/2,row1_y=b.y+b.h-(has_view?62:34);const char*choices[]={"Yes","No"};
+  int w=(b.w-40)/2,row1_y=b.y+b.h-34;const char*choices[]={"Yes","No"};
   for(int i=0;i<2;i++){int x=b.x+14+i*(w+12);menu_tile(x,row1_y,w,24,selected==i,opacity);hud_ink_alpha=opacity;box_text(x,row1_y,w,24,CONFIRMATION_FACE,ui_tr(choices[i]),selected==i?C_ACTIVE_TEXT:C_WHITE);}
-  if(has_view){
-   int vy=b.y+b.h-32,vw=b.w-28;
-   menu_tile(b.x+14,vy,vw,24,selected==2,opacity);hud_ink_alpha=opacity;
-   box_text(b.x+14,vy,vw,24,CONFIRMATION_FACE,ui_tr(confirm_diversion_kind==1?"View route":"View diversion"),selected==2?C_ACTIVE_TEXT:C_WHITE);
-  }
   return;
  }
  if(p==P_LANG){
@@ -1058,7 +1003,7 @@ static void menu_contents(int p,int selected,struct HudBox b,int opacity,u32 now
 static int menu_blocks_phone(void){return screen!=SCR_MAP&&(sheet_page==P_SOURCE||sheet_page==P_PLACE||sheet_page==P_STOP||sheet_page==P_DEST||sheet_page==P_CONFIRM||sheet_page==P_NAME||sheet_page==P_COORD||sheet_page==P_REVIEW||(sheet_page==P_LANG&&language_keyboard));}
 static void menu_reset(u32 now){
  driving_info_ok_armed=0;
- sheet_page=sheet_old_page=P_CLOSED;sheet_focus=sheet_old_focus=sheet_depth=0;places_picker=review_from_place=place_from_nearby=0;confirm_top_focus=0;diversion_preview_clear();
+ sheet_page=sheet_old_page=P_CLOSED;sheet_focus=sheet_old_focus=sheet_depth=0;places_picker=review_from_place=place_from_nearby=0;
  sheet_from_box=sheet_to_box=(struct HudBox){0};bottom_from=bottom_to=256;bottom_at=menu_at=focus_at=now-320u;
  menu_interaction_at=menu_presented_at=now-320u;menu_pending=0;memzero(trip_tab_focus,sizeof(trip_tab_focus));pk_reset();
 }

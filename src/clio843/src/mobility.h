@@ -195,7 +195,9 @@ static void mob_raw_open(void){
  if(s_lseek((int)fd,n,SEEK_SET_)<0){s_close((int)fd);return;}
  mob_raw_fd=(int)fd;mob_raw_bytes=(unsigned)n;mob_raw_ok=1;
 }
+#include "nav_learning.h"
 static void mob_session_begin(u32 now,int have,s32 lat,s32 lon){
+ ni_learning_session();
  mob_raw_close();memzero(&mob_live,sizeof(mob_live));mob_live.depart=MOB_UNKNOWN;
  mob_stage_n=0;mob_begin_ms=now;mob_depart_ms=mob_motion_ms=mob_last_ms=0;
  mob_motion_epoch=mob_last_epoch=MOB_UNKNOWN;mob_motion_n=0;
@@ -206,7 +208,7 @@ static void mob_session_begin(u32 now,int have,s32 lat,s32 lon){
  ml_session_reset();
 }
 static void mob_stop_recording(void){mob_raw_close();mob_recording=mob_started=mob_origin_valid=mob_suggest_valid=0;mob_stage_n=0;}
-static void mob_clear(void){mob_stop_recording();mob_declined_n=0;mob_model_reset();s_unlink(MOB_HISTORY);s_unlink(MOB_PREV);s_unlink(MOB_MODEL);s_unlink(MOB_TEMP);mob_fave_reset();s_unlink(MOB_FAVE_FILE);s_unlink(MOB_FAVE_TEMP);ml_clear();}
+static void mob_clear(void){ni_learning_clear();mob_stop_recording();mob_declined_n=0;mob_model_reset();s_unlink(MOB_HISTORY);s_unlink(MOB_PREV);s_unlink(MOB_MODEL);s_unlink(MOB_TEMP);mob_fave_reset();s_unlink(MOB_FAVE_FILE);s_unlink(MOB_FAVE_TEMP);ml_clear();}
 /* Called exactly once per RMC sentence, even if its position is invalid.
  * A valid RMC time may arrive before satellite position lock. */
 static void mob_rmc(u32 now,u32 epoch,int fix,s32 lat,s32 lon,int speed,int heading){
@@ -322,14 +324,19 @@ static int mob_finish(u32 now){
   mob.serial++;mob_live.serial=mob.serial;mob.journey[mob.head]=mob_live;
   mob.head=(mob.head+1u)%MOB_JOURNEYS;if(mob.n<MOB_JOURNEYS)mob.n++;
   mob_road_commit();ok=mob_save();
-  if(ok)ml_commit_session();
+  if(ok){ml_commit_session();ni_learning_finish();}
  }
  mob_stop_recording();return ok;
 }
 /* Destination prediction is deliberately independent of route calculation:
  * no private record is trained by accepting or rejecting an invitation.
  * Scores are heuristic evidence, not calibrated probabilities. */
-struct MobCandidate {struct MobPoint p;u32 weight,visits;};
+#include "nav_confidence.h"
+struct MobCandidate {struct MobPoint p;u32 weight,visits;unsigned long long weight_sq;};
+/* Shadow evidence only; legacy suggestion decisions remain unchanged. */
+static struct NiEvidence ni_mob_evidence;
+static u16 ni_mob_assignment[MOB_JOURNEYS];
+static u32 ni_mob_days[MOB_JOURNEYS];
 static struct MobCandidate mob_candidates[MOB_JOURNEYS];
 static int mob_declined_destination(struct MobPoint p){
  for(unsigned i=0;i<mob_declined_n;i++)if(mob_dist(mob_declined[i],p)<=MOB_DEST_RADIUS)return 1;
@@ -420,6 +427,8 @@ static u32 mob_journey_weight(const struct MobJourney*j,u32 epoch,unsigned day_s
 static int mob_predict(u32 now){
  int previous=mob_suggest_valid;struct MobPoint previous_point=mob_suggest_point;
  mob_suggest_valid=0;mob_suggest_score=0;
+ memzero(&ni_mob_evidence,sizeof(ni_mob_evidence));
+ memzero(ni_mob_assignment,sizeof(ni_mob_assignment));
  if(!mob_prediction_context_valid(now)||mob.n<3)return 0;
  u32 epoch=mob_started?mob_live.depart:mob_time(now);
  /* Before the first live fix a fresh RMC date/time is necessary to use
@@ -436,8 +445,9 @@ static int mob_predict(u32 now){
   const struct MobJourney*j=&mob.journey[i];u32 w=mob_journey_weight(j,epoch,day_support);if(!w)continue;
   unsigned at=nc;u32 best=MOB_DEST_RADIUS+1u;
   for(unsigned c=0;c<nc;c++){u32 d=mob_dist(mob_candidates[c].p,j->dest);if(d<best){at=c;best=d;}}
-  if(at==nc)mob_candidates[nc++]=(struct MobCandidate){j->dest,0,0};
-  struct MobCandidate*c=&mob_candidates[at];c->weight+=w;if(w>=200u)c->visits++;total+=w;
+  if(at==nc)mob_candidates[nc++]=(struct MobCandidate){j->dest,0,0,0};
+  struct MobCandidate*c=&mob_candidates[at];c->weight+=w;c->weight_sq+=(unsigned long long)w*w;
+  if(w>=200u){c->visits++;ni_mob_assignment[k]=(u16)(at+1u);}total+=w;
  }
  if(!nc||!total)return 0;
  unsigned best=0;for(unsigned i=1;i<nc;i++)if(mob_candidates[i].weight>mob_candidates[best].weight)best=i;
@@ -448,6 +458,20 @@ static int mob_predict(u32 now){
   * Rejection is applied AFTER ranking, never artificially inflating another
   * destination's confidence by removing the rejected destination's votes. */
  struct MobCandidate*c=&mob_candidates[best];u32 score=c->weight*100u/total;
+ ni_mob_evidence.weight=c->weight;ni_mob_evidence.total_weight=total;
+ ni_mob_evidence.weight_sq=c->weight_sq;ni_mob_evidence.visits=c->visits;
+ for(unsigned i=0;i<nc;i++)if(i!=best&&mob_candidates[i].weight>ni_mob_evidence.runner_up)ni_mob_evidence.runner_up=mob_candidates[i].weight;
+ for(unsigned k=0;k<mob.n;k++){
+  if(ni_mob_assignment[k]!=best+1u)continue;
+  const struct MobJourney*j=&mob.journey[(mob.head+MOB_JOURNEYS-1u-k)%MOB_JOURNEYS];
+  if(j->depart==MOB_UNKNOWN)continue;
+  u32 day=j->depart/86400u;unsigned i=0;
+  while(i<ni_mob_evidence.days&&ni_mob_days[i]!=day)i++;
+  if(i==ni_mob_evidence.days)ni_mob_days[ni_mob_evidence.days++]=day;
+ }
+ /* Reserve probability mass for unfamiliar endpoints, including when only
+  * one historical candidate survives contextual weighting. */
+ ni_mob_evidence.unknown_weight=ni_unknown_weight(total,score);
  int same=previous&&mob_dist(c->p,previous_point)<=MOB_DEST_RADIUS;
  if(c->visits<minimum||c->weight<1800u||score<(same?(epoch==MOB_UNKNOWN?70u:55u):enter)||mob_declined_destination(c->p)||(same&&mob_declined_destination(previous_point)))return 0;
  mob_suggest_point=same?previous_point:c->p;mob_suggest_score=score;mob_suggest_valid=1;

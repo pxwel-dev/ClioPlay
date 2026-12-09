@@ -5,7 +5,7 @@ enum {OVERLAY_MAX_TRANSITION_MS=BT_PRESS_MS,
 struct OverlayFrame {
  u16 pixels[FB_PIX];
  u8 rows[H];
- u32 at,diversion,suggestion,parking,stop;
+ u32 at,suggestion,parking,stop,favourite;
  struct SavedPlace place;
 };
 static struct {
@@ -38,7 +38,7 @@ static u32 overlay_model(void){
   bottom_from,bottom_to,modal,modal_choice,qr_pill_active,qr_pill_idx,qr_pill_total,menu_pair_connected,
   rp_active,rp_mode,rp_exit.active,rp_recalc,rp_drawer,rp_drawer_open,rp_drawer_focus,rp_nearby_in_list,
   rp_trip_footer_focus,rp_idle_focus,rp_pick_mode,rp_sub,rp_sub_open,rp_sub_focus,
-  rp_div_focus,rp_sug_kind,rp_sug_focus,rp_explore_confirm,rp_explore_focus,rp_leg,
+  rp_sug_kind,rp_sug_focus,rp_explore_confirm,rp_explore_focus,rp_leg,
   rp_focus_zone,rp_action_focus,rp_selected,rp_count,rp_countdown_active,
   ts_active,ts_mode,ts_focus,ts_scan_paused,lw_banner_active(hud_now_ms()),
   pref.lane_guidance,lg_ok,lg_active.valid,lg_hud_from,lg_hud_to,(int)lg_hud_cache.valid,(int)lg_hud_cache.count,(int)lg_hud_cache.rec_mask,
@@ -63,8 +63,8 @@ static u32 overlay_model(void){
  OVERLAY_HASH(overlay_input_serial);OVERLAY_HASH(hud_glass_background);OVERLAY_HASH(qr_pill_serial);OVERLAY_HASH(rp_serial);OVERLAY_HASH(ts_serial);OVERLAY_HASH(lw_state.serial);
  OVERLAY_HASH(hud_tween);OVERLAY_HASH(hud_status_layout);OVERLAY_HASH(hud_progress_at);
  OVERLAY_HASH(hud_playback);OVERLAY_HASH(bt_transport_press);OVERLAY_HASH(hud_speed_at);
- OVERLAY_HASH(traffic_offer_serial);OVERLAY_HASH(mob_suggest_serial);
- OVERLAY_HASH(ml_park_serial);OVERLAY_HASH(ml_stop_serial);OVERLAY_HASH(ml_route_var_ds);
+ OVERLAY_HASH(traffic_offer_serial);OVERLAY_HASH(ni_offer_view);OVERLAY_HASH(ni_passive_notice);OVERLAY_HASH(mob_suggest_serial);
+ OVERLAY_HASH(ml_park_serial);OVERLAY_HASH(ml_stop_serial);OVERLAY_HASH(ni_favourite_serial);OVERLAY_HASH(ml_route_var_ds);
  if(sheet_page||sheet_old_page){
   OVERLAY_HASH(sheet_from_box);OVERLAY_HASH(sheet_to_box);
   OVERLAY_HASH(menu_at);OVERLAY_HASH(focus_at);OVERLAY_HASH(bottom_at);OVERLAY_HASH(menu_interaction_at);
@@ -76,9 +76,9 @@ static u32 overlay_model(void){
   OVERLAY_HASH(trip_need_route);OVERLAY_HASH(trip_legs);
   if(trip_draft_valid)OVERLAY_HASH(trip_draft);
   const u32 remaining[]={route_path_m(),traffic_remaining_cost(),atlas_future_cost,
-   (u32)menu_suggestion_current(),(u32)menu_diversion_current(),(u32)menu_parking_current(),(u32)menu_stop_current()};
+   (u32)menu_suggestion_current(),(u32)menu_parking_current(),(u32)menu_stop_current()};
   OVERLAY_HASH(remaining);
-  const int sheet_extra[]={confirm_kind,confirm_diversion_kind,place_from_nearby,places_picker,nearby_category,nearby_scope,nearby_count,nearby_status};
+  const int sheet_extra[]={confirm_kind,place_from_nearby,places_picker,nearby_category,nearby_scope,nearby_count,nearby_status};
   OVERLAY_HASH(sheet_extra);
   if(sheet_page==P_PLACES||sheet_old_page==P_PLACES||sheet_page==P_DEST||sheet_old_page==P_DEST){
    OVERLAY_HASH(nrecents);OVERLAY_HASH(nfaves);
@@ -121,7 +121,9 @@ static void overlay_release(void){
  overlay.frames=0;overlay_invalidate();
 }
 static int overlay_eligible(void){
- return renderer.valid&&!renderer.pending&&!renderer.building&&renderer.theme==theme_resolved&&
+ return !(screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&traffic_offer_valid())&&
+  !(hud_tween[HC_STATUS].target.box.a&&hud_tween[HC_STATUS].target.traffic_serial)&&!ni_passive_notice_live(hud_now_ms())&&
+  !ni_action_live(hud_now_ms())&&!hud_inv_timed_card(&hud_tween[HC_STATUS].target)&&renderer.valid&&!renderer.pending&&!renderer.building&&renderer.theme==theme_resolved&&
   renderer.page==screen&&route_status!=R_CALC&&
   !boot_fade.image&&!renderer.last_fade&&!explore.frames&&(!freecam_transition_active()||renderer.camera_deferred)&&!renderer.camera_pending;
 }
@@ -162,14 +164,14 @@ static void overlay_build(u32 sample){
  memzero(f->rows,sizeof(f->rows));
  u16(*saved)[FB_PIX]=render_fb;
  int x=clip_x,y=clip_y,right=clip_right,bottom=clip_bottom,ink=hud_ink_alpha;
- u32 diversion=hud_diversion_invited,suggestion=hud_suggestion_invited,parking=hud_parking_invited,stop=hud_stop_invited;
+ u32 suggestion=hud_suggestion_invited,parking=hud_parking_invited,stop=hud_stop_invited,favourite=hud_favourite_invited;
  struct SavedPlace place=hud_suggestion_place;
  render_fb=&f->pixels;clip_x=clip_y=0;clip_right=W;clip_bottom=H;hud_ink_alpha=16;
  render_paint_overlay(f->at,f->rows);
- f->diversion=hud_diversion_invited;f->suggestion=hud_suggestion_invited;
- f->parking=hud_parking_invited;f->stop=hud_stop_invited;
+ f->suggestion=hud_suggestion_invited;
+ f->parking=hud_parking_invited;f->stop=hud_stop_invited;f->favourite=hud_favourite_invited;
  f->place=hud_suggestion_place;
- hud_diversion_invited=diversion;hud_suggestion_invited=suggestion;hud_parking_invited=parking;hud_stop_invited=stop;hud_suggestion_place=place;
+ hud_suggestion_invited=suggestion;hud_parking_invited=parking;hud_stop_invited=stop;hud_favourite_invited=favourite;hud_suggestion_place=place;
  render_fb=saved;clip_x=x;clip_y=y;clip_right=right;clip_bottom=bottom;hud_ink_alpha=ink;
  overlay.built++;
 }
