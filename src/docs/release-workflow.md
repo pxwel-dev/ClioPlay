@@ -201,6 +201,13 @@ publication pending; do not manually change provenance hashes.
 
 ## 5. Optional: prepare a release publication
 
+For an intentional change to `card-template/clio843/prefs.ini`, review the
+file diff and update **only** its SHA-256 entry in `bootstrap-SHA256.json`
+using the actual default file bytes. The version tool refreshes script hashes,
+not the default preferences hash. Never hash the live card preferences or
+refresh preserved legacy binary hashes to bypass verification.
+
+
 For maintainers preparing a runtime release, update the
 [canonical changelog](changelog.md), [README template](repository-readme.md),
 [user guide](../README.md) and any other affected documentation. Finish the

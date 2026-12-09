@@ -1579,6 +1579,26 @@
     "Voltage": [
       "Voltage",
       "Voltage"
+    ],
+    "Contrast": [
+      "Contraste",
+      "Contraste"
+    ],
+    "Day brightness": [
+      "Luminosité jour",
+      "Brillo diurno"
+    ],
+    "Night brightness": [
+      "Luminosité nuit",
+      "Brillo nocturno"
+    ],
+    "Day contrast": [
+      "Contraste jour",
+      "Contraste diurno"
+    ],
+    "Night contrast": [
+      "Contraste nuit",
+      "Contraste nocturno"
     ]
   },
   "language_names": {

@@ -497,7 +497,8 @@ static void settings_categories(void){
   choose(0);assert(sheet_page==P_PHONE&&screen==SCR_BT);
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
  }
- unsigned seen=0;
+ unsigned seen=1u; /* retired ordinary brightness ID 0 */
+ int calibration_seen=0;
  for(int g=0;g<SETTINGS_GROUP_COUNT;g++){
   choose(g+bt_off);assert(sheet_page==P_SET_DISPLAY+g&&sheet_focus==0&&screen==SCR_SET);
   key_handle(K_UP);assert(sheet_focus==menu_count(sheet_page)-1);
@@ -518,6 +519,31 @@ static void settings_categories(void){
     assert(settings_row(sheet_page,sheet_focus)==AP_KEEP_COLOURS);
     key_handle(K_BACK);
     assert(sheet_page==P_SET_HUD&&sheet_focus==row);
+   }else if(display_calibration_row(id)){
+    assert(sheet_page==P_SET_DISPLAY&&row==id-DISPLAY_DAY_BRIGHT);
+    int bit=1<<(id-DISPLAY_DAY_BRIGHT);assert(!(calibration_seen&bit));calibration_seen|=bit;
+    int mode=display_calibration_mode(id),speed=gps.mph10,active=theme_resolved;
+    int old_b[2]={display_brightness[0],display_brightness[1]},old_c[2]={display_contrast[0],display_contrast[1]},old_active=pref.bright;
+    gps.mph10=0;
+    if(display_calibration_is_contrast(id)){
+     display_contrast[mode]=0;
+     key_handle(K_RIGHT);assert(display_contrast[mode]==10&&display_contrast[1-mode]==old_c[1-mode]);
+     key_handle(K_RIGHT);assert(display_contrast[mode]==20);
+     key_handle(K_LEFT);assert(display_contrast[mode]==10);
+     gps.mph10=50;key_handle(K_RIGHT);assert(display_contrast[mode]==10);gps.mph10=0;
+     key_handle(K_ENTER);assert(display_contrast[mode]==0);
+     assert(display_brightness[0]==old_b[0]&&display_brightness[1]==old_b[1]&&pref.bright==old_active);
+    }else{
+     display_brightness[mode]=50;if(mode==active)pref.bright=50;
+     key_handle(K_RIGHT);assert(display_brightness[mode]==60&&display_brightness[1-mode]==old_b[1]);
+     assert(pref.bright==(mode==active?60:old_active));
+     key_handle(K_LEFT);assert(display_brightness[mode]==50);
+     key_handle(K_ENTER);assert(display_brightness[mode]==50);
+     assert(display_contrast[0]==old_c[0]&&display_contrast[1]==old_c[1]);
+    }
+    assert(theme_resolved==active);
+    display_brightness[0]=old_b[0];display_brightness[1]=old_b[1];pref.bright=old_active;apply_brightness();
+    display_contrast[0]=old_c[0];display_contrast[1]=old_c[1];gps.mph10=speed;
    }else if(id==AP_SAVED_THEMES){
     key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&sheet_focus==0);
     key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row);
@@ -528,7 +554,7 @@ static void settings_categories(void){
   }
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g+bt_off);
  }
- assert(seen==0xffffffffu);
+ assert(seen==0xffffffffu&&calibration_seen==15);
  choose(3+bt_off);choose(3);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
  key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==3);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3+bt_off);
@@ -591,11 +617,19 @@ static void appearance_editor(void){
  choose(3);key_handle(K_LEFT);key_handle(K_ENTER);
  assert(!appearance_library.slot[0].enabled&&appearance_library.slot[1].enabled);
  key_handle(K_MAP);
- /* Low-contrast stored choices keep their colours but display a focus marker. */
+ /* Low-contrast stored choices remain valid and render a plain selection fill. */
  appearance.color[0][AP_FOCUS]=appearance.color[0][AP_MENU];
  appearance.color[0][AP_FOCUS_TEXT]=appearance.color[0][AP_TEXT];
  assert(ap_valid(&appearance));
- apply_palette(0);assert(appearance_focus_mark);
+ apply_palette(0);
+ assert(C_ACTIVE==appearance.color[0][AP_FOCUS]);
+ assert(C_ACTIVE_TEXT==appearance.color[0][AP_FOCUS_TEXT]);
+ /* The old two-pixel inset mark occupied x+3/x+4 at the centre of a row.
+  * Both pixels must now match the surrounding fill in the two render paths. */
+ fill(0,0,W,H,C_BG);ui_choice(12,60,80,24,1);
+ assert(fb[72*W+15]==fb[72*W+24]&&fb[72*W+16]==fb[72*W+24]);
+ fill(0,0,W,H,C_BG);menu_tile(12,60,80,24,1,256);
+ assert(fb[72*W+15]==fb[72*W+24]&&fb[72*W+16]==fb[72*W+24]);
  ap_reset(&appearance);ap_reset(&appearance_custom);apply_palette(0);
  s_unlink(PREF_PATH);
 }

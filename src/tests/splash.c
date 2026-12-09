@@ -26,9 +26,9 @@ static void icon_checks(int night){
  }
  assert(soft_outer>40&&soft_arrow>40); // Both independent contours have coverage.
 }
-static int test_day=CLIO_DAY_START,test_night=CLIO_NIGHT_START,test_solar=0;
+static int test_day=CLIO_DAY_START,test_night=CLIO_NIGHT_START,test_solar=0,test_calibration=0;
 static void run_case(int mode,long utc,const char*saved,int night,int valid_fix){
- char pref[192];snprintf(pref,sizeof(pref),"theme=%d\nbright=50\nhoff=1\nmoff=0\ndaystart=%d\nnightstart=%d\nautosolar=%d\n",mode,test_day,test_night,test_solar);put(SPLASH_PREF,pref);put(SPLASH_THEME,saved);put(SPLASH_BL_MAX,"255");put(SPLASH_BL_VAL,"");put(SPLASH_FB,"");
+ char pref[192];snprintf(pref,sizeof(pref),"theme=%d\nbright=50\nhoff=1\nmoff=0\ndaystart=%d\nnightstart=%d\nautosolar=%d\n",mode,test_day,test_night,test_solar);if(test_calibration)strcat(pref,"daybright=90\nnightbright=30\n");put(SPLASH_PREF,pref);put(SPLASH_THEME,saved);put(SPLASH_BL_MAX,"255");put(SPLASH_BL_VAL,"");put(SPLASH_FB,"");
  struct LastFixDisk fix={{'L','G','P','1'},5497548,-164050,0,0,0};fix.check=lastfix_check(fix.lat,fix.lon,fix.course);
  if(valid_fix){if(valid_fix<0)fix.check++;FILE*f=fopen(SPLASH_LASTGPS,"wb");assert(f&&fwrite(&fix,sizeof(fix),1,f)==1);fclose(f);}else unlink(SPLASH_LASTGPS);
  spl_theme=2;spl_bright=50;spl_test_utc=utc;
@@ -37,7 +37,7 @@ static void run_case(int mode,long utc,const char*saved,int night,int valid_fix)
  assert(fread(&header,sizeof(header),1,image)==1&&header.magic==0x31425043u&&header.pixels==FB_PIX&&header.hash==boot_image_hash(fb));
  fclose(image);assert(access(BOOT_IMAGE_TEMP,F_OK)<0);
  FILE*f=fopen(SPLASH_THEME,"rb");assert(f);char b[32];size_t n=fread(b,1,sizeof(b),f);fclose(f);assert(n==strlen(saved)&&!memcmp(b,saved,n));
- f=fopen(SPLASH_BL_VAL,"rb");assert(f);n=fread(b,1,sizeof(b),f);fclose(f);assert(n==3&&!memcmp(b,"128",3));
+ f=fopen(SPLASH_BL_VAL,"rb");assert(f);n=fread(b,1,sizeof(b),f);fclose(f);const char*want=test_calibration?(night?"77":"230"):"128";assert(n==strlen(want)&&!memcmp(b,want,n));
  f=fopen(SPLASH_FB,"rb");assert(f);assert(fseek(f,0,SEEK_END)==0&&ftell(f)==sizeof(fb));fclose(f);
 }
 int main(int argc,char**argv){
@@ -68,7 +68,10 @@ int main(int argc,char**argv){
  run_case(2,1793923200L+16*3600+35*60,"0",1,1);
  // Without valid lastfix, Solar splash falls back cleanly to custom schedule.
  run_case(2,1793923200L+6*3600,"1",0,0);
- test_solar=0;
+ test_solar=0;test_calibration=1;
+ run_case(0,1793984400L,"1",0,1);
+ run_case(1,1793966400L,"0",1,1);
+ test_calibration=0;
  put(SPLASH_PREF,"version=8\ntheme=2\nbright=50\nhoff=1\nmoff=0\n");spl_load_prefs();
  assert(spl_day_start==CLIO_DAY_START&&spl_night_start==CLIO_NIGHT_START&&spl_offset==60&&spl_auto_solar==1);
  puts("Native splash passed: soft Day/Night artwork, RAM handoff, antialiased icon, Solar astronomical dawn/dusk + custom AUTO schedule and saved UTC offset, GPS-independent startup, Day/Night overrides, brightness, exact framebuffer write and unchanged saved theme.");

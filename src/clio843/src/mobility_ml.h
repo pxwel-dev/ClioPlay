@@ -80,7 +80,7 @@ struct MobML {
  struct MobHazard hazards[MOB_ML_HAZARDS];
  signed char zoom_bias_q4[3];
  u8 zoom_samples[3];
- u8 bright_day, bright_night, bright_day_n, bright_night_n, last_valid, pad;
+ u8 reserved_ui[4], last_valid, pad; /* retired MML1 fields: retain disk ABI */
 };
 static struct MobML mob_ml;
 _Static_assert(sizeof(struct MobML) == 26508u, "MobML layout");
@@ -210,7 +210,6 @@ static int ml_validate(void){
  for(int i = 0; i < 3; i++){
   if(mob_ml.zoom_bias_q4[i] < -16 || mob_ml.zoom_bias_q4[i] > 16) return 0;
  }
- if(mob_ml.bright_day > 100u || mob_ml.bright_night > 100u) return 0;
  return 1;
 }
 static void ml_load(void){
@@ -225,8 +224,10 @@ static void ml_load(void){
  if(!ok || check != mob_hash(2166136261u, &mob_ml, sizeof(mob_ml)) || !ml_validate()){
   ml_reset();
  }
+ memzero(mob_ml.reserved_ui,sizeof(mob_ml.reserved_ui));
 }
 static int ml_save(void){
+ memzero(mob_ml.reserved_ui,sizeof(mob_ml.reserved_ui));
  mob_ml.magic = MOB_ML_MAGIC;
  mob_ml.ver = MOB_ML_VER;
  mob_ml.serial = mob.serial;
@@ -557,7 +558,7 @@ static u32 ml_road_mad(u32 key, u32 epoch){
  return cnt >= 3u ? sum / cnt : 0u;
 }
 
-/* ---------- 5. Adaptive Auto-Zoom & Day/Night Brightness ---------- */
+/* ---------- 5. Adaptive Auto-Zoom ---------- */
 /* Three speed regimes aligned with Auto zoom's hysteresis tiers:
  *   0: < 25 mph (Z9-Z7)   1: 25-45 mph (Z6)   2: >= 45 mph (Z5-Z4). */
 static int ml_zoom_band(int mph10){
@@ -619,31 +620,6 @@ static int ml_autozoom_offset_band(int band){
 static int ml_autozoom_offset(int mph10){
  return ml_autozoom_offset_band(ml_zoom_band(mph10));
 }
-static void ml_note_brightness(int night, int bright){
- if(!pref.learn_history || bright < 10 || bright > 100) return;
- if(night){
-  if(!mob_ml.bright_night_n) mob_ml.bright_night = (u8)bright;
-  else mob_ml.bright_night = (u8)((mob_ml.bright_night + bright + 1) / 2);
-  if(mob_ml.bright_night_n < 250u) mob_ml.bright_night_n++;
- }else{
-  if(!mob_ml.bright_day_n) mob_ml.bright_day = (u8)bright;
-  else mob_ml.bright_day = (u8)((mob_ml.bright_day + bright + 1) / 2);
-  if(mob_ml.bright_day_n < 250u) mob_ml.bright_day_n++;
- }
- ml_mark_dirty(hud_now_ms());
-}
-/* Returns learned brightness rounded to 10% step, or 0 if not yet learned. */
-static int ml_learned_brightness(int night){
- if(!pref.learn_history) return 0;
- u8 n = night ? mob_ml.bright_night_n : mob_ml.bright_day_n;
- u8 b = night ? mob_ml.bright_night : mob_ml.bright_day;
- if(n < 2u || b < 10u || b > 100u) return 0;
- int r = ((int)b + 5) / 10 * 10;
- if(r < 10) r = 10;
- if(r > 100) r = 100;
- return r;
-}
-
 /* ---------- 6. Nearby-POI Affinity & Usual Parking Spot ---------- */
 static u32 ml_name_hash(const char *s){
  if(!s || !s[0]) return 0;
