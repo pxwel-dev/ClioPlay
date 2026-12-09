@@ -20,7 +20,7 @@ struct RawArc { uint32_t u,v,cost,left,right; uint8_t cls,flags; uint16_t pad; }
 struct OutHdr { char magic[4]; uint32_t version,n,base_m,arc_n,upf_n,upr_n; };
 struct ArcDisk { uint32_t u,v,cost,left,right; uint8_t cls,flags; uint16_t pad; };
 #pragma pack(pop)
-struct Arc { uint32_t u,v,cost,left=NO,right=NO; uint8_t cls=7,flags=0; };
+struct CHArc { uint32_t u,v,cost,left=NO,right=NO; uint8_t cls=7,flags=0; };
 struct QN { uint32_t d,n; bool operator>(const QN&o)const{return d>o.d || (d==o.d && n>o.n);} };
 struct PQ { int64_t p; uint32_t n,gen; bool operator>(const PQ&o)const{return p>o.p || (p==o.p&&n>o.n);} };
 struct UnionFind {
@@ -39,13 +39,13 @@ int CP_MAIN(int argc,cp_arg**argv){
  std::ifstream f(cp_io::path(argv[1]),std::ios::binary); if(!f){std::cerr<<"open raw failed\n";return 2;}
  RawHdr h{}; f.read((char*)&h,sizeof(h)); if(std::memcmp(h.magic,"CRW4",4)||h.version!=1){std::cerr<<"bad CRW4 raw\n";return 2;}
  const uint32_t n=h.n, base_m=h.m;
- std::vector<Arc> arcs; arcs.reserve((size_t)base_m*2);
+ std::vector<CHArc> arcs; arcs.reserve((size_t)base_m*2);
  std::vector<std::vector<uint32_t>> out(n),in(n);
  UnionFind uf(n);
  for(uint32_t i=0;i<base_m;i++){
   RawArc r{};f.read((char*)&r,sizeof(r));
   if(!f||r.u>=n||r.v>=n||r.u==r.v||!r.cost){std::cerr<<"bad raw arc "<<i<<"\n";return 2;}
-  Arc a{r.u,r.v,r.cost,r.left,r.right,r.cls,r.flags};uint32_t id=(uint32_t)arcs.size();arcs.push_back(a);out[r.u].push_back(id);in[r.v].push_back(id);uf.unite(r.u,r.v);
+  CHArc a{r.u,r.v,r.cost,r.left,r.right,r.cls,r.flags};uint32_t id=(uint32_t)arcs.size();arcs.push_back(a);out[r.u].push_back(id);in[r.v].push_back(id);uf.unite(r.u,r.v);
  }
  std::unordered_map<uint32_t,uint32_t> root_sz;
  for(uint32_t i=0;i<n;i++)root_sz[uf.find(i)]++;
@@ -64,8 +64,8 @@ int CP_MAIN(int argc,cp_arg**argv){
 
  auto active_info=[&](uint32_t v,int &incn,int &outn,int &deg,int &bestcls,std::vector<uint32_t>*neigh){
   std::vector<uint32_t> ins,outs,all;bestcls=7;
-  for(uint32_t id:in[v]){const Arc&a=arcs[id];if(contracted[a.u]||a.u==v)continue;ins.push_back(a.u);all.push_back(a.u);bestcls=std::min(bestcls,(int)a.cls);}
-  for(uint32_t id:out[v]){const Arc&a=arcs[id];if(contracted[a.v]||a.v==v)continue;outs.push_back(a.v);all.push_back(a.v);bestcls=std::min(bestcls,(int)a.cls);}
+  for(uint32_t id:in[v]){const CHArc&a=arcs[id];if(contracted[a.u]||a.u==v)continue;ins.push_back(a.u);all.push_back(a.u);bestcls=std::min(bestcls,(int)a.cls);}
+  for(uint32_t id:out[v]){const CHArc&a=arcs[id];if(contracted[a.v]||a.v==v)continue;outs.push_back(a.v);all.push_back(a.v);bestcls=std::min(bestcls,(int)a.cls);}
   auto uniq=[](std::vector<uint32_t>&x){std::sort(x.begin(),x.end());x.erase(std::unique(x.begin(),x.end()),x.end());};uniq(ins);uniq(outs);uniq(all);
   incn=(int)ins.size();outn=(int)outs.size();deg=(int)all.size();if(neigh)*neigh=std::move(all);
  };
@@ -99,8 +99,8 @@ int CP_MAIN(int argc,cp_arg**argv){
 
   std::unordered_map<uint64_t,uint32_t> inc,outc;
   inc.reserve(in[v].size()*2+1);outc.reserve(out[v].size()*2+1);
-  for(uint32_t id:in[v]){const Arc&a=arcs[id];if(contracted[a.u]||a.u==v)continue;uint64_t k=((uint64_t)a.u<<8)|(a.flags&ARC_AVOID_MASK);auto it=inc.find(k);if(it==inc.end()||a.cost<arcs[it->second].cost)inc[k]=id;}
-  for(uint32_t id:out[v]){const Arc&a=arcs[id];if(contracted[a.v]||a.v==v)continue;uint64_t k=((uint64_t)a.v<<8)|(a.flags&ARC_AVOID_MASK);auto it=outc.find(k);if(it==outc.end()||a.cost<arcs[it->second].cost)outc[k]=id;}
+  for(uint32_t id:in[v]){const CHArc&a=arcs[id];if(contracted[a.u]||a.u==v)continue;uint64_t k=((uint64_t)a.u<<8)|(a.flags&ARC_AVOID_MASK);auto it=inc.find(k);if(it==inc.end()||a.cost<arcs[it->second].cost)inc[k]=id;}
+  for(uint32_t id:out[v]){const CHArc&a=arcs[id];if(contracted[a.v]||a.v==v)continue;uint64_t k=((uint64_t)a.v<<8)|(a.flags&ARC_AVOID_MASK);auto it=outc.find(k);if(it==outc.end()||a.cost<arcs[it->second].cost)outc[k]=id;}
   std::vector<uint32_t> affected;affected.reserve(inc.size()+outc.size());for(auto&x:inc)affected.push_back((uint32_t)(x.first>>8));for(auto&x:outc)affected.push_back((uint32_t)(x.first>>8));std::sort(affected.begin(),affected.end());affected.erase(std::unique(affected.begin(),affected.end()),affected.end());
 
   std::vector<std::pair<uint64_t,uint32_t>> ordered_in(inc.begin(),inc.end()),ordered_out(outc.begin(),outc.end());
@@ -123,14 +123,14 @@ int CP_MAIN(int argc,cp_arg**argv){
     while(!wq.empty()){
      QN q=wq.top();wq.pop();if(q.d!=getd(q.n))continue;if(q.d>maxc)break;
      if(++settled>witness_limit){witness_capped++;break;}
-     for(uint32_t eid:out[q.n]){const Arc&a=arcs[eid];if(a.v==v||contracted[a.v]||contracted[a.u])continue;if(a.flags&forbid)continue;uint64_t nd=(uint64_t)q.d+a.cost;if(nd>maxc||nd>=0xffffffffu)continue;uint32_t od=getd(a.v);if(od==NO||(uint32_t)nd<od){setd(a.v,(uint32_t)nd);wq.push({(uint32_t)nd,a.v});}}
+     for(uint32_t eid:out[q.n]){const CHArc&a=arcs[eid];if(a.v==v||contracted[a.v]||contracted[a.u])continue;if(a.flags&forbid)continue;uint64_t nd=(uint64_t)q.d+a.cost;if(nd>maxc||nd>=0xffffffffu)continue;uint32_t od=getd(a.v);if(od==NO||(uint32_t)nd<od){setd(a.v,(uint32_t)nd);wq.push({(uint32_t)nd,a.v});}}
     }
     witness_settled+=settled;
     for(const Cand&c:cand){
      if(c.fl!=fl)continue;
      uint32_t wd=getd(c.w);if(wd!=NO&&wd<=c.cost)continue;
-     bool dominated=false;for(uint32_t eid:out[u]){const Arc&e=arcs[eid];if(!contracted[e.v]&&e.v==c.w&&e.cost<=c.cost&&!(e.flags&forbid)){dominated=true;break;}}if(dominated)continue;
-     Arc s{u,c.w,c.cost,ia,c.oa,(uint8_t)std::min((int)arcs[ia].cls,(int)arcs[c.oa].cls),(uint8_t)(ARC_SHORTCUT|fl)};uint32_t sid=(uint32_t)arcs.size();arcs.push_back(s);out[u].push_back(sid);in[c.w].push_back(sid);shortcut_count++;
+     bool dominated=false;for(uint32_t eid:out[u]){const CHArc&e=arcs[eid];if(!contracted[e.v]&&e.v==c.w&&e.cost<=c.cost&&!(e.flags&forbid)){dominated=true;break;}}if(dominated)continue;
+     CHArc s{u,c.w,c.cost,ia,c.oa,(uint8_t)std::min((int)arcs[ia].cls,(int)arcs[c.oa].cls),(uint8_t)(ARC_SHORTCUT|fl)};uint32_t sid=(uint32_t)arcs.size();arcs.push_back(s);out[u].push_back(sid);in[c.w].push_back(sid);shortcut_count++;
      level[u]=std::max(level[u],level[v]+1);level[c.w]=std::max(level[c.w],level[v]+1);
      if(shortcut_count>shortcut_guard){std::cerr<<"ABORT shortcut explosion: shortcuts="<<shortcut_count<<" base="<<base_m<<" ratio="<<(double)shortcut_count/std::max(1u,base_m)<<" contracted="<<oi<<"/"<<n<<"\n";return 4;}
     }
@@ -141,12 +141,12 @@ int CP_MAIN(int argc,cp_arg**argv){
  }
 
  std::vector<std::vector<uint32_t>> upf(n),upr(n);
- for(uint32_t id=0;id<arcs.size();id++){const Arc&a=arcs[id];if(rank[a.u]<rank[a.v])upf[a.u].push_back(id);if(rank[a.v]<rank[a.u])upr[a.v].push_back(id);}
+ for(uint32_t id=0;id<arcs.size();id++){const CHArc&a=arcs[id];if(rank[a.u]<rank[a.v])upf[a.u].push_back(id);if(rank[a.v]<rank[a.u])upr[a.v].push_back(id);}
  std::vector<uint32_t> upfi(n+1),upri(n+1),upfr,uprr;uint64_t ufct=0,urct=0;
  for(uint32_t i=0;i<n;i++){upfi[i]=(uint32_t)ufct;ufct+=upf[i].size();upfr.insert(upfr.end(),upf[i].begin(),upf[i].end());upri[i]=(uint32_t)urct;urct+=upr[i].size();uprr.insert(uprr.end(),upr[i].begin(),upr[i].end());}upfi[n]=(uint32_t)ufct;upri[n]=(uint32_t)urct;
  OutHdr oh{{'C','H','0','4'},3,n,base_m,(uint32_t)arcs.size(),(uint32_t)upfr.size(),(uint32_t)uprr.size()};
  std::ofstream g(cp_io::path(argv[2]),std::ios::binary|std::ios::trunc);if(!g){std::cerr<<"open out failed\n";return 2;}g.write((char*)&oh,sizeof(oh));g.write((char*)rank.data(),rank.size()*4);g.write((char*)comp.data(),comp.size()*4);
- for(const Arc&a:arcs){ArcDisk d{a.u,a.v,a.cost,a.left,a.right,a.cls,a.flags,0};g.write((char*)&d,sizeof(d));}
+ for(const CHArc&a:arcs){ArcDisk d{a.u,a.v,a.cost,a.left,a.right,a.cls,a.flags,0};g.write((char*)&d,sizeof(d));}
  g.write((char*)upfi.data(),upfi.size()*4);g.write((char*)upfr.data(),upfr.size()*4);g.write((char*)upri.data(),upri.size()*4);g.write((char*)uprr.data(),uprr.size()*4);g.close();
  std::cerr<<"DONE nodes="<<n<<" base="<<base_m<<" arcs="<<arcs.size()<<" shortcuts="<<shortcut_count<<" shortcut_ratio="<<(double)shortcut_count/std::max(1u,base_m)<<" upf="<<upfr.size()<<" upr="<<uprr.size()<<" witness_runs="<<witness_runs<<" avg_witness_settled="<<(witness_runs?(double)witness_settled/witness_runs:0.0)<<" capped="<<witness_capped<<"\n";
  return 0;

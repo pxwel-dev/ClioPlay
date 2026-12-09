@@ -1,6 +1,6 @@
 {
   "format": "clioplay-latest-1",
-  "updated_at": "2026-12-09T11:00:04+00:00",
+  "updated_at": "2026-12-09T11:08:35+00:00",
   "edition": "Global",
   "version": "4.4.0",
   "payload": "Source package, current binaries, legacy bootstrap, fresh-install and software-update tools; no vendor firmware, navigation packs or companion website",
@@ -1088,7 +1088,7 @@
     "navigation-builder/tools/build_route.py": "a1211af9c6c95c7793b83d9f26763b048fa1e7d8233dc1872702e50e60481e6c",
     "navigation-builder/tools/build_timezones.py": "5228cebdeb6448889553eda68d49197e6a3873f2f9d62877e870d6ae57d8a7c7",
     "navigation-builder/tools/bundle_layout.py": "90fe8b4c3f1e1c8ff745cfcea2612cbcb3b2565819dcfc6d094d31f254d9b6e8",
-    "navigation-builder/tools/ch_preprocess.cpp": "708e2b6eee0b0c74b909c18bae35f1d5b59046e5600222c2bccc8f9123bdf55d",
+    "navigation-builder/tools/ch_preprocess.cpp": "799045b9a8b37992935cdf0adfa4f1d39cf6d4ffe26c68de4a784bb26357b57c",
     "navigation-builder/tools/clip_map.py": "2afc7838e2166bf926c9cc24f7c09612bc5a65939ec972f79a1627cf0d1b2cb8",
     "navigation-builder/tools/desktop_io.h": "83a2707f46019ca6de61096b42a0eb0ee95992a950432008fdc472c8f31c982e",
     "navigation-builder/tools/desktop_native.py": "96cdfc7b2d0718e02e07860dabd5f937798a9c03d9dd8c0dd0804b54fa27a79a",
@@ -2558,7 +2558,7 @@
     "src/navigation-builder/tools/build_route.py": "a1211af9c6c95c7793b83d9f26763b048fa1e7d8233dc1872702e50e60481e6c",
     "src/navigation-builder/tools/build_timezones.py": "5228cebdeb6448889553eda68d49197e6a3873f2f9d62877e870d6ae57d8a7c7",
     "src/navigation-builder/tools/bundle_layout.py": "90fe8b4c3f1e1c8ff745cfcea2612cbcb3b2565819dcfc6d094d31f254d9b6e8",
-    "src/navigation-builder/tools/ch_preprocess.cpp": "708e2b6eee0b0c74b909c18bae35f1d5b59046e5600222c2bccc8f9123bdf55d",
+    "src/navigation-builder/tools/ch_preprocess.cpp": "799045b9a8b37992935cdf0adfa4f1d39cf6d4ffe26c68de4a784bb26357b57c",
     "src/navigation-builder/tools/clip_map.py": "2afc7838e2166bf926c9cc24f7c09612bc5a65939ec972f79a1627cf0d1b2cb8",
     "src/navigation-builder/tools/desktop_io.h": "83a2707f46019ca6de61096b42a0eb0ee95992a950432008fdc472c8f31c982e",
     "src/navigation-builder/tools/desktop_native.py": "96cdfc7b2d0718e02e07860dabd5f937798a9c03d9dd8c0dd0804b54fa27a79a",
@@ -2751,7 +2751,7 @@
     "src/tools/verify_splash.py": "b4070f1f9dde63797bdaeb8f250bfddcfad8880fc11b2fa7f28736e52e1a2a5a",
     "src/tools/verify_text_cache.py": "aa5cad2c209ae1e03e8cf28b60e4b2d5888a484b6a25475d2c2efd4d90b1f80a",
     "src/tools/verify_unicode.py": "ee9416a59d936efa7a266a46b79622d1950a198fe4f7afb8ef922430159fda52",
-    "SHA256SUMS": "109340193ce72d65693e2949ee93cc5472fcb8487b69cfa3e746c924ac89c19a"
+    "SHA256SUMS": "bccead66841e0e25db40409c85b12e093c21d9d711f69d29c5d5611f98eec252"
   },
   "checks": {
     "publication": {
