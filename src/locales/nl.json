@@ -417,5 +417,7 @@
   "Change or disable it in Settings.": "Wijzig of schakel uit in Instellingen.",
   "Driving settings": "Rij-instellingen",
   "Continue": "Doorgaan",
-  "Could not save settings": "Instellingen opslaan mislukt"
+  "Could not save settings": "Instellingen opslaan mislukt",
+  "GPS date offset": "GPS-datumcorrectie",
+  "days": "dagen"
 }

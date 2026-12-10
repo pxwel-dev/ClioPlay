@@ -417,5 +417,7 @@
   "Change or disable it in Settings.": "Αλλαγή ή απενεργοποίηση στις Ρυθμίσεις.",
   "Driving settings": "Ρυθμίσεις οδήγησης",
   "Continue": "Συνέχεια",
-  "Could not save settings": "Αδυναμία αποθήκευσης ρυθμίσεων"
+  "Could not save settings": "Αδυναμία αποθήκευσης ρυθμίσεων",
+  "GPS date offset": "Μετατόπιση ημερομηνίας GPS",
+  "days": "ημέρες"
 }

@@ -417,5 +417,7 @@
   "Change or disable it in Settings.": "Zmień lub wyłącz w ustawieniach.",
   "Driving settings": "Ustawienia jazdy",
   "Continue": "Kontynuuj",
-  "Could not save settings": "Nie udało się zapisać ustawień"
+  "Could not save settings": "Nie udało się zapisać ustawień",
+  "GPS date offset": "Przesunięcie daty GPS",
+  "days": "dni"
 }

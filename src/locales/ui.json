@@ -1695,6 +1695,14 @@
     "Could not save settings": [
       "Impossible d’enregistrer les réglages",
       "No se pudieron guardar los ajustes"
+    ],
+    "GPS date offset": [
+      "Décalage date GPS",
+      "Desfase fecha GPS"
+    ],
+    "days": [
+      "jours",
+      "días"
     ]
   },
   "language_names": {

@@ -5,7 +5,7 @@ enum {P_CLOSED,P_HOME,P_SETTINGS,P_TRIP,P_PLACES,P_NEARBY,P_NEARBY_LIST,P_STOP,P
 /* Settings IDs remain stable; categories only control navigation and presentation. */
 static const struct {const char*title;int count,rows[9];} settings_groups[]={
  {"Display",9,{DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,1,17,18,8,9}}, {"Personalisation",5,{26,10,11,AP_EDIT_COLOURS,AP_SAVED_THEMES}}, {"Navigation",8,{2,3,4,16,19,20,21,23}},
- {"Intelligent Navigation",8,{12,NI_SET_MODE,13,14,NI_SET_DEST,NI_SET_TRAFFIC,NI_SET_USUAL,15}}, {"System",6,{7,22,5,24,25,6}},
+ {"Intelligent Navigation",8,{12,NI_SET_MODE,13,14,NI_SET_DEST,NI_SET_TRAFFIC,NI_SET_USUAL,15}}, {"System",7,{7,22,5,24,25,6,DATE_OFFSET_ROW}},
  {"Edit colours",7,{27,28,29,30,31,AP_RESET_PALETTE,AP_KEEP_COLOURS}},
  {"Saved themes",4,{AP_SLOT,AP_SLOT_SAVE,AP_SLOT_LOAD,AP_SLOT_DELETE}}
 };
@@ -202,7 +202,7 @@ static void menu_pair(u32 now){
  copystr(menu_pair_name,sizeof(menu_pair_name),btui.device);menu_push(P_PAIR,0,now);
 }
 static void setting_adjust(int code,u32 now){
- (void)now;int row=settings_row(sheet_page,sheet_focus);if(row>=NI_SET_MODE&&row<=NI_SET_USUAL){ni_settings_adjust(row,code);return;}if(display_calibration_row(row)){display_calibration_adjust(row,code);return;}if(row==AP_SLOT){appearance_slot_move(code);return;}if(row>=0&&row<SETTING_COUNT){set_focus=row;settings_key(code);}
+ (void)now;int row=settings_row(sheet_page,sheet_focus);if(row==DATE_OFFSET_ROW){date_offset_adjust(code);return;}if(row>=NI_SET_MODE&&row<=NI_SET_USUAL){ni_settings_adjust(row,code);return;}if(display_calibration_row(row)){display_calibration_adjust(row,code);return;}if(row==AP_SLOT){appearance_slot_move(code);return;}if(row>=0&&row<SETTING_COUNT){set_focus=row;settings_key(code);}
 }
 static int menu_itinerary_index(void){
  const struct TripState*itinerary=trip_itinerary();
@@ -356,7 +356,7 @@ static void menu_key(int code,u32 now){
    }else{appearance_commit_local(&appearance_draft);menu_back(now);}
   }
   else if(row==15){confirm_kind=2;menu_push(P_CONFIRM,1,now);}
-  else if(row==25){setting_adjust(K_ENTER,now);}
+  else if(row==25||row==DATE_OFFSET_ROW){setting_adjust(K_ENTER,now);}
   else if(row>=12){setting_adjust(K_RIGHT,now);}
   else setting_adjust(K_ENTER,now);return;
  }
@@ -857,6 +857,14 @@ static void settings_content(int page,struct HudBox b,int selected,int opacity,u
   if(i==AP_SAVED_THEMES||i==AP_SLOT_SAVE||i==AP_SLOT_LOAD||i==AP_SLOT_DELETE){
    const char *action=i==AP_SAVED_THEMES?"Saved themes":i==AP_SLOT_SAVE?"Save palette":i==AP_SLOT_LOAD?"Load theme":"Delete";
    row_text(b,y+2,focus,selected,ui_tr(action),i==AP_SAVED_THEMES?">":"",alpha,1,row_h);
+   continue;
+  }
+  if(i==DATE_OFFSET_ROW){
+   char value[96];const char*v=date_offset_value(value);
+   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
+   struct RowPair p=pair_layout(b,1,ui_tr("GPS date offset"),v,1);
+   pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,
+             pref.date_offset_days> -CLIO_DATE_OFFSET_LIMIT,pref.date_offset_days<CLIO_DATE_OFFSET_LIMIT);
    continue;
   }
   if(i>=AP_EDIT_COLOURS){

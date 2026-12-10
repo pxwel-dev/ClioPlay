@@ -252,6 +252,21 @@ and splash use the unit's UTC clock plus the saved local offset. Automatic
 timezone/DST updates also affect the schedule through that offset. With no valid
 clock, retain the saved palette, defaulting to Night.
 
+**GPS date offset:** Settings → System → GPS date offset. OK toggles between
+no correction and +7,168 days (the 1,024-week receiver rollover); left/right
+adjust by one day. Calendar correction is opt-in and saved locally. Live
+GPS-based solar/DST calculations and Link date presentation use it; raw
+mobility timestamps, model files and learned keys are not rewritten. The
+weekly display rotates for arbitrary day offsets; a rollover changes no
+weekday. The learner continues to use the raw, stable weekly categories.
+If a receiver later changes its reported epoch, re-evaluate the offset;
+this setting is not an automatic mixed-era history migration. Before GPS
+fix, the splash still uses its existing RTC fallback.
+
+A committed mobility journey is authoritative for its shutdown receipt.
+Receipt-only sessions (e.g. learning disabled) remain separate; GPS gaps
+are not fabricated as travelled distance. Existing files remain readable.
+
 `tests/auto-theme.c` covers exact boundaries, midnight wrap, local offsets,
 missing/corrupt preferences, persistence, controls and manual overrides.
 `tests/splash.c` verifies the schedule against actual splash framebuffer output.

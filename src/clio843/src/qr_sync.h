@@ -404,6 +404,19 @@ static int qr_sync_build(void){
  qr_put_bytes(qr_sync_buf, &qr_sync_len, QR_SYNC_MAX_BYTES, packed_prefs, 12);
 
  static u8 sec[640];
+ /* TLV 0x07 v1: signed calendar offset in days and serials for the most
+  * recent learned journeys in the same order as 0x04. No raw epoch rewrite. */
+ {
+  int p=0;unsigned count=ni_history_enabled()?(mob.n<6u?mob.n:6u):0u;
+  qr_put_u8(sec,&p,sizeof(sec),1);
+  qr_put_u16(sec,&p,sizeof(sec),(u16)(s16)pref.date_offset_days);
+  qr_put_u8(sec,&p,sizeof(sec),(u8)count);
+  for(unsigned k=0;k<count;k++){
+   unsigned idx=(mob.head+MOB_JOURNEYS-1u-k)%MOB_JOURNEYS;
+   qr_put_u32(sec,&p,sizeof(sec),mob.journey[idx].serial);
+  }
+  (void)qr_append_tlv(0x07,sec,p);
+ }
  /* Appearance is a bounded optional section, ahead of variable-size data. */
  appearance_init();ap_pack(&appearance,sec);(void)qr_append_tlv(0x06,sec,AP_BYTES);
 

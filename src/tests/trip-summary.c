@@ -214,8 +214,27 @@ int main(void){
  vehicle_can.user_state=1;
  assert(ts_service(arr_t+6300u,1)==0&&!ts_active);
 
- /* 8. Settings -> System has 6 rows including Trip summary (row 22), Fast wake (24), Sleep timeout (25). */
- assert(settings_groups[4].count==6&&settings_row(P_SET_SYSTEM,1)==22&&settings_row(P_SET_SYSTEM,3)==24&&settings_row(P_SET_SYSTEM,4)==25);
+ /* 8. Settings -> System has 7 rows including Trip summary (row 22), Fast wake (24), Sleep timeout (25). */
+ assert(settings_groups[4].count==7&&settings_row(P_SET_SYSTEM,1)==22&&settings_row(P_SET_SYSTEM,3)==24&&settings_row(P_SET_SYSTEM,4)==25);
+
+ /* A committed learned drive owns its distance, duration, raw end epoch,
+  * and serial; repeated finalisation cannot extend it during QR countdown. */
+ struct TripReceipt old_receipt=ts_last;
+ struct MobJourney committed={0};
+ committed.origin=(struct MobPoint){5499000,-160000};
+ committed.dest=(struct MobPoint){5501450,-169420};
+ committed.depart=mob_epoch(2007,4,25,16,30,0);
+ committed.distance=11910u;committed.duration=750u;committed.serial=42u;
+ ts_live.cur.dist_m=14162u;ts_live.cur.dur_s=900u;
+ ts_commit_mobility_receipt(&committed);
+ ts_finalize_receipt(arr_t+6400u,0);
+ assert(ts_last.dist_m==11910u&&ts_last.dur_s==750u&&ts_last.journey_serial==42u);
+ assert(ts_last.end_epoch==committed.depart+750u&&ts_last.has_time);
+ ts_finalize_receipt(arr_t+6450u,0);assert(ts_last.dur_s==750u);
+ ts_load();assert(ts_last.journey_serial==42u&&ts_last.dist_m==11910u);
+ u8 receipt_wire[96];int receipt_len=ts_encode_tlv05(receipt_wire,sizeof(receipt_wire));
+ assert(receipt_len>=42&&receipt_wire[receipt_len-4]==42&&receipt_wire[receipt_len-3]==0);
+ ts_live.history_committed=0;ts_live.cur=old_receipt;ts_last=old_receipt;ts_save();
 
  /* 9. Corrupt lasttrip.dat rejected safely. */
  FILE*f=fopen(LASTTRIP_PATH,"r+b");assert(f);fseek(f,10,SEEK_SET);fputc(0xff,f);fclose(f);

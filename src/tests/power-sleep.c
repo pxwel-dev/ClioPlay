@@ -388,7 +388,8 @@ int main(void){
  assert(sleep_should_prompt_resume_trip(0, 100000u, 100010u) == 1);
 
  /* 7. System Settings group layout, Trip Summary Suspend label & persistence round-trip. */
- assert(settings_groups[4].count == 6);
+ assert(settings_groups[4].count == 7);
+ assert(settings_row(P_SET_SYSTEM, 6) == DATE_OFFSET_ROW);
  assert(settings_row(P_SET_SYSTEM, 3) == 24);
  assert(settings_row(P_SET_SYSTEM, 4) == 25);
  pref.language = 0;

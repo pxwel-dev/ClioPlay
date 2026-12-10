@@ -4,17 +4,31 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## New in v4.5.0 — Intelligent Navigation
+## New in v4.5.0: Intelligent Navigation 2.0
 
-Intelligent Navigation is enabled by default after a one-time stationary notice on fresh installations and upgrades. ClioPlay learns locally from driving history, starts sufficiently supported guidance automatically and offers traffic or familiar-route alternatives that you can choose simply by driving. Parking and familiar stops always require your approval. Manage learning and autonomy in **Settings → Intelligent Navigation**.
+ClioPlay learns your driving habits, familiar destinations, preferred routes and historical traffic patterns directly on the head unit, entirely offline.
 
-| Automatic destination guidance | Passive traffic diversion |
+Choose how much control ClioPlay has over your navigation through three progressively autonomous modes:
+
+| Navigation mode | Behaviour |
 | --- | --- |
-| ![The one-time Intelligent Navigation notice, automatic destination guidance and physical BACK cancellation](src/docs/demo/v450-automatic-destination.gif) | ![Historical traffic offer with estimated saving and remaining distance to the fork; both original and alternative branches shown](src/docs/demo/v450-traffic-passive.gif) |
+| **Manual** | You remain in full control. ClioPlay learns from your journeys without proactively offering suggestions. |
+| **Assisted (Passive)** | ClioPlay suggests familiar destinations, parking, stops and alternative routes. Accept suggestions manually or select an alternative route simply by driving towards it. |
+| **Intelligent (Automatic)** | ClioPlay can automatically start destination guidance, avoid predicted traffic and select familiar routes when sufficient confidence and safety checks are met. |
 
-| Passive usual-route choice | Timed invitations, familiar stops and fuel |
+Intelligent mode is enabled by default after a one-time stationary notice on fresh installations and upgrades. Automatic actions can be cancelled or undone, and individual automation features can be disabled while retaining their assisted behaviour. Parking and familiar stops always require your approval.
+
+Manage your preferred level of autonomy in **Settings → Intelligent Navigation**.
+
+### Intelligent Navigation in action
+
+| Passive suggestion and Automatic guidance to familiar destinations | Avoid predicted traffic by choosing an alternative road |
 | --- | --- |
-| ![Usual-route offer with signed journey-time comparison and both branch outcomes](src/docs/demo/v450-usual-passive.gif) | ![Review familiar parking, let an invitation expire, review a stop using BACK in BT CTRL, and find fuel](src/docs/demo/v450-timed-stops-and-fuel.gif) |
+| ![ClioPlay learns your regular destinations, automatically starts guidance and allows cancellation using BACK](src/docs/demo/v450-automatic-destination.gif) | ![ClioPlay predicts traffic from previous journeys and offers an alternative route with estimated time savings](src/docs/demo/v450-traffic-passive.gif) |
+
+| Follow your usual route without pressing a button | Review suggested destinations, parking and familiar stops |
+| --- | --- |
+| ![ClioPlay recognises your preferred routes and lets you choose between them simply by driving](src/docs/demo/v450-usual-passive.gif) | ![Review timed navigation invitations, familiar parking and stops, or manually find nearby fuel](src/docs/demo/v450-timed-stops-and-fuel.gif) |
 
 The clips use simulated GPS and controlled history on real UK maps; the countdown in the timed-invitations clip is accelerated for demonstration. [How intelligent navigation works](src/docs/intelligent-navigation.md)
 
@@ -26,7 +40,7 @@ See the custom palettes, motorway guidance, phone sync and route comparison on r
 | --- | --- |
 | ![Explore six new presets, edit Night colours, save two themes and reload a custom palette](src/docs/demo/personalisation.gif) | ![Motorway signs and lane arrows around Manchester in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
 
-| Send a trip from your phone | Compare routes and manage stops |
+| Send a trip from your phone and sync to phone | Compare routes and manage stops |
 | --- | --- |
 | ![ClioPlay Link sends a multi-stop trip and syncs with the car](src/docs/demo/v300-clioplay-link.gif) | ![Comparing routes, opening the itinerary and avoiding motorways in Manchester](src/docs/demo/v400-route-preview.gif) |
 

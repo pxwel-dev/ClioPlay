@@ -141,6 +141,7 @@ int main(void){
  mob_ml.hazards[0].count = 5; mob_ml.hazards[0].cold_count = 2;
  mob_ml.reserved_ui[0]=85;mob_ml.reserved_ui[1]=30; /* must not be exported */
 
+ pref.date_offset_days=CLIO_DATE_ROLLOVER_DAYS;
  /* 3. Start floating QR pill via CLP3:Q:S and verify frame stream + exact binary reassembly! */
  assert(phone_qr_command('S', 0) == 1);
  assert(qr_pill_active == 1);
@@ -185,13 +186,16 @@ int main(void){
  assert(memcmp(reassembled + 17, exp_prefs, 12) == 0);
 
  int pos = 29, payload_end = rlen - 2;
- int seen_faves = 0, seen_trip = 0, seen_recents = 0, seen_insights = 0;
+ int seen_faves = 0, seen_trip = 0, seen_recents = 0, seen_insights = 0, seen_calendar=0;
  while(pos + 3 <= payload_end){
   u8 tag = reassembled[pos];
   u16 blen = rd_u16(reassembled + pos + 1);
   const u8* body = reassembled + pos + 3;
   assert(pos + 3 + blen <= payload_end);
-  if(tag == 0x01){
+  if(tag==0x07){
+   seen_calendar=1;assert(blen==28&&body[0]==1&&rd_s16(body+1)==7168&&body[3]==6);
+   for(unsigned i=0;i<6;i++)assert(rd_u32(body+4+i*4)==12u-i);
+  }else if(tag == 0x01){
    seen_faves = 1;
    assert(body[0] == 4);
   }else if(tag == 0x02){
@@ -219,7 +223,8 @@ int main(void){
   pos += 3 + blen;
  }
  assert(pos == payload_end);
- assert(seen_faves && seen_trip && seen_recents && seen_insights);
+ assert(seen_faves && seen_trip && seen_recents && seen_insights && seen_calendar);
+ pref.date_offset_days=0;
 
  /* Optional visual + CoreImage PPM dump of floating pill! */
  const char* dump_dir = getenv("QR_DUMP_DIR");

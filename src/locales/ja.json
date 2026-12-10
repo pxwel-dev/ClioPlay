@@ -417,5 +417,7 @@
   "Change or disable it in Settings.": "設定で変更・無効化できます。",
   "Driving settings": "走行設定",
   "Continue": "続ける",
-  "Could not save settings": "設定を保存できませんでした"
+  "Could not save settings": "設定を保存できませんでした",
+  "GPS date offset": "GPS日付補正",
+  "days": "日"
 }

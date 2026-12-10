@@ -417,5 +417,7 @@
   "Change or disable it in Settings.": "Ayarlardan değiştirin veya kapatın.",
   "Driving settings": "Sürüş ayarları",
   "Continue": "Devam et",
-  "Could not save settings": "Ayarlar kaydedilemedi"
+  "Could not save settings": "Ayarlar kaydedilemedi",
+  "GPS date offset": "GPS tarih farkı",
+  "days": "gün"
 }

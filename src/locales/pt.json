@@ -417,5 +417,7 @@
   "Change or disable it in Settings.": "Altere ou desative nas definições.",
   "Driving settings": "Definições de condução",
   "Continue": "Continuar",
-  "Could not save settings": "Não foi possível guardar as definições"
+  "Could not save settings": "Não foi possível guardar as definições",
+  "GPS date offset": "Desvio da data GPS",
+  "days": "dias"
 }

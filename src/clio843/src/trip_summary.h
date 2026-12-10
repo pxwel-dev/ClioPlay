@@ -31,6 +31,7 @@ struct TripReceipt {
  u16 avg_mph10,max_mph10;
  s32 start_lat,start_lon,end_lat,end_lon;
  char dest_name[64];
+ u32 journey_serial; /* 0 = receipt-only or legacy */
 };
 
 struct TripReceiptDisk {
@@ -43,8 +44,12 @@ struct TripReceiptDisk {
  u32 crc;
 };
 
+/* Optional trailer, backward compatible with the original CTL1 reader. */
+#define TS_ID_MAGIC 0x31444954u
+struct TripReceiptIdDisk {u32 magic,serial,check;};
+
 static struct {
- int started;
+ int started,history_committed;
  u32 start_ms,last_gps_ms,moving_ms;
  s32 prev_lat,prev_lon;
  int prev_valid;
@@ -73,6 +78,8 @@ static void ts_load(void){
  long fd=s_open(LASTTRIP_PATH,O_RDONLY_,0);
  if(fd<0)return;
  long n=s_read((int)fd,&d,sizeof(d));
+ struct TripReceiptIdDisk id;
+ long id_n=n==(long)sizeof(d)?s_read((int)fd,&id,sizeof(id)):0;
  s_close((int)fd);
  if(n!=(long)sizeof(d))return;
  if(d.magic[0]!='C'||d.magic[1]!='T'||d.magic[2]!='L'||d.magic[3]!='1'||d.ver!=1)return;
@@ -86,6 +93,8 @@ static void ts_load(void){
  ts_last.dur_s=d.dur_s;
  ts_last.moving_s=d.moving_s;
  ts_last.end_epoch=d.end_epoch;
+ if(id_n==(long)sizeof(id)&&id.magic==TS_ID_MAGIC&&id.check==(ts_crc32(&id,sizeof(id)-sizeof(id.check))^d.crc))
+  ts_last.journey_serial=id.serial;
  ts_last.avg_mph10=d.avg_mph10;
  ts_last.max_mph10=d.max_mph10;
  ts_last.start_lat=d.start_lat;ts_last.start_lon=d.start_lon;
@@ -108,7 +117,11 @@ static void ts_save(void){
  d.crc=ts_crc32(&d,(unsigned)(sizeof(d)-sizeof(d.crc)));
  long fd=s_open(LASTTRIP_PATH,O_WRONLY_|O_CREAT_|O_TRUNC_,0644);
  if(fd<0)return;
- (void)s_write((int)fd,&d,sizeof(d));
+ if(mob_write_all((int)fd,&d,sizeof(d))&&ts_last.journey_serial){
+  struct TripReceiptIdDisk id={TS_ID_MAGIC,ts_last.journey_serial,0};
+  id.check=ts_crc32(&id,sizeof(id)-sizeof(id.check))^d.crc;
+  (void)mob_write_all((int)fd,&id,sizeof(id));
+ }
  s_close((int)fd);
 }
 
@@ -126,6 +139,11 @@ static u16 ts_compute_avg_mph10(u32 dist_m,u32 dur_s){
 
 static void ts_track_gps(u32 now){
  if(!gps.fix)return;
+ if(ts_live.history_committed){
+  if(ts_active||gps.mph10<32)return;
+  ts_reset_live();
+ }
+
  if(trip.active&&trip.count>0){
   const char*dn=trip.target[trip.count-1].name;
   if(dn&&dn[0])copystr(ts_live.cur.dest_name,sizeof(ts_live.cur.dest_name),dn);
@@ -170,12 +188,33 @@ static void ts_track_gps(u32 now){
 }
 
 static int ts_live_meaningful(void){
+ if(ts_live.history_committed)return 1;
  if(!ts_live.started)return 0;
  return ts_live.cur.dist_m>=TRIP_SUMMARY_MIN_M||(ts_live.cur.dur_s>=TRIP_SUMMARY_MIN_S&&ts_live.cur.dist_m>=50u);
 }
 
+static void ts_commit_mobility_receipt(const struct MobJourney*j){
+ if(!j||!j->serial)return;
+ struct TripReceipt*r=&ts_live.cur;
+ ts_live.started=1;ts_live.history_committed=1;
+ r->valid=1;r->has_coords=1;r->journey_serial=j->serial;
+ r->dist_m=j->distance;r->dur_s=j->duration;
+ if(r->moving_s>r->dur_s)r->moving_s=r->dur_s;
+ r->avg_mph10=ts_compute_avg_mph10(r->dist_m,r->dur_s);
+ r->start_lat=j->origin.lat;r->start_lon=j->origin.lon;
+ r->end_lat=j->dest.lat;r->end_lon=j->dest.lon;
+ r->has_time=j->depart!=MOB_UNKNOWN&&j->depart<=CLIO_DATE_MAX&&j->duration<=CLIO_DATE_MAX-j->depart;
+ r->end_epoch=r->has_time?j->depart+j->duration:0;
+ const char*name=qr_mob_place_name(r->end_lat,r->end_lon);
+ if(name&&name[0])copystr(r->dest_name,sizeof(r->dest_name),name);
+}
+
 static void ts_finalize_receipt(u32 now,int completed){
  if(!ts_live_meaningful())return;
+ if(ts_live.history_committed){
+  if(completed)ts_live.cur.completed=1u;
+  ts_last=ts_live.cur;ts_save();return;
+ }
  ts_live.cur.dur_s=udiv32(now-ts_live.start_ms,1000u);
  if(ts_live.cur.dur_s<ts_live.cur.moving_s)ts_live.cur.dur_s=ts_live.cur.moving_s;
  if(!ts_live.cur.dur_s)ts_live.cur.dur_s=1u;
@@ -222,11 +261,12 @@ static int ts_encode_tlv05(u8*out,int cap){
  qr_put_s32(out,&p,cap,r->start_lon);
  qr_put_s32(out,&p,cap,r->end_lat);
  qr_put_s32(out,&p,cap,r->end_lon);
- int nlen=qr_utf8_trunc_len(r->dest_name,32);
- if(p+1+nlen>cap)nlen=cap-p-1;
- if(nlen<0)nlen=0;
+ int tail=r->journey_serial&&cap>=42?4:0;
+ int budget=cap-p-1-tail;if(budget>32)budget=32;if(budget<0)budget=0;
+ int nlen=qr_utf8_trunc_len(r->dest_name,budget);
  qr_put_u8(out,&p,cap,(u8)nlen);
  qr_put_bytes(out,&p,cap,(const u8*)r->dest_name,nlen);
+ if(tail)qr_put_u32(out,&p,cap,r->journey_serial);
  return p;
 }
 

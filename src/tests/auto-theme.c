@@ -88,6 +88,24 @@ int main(void){
   gps.hour=18;gps.min=0;assert(auto_is_night()==1);
  }
 
+ /* GPS week rollover: real date 2026-12-09 from receiver 2007-04-25.
+  * Verify display/DST/solar consumers use corrected time without touching ML. */
+ parse_ddmmyy("250407");assert(gps.year==2007&&gps.mon==4&&gps.day==25);
+ gps.hour=12;gps.min=34;gps.sec=56;
+ u32 raw=mob_epoch(2007,4,25,12,34,56);
+ pref.date_offset_days=0;assert(!clock_gps_epoch());
+ date_offset_adjust(K_ENTER);assert(pref.date_offset_days==7168);
+ assert(gps_calendar_epoch(12,34,56)==mob_epoch(2026,12,9,12,34,56));
+ assert(clock_gps_epoch()==mob_epoch(2026,12,9,12,34,56)+CLIO_DATE_UNIX_BASE);
+ assert(day_of_year0()==clio_day_of_year(2026,12,9));
+ assert(mob_day(raw)==mob_day(gps_calendar_epoch(12,34,56)));
+ assert(gps.year==2007&&gps.mon==4&&gps.day==25);
+ save_prefs();pref.date_offset_days=0;load_prefs();assert(pref.date_offset_days==7168);
+ date_offset_adjust(K_ENTER);assert(pref.date_offset_days==0);
+ assert(clio_date_shift(0,-1)==CLIO_DATE_UNKNOWN);
+ assert(clio_date_shift(CLIO_DATE_MAX,1)==CLIO_DATE_UNKNOWN);
+ assert(clio_date_shift(CLIO_DATE_UNKNOWN,7168)==CLIO_DATE_UNKNOWN);
+
  // Legacy prefs.ini upgrade: untouched defaults enable Solar; custom times stay Custom.
  preferences("version=8\ntheme=2\nbright=60\n");
  load_prefs();assert(pref.day_start==420&&pref.night_start==1080&&pref.bright==60&&pref.auto_solar==1);

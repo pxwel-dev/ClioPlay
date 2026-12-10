@@ -417,5 +417,7 @@
   "Change or disable it in Settings.": "אפשר לשנות או לכבות בהגדרות.",
   "Driving settings": "הגדרות נהיגה",
   "Continue": "המשך",
-  "Could not save settings": "לא ניתן לשמור את ההגדרות"
+  "Could not save settings": "לא ניתן לשמור את ההגדרות",
+  "GPS date offset": "היסט תאריך GPS",
+  "days": "ימים"
 }

@@ -417,5 +417,7 @@
   "Change or disable it in Settings.": "可在设置中更改或关闭。",
   "Driving settings": "驾驶设置",
   "Continue": "继续",
-  "Could not save settings": "无法保存设置"
+  "Could not save settings": "无法保存设置",
+  "GPS date offset": "GPS 日期偏移",
+  "days": "天"
 }

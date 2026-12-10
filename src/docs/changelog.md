@@ -1,6 +1,38 @@
 # Changelog
 
-## Version 4.5.1 — installer target recovery
+## Version 4.5.2 - installer target recovery
+
+### GPS date and time
+
+- Added configurable GPS date correction under Settings → System.
+- Added support for the 1,024-week GPS rollover affecting older Carminat TomTom receivers.
+- Corrected calendar dates used by automatic timezone, daylight saving and solar day/night calculations.
+- Date correction operates offline and persists across restarts, without requiring phone synchronisation.
+- Existing driving history and learned navigation patterns are preserved.
+
+### Driving Insights
+
+- Improved consistency between Trip Summary and learned journey distance and duration measurements.
+- Fixed discrepancies between headline driving statistics and recent journeys.
+- Improved journey identification and duplicate detection, preventing repeated journeys to familiar destinations from being incorrectly discarded.
+- Improved chronological ordering of recent drives.
+- Preserved separately saved trip receipts without inflating learned driving statistics.
+
+### ClioPlay Link
+
+- Added support for GPS date correction received directly from the Carminat.
+- Corrected historical journey date presentation following synchronisation.
+- Improved driving history and trip receipt reconciliation.
+- Extended the QR synchronisation protocol while maintaining backward compatibility.
+
+### Reliability and maintenance
+
+- Added regression coverage for GPS rollover, calendar arithmetic, journey deduplication and QR protocol compatibility.
+- Added translations for the new settings across all 18 supported languages.
+- Existing maps, preferences, favourites and learned driving data remain compatible with software-only updates.
+
+
+## Version 4.5.1 - installer target recovery
 
 - Improved SD-card discovery on Windows with native drive and volume queries,
   plus mounted-volume fallback on macOS and Linux.
@@ -11,7 +43,7 @@
   confirmation, verified staging and rollback protections remain in place.
 - No changes to on-device navigation, map formats or driving-history data.
 
-## Version 4.5.0 — Intelligent Navigation
+## Version 4.5.0 - Intelligent Navigation 2.0
 
 Software-only update; compatible Global navigation packs, saved trips, places,
 appearance settings, Bluetooth pairings and driving history are retained.
@@ -39,7 +71,7 @@ appearance settings, Bluetooth pairings and driving history are retained.
 Historical traffic is not live traffic; automatic actions require sufficient
 independent evidence and calibration. See the [Intelligent Navigation guide](intelligent-navigation.md).
 
-## Version 4.4.0 — desktop installer
+## Version 4.4.0 - desktop installer
 
 - One shared desktop publication for Windows x64, macOS x64/arm64 and Linux
   x64/arm64. First-run setup uses user-installed Miniforge or compatible existing

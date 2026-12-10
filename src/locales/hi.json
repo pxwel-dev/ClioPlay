@@ -417,5 +417,7 @@
   "Change or disable it in Settings.": "सेटिंग्स में बदलें या बंद करें।",
   "Driving settings": "ड्राइविंग सेटिंग्स",
   "Continue": "जारी रखें",
-  "Could not save settings": "सेटिंग्स सहेजी नहीं जा सकीं"
+  "Could not save settings": "सेटिंग्स सहेजी नहीं जा सकीं",
+  "GPS date offset": "GPS तारीख़ ऑफ़सेट",
+  "days": "दिन"
 }

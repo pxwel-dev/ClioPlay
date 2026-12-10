@@ -499,7 +499,7 @@ static void settings_categories(void){
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
  }
  unsigned seen=1u; /* retired ordinary brightness ID 0 */
- int calibration_seen=0,ni_seen=0;
+ int calibration_seen=0,ni_seen=0,date_seen=0;
  for(int g=0;g<SETTINGS_GROUP_COUNT;g++){
   choose(g+bt_off);assert(sheet_page==P_SET_DISPLAY+g&&sheet_focus==0&&screen==SCR_SET);
   key_handle(K_UP);assert(sheet_focus==menu_count(sheet_page)-1);
@@ -554,6 +554,34 @@ static void settings_categories(void){
     if(id==NI_SET_TRAFFIC)assert(pref.nav_auto_traffic!=ot);
     if(id==NI_SET_USUAL)assert(pref.nav_auto_usual!=ou);
     pref.nav_autonomy=old;pref.nav_auto_dest=od;pref.nav_auto_traffic=ot;pref.nav_auto_usual=ou;
+   }else if(id==DATE_OFFSET_ROW){
+    assert(sheet_page==P_SET_SYSTEM&&row==6&&!date_seen);
+    date_seen=1;
+    int old=pref.date_offset_days;
+    pref.date_offset_days=0;
+
+    key_handle(K_ENTER);
+    assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS);
+
+    key_handle(K_RIGHT);
+    assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS+1);
+
+    key_handle(K_LEFT);
+    assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS);
+
+    key_handle(K_ENTER);
+    assert(pref.date_offset_days==0);
+
+    key_handle(K_LEFT);
+    assert(pref.date_offset_days==-1);
+
+    key_handle(K_RIGHT);
+    assert(pref.date_offset_days==0);
+
+    pref.date_offset_days=old;
+    clock_next_ms=0;
+    clock_valid=0;
+    solar_cache.valid=0;
    }else if(id==AP_SAVED_THEMES){
     key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&sheet_focus==0);
     key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row);
@@ -564,7 +592,7 @@ static void settings_categories(void){
   }
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g+bt_off);
  }
- assert(seen==0xffffffffu&&calibration_seen==15&&ni_seen==15);
+ assert(seen==0xffffffffu&&calibration_seen==15&&ni_seen==15&&date_seen==1);
  choose(3+bt_off);choose(7);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
  key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==7);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3+bt_off);

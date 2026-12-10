@@ -487,10 +487,11 @@ static int fb_flush(void){long fd=s_open(FB_PATH,O_WRONLY_|O_CREAT_,0666);if(fd<
 #include "power_sleep.h"
 
 enum { THEME_DAY=0, THEME_NIGHT=1, THEME_AUTO=2 };
-struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,trip_summary,lane_guidance,fast_wake,sleep_timeout,bt_ctrl,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual;};
-static struct Prefs pref={50,0,0,1,0,THEME_AUTO,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,1,1,1,0,1,1,1,0,0,0,1,1,0,SLEEP_TIMEOUT_DEFAULT_M,0,2,1,1,1};
+struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,trip_summary,lane_guidance,fast_wake,sleep_timeout,bt_ctrl,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual,date_offset_days;};
+static struct Prefs pref={50,0,0,1,0,THEME_AUTO,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,1,1,1,0,1,1,1,0,0,0,1,1,0,SLEEP_TIMEOUT_DEFAULT_M,0,2,1,1,1,0};
 /* Independent migration marker; do not repurpose the packed Link settings.
  * The notice gates recording and history-derived assistance until acknowledged. */
+#include "date_offset.h"
 #define NI_PREF_SCHEMA 1
 static int ni_pref_schema=NI_PREF_SCHEMA,ni_notice_pending=0,ni_notice_startup_arm=0;
 static int ni_history_enabled(void){return pref.learn_history&&!ni_notice_pending;}
@@ -538,6 +539,7 @@ static int pref_sleep_timeout_clamped=0;
 static int prefs_last_write_ok;
 static void save_prefs(void);
 static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq)return;*eq++=0;
+ if(streq(ln,"dateoffsetdays")){pref.date_offset_days=clio_date_parse_offset(eq);return;}
  if(streq(ln,"daybright")){display_brightness[0]=display_brightness_clamp(display_percent_parse(eq));return;}
  if(streq(ln,"nightbright")){display_brightness[1]=display_brightness_clamp(display_percent_parse(eq));return;}
  if(streq(ln,"daycontrastpct")){display_contrast[0]=display_percent_parse(eq);return;}
@@ -581,7 +583,7 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"tripsummary"))pref.trip_summary=v?1:0;
  else if(streq(ln,"laneguidance"))pref.lane_guidance=v?1:0;
  else if(streq(ln,"fastwake"))pref.fast_wake=v?1:0;}
-static void load_prefs(void){pref.bright=50;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[4096],ln[128];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
+static void load_prefs(void){pref.date_offset_days=0;pref.bright=50;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[4096],ln[128];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
  for(int m=0;m<2;m++)if(display_brightness[m]<0)display_brightness[m]=pref.bright;
  pref.bright=display_brightness[theme_resolved?1:0];
  if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(manual_zoom<0)manual_zoom=0;if(manual_zoom>MAX_EXPLORE_ZOOM)manual_zoom=MAX_EXPLORE_ZOOM;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}if(appearance.enabled&&appearance_preset_index()==AP_CUSTOM&&!appearance_custom.enabled)appearance_custom=appearance;if(!appearance_catalog_seen&&appearance_custom.enabled&&!appearance_library.slot[0].enabled)
@@ -603,6 +605,7 @@ static void save_prefs(void){char b[4096];b[0]=0;appendstr(b,sizeof(b),"version=
  appendstr(b,sizeof(b),"\nnightcontrastpct=");append_int(b,sizeof(b),display_contrast_clamp(display_contrast[1]));
  appendstr(b,sizeof(b),"\nhudtopswap=");append_int(b,sizeof(b),pref.top_swap);
  appendstr(b,sizeof(b),"\nhudbottomswap=");append_int(b,sizeof(b),pref.bottom_swap);
+ appendstr(b,sizeof(b),"\ndateoffsetdays=");append_int(b,sizeof(b),pref.date_offset_days);
  appendstr(b,sizeof(b),"\nnavschema=");append_int(b,sizeof(b),ni_pref_schema);
  appendstr(b,sizeof(b),"\nnavnotice=");append_int(b,sizeof(b),ni_notice_acknowledged());
  appendstr(b,sizeof(b),"\nlearnhistory=");append_int(b,sizeof(b),pref.learn_history);
@@ -728,11 +731,21 @@ static void parse_hhmmss(const char*s){
  if(hour>23||minute>59||second>60)return;
  gps.hour=hour;gps.min=minute;gps.sec=second;
 }
-static void parse_ddmmyy(const char*s){if(slen(s)<6)return;gps.day=(s[0]-'0')*10+s[1]-'0';gps.mon=(s[2]-'0')*10+s[3]-'0';gps.year=2000+(s[4]-'0')*10+s[5]-'0';}
+static void parse_ddmmyy(const char*s){
+ for(int i=0;i<6;i++)if(!s[i]||s[i]<'0'||s[i]>'9'){gps.day=gps.mon=gps.year=0;return;}
+ int d=(s[0]-'0')*10+s[1]-'0',m=(s[2]-'0')*10+s[3]-'0',y=2000+(s[4]-'0')*10+s[5]-'0';
+ if(d<1||d>clio_month_days(y,m)){gps.day=gps.mon=gps.year=0;return;}
+ gps.day=d;gps.mon=m;gps.year=y;
+}
 
 /* Calendar helpers are shared with the offline local clock. */
-static int leap_year(int y){return clio_leap_year(y);}
-static int day_of_year0(void){return clio_day_of_year(gps.year,gps.mon,gps.day);}
+static u32 mob_epoch(int,int,int,int,int,int);
+/* Keep the receiver date raw in gps and mobility. Only calendar consumers
+ * see the configured offset, so all existing epochs and model keys survive. */
+static u32 gps_calendar_epoch(int h,int m,int s){
+ return clio_date_shift(mob_epoch(gps.year,gps.mon,gps.day,h,m,s),pref.date_offset_days);
+}
+static int day_of_year0(void){u32 t=gps_calendar_epoch(0,0,0);return t<631152000u?-1:clio_date_doy(t);}
 #include "global_clock.h"
 static int phone_clock_valid=0;
 static u32 phone_clock_utc=0,phone_clock_ms=0;
@@ -5406,7 +5419,22 @@ static const char* units_value(void){return pref.units==1?ui_tr("Metric"):pref.u
 /* Four explicit local calibration settings. The original ordinary ID 0 is
  * retained for the old flat settings handler and fixture compatibility. */
 enum {DISPLAY_DAY_BRIGHT=AP_SLOT_DELETE+1,DISPLAY_NIGHT_BRIGHT,
-      DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,NI_SET_MODE,NI_SET_DEST,NI_SET_TRAFFIC,NI_SET_USUAL};
+      DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,NI_SET_MODE,NI_SET_DEST,NI_SET_TRAFFIC,NI_SET_USUAL,DATE_OFFSET_ROW};
+static const char*date_offset_value(char b[96]){
+ if(!pref.date_offset_days)return ui_tr("Off");
+ b[0]=0;if(pref.date_offset_days>0)appendstr(b,96,"+");
+ append_int(b,96,pref.date_offset_days);appendstr(b,96," ");appendstr(b,96,ui_tr("days"));return b;
+}
+static void date_offset_adjust(int code){
+ if(code!=K_ENTER&&code!=K_LEFT&&code!=K_RIGHT)return;
+ int next=pref.date_offset_days;
+ /* OK is the 1024-week correction shortcut. Arrows permit exact manual days. */
+ if(code==K_ENTER)next=next?0:CLIO_DATE_ROLLOVER_DAYS;
+ else next+=code==K_RIGHT?1:-1;
+ if(!clio_date_offset_valid(next)||next==pref.date_offset_days)return;
+ pref.date_offset_days=next;clock_next_ms=0;clock_valid=0;solar_cache.valid=0;
+ clock_service();refresh_theme();prefs_mark_dirty();render_background_dirty=1;
+}
 static const char*ni_setting_name(int row){return ui_tr(row==NI_SET_MODE?"Navigation autonomy":row==NI_SET_DEST?"Automatic destinations":row==NI_SET_TRAFFIC?"Automatic diversions":"Automatic usual routes");}
 static const char*ni_setting_value(int row){
  if(row==NI_SET_MODE)return ui_tr(pref.nav_autonomy==NI_MANUAL?"Manual":pref.nav_autonomy==NI_INTELLIGENT?"Intelligent":"Assisted");
@@ -6206,7 +6234,7 @@ static void live_info_clear_stale(void){
  s_unlink(BT_NAV_PATH);
 }
 static void shutdown_flush_all(u32 now){
- if(ni_history_enabled()){ml_poll_zoom_override(now);(void)mob_finish(now);if(ml_dirty)(void)ml_save();}
+ if(ni_history_enabled()){ml_poll_zoom_override(now);if(mob_finish(now))ts_commit_mobility_receipt(&mob_live);if(ml_dirty)(void)ml_save();}
  ts_finalize_receipt(now,0);
  live_info_clear_stale();
  if(prefs_dirty)save_prefs();
