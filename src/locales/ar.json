@@ -419,5 +419,20 @@
   "Continue": "متابعة",
   "Could not save settings": "تعذر حفظ الإعدادات",
   "GPS date offset": "إزاحة تاريخ GPS",
-  "days": "أيام"
+  "days": "أيام",
+  "Adjust": "ضبط",
+  "Toggle": "تبديل",
+  "Next option": "الخيار التالي",
+  "Next preset": "الإعداد التالي",
+  "Switch mode": "تغيير الوضع",
+  "Hours / minutes": "ساعات / دقائق",
+  "Set custom time": "ضبط وقت مخصص",
+  "Fix GPS rollover": "تصحيح تاريخ GPS",
+  "Clear date offset": "إلغاء إزاحة التاريخ",
+  "Choose language": "اختيار اللغة",
+  "Open": "فتح",
+  "Increase": "زيادة",
+  "Adjust days": "ضبط الأيام",
+  "weeks": "أسابيع",
+  "Confirm": "تأكيد"
 }

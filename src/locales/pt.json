@@ -419,5 +419,20 @@
   "Continue": "Continuar",
   "Could not save settings": "Não foi possível guardar as definições",
   "GPS date offset": "Desvio da data GPS",
-  "days": "dias"
+  "days": "dias",
+  "Adjust": "Ajustar",
+  "Toggle": "Alternar",
+  "Next option": "Opção seguinte",
+  "Next preset": "Predefinição seguinte",
+  "Switch mode": "Mudar modo",
+  "Hours / minutes": "Horas / minutos",
+  "Set custom time": "Hora personalizada",
+  "Fix GPS rollover": "Corrigir data GPS",
+  "Clear date offset": "Anular desvio",
+  "Choose language": "Escolher idioma",
+  "Open": "Abrir",
+  "Increase": "Aumentar",
+  "Adjust days": "Ajustar dias",
+  "weeks": "semanas",
+  "Confirm": "Confirmar"
 }

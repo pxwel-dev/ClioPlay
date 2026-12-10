@@ -1,5 +1,21 @@
 # Changelog
 
+## Version 4.5.3 - Settings and HUD usability
+
+- Added contextual control hints throughout Settings, including
+  personalisation and saved themes.
+- Standardised OK-button behaviour across toggles and option selectors.
+- Made GPS rollover correction, sleep timeout presets, contrast resets,
+  clock modes and custom schedule shortcuts discoverable.
+- Displayed the standard GPS correction as +1024 weeks.
+- Moved queued notifications below Bluetooth playback controls,
+  keeping the artist information and transport controls together.
+- Preserved notification priorities, colours and smooth animations.
+- Updated all 18 interface languages and expanded regression coverage.
+
+Software-only update. Existing maps, settings, themes, Bluetooth
+pairings and learned driving history are retained.
+
 ## Version 4.5.2 - installer target recovery
 
 ### GPS date and time

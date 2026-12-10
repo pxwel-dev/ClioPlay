@@ -419,5 +419,20 @@
   "Continue": "Продолжить",
   "Could not save settings": "Не удалось сохранить настройки",
   "GPS date offset": "Сдвиг даты GPS",
-  "days": "дней"
+  "days": "дней",
+  "Adjust": "Изменить",
+  "Toggle": "Переключить",
+  "Next option": "Следующий вариант",
+  "Next preset": "Следующая настройка",
+  "Switch mode": "Сменить режим",
+  "Hours / minutes": "Часы / минуты",
+  "Set custom time": "Задать своё время",
+  "Fix GPS rollover": "Исправить дату GPS",
+  "Clear date offset": "Сбросить поправку",
+  "Choose language": "Выбрать язык",
+  "Open": "Открыть",
+  "Increase": "Увеличить",
+  "Adjust days": "Изменить дни",
+  "weeks": "недель",
+  "Confirm": "Подтвердить"
 }

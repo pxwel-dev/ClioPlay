@@ -419,5 +419,20 @@
   "Continue": "Doorgaan",
   "Could not save settings": "Instellingen opslaan mislukt",
   "GPS date offset": "GPS-datumcorrectie",
-  "days": "dagen"
+  "days": "dagen",
+  "Adjust": "Aanpassen",
+  "Toggle": "Omschakelen",
+  "Next option": "Volgende optie",
+  "Next preset": "Volgende preset",
+  "Switch mode": "Modus wisselen",
+  "Hours / minutes": "Uren / minuten",
+  "Set custom time": "Eigen tijd instellen",
+  "Fix GPS rollover": "GPS-datum corrigeren",
+  "Clear date offset": "Datumcorrectie wissen",
+  "Choose language": "Taal kiezen",
+  "Open": "Openen",
+  "Increase": "Verhogen",
+  "Adjust days": "Dagen aanpassen",
+  "weeks": "weken",
+  "Confirm": "Bevestigen"
 }

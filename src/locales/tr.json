@@ -419,5 +419,20 @@
   "Continue": "Devam et",
   "Could not save settings": "Ayarlar kaydedilemedi",
   "GPS date offset": "GPS tarih farkı",
-  "days": "gün"
+  "days": "gün",
+  "Adjust": "Ayarla",
+  "Toggle": "Değiştir",
+  "Next option": "Sonraki seçenek",
+  "Next preset": "Sonraki önayar",
+  "Switch mode": "Modu değiştir",
+  "Hours / minutes": "Saat / dakika",
+  "Set custom time": "Özel saat ayarla",
+  "Fix GPS rollover": "GPS tarihini düzelt",
+  "Clear date offset": "Tarih farkını sıfırla",
+  "Choose language": "Dil seç",
+  "Open": "Aç",
+  "Increase": "Artır",
+  "Adjust days": "Günleri ayarla",
+  "weeks": "hafta",
+  "Confirm": "Onayla"
 }

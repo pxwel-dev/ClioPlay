@@ -1703,6 +1703,66 @@
     "days": [
       "jours",
       "días"
+    ],
+    "Adjust": [
+      "Ajuster",
+      "Ajustar"
+    ],
+    "Toggle": [
+      "Basculer",
+      "Alternar"
+    ],
+    "Next option": [
+      "Option suivante",
+      "Siguiente opción"
+    ],
+    "Next preset": [
+      "Préréglage suivant",
+      "Siguiente preajuste"
+    ],
+    "Switch mode": [
+      "Changer de mode",
+      "Cambiar modo"
+    ],
+    "Hours / minutes": [
+      "Heures / minutes",
+      "Horas / minutos"
+    ],
+    "Set custom time": [
+      "Heure personnalisée",
+      "Hora personalizada"
+    ],
+    "Fix GPS rollover": [
+      "Corriger la date GPS",
+      "Corregir fecha GPS"
+    ],
+    "Clear date offset": [
+      "Annuler le décalage",
+      "Quitar desfase"
+    ],
+    "Choose language": [
+      "Choisir la langue",
+      "Elegir idioma"
+    ],
+    "Open": [
+      "Ouvrir",
+      "Abrir"
+    ],
+    "Increase": [
+      "Augmenter",
+      "Aumentar"
+    ],
+    "Adjust days": [
+      "Ajuster les jours",
+      "Ajustar días"
+    ],
+    "weeks": [
+      "semaines",
+      "semanas"
+    ],
+    "Confirm": [
+      "Confirmer",
+      "Confirmar"
     ]
   },
   "language_names": {

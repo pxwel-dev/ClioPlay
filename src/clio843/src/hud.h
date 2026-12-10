@@ -153,6 +153,19 @@ static int hud_status_offset(int row,int q){
  int to=hud_status_layout.to[row];
  return q==256?to:hud_lerp(hud_status_layout.from[row],to,q);
 }
+/* Keep the playback strip and transport buttons together, above notices.
+ * The transport height is zero outside BT CTRL, preserving the original
+ * non-media layout. Use the same interpolated row heights for every item. */
+static int hud_status_row_top(const int layout[HUD_STATUS_LAYOUT_COUNT],int id){
+ const int order[]={HUD_STATUS_DETAIL,HUD_STATUS_TRANSPORT,HUD_STATUS_CONNECTION,
+  HUD_STATUS_FEEDBACK,HUD_STATUS_TRAFFIC_TITLE,HUD_STATUS_TRAFFIC_DETAIL};
+ int y=layout[HUD_STATUS_BODY];
+ for(unsigned i=0;i<sizeof(order)/sizeof(order[0]);i++){
+  if(id==order[i])return y;
+  y+=layout[order[i]];
+ }
+ return y;
+}
 static void hud_prepare_status_layout(const struct HudCard*c,u32 now,int was_visible){
  if(!c->box.a)return;
  const int to[]={5,25+((c->flags&HUD_INV_STACKED)&&c->kind==HUD_TRAFFIC?14:0),c->detail[0]?16:0,
@@ -871,7 +884,6 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
   hud_rect_ink(right-badge+4,small_y+1,1,11,C_BORDER);
   compact_fit(right-badge+12,small_y,badge-10,0,c->badge,C_CYAN);
  }
- int row=y+layout[HUD_STATUS_BODY];
  const struct {const char*from,*to,*text;u16 ink;int same_colour;} lines[]={
   {old->detail,next->detail,c->detail,hud_status_colour((c->ink>>2)&3,C_MUTED),((old->ink^next->ink)&12)==0},
   {old->connection,next->connection,c->connection,hud_status_colour((c->ink>>4)&3,C_CYAN),((old->ink^next->ink)&48)==0},
@@ -879,18 +891,21 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
  };
  // Reserve space gradually so existing rows move as neighbours arrive or leave.
  for(unsigned i=0;i<sizeof(lines)/sizeof(lines[0]);i++){
-  int height=layout[HUD_STATUS_DETAIL+i];
+  int id=HUD_STATUS_DETAIL+(int)i;
+  int height=layout[id],row=y+hud_status_row_top(layout,id);
   if(lines[i].text[0]){
    int room=bottom-row-13;
    if(room>height-11)room=height-11;
    hud_ink_alpha=hud_status_row_ink(streq(lines[i].from,lines[i].to)&&lines[i].same_colour?full:fade,room);
    if(hud_ink_alpha)compact_fit(x+10,row-2,w-20,0,lines[i].text,lines[i].ink);
   }
-  row+=height;
  }
  int changed_flags=old->flags^next->flags;
  if(c->flags&HUD_KEYS){
-  hud_ink_alpha=hud_status_row_ink(changed_flags&HUD_KEYS?fade:full,bottom-row-14);
+  int row=y+hud_status_row_top(layout,HUD_STATUS_TRANSPORT);
+  int room=bottom-row-14;
+  if(room>layout[HUD_STATUS_TRANSPORT]-14)room=layout[HUD_STATUS_TRANSPORT]-14;
+  hud_ink_alpha=hud_status_row_ink(changed_flags&HUD_KEYS?fade:full,room);
   if(hud_ink_alpha){
    int controls_alpha=hud_ink_alpha;
    if(c->flags&HUD_PLAYBACK){
@@ -901,7 +916,7 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
    hud_draw_transport(x,w,row+8,now,c->value,play_fade);
   }
  }
- row+=layout[HUD_STATUS_TRANSPORT];
+ int row=y+hud_status_row_top(layout,HUD_STATUS_TRAFFIC_TITLE);
  /* Passive choices use a headline and a benefit/distance row below media.
   * Historical warnings retain the existing explanatory row. */
  const char*traffic_lines[]={c->traffic_title,c->traffic_detail};

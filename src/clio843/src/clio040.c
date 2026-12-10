@@ -5422,6 +5422,7 @@ enum {DISPLAY_DAY_BRIGHT=AP_SLOT_DELETE+1,DISPLAY_NIGHT_BRIGHT,
       DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,NI_SET_MODE,NI_SET_DEST,NI_SET_TRAFFIC,NI_SET_USUAL,DATE_OFFSET_ROW};
 static const char*date_offset_value(char b[96]){
  if(!pref.date_offset_days)return ui_tr("Off");
+ if(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS){copystr(b,96,"+1024 ");appendstr(b,96,ui_tr("weeks"));return b;}
  b[0]=0;if(pref.date_offset_days>0)appendstr(b,96,"+");
  append_int(b,96,pref.date_offset_days);appendstr(b,96," ");appendstr(b,96,ui_tr("days"));return b;
 }

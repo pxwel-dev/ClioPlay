@@ -419,5 +419,20 @@
   "Continue": "Continua",
   "Could not save settings": "Impossibile salvare le impostazioni",
   "GPS date offset": "Offset data GPS",
-  "days": "giorni"
+  "days": "giorni",
+  "Adjust": "Regola",
+  "Toggle": "Alterna",
+  "Next option": "Opzione successiva",
+  "Next preset": "Preset successivo",
+  "Switch mode": "Cambia modalità",
+  "Hours / minutes": "Ore / minuti",
+  "Set custom time": "Imposta ora manuale",
+  "Fix GPS rollover": "Correggi data GPS",
+  "Clear date offset": "Azzera correzione",
+  "Choose language": "Scegli lingua",
+  "Open": "Apri",
+  "Increase": "Aumenta",
+  "Adjust days": "Regola giorni",
+  "weeks": "settimane",
+  "Confirm": "Conferma"
 }

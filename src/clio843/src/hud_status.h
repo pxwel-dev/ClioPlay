@@ -71,7 +71,10 @@ static void hud_status_compose(struct HudCard*c,u32 now){
  if(!c->kind){line=c->title;cap=sizeof(c->title);shift=0;}
  else if(!c->feedback[0]){line=c->feedback;cap=sizeof(c->feedback);shift=6;}
  else if(!c->connection[0]){line=c->connection;cap=sizeof(c->connection);shift=4;}
- else if(!c->detail[0]){line=c->detail;cap=sizeof(c->detail);shift=2;}
+ /* In BT CTRL the detail row belongs to media/navigation metadata, above
+  * transport. If both lower notice rows are occupied, leave the event queued
+  * rather than injecting it above the controls or spending its lifetime. */
+ else if(!(c->flags&HUD_KEYS)&&!c->detail[0]){line=c->detail;cap=sizeof(c->detail);shift=2;}
  if(!line)return;
  int selected=-1;
  for(int i=0;i<HUD_EVENT_COUNT;i++)if(hud_events[i].left){

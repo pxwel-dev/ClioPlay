@@ -19,6 +19,22 @@ int main(int argc,char**argv){assert(argc==3&&load_font()&&cliou_load(argv[1]));
     assert(width(hud_menu_title.second,hud_menu_title.face)<=hud_menu_title.w);
    }
   }
+  /* Exercise the new footer and its translated OK shortcuts in every locale. */
+  int saved_solar=pref.auto_solar,saved_date=pref.date_offset_days;
+  for(int solar=0;solar<2;solar++)for(int corrected=0;corrected<2;corrected++){
+   pref.auto_solar=solar;pref.date_offset_days=corrected?CLIO_DATE_ROLLOVER_DAYS:0;
+   for(int page=P_SETTINGS;page<=P_SET_THEMES;page++){
+    if(page!=P_SETTINGS&&settings_group(page)<0)continue;
+    for(int focus=0;focus<menu_count(page);focus++){
+     char hint[193],fitted[193];settings_footer_text(page,focus,hint);
+     assert(hint[0]);whole_utf8(hint);assert(width(hint,0)>0);
+     fitted_text(fitted,hint,0,348);whole_utf8(fitted);assert(width(fitted,0)<=348);
+     const char*ok=page==P_SETTINGS?ui_tr("Open"):settings_ok_hint(settings_row(page,focus));
+     if(ok[0])assert(width(ok,0)+width("OK: ",0)<=348);
+    }
+   }
+  }
+  pref.auto_solar=saved_solar;pref.date_offset_days=saved_date;
   /* GPS HUD tray rows and labels must fit inside the 136 px recessed tray in every locale. */
   assert(width(ui_tr("GPS"),0)<=60);
   assert(width(ui_tr("Altitude"),0)+4+width("-416 m",0)<=136);

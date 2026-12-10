@@ -1,5 +1,8 @@
 # ClioPlay UI previews
 
+**v4.5.3:** Retains previous preview captures. The new contextual
+settings controls and revised BT CTRL notification placement are not shown.
+
 The captures show the current Trips Preview controls. Press **OK** on
 a route choice to apply it, or press **MAP** or **BACK** to drive on the
 preselected route after starting a trip. The phone demo combines a browser

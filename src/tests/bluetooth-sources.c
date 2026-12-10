@@ -30,7 +30,59 @@ static void metadata(const char*title,int position){
  char b[512];snprintf(b,sizeof(b),"DEVICE=Demo phone\nCONNECTED=1\nPLAYING=1\nTITLE=%s\nARTIST=Demo artist\nALBUM=Demo album\nPOS=%d\nDUR=180\n",title,position);
  file(BT_STATUS_PATH,"BT STREAMING\n");file(BT_META_PATH,b);bt_poll_status();bt_source_service();
 }
+/* Regression: queued actions must not shift the playback strip or buttons,
+ * even while their own row animates. Test the actual HUD layout used to draw. */
+static void status_below_controls(void){
+ baseline();bt_source_service();metadata("Notification test track",12);
+ bt_control_mode=1;hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
+ struct HudCard*c=prepare();
+ /* Ignore unrelated initial GPS/map state notices from this fixture. */
+ memzero(hud_events,sizeof(hud_events));hud_event_visible=-1;
+ hud_capture_ms+=400u;prepare();
+ assert((c->flags&(HUD_KEYS|HUD_PLAYBACK))==(HUD_KEYS|HUD_PLAYBACK));
+ assert(streq(c->detail,"Demo artist / Demo album"));
+ int media_y=hud_status_row_top(hud_status_layout.to,HUD_STATUS_TRANSPORT);
+ int base_h=c->box.h;
+ notice_success(ui_tr("Stop added"));prepare();
+ assert(streq(c->feedback,"Stop added")&&((c->ink>>6)&3)==HUD_SUCCESS);
+ assert(streq(c->detail,"Demo artist / Demo album")&&c->box.h==base_h+14);
+ for(u32 dt=0;dt<=320u;dt+=20u){
+  int layout[HUD_STATUS_LAYOUT_COUNT],q=hud_ease(dt,320);
+  for(int i=0;i<HUD_STATUS_LAYOUT_COUNT;i++)layout[i]=hud_status_offset(i,q);
+  assert(hud_status_row_top(layout,HUD_STATUS_TRANSPORT)==media_y);
+  assert(hud_status_row_top(layout,HUD_STATUS_FEEDBACK)>=media_y+17);
+ }
+ hud_capture_ms+=4201u;prepare();assert(!c->feedback[0]&&c->box.h==base_h);
+ for(u32 dt=0;dt<=320u;dt+=20u){
+  int layout[HUD_STATUS_LAYOUT_COUNT],q=hud_ease(dt,320);
+  for(int i=0;i<HUD_STATUS_LAYOUT_COUNT;i++)layout[i]=hud_status_offset(i,q);
+  assert(hud_status_row_top(layout,HUD_STATUS_TRANSPORT)==media_y);
+ }
+ /* Streams with unknown duration still have the same transport row. */
+ btui.dur=0;notice_fail(ui_tr("Stop not added"));prepare();
+ assert((c->flags&HUD_KEYS)&&!(c->flags&HUD_PLAYBACK));
+ assert(streq(c->feedback,"Stop not added")&&((c->ink>>6)&3)==HUD_ERROR);
+ assert(hud_status_row_top(hud_status_layout.to,HUD_STATUS_FEEDBACK)>=media_y+17);
+ /* Multiple simultaneous notifications use lower rows; overflow must wait,
+  * not occupy the empty media metadata row or consume the queued lifetime. */
+ hud_status_reset();
+ struct HudCard busy={0};busy.kind=HUD_MEDIA;busy.flags=HUD_KEYS;
+ copystr(busy.feedback,sizeof(busy.feedback),"Feedback");
+ copystr(busy.connection,sizeof(busy.connection),"Connection");
+ hud_status_notice("Queued action",HUD_SUCCESS);
+ hud_status_compose(&busy,100u);hud_status_compose(&busy,500u);
+ assert(!busy.detail[0]&&hud_event_visible<0&&hud_events[HUD_EVENT_ACTION].left==4200u);
+ busy.connection[0]=0;hud_status_compose(&busy,600u);
+ assert(streq(busy.connection,"Queued action")&&!busy.detail[0]);
+ assert(((busy.ink>>4)&3)==HUD_SUCCESS&&hud_event_visible==HUD_EVENT_ACTION);
+ /* Non-BT cards keep their existing detail fallback. */
+ hud_status_reset();busy.flags=0;busy.ink=0;busy.detail[0]=0;
+ hud_status_notice("Non-media action",HUD_ERROR);hud_status_compose(&busy,700u);
+ assert(streq(busy.detail,"Non-media action")&&((busy.ink>>2)&3)==HUD_ERROR);
+ hud_status_reset();
+}
 int main(void){
+ status_below_controls();
  const struct {const char*source;int phone,selected,enabled;const char*tag;} cases[]={
   {"CD",0,1,1,"BT"},{"CD",1,1,1,"BT"},{"AUX",0,0,0,"AUX"},{"AUX",1,0,0,"AUX"},
   {"FM",1,0,0,"FM"},{"MW",1,0,0,"MW"},{"LW",1,0,0,"LW"},{"--",0,1,1,"BT"},{"--",1,1,1,"BT"},

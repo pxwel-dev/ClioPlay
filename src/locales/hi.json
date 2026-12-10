@@ -419,5 +419,20 @@
   "Continue": "जारी रखें",
   "Could not save settings": "सेटिंग्स सहेजी नहीं जा सकीं",
   "GPS date offset": "GPS तारीख़ ऑफ़सेट",
-  "days": "दिन"
+  "days": "दिन",
+  "Adjust": "बदलें",
+  "Toggle": "टॉगल",
+  "Next option": "अगला विकल्प",
+  "Next preset": "अगला प्रीसेट",
+  "Switch mode": "मोड बदलें",
+  "Hours / minutes": "घंटे / मिनट",
+  "Set custom time": "अपना समय सेट करें",
+  "Fix GPS rollover": "GPS तारीख ठीक करें",
+  "Clear date offset": "तारीख ऑफ़सेट हटाएँ",
+  "Choose language": "भाषा चुनें",
+  "Open": "खोलें",
+  "Increase": "बढ़ाएँ",
+  "Adjust days": "दिन बदलें",
+  "weeks": "सप्ताह",
+  "Confirm": "पुष्टि करें"
 }

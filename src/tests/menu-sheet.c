@@ -604,6 +604,43 @@ static void settings_categories(void){
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==4+bt_off);
  key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
 }
+/* Every visible settings row advertises its real controls. Exercise the
+ * formerly silent OK rows through the production key path. */
+static void settings_controls(void){
+ reset();load_font();gps.mph10=0;
+ struct Prefs old=pref;
+ char hint[193];
+ for(int p=P_SET_DISPLAY;p<=P_SET_THEMES;p++)for(int i=0;i<menu_count(p);i++){
+  int row=settings_row(p,i);
+  assert(row>=0);
+  assert(settings_ok_action(row)!=SET_OK_NONE||row==DISPLAY_DAY_BRIGHT||row==DISPLAY_NIGHT_BRIGHT);
+  settings_footer_text(p,i,hint);assert(hint[0]);
+  if(settings_ok_hint(row)[0])assert(strstr(hint,"OK: "));
+  else assert(!strstr(hint,"OK: "));
+ }
+ pref.theme=THEME_DAY;menu_open_setting(1,hud_now_ms());key_handle(K_ENTER);assert(pref.theme==THEME_NIGHT);
+ pref.units=0;menu_open_setting(2,hud_now_ms());key_handle(K_ENTER);assert(pref.units==1);
+ pref.autozoom=0;menu_open_setting(3,hud_now_ms());key_handle(K_ENTER);assert(pref.autozoom==1);
+ pref.cameras=0;menu_open_setting(4,hud_now_ms());key_handle(K_ENTER);assert(pref.cameras==1);
+ pref.debug=0;menu_open_setting(6,hud_now_ms());key_handle(K_ENTER);assert(pref.debug==1);key_handle(K_ENTER);assert(!pref.debug);
+ pref.top_swap=0;menu_open_setting(10,hud_now_ms());key_handle(K_ENTER);assert(pref.top_swap==1);
+ pref.bottom_swap=0;menu_open_setting(11,hud_now_ms());key_handle(K_ENTER);assert(pref.bottom_swap==1);
+ pref.sleep_timeout=15;menu_open_setting(25,hud_now_ms());key_handle(K_ENTER);assert(pref.sleep_timeout==60);
+ pref.date_offset_days=0;menu_open_setting(DATE_OFFSET_ROW,hud_now_ms());
+ settings_footer_text(sheet_page,sheet_focus,hint);assert(strstr(hint,"OK: Fix GPS rollover"));
+ key_handle(K_ENTER);assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS);
+ settings_footer_text(sheet_page,sheet_focus,hint);assert(strstr(hint,"OK: Clear date offset"));
+ char value[96];assert(streq(date_offset_value(value),"+1024 weeks"));
+ key_handle(K_ENTER);assert(!pref.date_offset_days);
+ pref.auto_solar=1;menu_open_setting(8,hud_now_ms());settings_footer_text(sheet_page,sheet_focus,hint);
+ assert(strstr(hint,"Set custom time")&&!strstr(hint,"OK: "));
+ key_handle(K_ENTER);assert(pref.auto_solar==1);
+ pref.auto_solar=0;settings_footer_text(sheet_page,sheet_focus,hint);assert(strstr(hint,"OK: Hours / minutes"));
+ theme_time_part=0;key_handle(K_ENTER);assert(theme_time_part==1);
+ pref=old;clock_next_ms=0;clock_valid=0;solar_cache.valid=0;refresh_theme();
+ key_handle(K_MAP);
+}
+
 static void appearance_editor(void){
  reset();load_font();gps.mph10=0;pref.theme=THEME_DAY;
  ap_reset(&appearance);ap_reset(&appearance_custom);apply_palette(0);
@@ -693,7 +730,7 @@ static void appearance_preview_line(void){
      hud_glass_frame_begin();menu_draw(hud_capture_ms);hud_glass_frame_end();
      struct HudBox b=menu_pose(hud_capture_ms);
      /* Sample the centre of the Trip underline after the content fade. */
-     int x=b.x+92+(b.w-106)/6,y=b.y+b.h-15;
+     int x=b.x+92+(b.w-106)/6,y=b.y+b.h-15-SETTINGS_FOOTER_SHIFT;
      if(frames[i]>=220)assert(fb[y*W+x]==expected);
     }
     key_handle(K_BACK);
@@ -721,4 +758,4 @@ static void input_wrap(void){
  }
  pref_keyboard_language=-1;
 }
-int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();appearance_editor();appearance_preview_line();puts("Menu sheets: four tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds and appearance preview colours passed.");}
+int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();settings_controls();appearance_editor();appearance_preview_line();puts("Menu sheets: four tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds and appearance preview colours passed.");}

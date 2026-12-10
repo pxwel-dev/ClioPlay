@@ -419,5 +419,20 @@
   "Continue": "続ける",
   "Could not save settings": "設定を保存できませんでした",
   "GPS date offset": "GPS日付補正",
-  "days": "日"
+  "days": "日",
+  "Adjust": "調整",
+  "Toggle": "切替",
+  "Next option": "次の項目",
+  "Next preset": "次のプリセット",
+  "Switch mode": "モード切替",
+  "Hours / minutes": "時 / 分",
+  "Set custom time": "時刻を手動設定",
+  "Fix GPS rollover": "GPS日付補正",
+  "Clear date offset": "日付補正を解除",
+  "Choose language": "言語を選択",
+  "Open": "開く",
+  "Increase": "増やす",
+  "Adjust days": "日数調整",
+  "weeks": "週",
+  "Confirm": "確認"
 }

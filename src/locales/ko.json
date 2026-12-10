@@ -419,5 +419,20 @@
   "Continue": "계속",
   "Could not save settings": "설정을 저장하지 못했습니다",
   "GPS date offset": "GPS 날짜 보정",
-  "days": "일"
+  "days": "일",
+  "Adjust": "조정",
+  "Toggle": "전환",
+  "Next option": "다음 옵션",
+  "Next preset": "다음 프리셋",
+  "Switch mode": "모드 전환",
+  "Hours / minutes": "시 / 분",
+  "Set custom time": "사용자 시간 설정",
+  "Fix GPS rollover": "GPS 날짜 수정",
+  "Clear date offset": "날짜 보정 해제",
+  "Choose language": "언어 선택",
+  "Open": "열기",
+  "Increase": "증가",
+  "Adjust days": "일수 조정",
+  "weeks": "주",
+  "Confirm": "확인"
 }

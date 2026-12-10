@@ -419,5 +419,20 @@
   "Continue": "Συνέχεια",
   "Could not save settings": "Αδυναμία αποθήκευσης ρυθμίσεων",
   "GPS date offset": "Μετατόπιση ημερομηνίας GPS",
-  "days": "ημέρες"
+  "days": "ημέρες",
+  "Adjust": "Ρύθμιση",
+  "Toggle": "Εναλλαγή",
+  "Next option": "Επόμενη επιλογή",
+  "Next preset": "Επόμενη προρύθμιση",
+  "Switch mode": "Αλλαγή λειτουργίας",
+  "Hours / minutes": "Ώρες / λεπτά",
+  "Set custom time": "Ορισμός ώρας",
+  "Fix GPS rollover": "Διόρθωση ημερομηνίας GPS",
+  "Clear date offset": "Μηδενισμός διόρθωσης",
+  "Choose language": "Επιλογή γλώσσας",
+  "Open": "Άνοιγμα",
+  "Increase": "Αύξηση",
+  "Adjust days": "Ρύθμιση ημερών",
+  "weeks": "εβδομάδες",
+  "Confirm": "Επιβεβαίωση"
 }

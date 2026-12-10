@@ -419,5 +419,20 @@
   "Continue": "Weiter",
   "Could not save settings": "Einstellungen konnten nicht gespeichert werden",
   "GPS date offset": "GPS-Datumsversatz",
-  "days": "Tage"
+  "days": "Tage",
+  "Adjust": "Ändern",
+  "Toggle": "Umschalten",
+  "Next option": "Nächste Option",
+  "Next preset": "Nächste Vorgabe",
+  "Switch mode": "Modus wechseln",
+  "Hours / minutes": "Stunden / Minuten",
+  "Set custom time": "Eigene Zeit einstellen",
+  "Fix GPS rollover": "GPS-Datum korrigieren",
+  "Clear date offset": "Datumsoffset löschen",
+  "Choose language": "Sprache wählen",
+  "Open": "Öffnen",
+  "Increase": "Erhöhen",
+  "Adjust days": "Tage ändern",
+  "weeks": "Wochen",
+  "Confirm": "Bestätigen"
 }

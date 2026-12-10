@@ -419,5 +419,20 @@
   "Continue": "המשך",
   "Could not save settings": "לא ניתן לשמור את ההגדרות",
   "GPS date offset": "היסט תאריך GPS",
-  "days": "ימים"
+  "days": "ימים",
+  "Adjust": "כוונון",
+  "Toggle": "החלפה",
+  "Next option": "האפשרות הבאה",
+  "Next preset": "ההגדרה הבאה",
+  "Switch mode": "החלפת מצב",
+  "Hours / minutes": "שעות / דקות",
+  "Set custom time": "הגדרת שעה ידנית",
+  "Fix GPS rollover": "תיקון תאריך GPS",
+  "Clear date offset": "איפוס היסט תאריך",
+  "Choose language": "בחירת שפה",
+  "Open": "פתיחה",
+  "Increase": "הגדלה",
+  "Adjust days": "כוונון ימים",
+  "weeks": "שבועות",
+  "Confirm": "אישור"
 }

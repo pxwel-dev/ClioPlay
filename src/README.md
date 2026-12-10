@@ -632,3 +632,15 @@ manifests. Rebuild incompatible navigation packs before use. See
 [update compatibility](docs/updating.md#4-compatibility) and the
 [Intelligent Navigation guide](docs/intelligent-navigation.md) for learned-data
 formats and migration behaviour.
+
+## Settings controls
+
+The footer describes the selected row. Left/right changes its value; OK
+toggles switches, advances choices or performs the indicated shortcut.
+Day/Night brightness is adjusted with left/right; OK resets Day/Night contrast.
+For a custom day/night schedule, OK switches between hours and minutes.
+For Sleep timeout, OK advances to the next preset (15 min, 1 h, 6 h, 12 h,
+1 day, 3 days, 7 days). Under System → GPS date offset, OK applies the
+standard +1,024-week correction when off, or clears the current offset.
+Left/right adjusts individual days. The GPS correction remains stored across
+restarts and does not change raw learning timestamps.

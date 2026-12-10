@@ -201,6 +201,79 @@ static void menu_pair(u32 now){
  menu_pair_before=btui.connected;menu_pair_waited=0;menu_pair_connected=0;menu_pair_link_seen=phone_link_seen_ms;
  copystr(menu_pair_name,sizeof(menu_pair_name),btui.device);menu_push(P_PAIR,0,now);
 }
+/* One authoritative OK policy for all visible settings. Keep legacy IDs stable.
+ * The same action drives the key handler and the contextual footer. */
+enum {SET_OK_NONE,SET_OK_TOGGLE,SET_OK_NEXT,SET_OK_CLOCK,SET_OK_TIME,
+ SET_OK_CONTRAST,SET_OK_SLEEP,SET_OK_DATE,SET_OK_LANGUAGE,SET_OK_COLOURS,
+ SET_OK_THEMES,SET_OK_SLOT,SET_OK_SAVE,SET_OK_LOAD,SET_OK_DELETE,
+ SET_OK_RESET,SET_OK_KEEP,SET_OK_CLEAR,SET_OK_INCREASE};
+static int settings_ok_action(int row){
+ switch(row){
+ case 3:case 6:case 10:case 11:case 12:case 13:case 14:case 17:case 18:
+ case 19:case 20:case 21:case 22:case 23:case 24:case 27:
+ case NI_SET_DEST:case NI_SET_TRAFFIC:case NI_SET_USUAL:return SET_OK_TOGGLE;
+ case 1:case 2:case 4:case 16:case 26:case 28:case NI_SET_MODE:return SET_OK_NEXT;
+ case 5:return SET_OK_CLOCK;
+ case 7:return SET_OK_LANGUAGE;
+ case 8:case 9:return SET_OK_TIME;
+ case 15:return SET_OK_CLEAR;
+ case 25:return SET_OK_SLEEP;
+ case 29:case 30:case 31:return SET_OK_INCREASE;
+ case DISPLAY_DAY_CONTRAST:case DISPLAY_NIGHT_CONTRAST:return SET_OK_CONTRAST;
+ case DATE_OFFSET_ROW:return SET_OK_DATE;
+ case AP_EDIT_COLOURS:return SET_OK_COLOURS;
+ case AP_SAVED_THEMES:return SET_OK_THEMES;
+ case AP_SLOT:return SET_OK_SLOT;
+ case AP_SLOT_SAVE:return SET_OK_SAVE;
+ case AP_SLOT_LOAD:return SET_OK_LOAD;
+ case AP_SLOT_DELETE:return SET_OK_DELETE;
+ case AP_RESET_PALETTE:return SET_OK_RESET;
+ case AP_KEEP_COLOURS:return SET_OK_KEEP;
+ default:return SET_OK_NONE;
+ }
+}
+static const char*settings_ok_hint(int row){
+ switch(settings_ok_action(row)){
+ case SET_OK_TOGGLE:return ui_tr("Toggle");
+ case SET_OK_NEXT:return ui_tr(row==26?"Next preset":"Next option");
+ case SET_OK_CLOCK:return ui_tr("Switch mode");
+ case SET_OK_TIME:return pref.auto_solar?"":ui_tr("Hours / minutes");
+ case SET_OK_CONTRAST:return ui_tr("Reset");
+ case SET_OK_SLEEP:return ui_tr("Next preset");
+ case SET_OK_DATE:return ui_tr(pref.date_offset_days?"Clear date offset":"Fix GPS rollover");
+ case SET_OK_LANGUAGE:return ui_tr("Choose language");
+ case SET_OK_COLOURS:case SET_OK_THEMES:return ui_tr("Open");
+ case SET_OK_SLOT:return ui_tr("Next option");
+ case SET_OK_SAVE:return ui_tr("Save palette");
+ case SET_OK_LOAD:return ui_tr("Load theme");
+ case SET_OK_DELETE:case SET_OK_CLEAR:return ui_tr("Confirm");
+ case SET_OK_RESET:return ui_tr("Reset this palette");
+ case SET_OK_KEEP:return ui_tr("Keep colours");
+ case SET_OK_INCREASE:return ui_tr("Increase");
+ default:return "";
+ }
+}
+static const char*settings_lr_hint(int row){
+ switch(settings_ok_action(row)){
+ case SET_OK_COLOURS:case SET_OK_THEMES:case SET_OK_SAVE:case SET_OK_LOAD:
+ case SET_OK_DELETE:case SET_OK_RESET:case SET_OK_KEEP:case SET_OK_CLEAR:return "";
+ case SET_OK_DATE:return ui_tr("Adjust days");
+ case SET_OK_TIME:return ui_tr(pref.auto_solar?"Set custom time":"Adjust");
+ case SET_OK_NONE:return display_calibration_row(row)||row==0?ui_tr("Adjust"):"";
+ default:return ui_tr("Adjust");
+ }
+}
+/* Keys are physical labels, independent of the selected UI language. */
+static void settings_footer_text(int page,int selected,char out[193]){
+ out[0]=0;
+ int row=settings_row(page,selected);
+ const char*lr=page==P_SETTINGS?"":settings_lr_hint(row);
+ const char*ok=page==P_SETTINGS?ui_tr("Open"):settings_ok_hint(row);
+ if(ok[0]){appendstr(out,193,"OK: ");appendstr(out,193,ok);}
+ if(lr[0]){if(out[0])appendstr(out,193,"  /  ");appendstr(out,193,"< >: ");appendstr(out,193,lr);}
+ if(page==P_SETTINGS){appendstr(out,193,"  /  ClioPlay " CLIOPLAY_VERSION);}
+}
+
 static void setting_adjust(int code,u32 now){
  (void)now;int row=settings_row(sheet_page,sheet_focus);if(row==DATE_OFFSET_ROW){date_offset_adjust(code);return;}if(row>=NI_SET_MODE&&row<=NI_SET_USUAL){ni_settings_adjust(row,code);return;}if(display_calibration_row(row)){display_calibration_adjust(row,code);return;}if(row==AP_SLOT){appearance_slot_move(code);return;}if(row>=0&&row<SETTING_COUNT){set_focus=row;settings_key(code);}
 }
@@ -327,38 +400,42 @@ static void menu_key(int code,u32 now){
  }
  if(settings_group(sheet_page)>=0){
   int row=settings_row(sheet_page,sheet_focus);
-  if(row==7){language_keyboard=0;menu_push(P_LANG,pref.language,now);}
-  else if(display_calibration_row(row)){setting_adjust(K_ENTER,now);}
-  else if(row==AP_SAVED_THEMES){menu_push(P_SET_THEMES,0,now);}
-  else if(row==AP_SLOT){appearance_slot_move(K_RIGHT);}
-  else if(row==AP_SLOT_SAVE){appearance_slot_save();}
-  else if(row==AP_SLOT_LOAD){appearance_slot_load();}
-  else if(row==AP_SLOT_DELETE){
+  switch(settings_ok_action(row)){
+  case SET_OK_LANGUAGE:language_keyboard=0;menu_push(P_LANG,pref.language,now);break;
+  case SET_OK_THEMES:menu_push(P_SET_THEMES,0,now);break;
+  case SET_OK_SLOT:appearance_slot_move(K_RIGHT);break;
+  case SET_OK_SAVE:appearance_slot_save();break;
+  case SET_OK_LOAD:appearance_slot_load();break;
+  case SET_OK_DELETE:
    if(gps.mph10>=50)notice_fail(ui_tr("Park to edit colours"));
    else if(appearance_library.slot[appearance_slot].enabled){confirm_kind=8;menu_push(P_CONFIRM,1,now);}
-  }
-  else if(row==AP_EDIT_COLOURS){
+   break;
+  case SET_OK_COLOURS:
    if(gps.mph10>=50)notice_fail(ui_tr("Park to edit colours"));
    else{appearance_begin_edit();menu_push(P_SET_COLOURS,0,now);}
-  }
-  else if(row==AP_RESET_PALETTE){
+   break;
+  case SET_OK_RESET:
    if(gps.mph10>=50)notice_fail(ui_tr("Park to edit colours"));
    else{
     struct Appearance defaults={0};ap_reset(&defaults);
     for(int role=0;role<AP_ROLES;role++)appearance_draft.color[appearance_edit_mode][role]=defaults.color[appearance_edit_mode][role];
     appearance_draft.enabled=1;
    }
-  }
-  else if(row==AP_KEEP_COLOURS){
+   break;
+  case SET_OK_KEEP:
    if(gps.mph10>=50)notice_fail(ui_tr("Park to edit colours"));
    else if(appearance_draft.revision!=appearance.revision){
     notice_fail(ui_tr("Appearance changed. Reopen to edit."));
    }else{appearance_commit_local(&appearance_draft);menu_back(now);}
+   break;
+  case SET_OK_CLEAR:confirm_kind=2;menu_push(P_CONFIRM,1,now);break;
+  case SET_OK_CLOCK:case SET_OK_TIME:case SET_OK_CONTRAST:case SET_OK_SLEEP:case SET_OK_DATE:
+   setting_adjust(K_ENTER,now);break;
+  case SET_OK_TOGGLE:case SET_OK_NEXT:case SET_OK_INCREASE:
+   setting_adjust(K_RIGHT,now);break;
+  default:break;
   }
-  else if(row==15){confirm_kind=2;menu_push(P_CONFIRM,1,now);}
-  else if(row==25||row==DATE_OFFSET_ROW){setting_adjust(K_ENTER,now);}
-  else if(row>=12){setting_adjust(K_RIGHT,now);}
-  else setting_adjust(K_ENTER,now);return;
+  return;
  }
  if(sheet_page==P_SOURCE){
   flow_action=source_action;review_from_place=0;
@@ -796,9 +873,10 @@ static void review_content(struct HudBox b,int selected,int opacity){
  int step=(b.h-74)/4;
  for(int i=0;i<4;i++)row_text(b,b.y+70+i*step,i,selected,ui_tr(actions[i]),"",opacity,0,step-1);
 }
+enum {SETTINGS_FOOTER_SHIFT=14,SETTINGS_PREVIEW_MIN_H=120};
 static void menu_appearance_sample(struct HudBox b,const struct Appearance *profile,int mode,int opacity){
  const u16 *c=appearance_preview_colours(profile,mode);
- int y=b.y+b.h-34,x=b.x+10,w=b.w-20;
+ int y=b.y+b.h-34-SETTINGS_FOOTER_SHIFT,x=b.x+10,w=b.w-20;
  /* Apply the sheet fade once through the ink opacity. Shape alpha tops out at 15. */
  hud_ink_alpha=opacity;
  round_rect(x,y,w,24,6,map_canvas[mode],15);
@@ -820,9 +898,9 @@ static void menu_appearance_sample(struct HudBox b,const struct Appearance *prof
 static void settings_content(int page,struct HudBox b,int selected,int opacity,u32 now){
  (void)now;hud_ink_alpha=opacity;int group=settings_group(page),count=menu_count(page);
  title_draw(b,group<0?"Settings":settings_groups[group].title);
- int editing=page==P_SET_COLOURS;
+ int editing=page==P_SET_COLOURS,preview=editing&&b.h>=SETTINGS_PREVIEW_MIN_H;
  int pitch=group<0?(settings_has_bt()?21:22):editing?25:29;
- struct MenuRows rows=menu_rows(b.y+29,b.h-(editing?66:group<0?43:48),pitch,count,selected);
+ struct MenuRows rows=menu_rows(b.y+29,b.h-(preview?66+SETTINGS_FOOTER_SHIFT:group<0?43:48),pitch,count,selected);
  for(int focus=rows.first;focus<rows.end;focus++){
   int y=rows.top+focus*pitch-rows.offset,active=focus==selected;
   int alpha=menu_row_opacity(rows,y,pitch,opacity);
@@ -882,8 +960,9 @@ static void settings_content(int page,struct HudBox b,int selected,int opacity,u
    round_rect(x,pair_origin(&p,y,27)+16,width(part,1),1,0,C_ACTIVE_TEXT,15);}
  }
  menu_rows_end(rows,b.x+b.w-6,pitch,count,opacity);
- if(editing){menu_appearance_sample(b,&appearance_draft,appearance_edit_mode,opacity);return;}
- box_text(b.x+12,b.y+b.h-14,b.w-24,10,0,"ClioPlay " CLIOPLAY_VERSION,C_MUTED);
+ if(preview)menu_appearance_sample(b,&appearance_draft,appearance_edit_mode,opacity);
+ char hint[193];settings_footer_text(page,selected,hint);
+ hud_ink_alpha=opacity;box_text(b.x+12,b.y+b.h-14,b.w-24,10,0,hint,C_MUTED);
 }
 static void phone_content(struct HudBox b,int selected,int opacity){
  hud_ink_alpha=opacity;title_draw(b,"Bluetooth");

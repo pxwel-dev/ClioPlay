@@ -419,5 +419,20 @@
   "Continue": "继续",
   "Could not save settings": "无法保存设置",
   "GPS date offset": "GPS 日期偏移",
-  "days": "天"
+  "days": "天",
+  "Adjust": "调整",
+  "Toggle": "切换",
+  "Next option": "下一选项",
+  "Next preset": "下一预设",
+  "Switch mode": "切换模式",
+  "Hours / minutes": "小时 / 分钟",
+  "Set custom time": "设置自定义时间",
+  "Fix GPS rollover": "修正GPS日期",
+  "Clear date offset": "清除日期偏移",
+  "Choose language": "选择语言",
+  "Open": "打开",
+  "Increase": "增加",
+  "Adjust days": "调整天数",
+  "weeks": "周",
+  "Confirm": "确认"
 }
