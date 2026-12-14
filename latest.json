@@ -1,6 +1,6 @@
 {
   "format": "clioplay-latest-1",
-  "updated_at": "2026-12-14T13:35:52+00:00",
+  "updated_at": "2026-12-14T13:48:04+00:00",
   "edition": "Global",
   "version": "5.0.0",
   "payload": "Source package, current binaries, legacy bootstrap, fresh-install and software-update tools; no vendor firmware, navigation packs or companion website",
@@ -1212,7 +1212,7 @@
     "tools/preview_parallel.py": "e06618546d4049ebfe006b5526c6411c227d09fea5969b4ff52b7d23fc2852fa",
     "tools/probabilistic_recovery.py": "254632bcc1fb1a47d448e4d63dc5ab8c7306011ac479b84e6cbeaaa357083b20",
     "tools/profile_boot.py": "9de488c69bd32ba2063f783dc48fc0c8095761bd3b80b2a0fc3e5c67f00c9fb1",
-    "tools/publication.py": "01be6c42a3dbc5a44676ee24a024786acdc362b30de3853815f7c6580c94d8de",
+    "tools/publication.py": "8d661b057fb1d516a118565029d54477400f894d0a2a48d87e17a034504f8c3c",
     "tools/publication_install.py": "12c6a349e5edfdb267c07202312c962bc93f37297d9ca3b3042420e300961840",
     "tools/rebuild_arm.py": "6ed7ceceb58d4d19ebe00f6967a824a01d4e76ee9f1c5276850b357590749b1c",
     "tools/refresh_latest.py": "edb53f76e102a47ab54f9c7d0b5347464ff9a83c56936638a11da202dcef6faf",
@@ -1514,7 +1514,7 @@
     ".github/pull_request_template.md": "5992aa9a07f51fdafe6a43425c82d600db23f7f95d441b71ea885b44d6280297",
     ".github/workflows/desktop-packages.yml": "90be56cafb1b6e01cc67eec6fb4b794520aa74c3cf6f6e5b7d6c3955b59b42d0",
     ".github/workflows/verify.yml": "991c333b0d7ef9c4800c9d62d238442baf6ca68a320e9478b40af30286477893",
-    ".gitignore": "dd330771080b9fe41b857387b792348183c5156060d0530e4d1b75d3475a9596",
+    ".gitignore": "a61607a4f67f557f8a66175484dabb797b5ad0bd42418ad8718a496f6ff17958",
     "CHANGELOG.md": "dfb8b04909485b2a3a7c33b1ccd74ca9f2304515180ce528c60c3f0061e98ecb",
     "CONTRIBUTING.md": "409123367334ae5aeaed5fe4cdc29020a6178599b876f20ac39c255662e5ba4f",
     "Install.cmd": "0b37d850bc6949e5296a380217a3dc18e7d85311bf6c50479ba4525c81b00829",
@@ -2977,7 +2977,7 @@
     "src/tools/preview_parallel.py": "e06618546d4049ebfe006b5526c6411c227d09fea5969b4ff52b7d23fc2852fa",
     "src/tools/probabilistic_recovery.py": "254632bcc1fb1a47d448e4d63dc5ab8c7306011ac479b84e6cbeaaa357083b20",
     "src/tools/profile_boot.py": "9de488c69bd32ba2063f783dc48fc0c8095761bd3b80b2a0fc3e5c67f00c9fb1",
-    "src/tools/publication.py": "01be6c42a3dbc5a44676ee24a024786acdc362b30de3853815f7c6580c94d8de",
+    "src/tools/publication.py": "8d661b057fb1d516a118565029d54477400f894d0a2a48d87e17a034504f8c3c",
     "src/tools/publication_install.py": "12c6a349e5edfdb267c07202312c962bc93f37297d9ca3b3042420e300961840",
     "src/tools/rebuild_arm.py": "6ed7ceceb58d4d19ebe00f6967a824a01d4e76ee9f1c5276850b357590749b1c",
     "src/tools/refresh_latest.py": "edb53f76e102a47ab54f9c7d0b5347464ff9a83c56936638a11da202dcef6faf",
@@ -3021,7 +3021,7 @@
     "src/tools/verify_splash.py": "b4070f1f9dde63797bdaeb8f250bfddcfad8880fc11b2fa7f28736e52e1a2a5a",
     "src/tools/verify_text_cache.py": "aa5cad2c209ae1e03e8cf28b60e4b2d5888a484b6a25475d2c2efd4d90b1f80a",
     "src/tools/verify_unicode.py": "ee9416a59d936efa7a266a46b79622d1950a198fe4f7afb8ef922430159fda52",
-    "SHA256SUMS": "420c54653f19459bda02a29bc3beb5fc7d50844b48d1d56df8f3162dd8dd65ab"
+    "SHA256SUMS": "f8cf6e5fb00d1215529f74145d51517aceefd33c403a43173b08a086fa660032"
   },
   "checks": {
     "publication": {
