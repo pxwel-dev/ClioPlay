@@ -86,7 +86,7 @@ static void reset(unsigned rate){
  mock_starts=mock_pauses=mock_closes=mock_formats=mock_logs=0;mock_nav[0]=0;mock_nav_ack[0]=0;
  source_active=0;av_reset_stream();cfg_ok=av_opened=av_started=1;
  meta_connected=meta_playing=1;meta_dirty=0;meta_title[0]=meta_artist[0]=meta_album[0]=0;
- nav_last_seq_valid=0;nav_ack_pending=0;nav_last_ack_valid=0;nav_resume_music=0;real_media_was_playing=0;nav_last_activity_ms=0;
+ nav_last_seq_valid=0;nav_ack_pending=0;nav_last_ack_valid=0;nav_fenced=nav_replay_armed=nav_legacy_replays=nav_marker_seen=0;nav_fence_until=nav_ack_sent_ms=0;nav_resume_music=0;real_media_was_playing=0;nav_last_activity_ms=0;
  camera_chime.total=0;alert_idle_until=alert_last_media=alert_seq=0;
  snd_underruns=snd_pcm_drops=0;status_last[0]=0;
  audio_source_refresh();
@@ -285,13 +285,31 @@ static void clp3_link_checks(void){
  assert(!nav_ack_pending&&mock_avrcp_tx_n==2);
  assert(mock_avrcp_tx[0][5]==0x7c&&mock_avrcp_tx[0][6]==0x4b&&mock_avrcp_tx[1][6]==(0x4b|0x80));
  assert(camera_chime.kind==3u&&chime_active(&camera_chime));
- /* Retry with same seq immediately re-emits cached ACK without re-publishing. */
- mock_avrcp_tx_n=0;feed_avrcp_meta(pkt,"Tesco Extra","CLIOPLAY-NAV");
- assert(mock_avrcp_tx_n==2&&mock_avrcp_tx[0][6]==0x4b);
+ /* Legacy peer gets at most two spaced compatibility replays. */
+ mock_avrcp_tx_n=0;feed_avrcp_meta(pkt,"Tesco Extra","CLIOPLAY-NAV");assert(!mock_avrcp_tx_n);
+ mock_now+=400;feed_avrcp_meta(pkt,"Tesco Extra","CLIOPLAY-NAV");assert(mock_avrcp_tx_n==2&&mock_avrcp_tx[0][6]==0x4b);
+ mock_now+=400;feed_avrcp_meta(pkt,"Tesco Extra","CLIOPLAY-NAV");assert(mock_avrcp_tx_n==4);
+ mock_now+=400;feed_avrcp_meta(pkt,"Tesco Extra","CLIOPLAY-NAV");assert(mock_avrcp_tx_n==4);
+ /* Explicit neutral fence arms one replay, never repeated by polling. */
+ mock_avrcp_tx_n=0;feed_avrcp_meta("ClioPlay Link","CLP-ACK-FENCE","");
+ assert(nav_fenced&&!nav_replay_armed);u32 fence_deadline=nav_fence_until;
+ mock_now+=200;feed_avrcp_meta("ClioPlay Link","CLP-ACK-FENCE","");assert(nav_fence_until==fence_deadline);
+ feed_avrcp_meta(pkt,"Tesco Extra","CLIOPLAY-NAV");assert(!mock_avrcp_tx_n);
+ feed_avrcp_meta("ClioPlay Link","CLP-ACK-RETRY:0102","");assert(!nav_replay_armed);
+ feed_avrcp_meta("ClioPlay Link","CLP-ACK-RETRY:0101","");assert(nav_replay_armed);
+ feed_avrcp_meta(pkt,"Tesco Extra","CLIOPLAY-NAV");assert(mock_avrcp_tx_n==2&&!nav_replay_armed);
+ for(int k=0;k<20;k++){mock_now+=200;feed_avrcp_meta(pkt,"Tesco Extra","CLIOPLAY-NAV");}assert(mock_avrcp_tx_n==2);
+ /* Same sequence but changed payload is not a replay. */
+ feed_avrcp_meta(pkt,"Different name","CLIOPLAY-NAV");assert(mock_avrcp_tx_n==2);
+ /* Restore legacy state for the existing independent music tests below. */
+ feed_avrcp_meta("ClioPlay Link","","");assert(!nav_fenced);
  /* NACK returns 0x4c PREV pass-through. */
  mock_avrcp_tx_n=0;clp3_signed(pkt,sizeof(pkt),"CLP3:N:5150740:-12780:0102");
  feed_avrcp_meta(pkt,"Outside Map","CLIOPLAY-NAV");
  assert(nav_ack_pending&&nav_ack_seq==0x0102);
+ /* Different sequence cannot overwrite the one-slot mailbox while pending. */
+ char other[128];clp3_signed(other,sizeof(other),"CLP3:N:5150741:-12780:0103");
+ feed_avrcp_meta(other,"Other","CLIOPLAY-NAV");assert(nav_ack_pending&&nav_ack_seq==0x0102&&strstr(mock_nav,"SEQ=258\n"));
  snprintf(mock_nav_ack,sizeof(mock_nav_ack),"SEQ=%u\nRES=NACK\nCHIME=0\n",0x0102u);
  mock_now+=40;nav_ack_service(mock_now);
  assert(!nav_ack_pending&&mock_avrcp_tx_n==2&&mock_avrcp_tx[0][6]==0x4c&&mock_avrcp_tx[1][6]==(0x4c|0x80));
@@ -315,6 +333,47 @@ static void clp3_link_checks(void){
  assert(nav_packet_parse_ex(pkt,&np)&&np.action=='Q'&&np.sub=='D');
  clp3_signed(pkt,sizeof(pkt),"CLP3:H:3:010B");
  assert(nav_packet_parse_ex(pkt,&np)&&np.action=='H'&&np.a==3);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:Q2:1:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='Q'&&np.a==1);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:Q2:0:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='Q'&&np.a==0);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:Q2:2:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:S2:3:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='S'&&np.a==3);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:S2:4:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:H2:00000001:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='H'&&np.a==1);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:H2:00000000:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:Y2:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='Y'&&nav_ack_window(&np)==8000u);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:Y2:1:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:L2:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='L'&&nav_ack_window(&np)==8000u);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:L3:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:L2:1:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:Y3:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:Z2:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='Z');
+ /* Retired WFC1/WFC2 wire commands are rejected; shared T2 remains. */
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:P:2:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:P:1:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:T2:6b49d200:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='T'&&np.a==1800000000u);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:B2:ABCD:108:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:R2:ABCD:108:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:D2:ABCD:1:-_8:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:D2:ABCD:25:AA:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:D2:ABCD:0:A=:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:I2:deadbeef:200:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:X2:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:E2:ABCD:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ /* H2 commands retain case-sensitive Base64 and distinct internal subcommands. */
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:P:3:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='P'&&np.a==3);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:B3:ABCD:108:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='b'&&np.a==0xABCD&&np.c==108);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:R3:ABCD:108:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='r');
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:D3:ABCD:1:-_8:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='d'&&streq(np.hex,"-_8"));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:I3:deadbeef:200:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='i'&&np.a==0xdeadbeefu);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:X3:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='x');
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:T3:6b49d200:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:E3:ABCD:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='e');
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:U3:ABCD:108:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='u'&&np.a==0xABCD&&np.c==108);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:K3:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='k');
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:J3:ABCD:deadbeef:010B");assert(nav_packet_parse_ex(pkt,&np)&&np.sub=='j'&&np.a==0xABCD&&np.c==0xdeadbeefu);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:K2:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:D3:ABCD:25:AA:010B");assert(!nav_packet_parse_ex(pkt,&np));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:D3:ABCD:0:A=:010B");assert(!nav_packet_parse_ex(pkt,&np));
  /* Bad CRC must be rejected. */
  pkt[strlen(pkt)-1]^=1;
  assert(!nav_packet_parse_ex(pkt,&np));
@@ -322,6 +381,16 @@ static void clp3_link_checks(void){
  mock_avrcp_tx_n=0;av_started=0;meta_playing=0;
  mock_now+=950;nav_ack_service(mock_now);
  assert(mock_avrcp_tx_n==2&&mock_avrcp_tx[0][6]==0x44&&mock_avrcp_tx[1][6]==(0x44|0x80)&&!nav_resume_music);
+ /* Weather bursts have their own fast poll and defer music resume. */
+ real_media_was_playing=1;real_media_playing_at=mock_now;mock_avrcp_tx_n=0;
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:P:3:0140");feed_avrcp_meta(pkt,"Forecast","CLIOPLAY-NAV");
+ assert(nav_weather_active&&nav_ack_pending&&nav_resume_music);
+ snprintf(mock_nav_ack,sizeof(mock_nav_ack),"SEQ=%u\nRES=OK\nCHIME=0\n",0x0140u);mock_now+=40;nav_ack_service(mock_now);
+ mock_now+=950;nav_ack_service(mock_now);assert(nav_weather_active&&nav_resume_music&&mock_avrcp_tx_n==2);
+ clp3_signed(pkt,sizeof(pkt),"CLP3:V:E3:0001:0141");feed_avrcp_meta(pkt,"Forecast","CLIOPLAY-NAV");
+ assert(!nav_weather_active&&nav_ack_pending&&nav_ack_deadline==mock_now+8000u);
+ snprintf(mock_nav_ack,sizeof(mock_nav_ack),"SEQ=%u\nRES=OK\nCHIME=0\n",0x0141u);mock_now+=40;nav_ack_service(mock_now);
+ mock_now+=950;nav_ack_service(mock_now);assert(!nav_resume_music&&!nav_weather_active);
  /* Active QR sync (Q:S / Q:A) enables fast metadata polling and defers Smart Music Resume until Q:D. */
  meta_playing=1;feed_avrcp_meta("Midnight City","M83","Hurry Up");
  assert(real_media_was_playing&&!nav_qr_active);

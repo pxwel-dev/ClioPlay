@@ -33,6 +33,11 @@ ClioTransport.prototype.sendTrip=async function(stops,{onStep}={}){
  this.clp3Confirmed=true;return {ok:true,status:'ack',count:schedule.length};
 };
 ClioTransport.prototype.ping=async function(){this.clp3Confirmed=true;return {ok:true,status:'ack'};};
+ClioTransport.prototype.syncChanges=async function(){this.clp3Confirmed=true;return {ok:true,status:'ack'};};
+ClioTransport.prototype.syncWeatherPreference=async function(){return {ok:true,status:'ack',enabled:true};};
+ClioTransport.prototype.confirmH2ForecastInventory=async function(){return {ok:true,status:'ack'};};
+ClioTransport.prototype.sendDurableH2ForecastSnapshot=async function(){this.clp3Confirmed=true;return {ok:true,status:'ack'};};
+ClioTransport.prototype.withWeatherForeground=async function(fn){return await fn();};
 '''
 # Observe the production tile cache after draw; no tile URLs, pixels or layout are modified.
 MAP_OBSERVER = r'''
@@ -95,13 +100,21 @@ def main():
             # Ordinary visible map requests only; no bulk download or external weather/geocoding.
             if url.scheme=='https' and url.netloc=='tile.openstreetmap.org' and re.fullmatch(r'/\d+/\d+/\d+\.png',url.path):
                 return route.continue_()
+            if url.scheme=='https' and url.netloc=='api.open-meteo.com':
+                # Fast deterministic forecast stub so sendTrip/adaptiveWeather completes without external weather calls.
+                hrs=[f'2026-10-21T{h:02d}:00' for h in range(24)]+[f'2026-10-22T{h:02d}:00' for h in range(24)]
+                body=json.dumps({'latitude':53.46,'longitude':-2.33,'hourly':{
+                    'time':hrs,'temperature_2m':[14.0]*48,'wind_speed_10m':[18.0]*48,
+                    'wind_gusts_10m':[26.0]*48,'visibility':[15000.0]*48,'precipitation':[0.0]*48,
+                    'precipitation_probability':[20]*48,'weather_code':[2]*48}})
+                return route.fulfill(status=200,content_type='application/json',body=body)
             return route.abort()
         page.route('**/*',route_request)
         def response(resp):
             if urlsplit(resp.url).netloc=='tile.openstreetmap.org' and not resp.ok:
                 tile_errors.append(f'{resp.status} {resp.url}')
         page.on('response',response)
-        page.add_init_script('''(stops=>{localStorage.setItem('clp-trip-queue',JSON.stringify(stops));localStorage.setItem('clp-online-enabled','1');localStorage.setItem('clp-app-theme','dark');localStorage.setItem('clp-app-lang','en');localStorage.setItem('clioplay-link-dismissed-release','4.2.0');})(%s)'''%json.dumps(STOPS))
+        page.add_init_script('''(stops=>{localStorage.setItem('clp-trip-queue',JSON.stringify(stops));localStorage.setItem('clp-online-enabled','1');localStorage.setItem('clp-app-theme','dark');localStorage.setItem('clp-app-lang','en');localStorage.setItem('clioplay-link-dismissed-release','5.0.0');})(%s)'''%json.dumps(STOPS))
         page.goto(base+'/',wait_until='domcontentloaded')
         page.locator('#tripList').get_by_text('Manchester Airport',exact=True).wait_for()
         canvas=page.locator('#miniMapCanvas');canvas.wait_for(state='visible')

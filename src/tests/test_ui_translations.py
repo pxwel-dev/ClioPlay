@@ -44,16 +44,17 @@ class TranslationCoverage(unittest.TestCase):
             'clio040.c': [r'setting_names\[\]\s*=\s*\{([^}]+)\}'],
             'menu_sheet.h': [r'settings_groups\[\]\s*=\s*\{(.*?)\n\};', r'menu_title\(int p\)\{([^}]+)\}',
                              r'const char\*actions\[\]\s*=\s*\{([^}]+)\}',
-                             r'const char\*names\[\]\s*=\s*\{("Itinerary"[^}]+)\}',
+                             r'const char\*names\[\]\s*=\s*\{("Recents"[^}]+)\}',
                              r'options\[\d+\]\s*=([^;]+);'],
-            'popups.h': [r'const char\*options\[\]\s*=\s*\{([^}]+)\}'],
+            'route_preview.h': [r'const char\*flbl\[3\]\s*=\s*\{([^}]+)\}'],
+            'native_intelligence_ui.h': [r'const char\*const labels\[\]\s*=\s*\{([^}]+)\}'],
         }
         for file, patterns in indirect.items():
             for pattern in patterns:
                 fragments = re.findall(pattern, (src/file).read_text(), re.S)
                 self.assertTrue(fragments, (file, pattern))
                 for frag in fragments:
-                    self.assertEqual({json.loads(x) for x in STRINGS.findall(frag)}-keys, set(), (file, frag))
+                    self.assertEqual({json.loads(x) for x in STRINGS.findall(frag) if json.loads(x)}-keys, set(), (file, frag))
 
     def test_passive_duration_templates(self):
         data = build_translations.load()

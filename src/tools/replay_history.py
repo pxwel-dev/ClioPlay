@@ -393,21 +393,28 @@ class CprPack:
         self._key_cache[arc_id] = key
         return key
 
-    def snap(self, lat: int, lon: int, speed_mph10: int, heading: int, active_arc: int = -1) -> Optional[Tuple[int, int, int, int]]:
+    def snap(self, lat: int, lon: int, speed_mph10: int, heading: int, active_arc: int = -1, *, diagnostics=None, retain_active: bool = False, previous_along: int = 0, require_unique: bool = False) -> Optional[Tuple[int, int, int, int]]:
         """Snap a 1 Hz GPS sample to an unambiguous directed base arc.
         Returns (arc_id, along_u, total_u, d2) or None.
         """
+        def note(reason):
+            if diagnostics is not None:
+                diagnostics[reason] += 1
         if not self.covers(lat, lon):
+            note('outside_pack')
             return None
         tx, ty = tile_div_z6(lon), tile_div_z6(lat)
         arcs = self.tile_arcs(tx, ty)
         if not arcs:
+            note("empty_tile")
             return None
         cq = coslat_q15(lat)
         best = None
         best_d2 = 626
         second_d2 = 0xFFFFFFFF
         seen = set()
+        active_candidate = None
+        geometric = 0
         for arc_id in arcs:
             if arc_id in seen:
                 continue
@@ -439,6 +446,7 @@ class CprPack:
                 total += su
             if b_d2 > 625 or total < 35 or total > 100000:
                 continue
+            geometric += 1
             if speed_mph10 >= 32:
                 h = heading_deg(pts[b_seg][0], pts[b_seg][1], pts[b_seg + 1][0], pts[b_seg + 1][1])
                 if h < 0 or heading_delta(h, heading) > 45:
@@ -446,6 +454,8 @@ class CprPack:
             elif arc_id != active_arc:
                 continue
             along = min(total, b_prefix + ((b_su * b_frac) >> 16))
+            if arc_id == active_arc:
+                active_candidate = (arc_id, along, total, b_d2)
             if b_d2 < best_d2:
                 second_d2 = best_d2
                 best_d2 = b_d2
@@ -453,8 +463,17 @@ class CprPack:
             elif b_d2 < second_d2:
                 second_d2 = b_d2
         if best is None:
+            note('no_directional_match' if geometric else 'no_geometric_match')
             return None
-        if second_d2 != 0xFFFFFFFF and second_d2 <= best[3] + 16 and best[0] != active_arc:
+        if second_d2 != 0xFFFFFFFF and second_d2 <= best[3] + 16 and (require_unique or best[0] != active_arc):
+            # Research-only continuity candidate: keep a previously matched arc
+            # only within the original ambiguity band, never select a new arc.
+            if (not require_unique and retain_active and active_candidate is not None and
+                    active_candidate[3] <= best[3] + 16 and
+                    active_candidate[1] + 20 >= previous_along):
+                note('continuity_retained')
+                return active_candidate
+            note('ambiguous')
             return None
         return best
 

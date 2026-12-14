@@ -209,68 +209,264 @@ static u32 trip_plan_future_dist_m(void){
  }
  return sum;
 }
-static u32 trip_plan_stop_cum_cost_ds(int stop_idx){
- if(!trip.active||route_status!=R_READY||stop_idx<trip.active_idx||stop_idx>=trip.count)return ROUTE_INF;
- u32 sum=sat_add32(traffic_remaining_cost(),atlas_future_cost);
- for(int k=trip.active_idx+1;k<=stop_idx;k++){
-  if(trip_legs[k].status!=TLEG_READY)return ROUTE_INF;
-  sum=sat_add32(sum,trip_legs[k].cost_ds);
- }
- return sum;
-}
 
-/* Append a point to the active future-leg slice with adaptive decimation so
- * 1..9 future legs always fit inside the 64 KB pool while preserving curves. */
-static void tp_emit_pt(u16 base_off,u16*cnt,u16 cap,u32*step_m,s32*last_lat,s32*last_lon,s32 lat,s32 lon,int force){
+
+/* Generic decimated point emitter for both trip_future_lat/lon[] and
+ * atlas_tail_lat/lon[] road-following cross-region polylines. */
+static void tp_emit_buf(s32*dlat,s32*dlon,u16 base_off,u16 max_total,u16*cnt,u16 cap,u32*step_m,s32*last_lat,s32*last_lon,s32 lat,s32 lon,int force){
  if(*cnt==0){
-  if(base_off<TRIP_FUTURE_MAX_PTS){trip_future_lat[base_off]=lat;trip_future_lon[base_off]=lon;*cnt=1;*last_lat=lat;*last_lon=lon;}
+  if(base_off<max_total){dlat[base_off]=lat;dlon[base_off]=lon;*cnt=1;*last_lat=lat;*last_lon=lon;}
   return;
  }
+ if(lat==*last_lat&&lon==*last_lon)return;
  if(!force&&geo_seg_m(*last_lat,*last_lon,lat,lon)<*step_m)return;
  if(*cnt>=cap&&cap>=8){
   /* Downsample existing slice in-place by 2x keeping start and latest point. */
   u16 out=1;
   for(u16 i=2;i<*cnt;i+=2){
-   trip_future_lat[base_off+out]=trip_future_lat[base_off+i];
-   trip_future_lon[base_off+out]=trip_future_lon[base_off+i];
+   dlat[base_off+out]=dlat[base_off+i];
+   dlon[base_off+out]=dlon[base_off+i];
    out++;
   }
   *cnt=out;
   *step_m=(*step_m<2000u)?(*step_m*2u):2000u;
  }
- if(*cnt<cap&&(u32)base_off+(u32)(*cnt)<TRIP_FUTURE_MAX_PTS){
-  trip_future_lat[base_off+*cnt]=lat;trip_future_lon[base_off+*cnt]=lon;
+ if(*cnt<cap&&(u32)base_off+(u32)(*cnt)<max_total){
+  dlat[base_off+*cnt]=lat;dlon[base_off+*cnt]=lon;
   (*cnt)++;*last_lat=lat;*last_lon=lon;
  }
 }
 
-/* Solve a cross-region Atlas future leg using only the already-loaded in-RAM
- * portal overlay, so Leg 0's active regional route file is never disturbed. */
+/* Append a point to the active future-leg slice with adaptive decimation so
+ * 1..9 future legs always fit inside the 64 KB pool while preserving curves. */
+static void tp_emit_pt(u16 base_off,u16*cnt,u16 cap,u32*step_m,s32*last_lat,s32*last_lon,s32 lat,s32 lon,int force){
+ tp_emit_buf(trip_future_lat,trip_future_lon,base_off,TRIP_FUTURE_MAX_PTS,cnt,cap,step_m,last_lat,last_lon,lat,lon,force);
+}
+
+/* Trace actual road geometry through a single Atlas region using its CH graph
+ * and append decimated vertices to (dlat, dlon). Caller saves/restores Leg 0
+ * route region, route_data_generation and tp_save_leg0(). */
+static int tp_trace_region_segment(int region,u32 from_local,s32 from_lat,s32 from_lon,
+ u32 to_local,s32 to_lat,s32 to_lon,s32*dlat,s32*dlon,u16 base_off,u16 max_total,
+ u16*cnt,u16 cap,u32*step_m,s32*last_lat,s32*last_lon){
+ if(region<0||!atlas_open_route(region))return 0;
+ route_query_avoid_mask=pref_avoid_mask();route_query_avoid_soft=0;
+ struct RouteSnapCandidate s_snap,s_twin,d_cand[ROUTE_DEST_CAND_MAX];
+ int s_twin_ok=0,d_cnt=0;
+ if(from_local!=ROUTE_NOARC){
+  if(!route_exact_snap(from_local,&s_snap))return 0;
+ }else{
+  if(!route_snap_node_ex(from_lat,from_lon,&s_snap,&s_twin,&s_twin_ok))return 0;
+ }
+ if(to_local!=ROUTE_NOARC){
+  if(!route_exact_snap(to_local,&d_cand[0]))return 0;
+  d_cnt=1;
+ }else{
+  d_cnt=route_snap_candidates(to_lat,to_lon,ROUTE_DEST_SNAP_D2,1,1,d_cand,ROUTE_DEST_CAND_MAX);
+  if(d_cnt<1)return 0;
+ }
+ if(route_same_endpoint(&s_snap,&d_cand[0])){
+  tp_emit_buf(dlat,dlon,base_off,max_total,cnt,cap,step_m,last_lat,last_lon,d_cand[0].snap_lat,d_cand[0].snap_lon,1);
+  return 1;
+ }
+ if(!route_arena_prepare())return 0;
+ struct CprNode sn;
+ if(!route_read_node(s_snap.node,&sn)){route_arena_release();return 0;}
+ int found=0,d_used=0;
+ for(int pass=0;pass<2&&!found;pass++){
+  route_query_avoid_soft=pass;
+  if(pass&&!route_query_avoid_mask)break;
+  for(int di=0;di<d_cnt&&!found;di++){
+   if(!route_dest_has_component(&d_cand[di],sn.comp))continue;
+   route_dest_comp=sn.comp;
+   route_start_snap=s_snap;route_start_twin=s_twin;route_start_twin_ok=s_twin_ok;
+   route_dest_count=d_cnt;route_dest_idx=di;
+   for(int k=0;k<d_cnt;k++)route_dest_cand[k]=d_cand[k];
+   if(!tp_ch_begin(&s_snap,&d_cand[di]))continue;
+   int r=1;
+   for(u32 ops=0;ops<250000u;ops++){r=ch_expand_one();if(r!=1)break;}
+   if(r==2&&route_best!=ROUTE_INF&&route_meet!=ROUTE_INF){found=1;d_used=di;}
+  }
+ }
+ if(!found){tp_ch_clear_search();route_arena_release();return 0;}
+ int nf=0,nb=0,start_used_twin=0,dest_used_twin=0;
+ u32 u=route_meet;
+ for(;;){
+  struct ChState*s=ch_state(u,0);if(!s){found=0;break;}
+  if(s->pf==ROUTE_NOARC&&(u==s_snap.node||(s_twin_ok&&u==s_twin.node))){start_used_twin=(s->seed_flags&1u)!=0;break;}
+  if(nf>=ROUTE_PATH_MAX||s->pf==ROUTE_NOARC){found=0;break;}
+  u32 fr=0;
+  if(ch_use_qadj7()){struct QRec7 q;if(!qadj7_read_qrec(s->pf,&q)){found=0;break;}fr=q.from;}
+  else{struct CprArc a;if(!route_read_arc(s->pf,&a)){found=0;break;}fr=a.from;}
+  ch_arc_tmp[nf++]=s->pf;u=fr;
+ }
+ if(found){
+  for(int i=nf-1;i>=0;i--)ch_arc_path[nb++]=ch_arc_tmp[i];
+  u=route_meet;
+  for(;;){
+   struct ChState*s=ch_state(u,0);if(!s||s->db==ROUTE_INF){found=0;break;}
+   if(s->pb==ROUTE_NOARC){dest_used_twin=(s->seed_flags&2u)!=0;break;}
+   if(nb>=ROUTE_PATH_MAX){found=0;break;}
+   u32 to=0;
+   if(ch_use_qadj7()){struct QRec7 q;if(!qadj7_read_qrec(s->pb,&q)){found=0;break;}to=qrec7_to(&q);}
+   else{struct CprArc a;if(!route_read_arc(s->pb,&a)){found=0;break;}to=a.to;}
+   ch_arc_path[nb++]=s->pb;u=to;
+  }
+ }
+ if(found){
+  const struct RouteSnapCandidate*rs=start_used_twin?&s_twin:&s_snap;
+  const struct RouteSnapCandidate*rd=dest_used_twin?&route_dest_twin:&d_cand[d_used];
+  tp_emit_buf(dlat,dlon,base_off,max_total,cnt,cap,step_m,last_lat,last_lon,rs->snap_lat,rs->snap_lon,0);
+  if(rs->arc!=ROUTE_NOARC){
+   struct CprBase sb;
+   if(route_read_base(rs->arc,&sb)&&sb.geom_count>=2){
+    for(u32 i=rs->geom_seg+1u;i<sb.geom_count;i++){
+     struct CprPoint pt;if(!route_base_point(&sb,i,&pt))break;
+     tp_emit_buf(dlat,dlon,base_off,max_total,cnt,cap,step_m,last_lat,last_lon,pt.lat,pt.lon,0);
+    }
+   }
+  }
+  for(int ai=0;ai<nb;ai++){
+   int sp=0;ch_unpack_stack[sp++]=ch_arc_path[ai];
+   while(sp>0){
+    u32 x=ch_unpack_stack[--sp];
+    u32 base_id=ROUTE_NOARC;
+    if(ch_use_qadj7()){
+     struct QRec7 q;if(!qadj7_read_qrec(x,&q))break;
+     if(qrec7_flags(&q)&CPR_ARC_SHORTCUT){
+      if(sp+2>ROUTE_PATH_MAX)break;
+      ch_unpack_stack[sp++]=q.right_geom;ch_unpack_stack[sp++]=q.left;continue;
+     }
+     base_id=q.left;
+    }else{
+     struct CprArc a;if(!route_read_arc(x,&a))break;
+     if(a.flags&CPR_ARC_SHORTCUT){
+      if(sp+2>ROUTE_PATH_MAX)break;
+      ch_unpack_stack[sp++]=a.right;ch_unpack_stack[sp++]=a.left;continue;
+     }
+     base_id=a.left;
+    }
+    struct CprBase bb;
+    if(base_id<rh.base_edges&&route_read_base(base_id,&bb)&&bb.geom_count>=2){
+     for(u32 gi=1;gi<bb.geom_count;gi++){
+      struct CprPoint pt;if(!route_base_point(&bb,gi,&pt))break;
+      tp_emit_buf(dlat,dlon,base_off,max_total,cnt,cap,step_m,last_lat,last_lon,pt.lat,pt.lon,0);
+     }
+    }
+   }
+  }
+  if(rd->arc!=ROUTE_NOARC){
+   struct CprBase db;
+   if(route_read_base(rd->arc,&db)&&db.geom_count>=2){
+    for(u32 i=1;i<=rd->geom_seg&&i<db.geom_count;i++){
+     struct CprPoint pt;if(!route_base_point(&db,i,&pt))break;
+     tp_emit_buf(dlat,dlon,base_off,max_total,cnt,cap,step_m,last_lat,last_lon,pt.lat,pt.lon,0);
+    }
+   }
+  }
+  tp_emit_buf(dlat,dlon,base_off,max_total,cnt,cap,step_m,last_lat,last_lon,rd->snap_lat,rd->snap_lon,1);
+ }
+ tp_ch_clear_search();route_arena_release();
+ return found;
+}
+
+/* Cached real-road polyline for the cross-region continuation tail of the
+ * active Atlas leg (atlas_plan[atlas_leg_end .. atlas_plan_n-1] + target). */
+#define ATLAS_TAIL_MAX_PTS 512
+static s32 atlas_tail_lat[ATLAS_TAIL_MAX_PTS],atlas_tail_lon[ATLAS_TAIL_MAX_PTS];
+static u16 atlas_tail_n=0;
+static u32 atlas_tail_rev=0xffffffffu,atlas_tail_leg_end=0xffffffffu;
+static s32 atlas_tail_dest_lat=0,atlas_tail_dest_lon=0;
+static void atlas_tail_ensure(s32 start_lat,s32 start_lon){
+ if(!atlas_active||atlas_last_global==ROUTE_NOARC){atlas_tail_n=0;return;}
+ if(atlas_tail_n>=2&&atlas_tail_rev==traffic_route_revision&&atlas_tail_leg_end==atlas_leg_end&&
+    atlas_tail_dest_lat==atlas_dest_lat&&atlas_tail_dest_lon==atlas_dest_lon)return;
+ atlas_tail_n=0;
+ atlas_tail_rev=traffic_route_revision;atlas_tail_leg_end=atlas_leg_end;
+ atlas_tail_dest_lat=atlas_dest_lat;atlas_tail_dest_lon=atlas_dest_lon;
+ u16 cnt=0;u32 step_m=200u;s32 ll=0,lo=0;
+ tp_emit_buf(atlas_tail_lat,atlas_tail_lon,0,ATLAS_TAIL_MAX_PTS,&cnt,ATLAS_TAIL_MAX_PTS,&step_m,&ll,&lo,start_lat,start_lon,1);
+ const struct AtlasNode*g0=atlas_node(atlas_last_global);
+ if(g0)tp_emit_buf(atlas_tail_lat,atlas_tail_lon,0,ATLAS_TAIL_MAX_PTS,&cnt,ATLAS_TAIL_MAX_PTS,&step_m,&ll,&lo,g0->lat,g0->lon,1);
+ int can_trace=(!tp_active&&route_status==R_READY&&!route_repair_active);
+ int orig_region=atlas_route_region;u32 saved_gen=route_data_generation;
+ if(can_trace)tp_save_leg0();
+ u32 at=atlas_leg_end,cur_global=atlas_last_global;
+ while(at<atlas_plan_n){
+  const struct AtlasEdge*e=atlas_edge(atlas_plan[at]);if(!e)break;
+  int region=(int)e->region;
+  u32 from_local=atlas_local(cur_global,(u32)region);
+  u32 end_global=cur_global;
+  while(at<atlas_plan_n){
+   const struct AtlasEdge*x=atlas_edge(atlas_plan[at]);
+   if(!x||(int)x->region!=region)break;
+   end_global=x->to;at++;
+  }
+  u32 to_local=atlas_local(end_global,(u32)region);
+  const struct AtlasNode*gn=atlas_node(end_global);
+  int ok=0;
+  if(can_trace&&from_local!=ROUTE_NOARC&&to_local!=ROUTE_NOARC&&gn){
+   ok=tp_trace_region_segment(region,from_local,ll,lo,to_local,gn->lat,gn->lon,
+    atlas_tail_lat,atlas_tail_lon,0,ATLAS_TAIL_MAX_PTS,&cnt,ATLAS_TAIL_MAX_PTS,&step_m,&ll,&lo);
+  }
+  if(!ok&&gn)tp_emit_buf(atlas_tail_lat,atlas_tail_lon,0,ATLAS_TAIL_MAX_PTS,&cnt,ATLAS_TAIL_MAX_PTS,&step_m,&ll,&lo,gn->lat,gn->lon,1);
+  cur_global=end_global;
+ }
+ int tok=0;
+ if(can_trace&&atlas_target_region>=0&&atlas_plan_target<atlas_tn){
+  u32 fl=atlas_targets[atlas_plan_target].local;
+  tok=tp_trace_region_segment(atlas_target_region,fl,ll,lo,ROUTE_NOARC,atlas_dest_lat,atlas_dest_lon,
+   atlas_tail_lat,atlas_tail_lon,0,ATLAS_TAIL_MAX_PTS,&cnt,ATLAS_TAIL_MAX_PTS,&step_m,&ll,&lo);
+ }
+ if(!tok)tp_emit_buf(atlas_tail_lat,atlas_tail_lon,0,ATLAS_TAIL_MAX_PTS,&cnt,ATLAS_TAIL_MAX_PTS,&step_m,&ll,&lo,atlas_dest_lat,atlas_dest_lon,1);
+ if(can_trace){
+  if(orig_region>=0)atlas_open_route(orig_region);
+  route_data_generation=saved_gen;
+  tp_restore_leg0();
+ }
+ atlas_tail_n=cnt;
+}
+
+/* Solve a cross-region Atlas future leg: pick the globally optimal source and
+ * destination gateways across r0/r1, then trace real road geometry through
+ * every traversed region before restoring Leg 0's active route state. */
 static int tp_solve_atlas_cross(int leg_idx,int r0,int r1){
  if(!atlas_ready||!atlas_validate_graph()||r0<0||r1<0)return 0;
  struct TripLeg*lg=&trip_legs[leg_idx];
- u32 best_s=ROUTE_NOARC,best_sd=0xffffffffu,best_t=ROUTE_NOARC,best_td=0xffffffffu;
  struct AtlasRegion*rs=&atlas_regions[r0],*rt=&atlas_regions[r1];
+ if(!rs->count||!rt->count)return 0;
+ /* Seed Dijkstra from ALL portals of r0 weighted by access distance so
+  * southern trips never detour north to an arbitrary nearest portal. */
+ for(u32 u=0;u<atlas_nn;u++){atlas_dist[u]=ROUTE_INF;atlas_prev[u]=ROUTE_NOARC;atlas_prev_edge[u]=ROUTE_NOARC;atlas_hpos[u]=0;}
+ atlas_hn=0;
  for(u32 i=0;i<rs->count;i++){
   const struct AtlasMember*m=atlas_member(rs->first+i);if(!m)continue;
   const struct AtlasNode*n=atlas_node(m->global);if(!n)continue;
-  u32 d=geo_seg_m(lg->from_lat,lg->from_lon,n->lat,n->lon);
-  if(d<best_sd){best_sd=d;best_s=m->global;}
+  u32 dm=geo_seg_m(lg->from_lat,lg->from_lon,n->lat,n->lon);
+  u32 ds=udiv32(dm*72u+50u,100u);
+  if(ds<atlas_dist[m->global]){atlas_dist[m->global]=ds;atlas_heap_update(m->global);}
  }
- for(u32 i=0;i<rt->count;i++){
+ u32 best_t=ROUTE_NOARC,best_total=ROUTE_INF,best_td=0;
+ /* Mark target portals in atlas_target_index[] for fast lookup. */
+ for(u32 u=0;u<atlas_nn;u++)atlas_target_index[u]=65535;
+ u32 tgt_dm[ATLAS_MAX_ATTACH];
+ u32 tcnt=rt->count<ATLAS_MAX_ATTACH?rt->count:ATLAS_MAX_ATTACH;
+ for(u32 i=0;i<tcnt;i++){
   const struct AtlasMember*m=atlas_member(rt->first+i);if(!m)continue;
   const struct AtlasNode*n=atlas_node(m->global);if(!n)continue;
-  u32 d=geo_seg_m(lg->to_lat,lg->to_lon,n->lat,n->lon);
-  if(d<best_td){best_td=d;best_t=m->global;}
+  atlas_target_index[m->global]=(u16)i;
+  tgt_dm[i]=geo_seg_m(lg->to_lat,lg->to_lon,n->lat,n->lon);
  }
- if(best_s==ROUTE_NOARC||best_t==ROUTE_NOARC)return 0;
- /* Run tiny Dijkstra over atlas_nn portal nodes (reusing idle atlas arrays). */
- for(u32 u=0;u<atlas_nn;u++){atlas_dist[u]=ROUTE_INF;atlas_prev[u]=ROUTE_NOARC;atlas_prev_edge[u]=ROUTE_NOARC;atlas_hpos[u]=0;}
- atlas_hn=0;atlas_dist[best_s]=0;atlas_heap_update(best_s);
  while(atlas_hn){
   u32 u=atlas_heap_pop();
-  if(u==best_t)break;
   u32 du=atlas_dist[u];
+  if(du>=best_total)break;
+  u16 ti=atlas_target_index[u];
+  if(ti!=65535){
+   u32 tds=udiv32(tgt_dm[ti]*72u+50u,100u);
+   u32 tot=sat_add32(du,tds);
+   if(tot<best_total){best_total=tot;best_t=u;best_td=tgt_dm[ti];}
+  }
   const struct AtlasNode*n=atlas_node(u);if(!n)break;
   for(u32 j=0;j<n->count;j++){
    u32 eid=n->first+j;const struct AtlasEdge*e=atlas_edge(eid);if(!e)continue;
@@ -280,31 +476,65 @@ static int tp_solve_atlas_cross(int leg_idx,int r0,int r1){
    }
   }
  }
- if(atlas_dist[best_t]==ROUTE_INF)return 0;
- /* Reconstruct portal chain + straight-line access estimates (~50 km/h). */
- u32 access_m=sat_add32(best_sd,best_td);
- u32 access_ds=udiv32(access_m*72u+50u,100u); /* ~50 km/h => 0.72 ds/m */
- u32 total_m=access_m,total_ds=sat_add32(atlas_dist[best_t],access_ds);
- u32 chain[256];u32 cn=0,cur=best_t;
+ if(best_t==ROUTE_NOARC||best_total==ROUTE_INF)return 0;
+ /* Reconstruct portal chain + edge IDs (chain[cn-1] = source portal in r0, chain[0] = best_t in r1). */
+ u32 chain[256],chain_e[256];u32 cn=0,cur=best_t;
+ u32 total_m=best_td;
  while(cur!=ROUTE_NOARC&&cn<256u){
-  chain[cn++]=cur;
-  if(cur==best_s)break;
+  chain[cn]=cur;
   u32 eid=atlas_prev_edge[cur];
-  if(eid!=ROUTE_NOARC){const struct AtlasEdge*e=atlas_edge(eid);if(e)total_m=sat_add32(total_m,e->metres);}
+  chain_e[cn]=eid;cn++;
+  if(eid==ROUTE_NOARC)break;
+  const struct AtlasEdge*e=atlas_edge(eid);
+  if(e)total_m=sat_add32(total_m,e->metres);
   cur=atlas_prev[cur];
  }
+ const struct AtlasNode*sn0=atlas_node(chain[cn-1]);
+ if(sn0)total_m=sat_add32(total_m,geo_seg_m(lg->from_lat,lg->from_lon,sn0->lat,sn0->lon));
+
  u16 base=trip_future_used,cnt=0;
  u16 cap=(u16)(TRIP_FUTURE_MAX_PTS>base?TRIP_FUTURE_MAX_PTS-base:0);
  if(cap>TRIP_FUTURE_LEG_PTS)cap=TRIP_FUTURE_LEG_PTS;
- u32 step_m=25u;s32 ll=0,lo=0;
+ u32 step_m=200u;s32 ll=0,lo=0;
+ int orig_region=atlas_route_region;u32 saved_gen=route_data_generation;
+ tp_save_leg0();
  tp_emit_pt(base,&cnt,cap,&step_m,&ll,&lo,lg->from_lat,lg->from_lon,1);
- for(int i=(int)cn-1;i>=0;i--){
-  const struct AtlasNode*n=atlas_node(chain[i]);
-  if(n)tp_emit_pt(base,&cnt,cap,&step_m,&ll,&lo,n->lat,n->lon,1);
+ /* Segment 0: from_lat/lon -> entry portal chain[cn-1] inside r0. */
+ u32 s_loc=atlas_local(chain[cn-1],(u32)r0);
+ int ok0=(s_loc!=ROUTE_NOARC&&sn0)?tp_trace_region_segment(r0,ROUTE_NOARC,lg->from_lat,lg->from_lon,
+  s_loc,sn0->lat,sn0->lon,trip_future_lat,trip_future_lon,base,TRIP_FUTURE_MAX_PTS,&cnt,cap,&step_m,&ll,&lo):0;
+ if(!ok0&&sn0)tp_emit_pt(base,&cnt,cap,&step_m,&ll,&lo,sn0->lat,sn0->lon,1);
+ /* Intermediate segments grouped by region along chain[cn-1 .. 0]. */
+ int idx=(int)cn-2;
+ u32 cur_g=chain[cn-1];
+ while(idx>=0){
+  const struct AtlasEdge*e=atlas_edge(chain_e[idx]);if(!e)break;
+  int reg=(int)e->region;
+  u32 fl=atlas_local(cur_g,(u32)reg);
+  u32 end_g=chain[idx];idx--;
+  while(idx>=0){
+   const struct AtlasEdge*x=atlas_edge(chain_e[idx]);
+   if(!x||(int)x->region!=reg)break;
+   end_g=chain[idx];idx--;
+  }
+  u32 tl=atlas_local(end_g,(u32)reg);
+  const struct AtlasNode*gn=atlas_node(end_g);
+  int oki=(fl!=ROUTE_NOARC&&tl!=ROUTE_NOARC&&gn)?tp_trace_region_segment(reg,fl,ll,lo,tl,gn->lat,gn->lon,
+   trip_future_lat,trip_future_lon,base,TRIP_FUTURE_MAX_PTS,&cnt,cap,&step_m,&ll,&lo):0;
+  if(!oki&&gn)tp_emit_pt(base,&cnt,cap,&step_m,&ll,&lo,gn->lat,gn->lon,1);
+  cur_g=end_g;
  }
- tp_emit_pt(base,&cnt,cap,&step_m,&ll,&lo,lg->to_lat,lg->to_lon,1);
+ /* Final segment: best_t -> to_lat/lon inside r1. */
+ u32 t_loc=atlas_local(best_t,(u32)r1);
+ int okt=(t_loc!=ROUTE_NOARC)?tp_trace_region_segment(r1,t_loc,ll,lo,ROUTE_NOARC,lg->to_lat,lg->to_lon,
+  trip_future_lat,trip_future_lon,base,TRIP_FUTURE_MAX_PTS,&cnt,cap,&step_m,&ll,&lo):0;
+ if(!okt)tp_emit_pt(base,&cnt,cap,&step_m,&ll,&lo,lg->to_lat,lg->to_lon,1);
+ if(orig_region>=0)atlas_open_route(orig_region);
+ route_data_generation=saved_gen;
+ tp_restore_leg0();
+
  lg->pt_off=base;lg->pt_n=cnt;trip_future_used=(u16)(trip_future_used+cnt);
- lg->cost_ds=total_ds;lg->dist_m=total_m;lg->status=TLEG_READY;
+ lg->cost_ds=best_total;lg->dist_m=total_m;lg->status=TLEG_READY;
  return 1;
 }
 

@@ -7,10 +7,8 @@
 #include <string.h>
 #ifdef CLIO_CONSOLE_TEST
 #include "fixtures/console-input.h"
-#define BT_TOGGLE_KEY K_CONSOLE_BT
-#else
-#define BT_TOGGLE_KEY K_BACK
 #endif
+#define BT_TOGGLE_KEY K_ESC
 static void file(const char*p,const char*s){FILE*f=fopen(p,"w");assert(f);assert(fputs(s,f)>=0&&fclose(f)==0);}
 static struct HudCard*prepare(void){hud_prepare(5,hud_capture_ms,screen==SCR_MAP);return &hud_tween[HC_STATUS].target;}
 static void gate(int expected){char b[4]={0};long fd=s_open(BT_ACTIVE_PATH,O_RDONLY_,0);assert(fd>=0);assert(s_read((int)fd,b,3)==2);s_close((int)fd);assert(b[0]=='0'+expected);}
@@ -103,14 +101,10 @@ int main(void){
  /* A live CD event enables native integration even before a volume value exists. */
  assert(!car.volume[0]);set_band("CD");rebuild_source();bt_source_service();prepare();
  assert(streq(c->tag,"BT")&&bt_controls_available());gate(1);
-#ifdef CLIO_CONSOLE_TEST
- /* On the console, BACK never toggles BT CTRL; INFO (K_CONSOLE_BT) owns it. */
+ /* BACK never toggles BT CTRL on either remote or console; SOFT-LEFT (K_ESC) owns it. */
  key_handle(K_BACK);prepare();assert(!bt_control_mode&&!(c->flags&HUD_KEYS));
-#endif
  key_handle(BT_TOGGLE_KEY);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS)&&(c->flags&HUD_PLAYBACK));
-#ifdef CLIO_CONSOLE_TEST
  key_handle(K_BACK);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS));
-#endif
  /* No readable source permits independent BT, without inventing a volume. */
  baseline();bt_source_service();prepare();
  assert(streq(c->tag,"BT")&&!c->title[0]&&!c->badge[0]&&!bt_controls_available());gate(1);

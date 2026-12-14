@@ -5,18 +5,19 @@
 #undef main
 #include <assert.h>
 #include <string.h>
+#include "fixtures/itinerary-drawer.h"
 #ifdef CLIO_CONSOLE_TEST
 #include "fixtures/console-input.h"
 #endif
 static void baseline(void){
  rp_close();trip_discard_draft();recenter_map();
  coordinates_active=0;memzero(&coordinates,sizeof(coordinates));memzero(&trip,sizeof(trip));
- nrecents=nfaves=0;trip_need_route=trip_route_defer=0;gps.fix=0;screen=SCR_TRIP;
- trip_pane=1;trip_right_focus=0;modal=MOD_NONE;trip_pick_mode=dest_pick_action=DEST_PICK_NONE;
+ nrecents=nfaves=0;trip_need_route=trip_route_defer=0;gps.fix=0;screen=SCR_MAP;
+ modal=MOD_NONE;
  phone_dest.valid=0;hw_bluetooth_enabled=1;pref.language=0;pref_keyboard_language=-1;kbd_picker=0;kbd_action=KBD_NAME_FAVE;
  hud_capture_clock=1;hud_capture_ms=10000;route_status=hud_observed_route=R_IDLE;
  hud_navigation.kind=hud_source.kind=hud_audio.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
- hud_reset_animations();menu_open(P_TRIP,0,hud_now_ms());s_unlink(RECENT_PATH);s_unlink(FAVES_PATH);s_unlink(TRIP_PATH);
+ hud_reset_animations();menu_reset(hud_now_ms());s_unlink(RECENT_PATH);s_unlink(FAVES_PATH);s_unlink(TRIP_PATH);
 }
 static void digits(const char*s){
  while(*s){char c=*s++;assert(screen==SCR_COORDINATES&&coordinates.step!=COORD_REVIEW);
@@ -28,7 +29,7 @@ static void name(const char*s){assert(screen==SCR_KEY&&kbd_action==KBD_NAME_COOR
 static void location(const char*lat,const char*lon,const char*title){digits(lat);key_handle(K_SR);assert(coordinates.step==COORD_LON);digits(lon);key_handle(K_SR);assert(coordinates.step==COORD_LAT);next();
  assert(screen==SCR_KEY);name(title);}
 static void source(int action){
- menu_open(P_TRIP,0,hud_now_ms());open_sources(action,hud_now_ms());
+ rp_close();source_action=flow_action=action;menu_open(P_SOURCE,0,hud_now_ms());
  key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);
  assert(coordinates_active&&coordinates.action==action&&sheet_page==P_COORD);
 }
@@ -50,7 +51,7 @@ static void parser(void){
  for(s32 v=-18000000;v<=18000000;v+=9973){char b[20];s32 back;coordinate_format(b,sizeof(b),v);assert(coordinate_parse(b,180,&back)&&back==v);}
 }
 static void entry_and_cancel(void){
- baseline();key_handle(K_ENTER);assert(screen==SCR_COORDINATES&&coordinates_active);
+ baseline();coordinates_open(DEST_PICK_NONE);menu_open(P_COORD,0,hud_now_ms());assert(screen==SCR_COORDINATES&&coordinates_active);
  key_handle(K_SR);assert(!coordinates.error&&coordinates.step==COORD_LON&&!nrecents);
  key_handle(K_SR);assert(coordinates.step==COORD_LAT);
  next();assert(coordinates.error&&coordinates.step==COORD_LAT);
@@ -73,14 +74,14 @@ static void entry_and_cancel(void){
  key_handle(K_ESC);digits("9");next();assert(sheet_page==P_NAME);name("");
  assert(sheet_page==P_REVIEW&&sheet_depth==depth&&coordinates.lat==5497549);
  key_handle(K_BACK);assert(sheet_page==P_NAME);key_handle(K_BACK);assert(sheet_page==P_COORD);
- key_handle(K_BACK);assert(sheet_page==P_TRIP&&!coordinates_active&&!trip.active&&!nrecents);
+ key_handle(K_BACK);assert(sheet_page==P_CLOSED&&!coordinates_active&&!trip.active&&!nrecents);
  key_handle(K_MENU);assert(screen==SCR_SET&&sheet_page==P_SETTINGS&&!coordinates_active);
  /* BACK leaves either axis, even if a populated draft would validate. */
  source(DEST_PICK_ADD_STOP);digits("12");key_handle(K_SR);digits("34");key_handle(K_BACK);
  assert(sheet_page==P_SOURCE&&sheet_focus==3&&!coordinates_active&&!trip.active&&!nrecents);
  key_handle(K_ENTER);assert(sheet_page==P_COORD&&!coordinates.value[0][0]&&!coordinates.value[1][0]);
  digits("12");key_handle(K_BACK);assert(sheet_page==P_SOURCE&&!coordinates_active);
- baseline();key_handle(K_ENTER);digits("12");key_handle(K_BACK);assert(sheet_page==P_TRIP&&!coordinates_active);
+ baseline();coordinates_open(DEST_PICK_NONE);menu_open(P_COORD,0,hud_now_ms());digits("12");key_handle(K_BACK);assert(sheet_page==P_CLOSED&&!coordinates_active);
  source(DEST_PICK_ADD_STOP);key_handle(K_BACK);assert(sheet_page==P_SOURCE&&sheet_focus==3&&!coordinates_active);
  key_handle(K_BACK);coordinates_open(DEST_PICK_NONE);digits("-");key_handle(K_ENTER); /* +/- toggles sign */
  assert(!coordinates.value[0][0]);coordinates.focus=COORD_DOT;key_handle(K_ENTER);assert(streq(coordinates.value[0],"0."));
@@ -136,12 +137,12 @@ static void keypad_navigation(void){
  screen=SCR_MAP;phone_destination_apply();assert(!coordinates_active&&trip.active&&!phone_dest.valid);
 }
 static void save_and_reuse(void){
- baseline();key_handle(K_ENTER);location("54.97548","-1.64050","QUAYSIDE");
+ baseline();coordinates_open(DEST_PICK_NONE);menu_open(P_COORD,0,hud_now_ms());location("54.97548","-1.64050","QUAYSIDE");
  phone_dest.valid=1;phone_dest.action='N';phone_dest.lat=100;phone_dest.lon=100;copystr(phone_dest.name,sizeof(phone_dest.name),"Incoming phone point");
  phone_destination_apply();assert(!trip.active&&phone_dest.valid&&!nrecents);
- key_handle(K_ENTER);assert(screen==SCR_TRIP&&!coordinates_active&&!trip.active&&trip_draft_valid&&!phone_dest.valid);
+ key_handle(K_ENTER);assert(itinerary_drawer_visible()&&!coordinates_active&&!trip.active&&trip_draft_valid&&!phone_dest.valid);
  assert(trip_draft.target[0].lat==5497548&&trip_draft.target[0].lon==-164050&&streq(trip_draft.target[0].name,"QUAYSIDE"));
- assert(!nrecents&&!trip_need_route&&!rp_active&&sheet_focus==0);
+ assert(!nrecents&&!trip_need_route&&rp_itinerary_edit&&rp_drawer_focus==0);
  assert(trip_start_pending&&!trip_manual_preview&&streq(trip_preview_status(),"Acquiring GPS"));
  key_handle(K_BACK);assert(sheet_page==P_CLOSED&&trip_start_pending&&trip_draft_valid);
  gps.fix=1;rp_service(hud_now_ms());
@@ -156,14 +157,14 @@ static void save_and_reuse(void){
  memzero(&trip,sizeof(trip));load_trip();assert(trip.active&&trip.count==1&&streq(trip.target[0].name,"QUAYSIDE"));
  gps.fix=0;
  /* Choose the real itinerary Add stop action, then Coordinates. */
- menu_open(P_TRIP,0,hud_now_ms());key_handle(K_DOWN);key_handle(K_ENTER);
+ itinerary_footer(0);
  assert(sheet_page==P_SOURCE&&source_action==DEST_PICK_ADD_STOP);
  for(int i=0;i<3;i++)key_handle(K_DOWN);key_handle(K_ENTER);location("54.98000","-1.64000","");
  assert(nrecents==1&&trip.count==1);key_handle(K_ENTER);
- assert(sheet_page==P_TRIP&&trip.count==1&&trip_draft.count==2&&trip_draft.target[0].lat==5498000);
+ assert(itinerary_drawer_visible()&&trip.count==1&&trip_draft.count==2&&trip_draft.target[0].lat==5498000);
  assert(streq(trip_draft.target[0].name,"54.98000, -1.64000")&&streq(trip_draft.target[1].name,"QUAYSIDE")&&nrecents==2);
  /* Replace the final destination in the draft. */
- sheet_focus=1;key_handle(K_ENTER);assert(sheet_page==P_DEST);key_handle(K_ENTER);
+ itinerary_open_row(1);key_handle(K_ENTER);itinerary_select_action(RPSUB_CHANGE_DEST);
  assert(sheet_page==P_SOURCE&&source_action==DEST_PICK_CHANGE_DEST);
  for(int i=0;i<3;i++)key_handle(K_DOWN);key_handle(K_ENTER);location("54.99000","-1.65000","GOSFORTH");key_handle(K_ENTER);
  assert(trip.count==1&&trip_draft.count==2&&trip_draft.target[0].lat==5498000&&trip_draft.target[1].lat==5499000);
@@ -198,7 +199,7 @@ static void failures_and_layout(void){
  int before=nrecents;trip.count=TRIP_MAX_TARGETS;key_handle(K_ENTER);
  assert(coordinates_active&&coordinates.step==COORD_REVIEW&&nrecents==before&&trip.count==TRIP_MAX_TARGETS);
  trip.count=0;trip.active=0;key_handle(K_ENTER);assert(coordinates_active&&nrecents==before);
- sheet_focus=3;key_handle(K_ENTER);assert(screen==SCR_TRIP&&!coordinates_active&&nrecents==before);
+ sheet_focus=3;key_handle(K_ENTER);assert(screen==SCR_MAP&&rp_active&&rp_mode==RP_MODE_IDLE&&!coordinates_active&&nrecents==before);
  source(DEST_PICK_CHANGE_DEST);location("0","0","");key_handle(K_ENTER);assert(coordinates_active&&nrecents==before);
  /* Sheets stay below persistent HUD, in either theme and every locale. */
  coordinates.value[0][0]=0;

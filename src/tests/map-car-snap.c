@@ -288,7 +288,7 @@ static void test_parked_offroad_releases_snap(void){
  reset_world(ty,tx,lat,lon,90,200);
  tile_begin(&tc[0],tx,ty);
  tile_add_road(&tc[0],6,road,2);
- pref.autozoom=0;manual_zoom=9;zoom_override=-1;screen=SCR_MAP;
+ pref.autozoom=1;gps.mph10=0;auto_zoom_level=9;screen=SCR_MAP;
  hud_capture_clock=1;hud_capture_ms=10000u;
  render_runtime_reset(hud_capture_ms);
  render_runtime_step(hud_capture_ms,1);
@@ -325,7 +325,7 @@ static void test_junction_tracking_and_stop_settling(void){
  reset_world(ty,tx,start_lat,lon,0,200);
  tile_begin(&tc[0],tx,ty);
  tile_add_road(&tc[0],6,ns_road,2);
- pref.autozoom=0;manual_zoom=9;zoom_override=-1;screen=SCR_MAP;
+ pref.autozoom=1;auto_zoom_level=9;screen=SCR_MAP;
  hud_capture_clock=1;hud_capture_ms=20000u;gps_fix_ms=hud_capture_ms;
  render_runtime_reset(hud_capture_ms);
  update_smooth_track();update_visual_snap(9,1);

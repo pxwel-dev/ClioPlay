@@ -22,4 +22,3 @@ static const struct KbdLayout kbd_layouts[]={
  {"אבגדהוזחטיכךלמםנןסעפףצץקרשת0123456789",37,"עברית"},
 };
 static const char*const kbd_save_labels[]={"SAVE","OK","OK","OK","OK","OK","OK","OK","OK","OK","OK","OK","حفظ","保存","保存","저장","सहेजें","שמור"};
-static const char*const kbd_language_labels[]={"LANGUAGE","LANGUE","IDIOMA","SPRACHE","LINGUA","IDIOMA","TAAL","JĘZYK","DIL","ΓΛΏΣΣΑ","МОВА","ЯЗЫК","اللغة","语言","言語","언어","भाषा","שפה"};

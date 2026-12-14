@@ -4,6 +4,10 @@
  */
 #ifndef CLIO_MOBILITY_H
 #define CLIO_MOBILITY_H
+#include "learning_diag.h"
+#include "intelligence_learning.h"
+static void predictive_receipt_clear(void);
+static void g8_runtime_reset(void);
 #define MOB_JOURNEYS 512
 #define MOB_TRACE 32
 #define MOB_TRAFFIC 8192
@@ -197,7 +201,7 @@ static void mob_raw_open(void){
 }
 #include "nav_learning.h"
 static void mob_session_begin(u32 now,int have,s32 lat,s32 lon){
- ni_learning_session();
+ g8_runtime_reset();a6_runtime_abort();ld_reset();ni_learning_session();
  mob_raw_close();memzero(&mob_live,sizeof(mob_live));mob_live.depart=MOB_UNKNOWN;
  mob_stage_n=0;mob_begin_ms=now;mob_depart_ms=mob_motion_ms=mob_last_ms=0;
  mob_motion_epoch=mob_last_epoch=MOB_UNKNOWN;mob_motion_n=0;
@@ -207,8 +211,8 @@ static void mob_session_begin(u32 now,int have,s32 lat,s32 lon){
  mob_raw_record(MOB_BEGIN,MOB_UNKNOWN,now,mob_live.origin,0,0);
  ml_session_reset();
 }
-static void mob_stop_recording(void){mob_raw_close();mob_recording=mob_started=mob_origin_valid=mob_suggest_valid=0;mob_stage_n=0;}
-static void mob_clear(void){ni_learning_clear();mob_stop_recording();mob_declined_n=0;mob_model_reset();s_unlink(MOB_HISTORY);s_unlink(MOB_PREV);s_unlink(MOB_MODEL);s_unlink(MOB_TEMP);mob_fave_reset();s_unlink(MOB_FAVE_FILE);s_unlink(MOB_FAVE_TEMP);ml_clear();}
+static void mob_stop_recording(void){g8_runtime_reset();a6_runtime_abort();if(!pref.learn_history){predictive_receipt_clear();a6_runtime_revoke();}else if(!ni_history_enabled())a6_runtime_clear();ld_reset();mob_raw_close();mob_recording=mob_started=mob_origin_valid=mob_suggest_valid=0;mob_stage_n=0;}
+static void mob_clear(void){(void)forecast_habitual_revoke();predictive_receipt_clear();a6_runtime_revoke();ni_learning_clear();mob_stop_recording();mob_declined_n=0;mob_model_reset();s_unlink(MOB_HISTORY);s_unlink(MOB_PREV);s_unlink(MOB_MODEL);s_unlink(MOB_TEMP);mob_fave_reset();s_unlink(MOB_FAVE_FILE);s_unlink(MOB_FAVE_TEMP);ml_clear();}
 /* Called exactly once per RMC sentence, even if its position is invalid.
  * A valid RMC time may arrive before satellite position lock. */
 static void mob_rmc(u32 now,u32 epoch,int fix,s32 lat,s32 lon,int speed,int heading){
@@ -231,8 +235,8 @@ static int mob_sample(u32 now){
  if(!mob_started)mob_live.depart=mob_time(now);
  if(mob_seen_generation==mob_rmc_generation)return 0;
  mob_seen_generation=mob_rmc_generation;
- if(!mob_rmc_fix||now-mob_rmc_ms>2500u){mob_motion_n=0;return 0;}
- if(mob_have_sample&&mob_rmc_ms-mob_last_ms<850u)return 0;
+ if(!mob_rmc_fix||now-mob_rmc_ms>2500u){ld_inc(LD_invalid_fix);mob_motion_n=0;return 0;}
+ if(mob_have_sample&&mob_rmc_ms-mob_last_ms<850u){ld_inc(LD_sample_too_soon);return 0;}
  struct MobPoint p=mob_rmc_point;
  /* The stored last fix is only provisional. On the first trustworthy
   * position replace it if the vehicle was moved while the unit was off. */
@@ -258,6 +262,7 @@ static int mob_sample(u32 now){
  }
  if(mob_started){if(mob_live.depart==MOB_UNKNOWN&&mob_rmc_epoch!=MOB_UNKNOWN&&mob_rmc_epoch>=(mob_rmc_ms-mob_depart_ms)/1000u)mob_live.depart=mob_rmc_epoch-(mob_rmc_ms-mob_depart_ms)/1000u;mob_trace_add(p);mob_live.dest=p;mob_live.duration=(mob_rmc_ms-mob_depart_ms)/1000u;}
  mob_last=p;mob_last_ms=mob_rmc_ms;mob_last_epoch=mob_rmc_epoch;mob_have_sample=1;
+ ld_inc(LD_recorder_samples);if(!mob_started)ld_inc(LD_predeparture);
  mob_raw_record(MOB_SAMPLE,mob_rmc_epoch,mob_rmc_ms,p,mob_rmc_speed,mob_rmc_heading);
  return 1;
 }
@@ -273,16 +278,18 @@ static struct MobRoad*mob_road_find(u32 key,unsigned bucket,int create){
   if(!old||r->stamp<old->stamp)old=r;
  }
  if(!create||!old)return 0;
+ if(old->key)ld_inc(LD_road_evicted);
  memzero(old,sizeof(*old));old->key=key;old->bucket=(u16)bucket;return old;
 }
 static void mob_stage_road(u32 key,u32 epoch,u32 ds){
- if(!mob_recording||!mob_started||!key||epoch==MOB_UNKNOWN||ds<10||ds>36000u)return;
- unsigned b=mob_bucket(epoch);for(unsigned i=0;i<mob_stage_n;i++){struct MobRoad*r=&mob_stage[i];if(r->key==key&&r->bucket==b){if(r->count<100){r->mean_ds=(r->mean_ds*r->count+ds)/(r->count+1u);r->count++;}return;}}
- if(mob_stage_n>=MOB_STAGE)return;
- mob_stage[mob_stage_n++]=(struct MobRoad){key,0,ds,(u16)b,1};
+ if(!mob_recording||!mob_started||!key||epoch==MOB_UNKNOWN||ds<10||ds>36000u){ld_inc(LD_road_stage_rejected);return;}
+ unsigned b=mob_bucket(epoch);for(unsigned i=0;i<mob_stage_n;i++){struct MobRoad*r=&mob_stage[i];if(r->key==key&&r->bucket==b){if(r->count<100){r->mean_ds=(r->mean_ds*r->count+ds)/(r->count+1u);r->count++;ld_inc(LD_road_stage);}else ld_inc(LD_road_stage_full);return;}}
+ if(mob_stage_n>=MOB_STAGE){ld_inc(LD_road_stage_full);return;}
+ ld_inc(LD_road_stage);mob_stage[mob_stage_n++]=(struct MobRoad){key,0,ds,(u16)b,1};
 }
 static void mob_road_commit(void){
- for(unsigned i=0;i<mob_stage_n;i++){struct MobRoad*s=&mob_stage[i],*r=mob_road_find(s->key,s->bucket,1);if(!r)continue;
+ for(unsigned i=0;i<mob_stage_n;i++){struct MobRoad*s=&mob_stage[i],*r=mob_road_find(s->key,s->bucket,1);if(!r){ld_inc(LD_road_commit_failed);continue;}
+  ld_inc(LD_road_commit);
   int had=r->count>0;u32 prev=r->mean_ds;
   unsigned n=r->count;if(n>20)n=20;
   /* Bounded exponential-like recency; an obsolete observation cannot own
@@ -316,17 +323,19 @@ static u32 mob_road_cost(u32 key,u32 epoch,u32 base,int*known){
 static int mob_finish(u32 now){
  if(!mob_recording)return 0;
  int ok=mob_started&&mob_have_sample&&mob_live.distance>=150u&&mob_live.duration>=60u&&now-mob_last_ms<=120000u;
+ if(!ok)ld_inc(LD_session_ineligible);
  if(ok){
   mob_raw_record(MOB_END,mob_last_epoch,now,mob_live.dest,0,0);
-  if(!mob_raw_flush())ok=0;
+  if(!mob_raw_flush()){ld_inc(LD_raw_flush_failed);ok=0;}
  }
  if(ok){
   mob.serial++;mob_live.serial=mob.serial;mob.journey[mob.head]=mob_live;
   mob.head=(mob.head+1u)%MOB_JOURNEYS;if(mob.n<MOB_JOURNEYS)mob.n++;
   mob_road_commit();ok=mob_save();
-  if(ok){ml_commit_session();ni_learning_finish();}
+  if(ok){ld_inc(LD_mob_saved);ml_commit_session();ni_learning_finish();}
+  else ld_inc(LD_mob_save_failed);
  }
- mob_stop_recording();return ok;
+ g8_runtime_reset();a6_runtime_finish(ok,route_data_generation,atlas_route_region,mob_session_generation);ld_emit();mob_stop_recording();return ok;
 }
 /* Destination prediction is deliberately independent of route calculation:
  * no private record is trained by accepting or rejecting an invitation.

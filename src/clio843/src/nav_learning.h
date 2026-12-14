@@ -156,7 +156,7 @@ static void ni_learning_finish(void){
  if(ni_model.magic!=NI_MAGIC)ni_learning_reset();
  ni_learning_dirty=0;ni_commit_road_cal();ni_commit_choices();
  if(ni_route_undo_stage){ni_model.route_undo=sat_add32(ni_model.route_undo,ni_route_undo_stage);ni_learning_dirty=1;}
- if(!ni_observation.have&&!ni_observation.automatic){if(ni_learning_dirty){ni_model.serial=mob.serial;(void)ni_learning_save();}return;}
+ if(!ni_observation.have&&!ni_observation.automatic){if(ni_learning_dirty){ni_model.serial=mob.serial;if(!ni_learning_save())ld_inc(LD_ni_save_failed);}return;}
  int correct=mob_dist(ni_observation.point,mob_live.dest)<=MOB_DEST_RADIUS;
  if(ni_observation.automatic){
   if(ni_model.guided_auto_evaluated>=256u){ni_model.guided_auto_evaluated/=2;ni_model.guided_auto_correct/=2;}
@@ -167,6 +167,6 @@ static void ni_learning_finish(void){
   if(b->evaluated>=256u){b->evaluated/=2;b->correct/=2;}
   b->evaluated++;b->correct+=correct;b->stamp=mob.serial;
  }else if(!ni_learning_dirty)return;
- ni_model.serial=mob.serial;(void)ni_learning_save();
+ ni_model.serial=mob.serial;if(!ni_learning_save())ld_inc(LD_ni_save_failed);
 }
 #endif

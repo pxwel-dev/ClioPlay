@@ -15,7 +15,7 @@ static void reset_console(void){
 static void write_text(const char*p,const char*s){FILE*f=fopen(p,"wb");assert(f);fputs(s,f);fclose(f);}
 static void console_protocol(void){
  u8 b[28];reset_console();
- const int buttons[]={K_ESC,K_BACK,K_SR,K_CONSOLE_BT,K_MENU,K_CONSOLE_THEME,K_CONSOLE_GPS,K_CONSOLE_EXPLORE,K_MAP};
+ const int buttons[]={K_ESC,K_BACK,K_SR,0,K_MENU,0,0,0,K_MAP};
  for(unsigned src=1;src<=9;src++){
   memset(b,255,sizeof(b));put32(b,src);csw_record(b,1000);assert(csw_next()==buttons[src-1]);assert(!csw_next());
   csw_record(b,1100);assert(!csw_next());csw_record(b,1250);assert(!csw_next());csw_record(b,1500);assert(csw_next()==buttons[src-1]);
@@ -56,48 +56,45 @@ static void console_protocol(void){
  write_text(CSW_MAP_PATH,"btn5=OK\n");csw_config_load();assert(csw.map[4]==K_ENTER);
  write_text(CSW_MAP_PATH,"btn5=NOPE\n");csw_config_load();assert(csw.map[4]==K_ENTER);
  s_unlink(CSW_MAP_PATH);csw_config_load();assert(csw.map[4]==K_MENU);
- /* INFO (BTN4)=BT, REPEAT (BTN7)=GPS, DEST (BTN8)=EXPLORE; all remain remappable via cswmap.ini. */
- assert(csw.map[3]==K_CONSOLE_BT&&csw.map[6]==K_CONSOLE_GPS&&csw.map[7]==K_CONSOLE_EXPLORE);
+ /* Console-only shortcut slots are retired (0); legacy cswmap.ini action names still parse cleanly to 0. */
+ assert(csw.map[3]==0&&csw.map[5]==0&&csw.map[6]==0&&csw.map[7]==0);
  char custom_map[]="btn4=info\nbtn7=bt\nbtn8=trip\n";
- assert(csw_parse_config(custom_map,map,&verbose)&&map[3]==K_CONSOLE_INFO&&map[6]==K_CONSOLE_BT&&map[7]==K_CONSOLE_TRIP);
+ assert(csw_parse_config(custom_map,map,&verbose)&&map[3]==0&&map[6]==0&&map[7]==0);
  char btctrl_map[]="btn4=btctrl\nbtn8=explore\n";
- assert(csw_parse_config(btctrl_map,map,&verbose)&&map[3]==K_CONSOLE_BT&&map[7]==K_CONSOLE_EXPLORE);
- write_text(CSW_MAP_PATH,"btn7=INFO\n");csw_config_load();memset(b,255,sizeof(b));put32(b,7);csw_record(b,9000);assert(csw_next()==K_CONSOLE_INFO&&!csw_next());
- s_unlink(CSW_MAP_PATH);csw_config_load();assert(csw.map[6]==K_CONSOLE_GPS);
+ assert(csw_parse_config(btctrl_map,map,&verbose)&&map[3]==0&&map[7]==0);
+ write_text(CSW_MAP_PATH,"btn7=MAP\n");csw_config_load();memset(b,255,sizeof(b));put32(b,7);csw_record(b,9000);assert(csw_next()==K_MAP&&!csw_next());
+ s_unlink(CSW_MAP_PATH);csw_config_load();assert(csw.map[6]==0);
  puts("Console protocol: buttons with garbage tails, release/hold edges, neutral suppression, detents, framing, queue bounds and atomic same-size config reload passed.");
 }
 static void console_ui(void){
- modal=MOD_NONE;menu_open(P_HOME,0,hud_now_ms());key_handle(K_ROTCW);assert(menu_focus==1);key_handle(K_ROTCCW);assert(menu_focus==0);
+ modal=MOD_NONE;menu_open(P_HOME,0,hud_now_ms());key_handle(K_ROTCW);assert(sheet_focus==1);key_handle(K_ROTCCW);assert(sheet_focus==0);
  modal=MOD_ROUTE_POINT;modal_choice=0;key_handle(K_ROTCW);assert(modal_choice==1);key_handle(K_ROTCCW);assert(modal_choice==0);
  modal=MOD_NONE;pref.language=0;keyboard_open_fave_name(1,2);menu_open(P_NAME,0,hud_now_ms());pk_reset();pk_prepare();pk_focus=5;key_handle(K_ROTCW);assert(pk_focus==6);pk_focus=PK_LANGUAGE;key_handle(K_ROTCW);assert(pk_focus==PK_MODE);
  pk_focus=PK_LANGUAGE;key_handle(K_ENTER);key_handle(K_ROTCW);assert(kbd_pick==1);key_handle(K_BACK);
  screen=SCR_COORDINATES;coordinates.step=COORD_LAT;coordinates.focus=2;key_handle(K_ROTCW);assert(coordinates.focus==3);
- key_handle(K_CONSOLE_TRIP);assert(rp_active&&rp_mode==RP_MODE_IDLE&&sheet_page==P_CLOSED);
- key_handle(K_CONSOLE_TRIP);assert(!rp_active&&screen==SCR_MAP);
- int old=pref.theme;key_handle(K_CONSOLE_THEME);assert(pref.theme==(old+1)%3);
  screen=SCR_MAP;freecam=0;route_status=R_READY;
  gps.fix=track_valid=roadctx.valid=1;gps.lat=track_lat=5497100;gps.lon=track_lon=-161367;
  copystr(roadctx.street,sizeof(roadctx.street),"Quayside");
- /* Console REPEAT (K_CONSOLE_GPS) toggles GPS HUD AND pulses road name + ETA when turned on. */
- u32 info_at=hud_now_ms();hud_driver_prepare(info_at);hud_driver_prepare(info_at+HUD_ROAD_NAME_MS);
- assert(!hud_tween[HC_ROAD_NAME].target.box.a);
- pref.gps_hud=0;
- console_key_handle(K_CONSOLE_GPS);
- assert(pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_FULL&&hud_navigation.kind==HUD_JOURNEY);
- hud_driver_prepare(hud_now_ms());
- assert(hud_tween[HC_ROAD_NAME].target.box.a&&streq(hud_tween[HC_ROAD_NAME].target.title,"Quayside"));
- console_key_handle(K_CONSOLE_GPS);assert(!pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_OFF);
- /* Console double knob push does NOT toggle GPS HUD; single push still shows road/ETA. */
+ /* Unified driving-map controls on console == remote:
+  * SOFT-RIGHT (K_SR) toggles Right Pane; UP flips Weather <-> GPS; DOWN resizes active widget; SOFT-LEFT (K_ESC) toggles BT CTRL. */
+ pref.gps_hud=0;pref.right_pane=0;pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
+ console_key_handle(K_SR);assert(pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_FULL&&pref.right_pane==0);
+ console_key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==0&&pref.wx_hud_size==GPS_HUD_MEDIUM&&gps_hud_mode()==GPS_HUD_MEDIUM);
+ console_key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_FULL&&gps_hud_mode()==GPS_HUD_FULL);
+ console_key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_MEDIUM);
+ console_key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_COMPACT&&gps_hud_mode()==GPS_HUD_COMPACT);
+ console_key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==0&&gps_hud_mode()==GPS_HUD_MEDIUM);
+ console_key_handle(K_SR);assert(!pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_OFF);
+ pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
  console_key_handle(K_ENTER);assert(!pref.gps_hud);
  console_key_handle(K_ENTER);assert(!pref.gps_hud);
- /* Console INFO (K_CONSOLE_BT) toggles persistent BT CTRL, survives Settings/Hub/Explore/FM and saves to prefs.ini. */
  hw_bluetooth_enabled=btui.connected=1;set_band("CD");bt_control_mode=0;
- console_key_handle(K_CONSOLE_BT);assert(bt_control_mode&&pref.bt_ctrl);
- /* Console BACK never toggles persistent BT CTRL on the driving map. */
+ console_key_handle(K_ESC);assert(bt_control_mode&&pref.bt_ctrl);
  console_key_handle(K_BACK);assert(bt_control_mode);
- /* Console DEST (K_CONSOLE_EXPLORE) opens Explore directly even while BT CTRL is on, and toggles back preserving BT CTRL! */
- console_key_handle(K_CONSOLE_EXPLORE);assert(rp_active&&rp_mode==RP_MODE_EXPLORE&&freecam&&bt_control_mode);
- console_key_handle(K_CONSOLE_EXPLORE);assert(!rp_active&&!freecam&&screen==SCR_MAP&&bt_control_mode);
+ /* Both BT CTRL and Right Pane can stay open simultaneously without input conflict. */
+ console_key_handle(K_SR);assert(bt_control_mode&&pref.gps_hud);
+ console_key_handle(K_UP);assert(bt_control_mode&&pref.gps_hud&&pref.right_pane==1);
+ console_key_handle(K_SR);assert(bt_control_mode&&!pref.gps_hud);
  /* Persistent BT CTRL survives Settings, MAP hub, modals and FM/AUX transitions, and round-trips through prefs.ini. */
  console_key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&bt_control_mode);
  console_key_handle(K_BACK);assert(sheet_page==P_CLOSED&&screen==SCR_MAP&&bt_control_mode);
@@ -106,19 +103,12 @@ static void console_ui(void){
  set_band("FM");assert(!bt_controls_available()&&bt_control_mode);
  set_band("CD");assert(bt_controls_available()&&bt_control_mode);
  save_prefs();pref.bt_ctrl=0;load_prefs();assert(pref.bt_ctrl==1&&bt_control_mode==1);
- console_key_handle(K_CONSOLE_BT);assert(!bt_control_mode);
+ console_key_handle(K_ESC);assert(!bt_control_mode);
  save_prefs();pref.bt_ctrl=1;load_prefs();assert(pref.bt_ctrl==0);
  gps.fix=track_valid=roadctx.valid=0;
- /* GPS action collapses cleanly in Hub/Explore and defers to modals. */
- pref.gps_hud=0;
- key_handle(K_CONSOLE_TRIP);assert(rp_active&&rp_mode==RP_MODE_IDLE);
- key_handle(K_CONSOLE_GPS);assert(rp_active&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_MIN);
- key_handle(K_MAP);assert(!rp_active&&screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL);
- key_handle(K_CONSOLE_GPS);assert(!pref.gps_hud);
- modal=MOD_RESUME_TRIP;key_handle(K_CONSOLE_GPS);assert(modal==MOD_RESUME_TRIP&&!pref.gps_hud);modal=MOD_NONE;
- modal=MOD_RESUME_TRIP;key_handle(K_CONSOLE_BT);assert(modal==MOD_RESUME_TRIP&&!bt_control_mode);modal=MOD_NONE;
- modal=MOD_RESUME_TRIP;key_handle(K_CONSOLE_EXPLORE);assert(modal==MOD_RESUME_TRIP&&!rp_active);modal=MOD_NONE;
- modal=MOD_RESUME_TRIP;key_handle(K_CONSOLE_TRIP);assert(modal==MOD_RESUME_TRIP&&screen==SCR_MAP);modal=MOD_NONE;
+ modal=MOD_RESUME_TRIP;key_handle(K_SR);assert(modal==MOD_RESUME_TRIP&&!pref.gps_hud);modal=MOD_NONE;
+ modal=MOD_RESUME_TRIP;key_handle(K_ESC);assert(modal==MOD_RESUME_TRIP&&!bt_control_mode);modal=MOD_NONE;
+ modal=MOD_RESUME_TRIP;key_handle(K_MAP);assert(modal==MOD_RESUME_TRIP&&screen==SCR_MAP);modal=MOD_NONE;
  /* An evdev remote stays usable while the independent console queue runs. */
  int fds[2];assert(pipe(fds)==0);fcntl(fds[0],F_SETFL,O_NONBLOCK);
  for(int i=0;i<INPUT_MAX;i++)infd[i]=-1;infd[0]=fds[0];input_lock=-1;

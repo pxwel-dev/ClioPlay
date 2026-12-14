@@ -57,7 +57,7 @@ def main(argv=None):
  import build_translations
  translations=build_translations.load()
  with (DATA/'layouts.h').open('a') as f:
-  for key in ('Save','Language'):
+  for key in ('Save',):
    values=[key,*translations['strings'][key]]
    f.write('static const char*const kbd_'+key.lower()+'_labels[]={'+','.join(json.dumps(value.upper(),ensure_ascii=False) for value in values)+'};\n')
 if __name__=='__main__':main()

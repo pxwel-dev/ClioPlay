@@ -1,0 +1,15 @@
+# ClioPlay 5.0.0 — vehicle verification checklist
+
+Keep a full private SD-card backup and a known-good prior runtime before applying a software-only update. From `src`, run `python3 tools/verify_ci.py --host-only -j 10` and `python3 tools/rebuild_arm.py`. Complete normal updater checks before using the car. In Link run `node --test tests/*.test.mjs`, serve the updated files and verify that the service worker has loaded the new assets.
+
+While parked, verify startup, GPS date, controls, display layout, Bluetooth pairing, Sync from Car and the QR frame cycle. Review learning and autonomy preferences; confirm habitual weather defaults off. Verify sensor temperature takes priority and `~` marks forecast fallback. Complete and shut down ordinary drives so learning is committed. Observe the Maps → Trip drawer and ETA+ once support qualifies. Record actual arrival and displayed ETA at safe stationary points, with weather support and unexpected fallback. Do not interact with test tools while driving.
+
+Check manual/assisted/intelligent route starts, previews, saved and multi-leg choices, avoid settings, resumed trips, and ordinary recovery. Test diversion notices and undo only under safe conditions. Report unintended changes rather than forcing a diversion. Evaluate responsiveness during route recalculation and forecast transfer.
+
+For habitual weather, save Home or Work in Link, turn on Habitual weather and tap **Sync to Car** once. Check forecast availability after a restart. Turn the Link switch off and send a regular forecast. Confirm that regular forecasts take priority and that habitual forecasts stop updating and expire. Test disabling Adaptive weather in Link and driving history on Carminat separately. Do destructive clear-history or interrupted-write tests only on a disposable backup card. Keep backups private.
+
+For feedback record firmware/Link revision, reproducible steps, expected/observed behaviour, rough latency and whether ETA+ appeared. Collect at least 30 new completed journeys as an initial accuracy check; do not infer weather benefit from a handful of observations. Share only sanitised logs or aggregates. Full linking, hardware performance, translation fit and predictive usefulness remain release checks. Restore the known-good runtime if unreliable. No further estimator research is required unless a concrete failure justifies a targeted fix.
+
+## Weather recovery trial
+
+While parked, use the matching v5 Link and both rebuilt native executables. Enable Adaptive weather and online services in Link. With valid GPS, start a calculated route, scan **Sync from Car** for its regions, and tap **Sync to Car**. If Link asks to replace existing route forecasts, approve only if you intend to replace them. Check the map’s journey display after the route sampler has run. The emulator exposes clock trust, usable forecast counts, rain coverage and age for more detailed checks. For habitual forecasts use one ordinary **Sync to Car** with the Link switch enabled. If any stage fails, report the final status and a sanitised Bluetooth log. Ordinary navigation must work with weather unavailable.

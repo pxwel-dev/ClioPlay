@@ -669,9 +669,7 @@ static int sleep_enter_and_resume(int wdfd){
 
  if(sheet_page) menu_close(wnow);
  coordinates_active = 0;
- dest_pick_action = trip_pick_mode = DEST_PICK_NONE;
  screen = SCR_MAP;
- driving_info_ok_armed = 0;
 
  int prompt_trip = 0;
  if(trip.active){

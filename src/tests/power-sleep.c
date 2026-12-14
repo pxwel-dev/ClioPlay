@@ -322,26 +322,24 @@ int main(void){
  /* 4. Manual fine stepping via LEFT/RIGHT and ENTER quick-jump in System Settings. */
  pref.fast_wake = 0;
  pref.sleep_timeout = 1440;
- set_focus = 24;
- settings_key(K_RIGHT);
+ settings_key(24,K_RIGHT);
  assert(pref.fast_wake == 1);
  assert(strcmp(setting_value(24, b), "On") == 0);
- settings_key(K_LEFT);
+ settings_key(24,K_LEFT);
  assert(pref.fast_wake == 0);
 
- set_focus = 25;
- settings_key(K_RIGHT); assert(pref.sleep_timeout == 2880); /* 2d */
- settings_key(K_RIGHT); assert(pref.sleep_timeout == 4320); /* 3d */
- for(int i = 0; i < 10; i++) settings_key(K_RIGHT);
+ settings_key(25,K_RIGHT); assert(pref.sleep_timeout == 2880); /* 2d */
+ settings_key(25,K_RIGHT); assert(pref.sleep_timeout == 4320); /* 3d */
+ for(int i = 0; i < 10; i++) settings_key(25,K_RIGHT);
  assert(pref.sleep_timeout == 10080); /* Hard stop at 7d */
- settings_key(K_LEFT); assert(pref.sleep_timeout == 8640);  /* 6d */
+ settings_key(25,K_LEFT); assert(pref.sleep_timeout == 8640);  /* 6d */
  pref.sleep_timeout = 1440;
- settings_key(K_LEFT); assert(pref.sleep_timeout == 1380);  /* 23h */
+ settings_key(25,K_LEFT); assert(pref.sleep_timeout == 1380);  /* 23h */
  pref.sleep_timeout = 60;
- settings_key(K_LEFT); assert(pref.sleep_timeout == 45);    /* 45m */
- settings_key(K_LEFT); assert(pref.sleep_timeout == 30);    /* 30m */
- settings_key(K_LEFT); assert(pref.sleep_timeout == 15);    /* 15m */
- settings_key(K_LEFT); assert(pref.sleep_timeout == 15);    /* Hard stop at 15m */
+ settings_key(25,K_LEFT); assert(pref.sleep_timeout == 45);    /* 45m */
+ settings_key(25,K_LEFT); assert(pref.sleep_timeout == 30);    /* 30m */
+ settings_key(25,K_LEFT); assert(pref.sleep_timeout == 15);    /* 15m */
+ settings_key(25,K_LEFT); assert(pref.sleep_timeout == 15);    /* Hard stop at 15m */
  /* Arbitrary manual value steps cleanly to grid boundaries. */
  assert(sleep_timeout_step(90, 1) == 120);
  assert(sleep_timeout_step(90, -1) == 60);
@@ -349,13 +347,13 @@ int main(void){
  assert(sleep_timeout_step(2160, -1) == 1440);
  /* ENTER cycles quick presets 15m -> 1h -> 6h -> 12h -> 1d -> 3d -> 7d -> 15m. */
  pref.sleep_timeout = 15;
- settings_key(K_ENTER); assert(pref.sleep_timeout == 60);
- settings_key(K_ENTER); assert(pref.sleep_timeout == 360);
- settings_key(K_ENTER); assert(pref.sleep_timeout == 720);
- settings_key(K_ENTER); assert(pref.sleep_timeout == 1440);
- settings_key(K_ENTER); assert(pref.sleep_timeout == 4320);
- settings_key(K_ENTER); assert(pref.sleep_timeout == 10080);
- settings_key(K_ENTER); assert(pref.sleep_timeout == 15);
+ settings_key(25,K_ENTER); assert(pref.sleep_timeout == 60);
+ settings_key(25,K_ENTER); assert(pref.sleep_timeout == 360);
+ settings_key(25,K_ENTER); assert(pref.sleep_timeout == 720);
+ settings_key(25,K_ENTER); assert(pref.sleep_timeout == 1440);
+ settings_key(25,K_ENTER); assert(pref.sleep_timeout == 4320);
+ settings_key(25,K_ENTER); assert(pref.sleep_timeout == 10080);
+ settings_key(25,K_ENTER); assert(pref.sleep_timeout == 15);
 
  /* 5. RTC calendar arithmetic across leap years, month ends, and year rollover. */
  struct clio_rtc_time t0 = {30, 50, 23, 28, 1, 126, 0, 0, 0}; /* 2026-02-28 23:50:30 (non-leap) */

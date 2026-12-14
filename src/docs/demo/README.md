@@ -1,29 +1,30 @@
 # ClioPlay UI previews
 
-**v4.5.3:** Retains previous preview captures. The new contextual
-settings controls and revised BT CTRL notification placement are not shown.
+**v5.0.0:** Regenerated native captures reflecting Intelligent Navigation 2.0,
+unified Remote/Console controls, persistent slim ETA+, and the expandable
+Weather / GPS panel.
 
 The captures show the current Trips Preview controls. Press **OK** on
 a route choice to apply it, or press **MAP** or **BACK** to drive on the
-preselected route after starting a trip. The phone demo combines a browser
-capture of ClioPlay Link with native Carminat frames. The provenance manifest
-records the inputs used for each GIF. The Personalisation clip
+preselected route after starting a trip. The phone demo combines a live v5.0
+browser capture of ClioPlay Link with native Carminat frames. The provenance
+manifest records the inputs used for each GIF. The Personalisation clip
 demonstrates the expanded preset collection, Night appearance, colour
-editing and two saved themes. Other clips may reuse the earlier phone
-browser panel. See the [Personalisation guide](../personalisation.md).
+editing and two saved themes. See the [Personalisation guide](../personalisation.md).
 
-All native GIFs use a fixed Night theme. The adaptive HUD clip demonstrates
-speed-based Auto-zoom and Night brightness adjustment. Raw captures
-show the rendered colours, not the physical LCD or its contrast correction.
+All native GIFs use a fixed Night theme and display live weather in the clock
+pill and Trips preview wherever applicable (hidden automatically in the
+`hw_bluetooth=0` clip). Raw captures show the rendered colours, not the physical
+LCD or its contrast correction.
 
-## New in v4.5.0 — Intelligent Navigation
+## Intelligent Navigation 2.0
 
 | Preview | What it shows |
 | --- | --- |
-| [Automatic destination guidance](v450-automatic-destination.gif) | The first-use notice precedes automatic guidance after departure using controlled learned visits and calibration. Physical console **BACK** cancels the inferred trip. |
+| [Automatic destination guidance](v450-automatic-destination.gif) | The first-use notice precedes automatic guidance after departure using controlled learned visits and calibration. **BACK** cancels the inferred trip. |
 | [Passive traffic diversion](v450-traffic-passive.gif) | Follow the same London approach twice, watching the remaining distance decrease. Continue on the original route, then take the alternative; the unselected overlay disappears. |
 | [Passive usual-route choice](v450-usual-passive.gif) | Compare familiar and current routes, watch the signed time difference and remaining distance, and see both branch outcomes without confirmation. |
-| [Timed invitations, familiar stops and fuel](v450-timed-stops-and-fuel.gif) | Review parking, leave the invitation to expire (30 seconds of simulated time compressed for playback), use physical console **BACK** in BT CTRL to review a familiar stop, accept it and open Nearby Fuel. |
+| [Timed invitations, familiar stops and fuel](v450-timed-stops-and-fuel.gif) | Review parking, leave the invitation to expire (30 seconds of simulated time compressed for playback), press **OK** in BT CTRL to review a familiar stop, accept it and open Nearby Fuel. |
 
 The new clips use real map-backed native captures and controlled history, GPS and directed-road matcher inputs. They illustrate the state transitions, not measured prediction accuracy or physical GPS reliability.
 
@@ -39,7 +40,7 @@ open a clip below to see it at full size.
 | [Send a trip from your phone](v300-clioplay-link.gif) | Pair with the Connect QR, send a multi-stop trip, then use **Car → Sync from Car** to bring saved places and driving history back to the phone. |
 | [Compare routes and manage stops](v400-route-preview.gif) | Open **MAP** on a three-stop trip in Manchester, compare routes, open the itinerary and try **Avoid motorways**. |
 | [Bluetooth music and steering-wheel controls](bluetooth.gif) | The status bar shows the song and artist, playback position and controls. |
-| [Pick a destination on the offline map](map-point-route.gif) | Press an arrow to explore Manchester. Pan to a street, press **OK** and start the route. |
+| [Pick a destination on the offline map](map-point-route.gif) | Open **MAP → Explore** to browse Manchester. Pan to a street, press **OK** and start the route. |
 | [Speed limits and camera alerts](v227-camera-alerts.gif) | See speeding, camera, red-light and average-speed warnings in central London. |
 | [Save a trip summary to your phone](v400-trip-summary.gif) | Turn off the car and scan the trip summary. The shutdown countdown pauses while the phone receives the trip. |
 | [Slowdown and ice warnings](v224-ml-slowdowns.gif) | See repeat braking warnings, ice alerts and cold-weather ETA adjustments on a route in Liverpool. |
@@ -53,21 +54,20 @@ open a clip below to see it at full size.
 | Preview | What it shows |
 | --- | --- |
 | [Learned routes and ETA ranges](v224-ml-eta-and-habits.gif) | Follow a passive familiar-route alternative and check the estimated arrival range between Westminster and Paddington. |
-| [Suggested destinations](v220-destination-prediction.gif) | A matched favourite appears as a timed suggestion in BT CTRL. Use BACK to review and choose whether to start the trip. |
+| [Suggested destinations](v220-destination-prediction.gif) | A matched favourite appears as a timed suggestion in BT CTRL. Use **OK** to review and choose whether to start the trip. |
 | [Enter coordinates](coordinate-route.gif) | Open **MAP → More → Coordinates**, name the point and start the route. |
 | [Settings and MAP](menus.gif) | Open Settings, save a phone, change the display and return to the map. |
 | [HUD layout and colour editor](v216-hud-settings.gif) | Follow the settings steps for swapping the top and bottom pills and keeping a custom colour. |
-| [Adaptive Auto-zoom and brightness](v224-ml-adaptive-hud.gif) | See speed-based zoom and Night brightness adjustment on Princes Street in Edinburgh. |
 | [QR sync in Explore and driving](v300-qr-sync-and-connect.gif) | Request a sync while browsing or driving. The open prompt or expanded GPS panel folds away so the QR fits. |
 | [Next manoeuvre](v223-secondary-manoeuvre.gif) | The **Then** panel expands for a roundabout and shrinks for an ordinary turn. |
-| [Adaptive GPS panel with lane guidance](v225-gps-panel.gif) | Press **OK** twice for GPS details. The panel makes room for lane guidance and other notices, then opens again when space returns. |
+| [Expandable Weather and GPS panel](v225-gps-panel.gif) | Press the **Right soft key** to open the top-right panel, **Up** to switch between **Weather** and **GPS**, and **Down** to cycle **Full (126 px)**, **Medium (88 px)** and **Compact (50 px)** sizes independently per widget — fitting cleanly above lane guidance. |
 | [Speeding warning](speed-warning.gif) | The speed indicator pulses above a confirmed 30 mph limit. |
 | [Map browsing](map-browsing.gif) | Pan and zoom around Manchester. |
 | [Song and radio updates](metadata-updates.gif) | See track title changes and FM tuning. |
 | [Save a frequent place](v220-frequent-place.gif) | After repeated visits, name a suggested place and save it as a favourite. |
 | [Night boot](boot-night.gif) | The startup logo fades into the Night map. |
 | [Driving](driving.gif) | The current road name appears before a camera warning takes over. |
-| [Roundabout and ETA](roundabout-eta.gif) | Follow the third exit and press **OK** for the ETA and distance. |
+| [Roundabout and ETA](roundabout-eta.gif) | Follow the third exit with the persistent top-left ETA pill showing arrival time and distance. |
 | [MAP without an active trip](trips-empty-layout.gif) | Browse Recents, Favourites, Nearby, Explore and More from the map. |
 | [Bluetooth hidden](v216-bluetooth-hidden.gif) | See the interface on a unit with Bluetooth disabled. |
 

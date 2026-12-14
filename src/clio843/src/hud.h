@@ -11,9 +11,10 @@ enum {HUD_KEYS=1, HUD_PROGRESS=2, HUD_PROGRESS_FILL=4, HUD_PLAYBACK=8, HUD_WEATH
 #include "hud_playback.h"
 
 enum {GPS_HUD_OFF,GPS_HUD_MIN,GPS_HUD_COMPACT,GPS_HUD_MEDIUM,GPS_HUD_FULL};
-enum {HUD_CLOCK_Y=8,HUD_CLOCK_SECONDS_W=24,GPS_HUD_W=164,GPS_HUD_MIN_H=27,
- GPS_HUD_COMPACT_H=52,GPS_HUD_MEDIUM_H=104,GPS_HUD_FULL_H=148};
+enum {HUD_CLOCK_Y=8,HUD_CLOCK_SECONDS_W=24,GPS_HUD_W=170,GPS_HUD_MIN_H=27,
+ GPS_HUD_COMPACT_H=50,GPS_HUD_MEDIUM_H=88,GPS_HUD_FULL_H=126};
 static int gps_hud_mode(void);
+static int gps_hud_effective_pane(void){return hw_bluetooth_enabled?pref.right_pane:1;}
 static void gps_time_text(char*b,unsigned cap);
 static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t,int shift);
 
@@ -31,7 +32,7 @@ static struct {
 static const char* hud_page_title(void){
  switch(screen){
  case SCR_MENU:return ui_tr("Menu");
- case SCR_TRIP:return ui_tr("Trip");
+ case SCR_SHEET:return ui_tr("Trip");
  case SCR_BT:return bt_label();
  case SCR_KEY:return ui_tr("Rename");
  case SCR_COORDINATES:return coordinates_title();
@@ -102,11 +103,10 @@ static const char* hud_route_error(void){
  default:return ui_tr("Routing data error");
  }
 }
-static void hud_journey_text(char*b,unsigned cap){
+static void hud_journey_text(char*b,unsigned cap,struct RoutePrediction prediction){
  b[0]=0;
  appendstr(b,cap,"~");
- u32 total_ds=sat_add32(traffic_remaining_cost(),atlas_future_cost);
- u32 var_ds=ni_history_enabled()?ml_route_var_ds:0u;
+ u32 total_ds=prediction.total_ds,var_ds=prediction.variance_ds;
  if(var_ds>=1800u){
   u32 lo_ds=total_ds>var_ds/3u?total_ds-var_ds/3u:total_ds;
   u32 hi_ds=sat_add32(total_ds,var_ds);
@@ -192,6 +192,7 @@ static void hud_clock_prepare(u32 now){
  if(pref.gps_hud)lg_hud_refresh();
  int mode=gps_hud_mode();
  c.value=mode;
+ c.flags=gps_hud_effective_pane()?1:0;
  int minute=local_clock_minutes();
  if(mode>GPS_HUD_MIN||(mode==GPS_HUD_MIN&&minute>=0)){
   gps_time_text(c.title,sizeof(c.title));
@@ -199,20 +200,30 @@ static void hud_clock_prepare(u32 now){
   int h=minute/60,m=minute%60;
   c.title[0]='0'+h/10;c.title[1]='0'+h%10;c.title[2]=':';c.title[3]='0'+m/10;c.title[4]='0'+m%10;
  }
- int temp_ok=0,temp_c=0;
- if(car.tempok&&car_temp_valid(car.temp)){temp_ok=1;temp_c=car.temp;}
- else if(lw_valid(now)){temp_ok=1;temp_c=lw_temp_c();}
- if(temp_ok){
+ int dc=0,source=forecast_ambient_temperature_at(now,&dc);
+ /* Preserve the published CLP3:W fallback for older phones. Both phone
+  * sources are estimates, never measured vehicle temperatures. */
+ if(source==WX_TEMP_NONE&&lw_valid(now)){source=WX_TEMP_FORECAST;dc=lw_temp_c()*10;}
+ if(source!=WX_TEMP_NONE){
   int f=pref.units==2||(pref.units==0&&region_iso[0]=='U'&&region_iso[1]=='S');
-  append_int(c.detail,sizeof(c.detail),f?temp_c*9/5+32:temp_c);
+  int value;
+  if(source==WX_TEMP_SENSOR){int t=dc/10;value=f?t*9/5+32:t;}
+  else { /* Round forecast directly in the selected unit. */
+   int v=f?dc*9+1600:dc,den=f?50:10;
+   value=v<0?-((-v+den/2)/den):(v+den/2)/den;
+   appendstr(c.detail,sizeof(c.detail),"~");
+  }
+  append_int(c.detail,sizeof(c.detail),value);
   appendstr(c.detail,sizeof(c.detail),f?"°F":"°C");
  }
- if(lw_valid(now))c.kind=(u8)(lw_cond()+1u);
+ int cond=forecast_local_display_condition_at(now);
+ if(cond<0&&lw_valid(now))cond=lw_cond();
+ if(cond>=0){c.kind=(u8)(cond+1);if(!c.detail[0])copystr(c.detail,sizeof(c.detail),"--");}
  if(mode>GPS_HUD_MIN){
   const int heights[]={0,GPS_HUD_MIN_H,GPS_HUD_COMPACT_H,GPS_HUD_MEDIUM_H,GPS_HUD_FULL_H};
   c.box=hud_box(pref.top_swap?8:W-8-GPS_HUD_W,HUD_CLOCK_Y,GPS_HUD_W,heights[mode]);
  }else if(c.title[0]||c.detail[0]){
-  int wx=(c.kind&&c.title[0]&&c.detail[0])?16:0;
+  int wx=(c.kind&&c.title[0]&&c.detail[0])?22:0;
   int x=c.title[0]&&c.detail[0]?(HUD_CLOCK_X-wx):HUD_CLOCK_X+50;
   int w=W-x-8;
   if(mode==GPS_HUD_MIN&&c.title[0])w+=HUD_CLOCK_SECONDS_W;
@@ -227,10 +238,8 @@ static void hud_nav_text(struct HudCard*c,int z,int kind,int tag){
   c->flags|=HUD_PROGRESS;break;
  case HUD_FAILURE:copystr(c->title,sizeof(c->title),hud_route_error());break;
  case HUD_JOURNEY:
-  if(route_status==R_READY){if(tag)copystr(c->tag,sizeof(c->tag),"ETA");hud_journey_text(c->title,sizeof(c->title));}break;
- case HUD_AUTO_ZOOM:copystr(c->title,sizeof(c->title),ui_tr("Auto zoom"));break;
+  if(route_status==R_READY){u32 now=hud_now_ms();struct RoutePrediction prediction=route_prediction(now);if(tag)copystr(c->tag,sizeof(c->tag),prediction.personal?"ETA+":"ETA");hud_journey_text(c->title,sizeof(c->title),prediction);}break;
  case HUD_EXPLORE:copystr(c->title,sizeof(c->title),ui_tr("Explore"));break;
- case HUD_MANUAL_ZOOM:copystr(c->title,sizeof(c->title),ui_tr("Manual zoom"));break;
  case HUD_SLOWDOWN:copystr(c->title,sizeof(c->title),ui_tr(ml_slowdown_cold?"Cold-weather slowdown ahead":"Frequent slowdown ahead"));break;
  case HUD_CONGESTION:copystr(c->title,sizeof(c->title),ui_tr("Likely traffic ahead"));break;
  }
@@ -510,6 +519,10 @@ static void hud_prepare(int z,u32 now,int map){
  if(!c.stop_serial||hud_stop_invited!=c.stop_serial)hud_stop_invited=0;
  if(!c.favourite_serial||hud_favourite_invited!=c.favourite_serial)hud_favourite_invited=0;
  if(!c.tag[0]&&!c.title[0]&&!c.badge[0]&&!c.flags)c.kind=HUD_NONE;
+ /* Persistent slim ETA/ETA+ pill during active navigation when top-left is free. */
+ if(!c.kind&&map&&screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&route_status==R_READY&&trip.active&&!trip.paused){
+  c.kind=HUD_JOURNEY;hud_nav_text(&c,z,HUD_JOURNEY,1);
+ }
  if(map&&rp_active){
   hud_suggestion_invited=hud_parking_invited=hud_stop_invited=hud_favourite_invited=0;
   memzero(&c,sizeof(c));
@@ -637,14 +650,6 @@ static void hud_camera_bar_update(int active,u32 now){
 static const char* hud_current_road_name(void){
  return gps.fix&&roadctx.valid?roadctx.street:"";
 }
-static void hud_show_driving_info(void){
- u32 now=hud_now_ms();
- if(!freecam){
-  lg_signboard_refresh_hold(now);
-  if(hud_current_road_name()[0]){hud_road_at=now;hud_road_live=1;}
- }
- if(route_status==R_READY)hud_pulse_at(&hud_navigation,HUD_JOURNEY,now,4200);
-}
 static int hud_next_turn_height(void){
  if(nav_next_type==MAN_NONE||nav_man_m>ROUTE_NEXT_SHOW_M||screen!=SCR_MAP||modal!=MOD_NONE)return 0;
  return nav_next_type==MAN_ROUNDABOUT?HUD_TURN_NEXT_RBT_H:HUD_TURN_NEXT_H;
@@ -741,17 +746,6 @@ static void hud_driver_prepare(u32 now){
 
 static void hud_rect_ink(int x,int y,int w,int h,u16 ink){
  for(int j=0;j<h;j++)for(int i=0;i<w;i++)blend_pixel(x+i,y+j,ink,15);
-}
-static void hud_disc(int x,int y,int r,u16 ink){
- int limit=r*8;
- for(int j=-r;j<=r;j++)for(int i=-r;i<=r;i++){
-  int dx=i*8,dy=j*8,d=dx*dx+dy*dy;
-  if(d<=(limit-6)*(limit-6)){blend_pixel(x+i,y+j,ink,15);continue;}
-  if(d>=(limit+6)*(limit+6))continue;
-  int a=0;for(int yy=-3;yy<=3;yy+=2)for(int xx=-3;xx<=3;xx+=2)
-   a+=(dx+xx)*(dx+xx)+(dy+yy)*(dy+yy)<=limit*limit;
-  if(a)blend_pixel(x+i,y+j,ink,(a*15+8)>>4);
- }
 }
 static void hud_play_triangle(int x,int y,int direction,u16 ink){
  for(int j=-5;j<=5;j++)for(int i=0;i<8;i++){
@@ -1116,7 +1110,8 @@ static void hud_draw_clock_header(struct HudBox b,const struct HudCard*c,
  const char*time_text,int shift,int seconds){
  int y=b.y+shift;
  if(!c->title[0]){
-  compact_center(b.x+b.w/2,y+5,b.w-12,1,c->detail,C_WHITE);
+  if(c->kind&&b.w>=60){lw_draw_icon(b.x+7,y+6,(u8)(c->kind-1u),hud_ink_alpha);compact_center(b.x+(b.w+18)/2,y+5,b.w-28,1,c->detail,C_WHITE);}
+  else compact_center(b.x+b.w/2,y+5,b.w-12,1,c->detail,C_WHITE);
   return;
  }
  /* Use the same weather and temperature slots, with room for :SS on the
@@ -1131,9 +1126,10 @@ static void hud_draw_clock_header(struct HudBox b,const struct HudCard*c,
   hud_ink_alpha=hud_ink_alpha*hud_ease((u32)(standard.w-99),19)/256;
   if(c->kind&&standard.w>=128){
    int div_x=left?standard.x+67:standard.x+standard.w-69;
-   int tx=left?div_x+22+(standard.x+standard.w-5-(div_x+22))/2:
-    standard.x+22+(div_x-3-(standard.x+22))/2;
-   lw_draw_icon(left?div_x+5:standard.x+5,y+6,(u8)(c->kind-1u),hud_ink_alpha);
+   int ix=left?(div_x+7):(standard.x+10);
+   int tx=left?(ix+17+(standard.x+standard.w-8-(ix+17))/2):
+    (ix+17+(div_x-4-(ix+17))/2);
+   lw_draw_icon(ix,y+6,(u8)(c->kind-1u),hud_ink_alpha);
    compact_center(tx,y+6,42,0,c->detail,C_MUTED);
    hud_rect_ink(div_x,y+7,1,12,C_BORDER);
   }else{
@@ -1144,6 +1140,14 @@ static void hud_draw_clock_header(struct HudBox b,const struct HudCard*c,
  hud_ink_alpha=(16*b.a+128)>>8;
  compact_center(layout.time_x+(left?extra:-extra)/2,b.y+4,58+extra,3,time_text,C_WHITE);
 }
+static u16 hud_weather_rim_colour(u8 cond){
+ switch(cond){
+ case 3:case 4:return theme_resolved?rgb(72,168,255):rgb(34,126,220); /* rain / heavy rain */
+ case 5:case 7:return theme_resolved?rgb(104,226,255):rgb(24,158,216); /* snow / ice */
+ case 2:case 6:return theme_resolved?rgb(246,184,64):rgb(214,132,14);   /* fog / storm */
+ default:return 0;
+ }
+}
 static void hud_draw_card(int id,u32 now){
  if(id==HC_STATUS){hud_suggestion_invited=hud_parking_invited=hud_stop_invited=hud_favourite_invited=0;ni_action_drawn=0;}
  struct HudTween*t=&hud_tween[id];if(!t->seen)return;
@@ -1152,6 +1156,11 @@ static void hud_draw_card(int id,u32 now){
  const struct HudCard*c=hud_ink_card(t,now,&alpha,&shift);
  int red=id==HC_SPEED?hud_speed_red(now):(id==HC_ROAD&&c->kind!=HUD_ROAD_SIGNBOARD?hud_camera_red(now):0);
  if(id==HC_ROAD&&c->kind==HUD_ROAD_SIGNBOARD)lg_draw_signboard_glass(b,c);
+ else if(id==HC_CLOCK&&c->kind){
+  u16 accent=hud_weather_rim_colour((u8)(c->kind-1u));
+  if(accent)hud_glass_role_accent(b,AP_HUD,accent);
+  else hud_glass(b,0);
+ }
  else hud_glass(b,red);
  int ox=clip_x,oy=clip_y,or=clip_right,ob=clip_bottom;
  if(b.x+3>clip_x)clip_x=b.x+3;if(b.y+2>clip_y)clip_y=b.y+2;
@@ -1244,7 +1253,6 @@ static void header(void){
 #ifdef HOST_TEST
 static void hud_reset_animations(void){
  ni_inv_reset(&hud_inv_book,mob_session_generation);
- driving_info_ok_armed=0;
  rp_close();
  menu_reset(hud_now_ms());popup_reset();
  memzero(hud_tween,sizeof(hud_tween));hud_last_road[0]=0;hud_road_at=0;hud_road_live=0;lg_signboard_reset_hold();lg_hud_reset();

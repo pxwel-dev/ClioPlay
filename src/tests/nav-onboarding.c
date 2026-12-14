@@ -41,12 +41,15 @@ int main(void){
  /* Motion dismisses without acknowledgement; restart may show pending notice. */
  sample(113000,100);assert(modal==MOD_NONE&&ni_notice_pending&&!ni_history_enabled());
  load_prefs();idle();show_notice(150000);
- /* All languages share the real personalised popup and the renamed settings tab. */
- for(int lang=0;lang<UI_LANGUAGE_COUNT;lang++){pref.language=lang;struct PopupView v;popup_build(&v,MOD_INTELLIGENCE_NOTICE);assert(v.count==6&&v.selected==4&&v.box.w==432&&v.item[4].button&&v.item[5].button);assert(streq(v.item[0].text,ui_tr("Intelligent Navigation")));assert(!streq(ui_tr("Intelligent Navigation"),"Intelligent Navigation")||lang==0);}
- pref.language=0;console_key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==0&&ni_notice_pending&&!ni_history_enabled());
+ /* All languages share the real personalised single-button popup. */
+ for(int lang=0;lang<UI_LANGUAGE_COUNT;lang++){pref.language=lang;struct PopupView v;popup_build(&v,MOD_INTELLIGENCE_NOTICE);assert(v.count==5&&v.selected==4&&v.box.w>=224&&v.box.w<=432&&v.item[4].button);assert(streq(v.item[0].text,ui_tr("Intelligent Navigation")));assert(!streq(ui_tr("Intelligent Navigation"),"Intelligent Navigation")||lang==0);}
+ pref.language=0;
+ /* Users can defer with BACK and disable learning in Settings before acknowledging. */
+ console_key_handle(K_BACK);assert(modal==MOD_NONE&&ni_notice_pending);
+ menu_open(P_SET_HISTORY,0,hud_now_ms());assert(sheet_page==P_SET_HISTORY&&sheet_focus==0&&ni_notice_pending&&!ni_history_enabled());
  console_key_handle(K_ENTER);assert(!pref.learn_history&&!ni_history_enabled());
  console_key_handle(K_BACK);console_key_handle(K_BACK);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
- popup_reset();menu_reset(hud_now_ms());show_notice(155000);key_handle(K_RIGHT);assert(modal_choice==1);
+ popup_reset();menu_reset(hud_now_ms());ni_notice_deferred=0;show_notice(155000);key_handle(K_RIGHT);assert(modal_choice==0);
  /* An interrupted/failed atomic write cannot unlock recording. */
  assert(!mkdir(PREF_TMP_PATH,0700));key_handle(K_ENTER);assert(ni_notice_pending&&modal==MOD_INTELLIGENCE_NOTICE&&!ni_history_enabled());assert(!rmdir(PREF_TMP_PATH));
  key_handle(K_ENTER);assert(!ni_notice_pending&&modal==MOD_NONE&&!pref.learn_history);load_prefs();assert(!ni_notice_pending&&!pref.learn_history&&!ni_history_enabled());

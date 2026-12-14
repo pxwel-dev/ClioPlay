@@ -211,14 +211,7 @@ static u32 traffic_key_for_arc(u32 id,u32*full){
  if(full)*full=b.cost;
  return traffic_key(id,&b);
 }
-/* Match a continuous traversal, not instantaneous speeds. An entire
- * directed base arc must be observed from near its entrance to near its
- * exit. Reject ambiguous parallel roads and GPS discontinuities. */
-static u32 tl_arc=ROUTE_NOARC,tl_key,tl_epoch,tl_first_ms,tl_last_ms,tl_first_u,tl_last_u,tl_total,tl_stop_ms;
-static u32 traffic_un_cong_ms=0,traffic_un_cong_arc=ROUTE_NOARC;
-static int tl_region=-2,tl_armed,tl_done;
-static void traffic_learning_reset(void){ni_route_match_unique=0;tl_arc=ROUTE_NOARC;tl_armed=tl_done=0;tl_stop_ms=0;traffic_un_cong_ms=0;traffic_un_cong_arc=ROUTE_NOARC;}
-static int traffic_heading_delta(int a,int b){int d=a-b;if(d<0)d=-d;return d>180?360-d:d;}
+#include "traversal_acquisition.h"
 static void traffic_note_offroute_avoidance(void){
  if(ni_route_influenced||!ni_history_enabled()||!mob_recording||!mob_started||gps.mph10<50||route_status!=R_READY||route_head+2>=route_n)return;
  /* Detouring around an active historical-traffic warning must not brand the
@@ -242,62 +235,6 @@ static void traffic_note_offroute_avoidance(void){
    if(known&&adj>full+300u)continue;
   }
   ml_stage_pref_arc(key,-10);
- }
-}
-static void traffic_learn_sample(void){
- int prev_unique=ni_route_match_unique;ni_route_match_unique=0;
- if(!mob_started||!routeok||atlas_probe||route_status==R_CALC){traffic_learning_reset();return;}
- if(atlas_ready&&atlas_owner(mob_rmc_point.lat,mob_rmc_point.lon)!=atlas_route_region){traffic_learning_reset();return;}
- struct RouteSnapCandidate c[8];int n=route_snap_candidates(mob_rmc_point.lat,mob_rmc_point.lon,625u,0,0,c,8);
- int best=-1;u32 bd=0xffffffffu,second=0xffffffffu;
- for(int i=0;i<n;i++){
-  struct CprBase b;struct CprPoint a,z;if(!route_read_base(c[i].arc,&b)||c[i].geom_seg+1u>=b.geom_count||
-    !route_base_point(&b,c[i].geom_seg,&a)||!route_base_point(&b,c[i].geom_seg+1u,&z))continue;
-  int h=nav_heading10(a.lat,a.lon,z.lat,z.lon);
-  if(mob_rmc_speed>=32){if(h<0||traffic_heading_delta(h,mob_rmc_heading)>45)continue;}
-  else if(c[i].arc!=tl_arc||tl_region!=atlas_route_region)continue;
-  if(c[i].d2<bd){second=bd;bd=c[i].d2;best=i;}else if(c[i].d2<second)second=c[i].d2;
- }
- if(best<0){traffic_learning_reset();return;}
- struct RouteSnapCandidate*p=&c[best];
- /* Only retain an existing unambiguous match at a junction. Never learn
-  * from a new road if multiple directional candidates are comparably close. */
- if(second!=0xffffffffu&&second<=bd+16u&&p->arc!=tl_arc){traffic_learning_reset();return;}
- if(p->total_u<35u||p->total_u>100000u){traffic_learning_reset();return;}
- u32 margin=p->total_u/8u;if(margin>20u)margin=20u;if(margin<5u)margin=5u;
- if(tl_arc!=p->arc||tl_region!=atlas_route_region||mob_rmc_ms-tl_last_ms>3000u||
-   (p->along_u+20u<tl_last_u)){
-  if(prev_unique&&tl_arc!=ROUTE_NOARC&&tl_arc!=p->arc&&tl_region==atlas_route_region&&mob_rmc_ms-tl_last_ms<=2500u&&tl_total-tl_last_u<=25u&&p->along_u<=margin&&(second==0xffffffffu||second>bd+16u)){
-   struct CprBase before,after;
-   if(route_read_base(tl_arc,&before)&&route_read_base(p->arc,&after))for(unsigned k=0;k<after.src_count;k++){
-    u32 source;if(!route_read_srcref(after.src_first+k,&source))break;
-    if(source==before.to_state){ni_stage_choice(tl_key,traffic_key(p->arc,&after));break;}
-   }
-  }
-  traffic_learning_reset();tl_arc=p->arc;tl_region=atlas_route_region;tl_total=p->total_u;
-  tl_key=traffic_key_for_arc(p->arc,0);tl_first_u=p->along_u;tl_first_ms=mob_rmc_ms;tl_epoch=mob_rmc_epoch;
-  tl_armed=tl_key&&tl_epoch!=MOB_UNKNOWN&&p->along_u<=margin&&mob_rmc_speed>=32;
- }
- if(mob_rmc_speed<10){if(!tl_stop_ms)tl_stop_ms=mob_rmc_ms;else if(mob_rmc_ms-tl_stop_ms>600000u)tl_armed=0;}
- else tl_stop_ms=0;
- tl_last_u=p->along_u;tl_last_ms=mob_rmc_ms;
- ni_route_match_unique=mob_rmc_speed>=32&&(second==0xffffffffu||second>bd+16u);ni_route_match_sample=mob_rmc_generation;
- ml_observe_decel(mob_rmc_ms,mob_rmc_speed,tl_key,mob_rmc_point.lat,mob_rmc_point.lon);
- if(tl_armed&&!tl_done&&p->along_u+margin>=tl_total&&p->along_u>tl_first_u){
-  u32 covered=p->along_u-tl_first_u,elapsed=(mob_rmc_ms-tl_first_ms)/100u;
-  if(covered>=tl_total*3u/4u&&elapsed>=10u&&elapsed<=36000u){
-   u32 ds=(elapsed*tl_total)/covered;
-   mob_stage_road(tl_key,tl_epoch,ds);
-   struct CprBase b;
-   if(route_read_base(tl_arc,&b)){
-    int known=0;u32 predicted=mob_road_cost(tl_key,tl_epoch,b.cost,&known);
-    ni_stage_road_cal(tl_key,tl_epoch,predicted,ds,known);
-    ml_stage_class(b.cls,(b.flags&4)!=0,b.cost,ds,ml_is_cold());
-   }
-   if(ml_is_cold())ml_session_saw_cold=1u;
-   if(!ni_route_influenced)ml_stage_pref_arc(tl_key,10);
-   tl_done=1;
-  }
  }
 }
 static u32 traffic_adjust(u32 arc,u32 epoch,u32 base,int full_arc,int*known){
@@ -332,15 +269,16 @@ static int traffic_read_incoming(u32 ref,u32*out){
 }
 /* Return the cost of the remaining current regional leg. The map renderer
  * and guidance continue to use original geometry/turn metadata. */
-static u32 traffic_remaining_cost(void){
+static u32 traffic_remaining_cost_at(u32 now){
  u32 c=route_result_cost;
  if(ni_history_enabled()&&traffic_eta_revision==traffic_route_revision){
   if(traffic_cal_delta_ds>0)c=sat_add32(c,(u32)traffic_cal_delta_ds);
   else if(traffic_cal_delta_ds<0){u32 sub=(u32)(-traffic_cal_delta_ds);c=c>sub+10u?c-sub:10u;}
   if(pref.diversions&&route_head<traffic_slow_end&&traffic_warn)c=sat_add32(c,traffic_eta_ds);
  }
- return lw_adjust_eta_ds(c,hud_now_ms());
+ return lw_adjust_eta_ds(c,now);
 }
+static u32 traffic_remaining_cost(void){return traffic_remaining_cost_at(hud_now_ms());}
 static int route_cleanup_dest_alt,route_cleanup_alt_pending,route_cleanup_alt_from,route_cleanup_alt_spur;
 static u32 route_cleanup_alt_block,route_cleanup_alt_phys;
 static struct RouteSnapCandidate route_cleanup_alt_cand;
@@ -906,7 +844,7 @@ static void traffic_unguided_slowdown_service(u32 now){
  if(hud_navigation.kind==HUD_FAILURE||hud_navigation.kind==HUD_CALC)return;
  int cold=ml_is_cold();
  s32 clat=car_lat(),clon=car_lon();
- int have_tl=routeok&&tl_arc!=ROUTE_NOARC&&tl_key&&(!atlas_ready||tl_region==atlas_route_region)&&(u32)(now-tl_last_ms)<=3000u;
+ int have_tl=routeok&&direct_traversal.arc!=ROUTE_NOARC&&direct_traversal.key&&(!atlas_ready||direct_traversal.region==atlas_route_region)&&(u32)(now-direct_traversal.last_ms)<=3000u;
  int best=-1,best_lvl=0;u32 best_d=0xffffffffu;
  for(int i=0;i<MOB_ML_HAZARDS;i++){
   const struct MobHazard*h=&mob_ml.hazards[i];
@@ -920,7 +858,7 @@ static void traffic_unguided_slowdown_service(u32 now){
   int bdelta=traffic_heading_delta(brg,gps.course);
   if(bdelta>35)continue;
   int aligned=0;
-  if(have_tl&&h->key==tl_key){
+  if(have_tl&&h->key==direct_traversal.key){
    aligned=1;
   }else if(routeok&&(!atlas_ready||atlas_owner(h->lat,h->lon)==atlas_route_region)){
    struct RouteSnapCandidate c[8];
@@ -970,11 +908,11 @@ static void traffic_unguided_congestion_service(u32 now){
  if(hud_navigation.kind==HUD_FAILURE||hud_navigation.kind==HUD_CALC||hud_navigation.kind==HUD_SLOWDOWN)return;
  u32 epoch=mob_time(now);
  if(epoch==MOB_UNKNOWN)return;
- if(traffic_un_cong_ms&&(u32)(now-traffic_un_cong_ms)<3000u&&tl_arc==traffic_un_cong_arc)return;
- traffic_un_cong_ms=now;traffic_un_cong_arc=tl_arc;
+ if(traffic_un_cong_ms&&(u32)(now-traffic_un_cong_ms)<3000u&&direct_traversal.arc==traffic_un_cong_arc)return;
+ traffic_un_cong_ms=now;traffic_un_cong_arc=direct_traversal.arc;
  u32 hit_key=0;
- int have_tl=tl_arc!=ROUTE_NOARC&&(!atlas_ready||tl_region==atlas_route_region)&&(u32)(now-tl_last_ms)<=3000u;
- if(have_tl&&traffic_arc_has_congestion(tl_arc,epoch,&hit_key)){
+ int have_tl=direct_traversal.arc!=ROUTE_NOARC&&(!atlas_ready||direct_traversal.region==atlas_route_region)&&(u32)(now-direct_traversal.last_ms)<=3000u;
+ if(have_tl&&traffic_arc_has_congestion(direct_traversal.arc,epoch,&hit_key)){
   ml_congestion_mark_seen(hit_key);
   hud_pulse_at(&hud_navigation,HUD_CONGESTION,now,4000u);
   return;

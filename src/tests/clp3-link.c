@@ -49,7 +49,7 @@ static void test_prefs_codec(void){
  char pkt[160];snprintf(pkt,sizeof(pkt),"VER=3\nSEQ=10\nACTION=P\nHEX=%s\nNAME=Settings v4\n",hex);
  write_nav(pkt);poll_phone_destination();phone_destination_apply();
  assert(pref.bright==80&&pref.theme==THEME_NIGHT&&pref.units==2&&pref.cameras==3&&pref.nav_chimes==2);
- assert(!pref.autozoom&&!pref.clock_auto&&pref.top_swap&&pref.bottom_swap);
+ assert(pref.autozoom&&!pref.clock_auto&&pref.top_swap&&pref.bottom_swap);
  assert(pref.learn_history&&!pref.destination_predictions&&!pref.diversions&&pref.debug);
  assert(pref.language==7&&pref.gps_hud&&pref.day_start==450&&pref.night_start==1170);
  assert(!pref.auto_solar&&pref.auto_lights&&pref.avoid_motorways&&pref.avoid_tolls&&!pref.avoid_ferries&&pref.trip_summary&&pref.lane_guidance);
@@ -67,7 +67,32 @@ static void test_prefs_codec(void){
  /* A changed legacy value applies only to the resolved mode. */
  packed[1]=60;assert(clio_prefs_unpack_ex(packed,1));
  assert(pref.bright==60&&display_brightness[0]==60&&display_brightness[1]==80);
- display_brightness[0]=display_brightness[1]=pref.bright=50;
+ /* Settings v5 (13-byte CLP3:P) updates Intelligent Navigation autonomy & auto toggles. */
+ pref.nav_autonomy=2;pref.nav_auto_dest=1;pref.nav_auto_traffic=1;pref.nav_auto_usual=1;
+ char pkt5[180];snprintf(pkt5,sizeof(pkt5),"VER=3\nSEQ=11\nACTION=P\nHEX=%s09\nNAME=Settings v5\n",hex);
+ write_nav(pkt5);poll_phone_destination();phone_destination_apply();
+ assert(pref.nav_autonomy==1&&!pref.nav_auto_dest&&pref.nav_auto_traffic&&!pref.nav_auto_usual);
+ assert(read_ack(ack,sizeof(ack))&&strstr(ack,"SEQ=11\n")&&strstr(ack,"RES=OK\n"));
+ /* Invalid 13th byte (autonomy=3 or reserved bits) must NACK and preserve prefs. */
+ snprintf(pkt5,sizeof(pkt5),"VER=3\nSEQ=12\nACTION=P\nHEX=%s03\nNAME=Settings v5\n",hex);
+ write_nav(pkt5);poll_phone_destination();phone_destination_apply();
+ assert(pref.nav_autonomy==1&&!pref.nav_auto_dest&&pref.nav_auto_traffic&&!pref.nav_auto_usual);
+ assert(read_ack(ack,sizeof(ack))&&strstr(ack,"SEQ=12\n")&&strstr(ack,"RES=NACK\n"));
+ /* Settings v5 (19-byte CLP3:P) updates Day/Night brightness & contrast, Fast wake, and Sleep timeout. */
+ pref.fast_wake=0;pref.sleep_timeout=1440;display_brightness[0]=50;display_brightness[1]=50;display_contrast[0]=0;display_contrast[1]=0;
+ /* byte12 = 1(autonomy=1) | 8(auto_traffic) | 32(fast_wake) = 0x29; dayB=90(5A), nightB=35(23), dayC=20(14), nightC=40(28), sleep=360(68 01) */
+ snprintf(pkt5,sizeof(pkt5),"VER=3\nSEQ=13\nACTION=P\nHEX=%s295A2314286801\nNAME=Settings v5\n",hex);
+ write_nav(pkt5);poll_phone_destination();phone_destination_apply();
+ assert(pref.nav_autonomy==1&&!pref.nav_auto_dest&&pref.nav_auto_traffic&&!pref.nav_auto_usual);
+ assert(pref.fast_wake==1&&pref.sleep_timeout==360);
+ assert(display_brightness[0]==90&&display_brightness[1]==35&&display_contrast[0]==20&&display_contrast[1]==40);
+ assert(read_ack(ack,sizeof(ack))&&strstr(ack,"SEQ=13\n")&&strstr(ack,"RES=OK\n"));
+ /* Invalid 19-byte calibration (dayContrast=105=0x69) must NACK and preserve prefs. */
+ snprintf(pkt5,sizeof(pkt5),"VER=3\nSEQ=14\nACTION=P\nHEX=%s295A2369286801\nNAME=Settings v5\n",hex);
+ write_nav(pkt5);poll_phone_destination();phone_destination_apply();
+ assert(display_contrast[0]==20&&pref.sleep_timeout==360);
+ assert(read_ack(ack,sizeof(ack))&&strstr(ack,"SEQ=14\n")&&strstr(ack,"RES=NACK\n"));
+ display_brightness[0]=display_brightness[1]=pref.bright=50;display_contrast[0]=display_contrast[1]=0;pref.fast_wake=0;pref.sleep_timeout=1440;
 }
 static void test_atomic_trip_and_out_of_map(void){
  reset_state();

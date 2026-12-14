@@ -1,5 +1,69 @@
 # Changelog
 
+## Version 5.0.0 - Intelligent Navigation 2.0 and Adaptive Weather
+
+### Intelligent Navigation 2.0 and ETA+
+
+- Added unified hierarchical road-class and nominal-duration learning (`A6`) with
+  checksummed alternating storage slots, shared across compatible maps.
+- Added GPS dropout traversal and probabilistic trajectory recovery (`G2C` / `G8e`)
+  so brief signal gaps recover qualifying evidence without inventing missing road times.
+- Added live current-journey adaptation (`J2`) and weather-conditioned pace learning (`A7`)
+  feeding active personalised **ETA+** on the driving HUD and **Maps → Trip** drawer.
+- Added personalised candidate route scoring and fresh single-leg Intelligent-mode starts
+  when qualifying time savings and existing safety/confidence gates are met.
+
+### Adaptive and Habitual Weather
+
+- Added compact 24-hour `H2` / `WFC3` forecast cache (up to 16 dynamic and optional
+  habitual forecast points) synced from **ClioPlay Link → Settings → Car → Weather**
+  in a single **Sync to Car** gesture.
+- Added an expandable top-right **Weather Panel** (`50 / 88 / 126 px`, proportioned so
+  Full never collapses under lane guidance or secondary manoeuvres) toggled with
+  **Right Soft**, switched with **GPS** via **Up**, and resized independently via **Down**
+  (saved per widget as `wxsize` / `gpssize`): Compact (`50 px`) shows centered
+  precipitation, wind and visibility telemetry with micro-icons; Medium (`88 px`) adds
+  `+1h / +2h / +3h` lookahead; Full (`126 px`) adds `+4h / +5h / +6h` (or a clear
+  re-sync reminder when expired, unsynced, or disabled).
+- Added subtle weather-conditioned rim tinting and symmetrically inset weather icon on the
+  clock pill, proactive `H2` on-road weather hazard alerts in the status pill, forecast
+  temperature fallback (`~°C` when no vehicle ambient sensor is available), and Trips
+  destination arrival weather (shown in the top destination pill when meaningfully different
+  from current weather, and per stop in the **Trip** drawer).
+- Disabling Adaptive weather in Link revokes weather-conditioned learning and clears cached
+  forecasts on the next sync while preserving general driving history.
+
+### Unified Controls, Persistent ETA+, Route Preview & ClioPlay Link
+
+- Unified driving-map controls across the Bluetooth remote and physical Renault console:
+  **Left Soft** toggles **BT CTRL**, **Right Soft** toggles the expandable **Weather / GPS**
+  panel (**Up** switches views, **Down** cycles and saves each widget's size), **OK** always
+  reviews timed invitations without affecting Bluetooth playback or closing BT CTRL, and
+  **BACK** is dedicated to cancel/undo. Retired console-only shortcut buttons (`DEST`,
+  `LIGHT`, `INFO`, `REPEAT`), D-pad Explore entry (Explore lives in **MAP → Explore**),
+  manual driving zoom, Trips soft-key zoom, and learned auto-zoom.
+- Added a persistent slim `27 px` top-left **ETA+** (or **ETA**) pill during active
+  guidance that yields cleanly to BT CTRL, volume, weather alerts, invitations and notices.
+- Improved route-alternative extraction, long-trip vector overview framing (extending Trips
+  preview zoom out to national scale across multi-region atlases), **Add stop → Explore**
+  navigation, and caching so **Maps → Trips** reliably offers three distinct legal route
+  options and displays the complete route across both single-region and cross-region trips,
+  including when entering Trips preview after phone handoff or route recalculation.
+- Simplified **Settings** and onboarding: MENU root footer shows only `ClioPlay 5.0.0`,
+  subpages omit control hints completely, the one-time Intelligent Navigation boot notice
+  uses a single centered **Continue** button, **Learn driving history** stays strictly
+  `On` / `Off`, and the **Maps → Trip** drawer header is uncluttered with high-contrast
+  selected stop weather icons.
+- Extended Bluetooth (`Settings v5`, 19 bytes) and QR (`TLV 0x0e` 8 bytes, optional
+  `TLV 0x0f`) sync so Day/Night brightness & contrast, all four camera alert modes, Clock
+  offset, Fast wake, Sleep timeout, all seven **Intelligent Navigation** settings, and
+  per-road-class cold (`≤3°C`) pace impact stay in sync between Carminat and ClioPlay Link,
+  while keeping v4.x backward compatibility.
+- Updated all 18 interface languages and regenerated demo GIFs.
+
+Software-only update. Existing maps, settings, saved places, themes, Bluetooth
+pairings and learned driving history are retained.
+
 ## Version 4.5.3 - Settings and HUD usability
 
 - Added contextual control hints throughout Settings, including

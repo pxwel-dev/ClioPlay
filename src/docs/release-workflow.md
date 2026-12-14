@@ -22,6 +22,14 @@ The first command builds and installs the three ARM executables into
 `src/clio843/` (relative to the repository root). The second runs local
 regression checks without requiring a current publication package.
 
+In v5.0.0 and later, the normal rebuild includes G2C/G8e acquisition,
+A6 historical learning, J2 live adaptation, A7 weather conditioning and the
+active personalised ETA/route-preview consumers. No intelligence activation
+argument is needed. Existing history/weather preferences and support fallbacks
+still apply. Isolated research builds cannot be installed or published. The
+normal software updater can use the rebuilt binaries without regenerating maps
+or GIFs.
+
 **No specific map build, map download, vendor firmware, GIF regeneration or
 publication refresh is needed to compile and run these local checks.** You do
 not need to change the version, commit or push anything for a personal rebuild.

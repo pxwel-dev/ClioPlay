@@ -86,13 +86,14 @@ The original software files are copied into a dated
 - `history.dat`, `history.prev.dat`, `mobility.dat`, `mobility-places.dat`, `mobility-ml.dat`, `mobility-intel.dat` and other learned data.
 - Navcore firmware, other files and folders on the SD card.
 
-**Intelligent Navigation in v4.5.0:** the first boot from legacy preferences
+**Intelligent Navigation in v5.0:** the first boot from legacy preferences
 migrates learning, suggestions and automatic guidance to enabled defaults.
 Your existing history and unrelated settings remain intact. ClioPlay waits
 for a stationary GPS-confirmed opportunity to show a one-time notice; history
-recording and history-dependent assistance wait for acknowledgement. Choose
-**Driving settings** to opt out before recording begins, or **Continue** to
-retain your choices. Later updates respect those choices. Older releases may
+recording and history-dependent assistance wait for acknowledgement. Press
+**Continue** to dismiss the notice permanently, and visit **Settings →
+Intelligent Navigation** any time to customise or opt out. Later updates respect
+those choices. Older releases may
 not preserve the new migration marker when saving preferences, so keep a card
 backup if rolling back. [Intelligent Navigation guide](intelligent-navigation.md)
 
@@ -102,7 +103,7 @@ The update backup contains its own checksums and version information.
 
 ## 4. Compatibility
 
-ClioPlay 4.5.0 reuses Global navigation packs from 2.1.8 through 4.2.0 with CPM5 display
+ClioPlay 5.0 reuses Global navigation packs with CPM5 display
 maps, CPR2 v5 routing and version-2 bundle or atlas manifests. QAD7 remains the
 optional route acceleration sidecar. Exact motorway, toll and ferry avoidance
 uses matching shortcut metadata on rebuilt maps. To add highway signboards and
@@ -120,11 +121,12 @@ appearance profiles and saved theme slots are stored with the other settings
 in `prefs.ini`. The previous last Custom palette migrates into the new
 collection on upgrade. Keep a card backup before updating or rolling back.
 Link backups include its independent named theme collection.
-On upgrade to 4.3.2, the previous single brightness preference initially supplies
-both Day and Night; set each explicitly in **Settings → Display**. Contrast
-starts at 0% unless a previous calibration exists. Other driving-history data
-and existing theme slots are retained. Link still uses the legacy single
-brightness field; scan the current settings before applying Link changes.
+On upgrade from earlier single-brightness builds, the previous brightness
+preference initially supplies both Day and Night; adjust Day brightness, Night
+brightness and contrast explicitly in **Settings → Display** or **ClioPlay Link
+→ Settings → Car → Display**. Contrast starts at 0% unless a previous
+calibration exists. Other driving-history data and existing theme slots are
+retained.
 [Personalisation and phone sync](personalisation.md)
 
 When replacing navigation packs, use the [fresh install guide](../README.md#set-up-a-card).

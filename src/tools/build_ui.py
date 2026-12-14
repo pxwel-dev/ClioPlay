@@ -60,14 +60,31 @@ def inspect_elf(path):
                         for n in ('.text','.rodata','.data','.bss')}}
 
 
-def main():
+def parse_build_args(argv=None):
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--install', action='store_true', help='also install the executable into this version’s clio843 folder')
     ap.add_argument('--no-map-antialias',action='store_true',help='build the original map rasterizer as a performance fallback')
     ap.add_argument('--clang')
     ap.add_argument('--linker')
-    ap.add_argument('--out',type=Path,default=ROOT/'build/clio040')
-    a=ap.parse_args()
+    ap.add_argument('--out',type=Path,default=None)
+    a=ap.parse_args(argv)
+    if a.out is None:a.out=ROOT/'build/clio040'
+    return a
+
+
+def intelligence_flags(a):
+    """The selected v5 engine is the sole deployable configuration."""
+    return ['-DCLIO_ACTIVE_INTELLIGENCE=1']
+
+
+def require_active_intelligence(report):
+    flags=report.get('compile_flags',[])
+    if not isinstance(flags,list) or any(not isinstance(f,str) for f in flags) or [f for f in flags if f.startswith('-DCLIO_ACTIVE_INTELLIGENCE')]!=['-DCLIO_ACTIVE_INTELLIGENCE=1'] or any(f.startswith(('-DCLIO_EXPERIMENTAL_', '-DCLIO_INTELLIGENCE_VALIDATION')) for f in flags):
+        raise ValueError('Rebuild clio040 with the normal v5 intelligence configuration')
+
+
+def main():
+    a=parse_build_args()
     release_version.generate()
     release_version.check()
     import build_thin_coverage
@@ -99,6 +116,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix='clioplay-arm-build-') as tmp:
             obj=Path(tmp)/'native.o';binary=Path(tmp)/destination.name
             compile_flags=CFLAGS+['-ffunction-sections','-fdata-sections']+(['-DCLIO_UNICODE=1'] if source==SOURCE else [])+(['-DMAP_ANTIALIAS=0'] if a.no_map_antialias and source==SOURCE else [])
+            if source==SOURCE:compile_flags.extend(intelligence_flags(a))
             subprocess.run([clang,*compile_flags,'-c',str(source),'-o',str(obj)],check=True)
             extras=[str(text_engine.build('arm',clang))] if source==SOURCE else []
             subprocess.run([linker,*LDFLAGS,'--gc-sections',str(obj),*extras,'-o',str(binary)],check=True)

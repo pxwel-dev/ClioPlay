@@ -18,7 +18,7 @@ import subprocess
 import sys
 import tempfile
 
-from build_ui import inspect_elf
+from build_ui import inspect_elf, require_active_intelligence
 import release_version
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +78,8 @@ def verify_build(version):
         if not binary.is_file() or not report_path.is_file():
             raise RuntimeError(f'{name}: binary or build report is missing')
         report = json.loads(report_path.read_text())
+        if name == 'clio040':
+            require_active_intelligence(report)
         elf = inspect_elf(binary)
         if report.get('version') != version:
             raise RuntimeError(f'{name}: wrong version in build report')

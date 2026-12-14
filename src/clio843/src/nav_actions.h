@@ -4,6 +4,16 @@
 #ifndef CLIO_NAV_ACTIONS_H
 #define CLIO_NAV_ACTIONS_H
 static struct {u32 session,serial,last_prediction,stable,monitor_at,bad,last_distance;int announced;} ni_dest;
+/* Only a genuine policy evaluation updates this observer. A stale evaluation
+ * is never reported as a current decision. No coordinates or evidence IDs. */
+static struct {u32 session,at;unsigned action,decision,reason;} ni_diagnostic;
+static enum NiDecision ni_decide_observed(const struct NiProposal*p,u32 now){
+ enum NiDecisionReason reason;enum NiDecision result=ni_decide_detail(p,&reason);
+ ni_diagnostic.session=mob_session_generation;ni_diagnostic.at=now;ni_diagnostic.action=p->action;ni_diagnostic.decision=result;ni_diagnostic.reason=reason;
+ return result;
+}
+static int ni_diagnostic_current(u32 now){return ni_history_enabled()&&ni_diagnostic.reason&&ni_diagnostic.session==mob_session_generation&&now-ni_diagnostic.at<15000u;}
+
 static int ni_ui_idle(void){return screen==SCR_MAP&&!freecam&&!rp_active&&!ts_active&&!qr_pill_presenting()&&modal==MOD_NONE&&sheet_page==P_CLOSED&&!trip_stage.active&&!trip_draft_valid&&!trip_start_pending&&!trip_start_calculating&&!trip_manual_preview&&!phone_dest.valid&&!phone_undo_active(hud_now_ms());}
 static int ni_fresh(u32 now){return gps.fix&&mob_rmc_fix&&now-mob_rmc_ms<=2500u&&mob_time(now)!=MOB_UNKNOWN;}
 static void ni_cancel_active(void){if(!ni_is_inferred())return;ni_destination_cancel_session=mob_session_generation;clear_trip();notice_success(ui_tr("Route cancelled"));}
@@ -16,7 +26,7 @@ static void ni_start_inferred(const struct SavedPlace*p,u32 now){
  ni_inferred=1;ni_inferred_ready=0;ni_inferred_session=mob_session_generation;ni_inferred_point=(struct MobPoint){p->lat,p->lon};
  ni_dest.announced=0;ni_dest.bad=0;ni_dest.monitor_at=now;
  memzero(trip_leg_choices,sizeof(trip_leg_choices));memzero(&trip,sizeof(trip));trip.active=trip.count=1;
- trip_target_set(&trip.target[0],p->name,p->lat,p->lon);trip_schedule_route();
+ trip_target_set(&trip.target[0],p->name,p->lat,p->lon);trip_schedule_route();trip_point_start_pending=1;
  /* No Recents, CTR5, automatic parking or stop acceptance. */
  ml_slowdown_seen_n=ml_congestion_seen_n=0;ml_check_parking_offer(p->lat,p->lon);
  ml_check_stop_offer(mob_live.origin,ni_inferred_point,mob_time(now));
@@ -62,7 +72,7 @@ static void ni_destination_service(u32 now){
  struct NiProposal p={0};p.action=NI_DESTINATION;p.mode=(enum NiMode)pref.nav_autonomy;p.evidence=ni_mob_evidence;
  p.confidence_bp=ni_raw_confidence(&p.evidence);p.calibrated_bp=ni_reliability_mean(&r);p.calibration_n=r.evaluated;p.calibration_valid=r.evaluated>=30u;
  p.valid=p.feature_enabled=p.fresh_fix=p.departed=p.legal=1;p.auto_enabled=pref.nav_auto_dest;p.stable=ni_dest.stable>=2u;
- if(ni_decide(&p)==NI_AUTOMATIC)ni_start_inferred(&place,now);
+ if(ni_decide_observed(&p,now)==NI_AUTOMATIC)ni_start_inferred(&place,now);
 }
 /* Geometry lookup for a matched directed arc. The nearest segment must be
  * unique to the branch, and sufficiently close to the raw GPS observation.
@@ -100,9 +110,9 @@ static int ni_passive_progress(u32 now){
  ni_route_influenced=1;
  if(!ni_fresh(now)){if(ni_route_branch.pending)ni_resolve_original();return 0;}
  u32 a_progress=0,o_progress=0;
- int good=ni_route_match_unique&&ni_route_match_sample==mob_rmc_generation&&tl_last_ms==mob_rmc_ms;
- int ai=good?ni_branch_segment(1,tl_arc,mob_rmc_point,&a_progress):-1;
- int oi=good?ni_branch_segment(0,tl_arc,mob_rmc_point,&o_progress):-1;
+ int good=ni_route_match_unique&&ni_route_match_sample==mob_rmc_generation&&direct_traversal.last_ms==mob_rmc_ms;
+ int ai=good?ni_branch_segment(1,direct_traversal.arc,mob_rmc_point,&a_progress):-1;
+ int oi=good?ni_branch_segment(0,direct_traversal.arc,mob_rmc_point,&o_progress):-1;
  enum NiBranch branch=ai>=0&&oi<0?NI_BRANCH_ALTERNATIVE:oi>=0&&ai<0?NI_BRANCH_ORIGINAL:NI_BRANCH_UNKNOWN;
  /* Don't suppress route progress on the common approach. Once a unique
   * branch or the fork is reached, hold the original head at the fork. */
@@ -164,6 +174,8 @@ static struct NiRouteCost ni_route_cost(int alternate,u32 epoch,u32 elapsed){
 }
 static u32 ni_route_last_auto,ni_route_auto_block_session;
 static u32 ni_route_eval_serial,ni_route_eval_at,ni_route_eval_count;
+static u32 ni_route_eval_wx_generation;
+static int ni_route_eval_weather_used;
 static int ni_route_notice_ok(void){
  if(gps.mph10<20||!gps.fix||nav_man_type==MAN_ROUNDABOUT)return 0;
  u32 metres=0,ds=0;
@@ -203,16 +215,25 @@ static void ni_route_service(u32 now){
  if(traffic_offer_valid())ni_offer_update_distance();
  if(!traffic_offer_valid()||!mob_recording||!mob_started||(ni_route_branch.active&&ni_route_branch.pending)||rp_active||!trip.active||!trip.count||trip.active_idx>=trip.count||!ni_fresh(now))return;
  ni_route_influenced=1;
- if(ni_route_eval_serial==traffic_offer_serial&&now-ni_route_eval_at<15000u)return;
- if(ni_route_eval_serial!=traffic_offer_serial)ni_route_eval_count=0;
+ int same=ni_route_eval_serial==traffic_offer_serial;
+ if(ni_route_eval_weather_used&&ni_route_eval_wx_generation!=pr_wx_generation)same=0;
+ if(same&&now-ni_route_eval_at<15000u)return;
+ if(!same)ni_route_eval_count=0;
  ni_route_eval_serial=traffic_offer_serial;ni_route_eval_at=now;if(ni_route_eval_count<2u)ni_route_eval_count++;
  u32 epoch=mob_time(now),elapsed=0;
  for(int i=route_head+1;i<=traffic_begin_idx;i++)elapsed=sat_add32(elapsed,route_seg_cost[i]);
  if(route_head<traffic_begin_idx){u32 spent=route_mul_q16(route_seg_cost[route_head+1],ni_offer_head_fraction());elapsed=elapsed>spent?elapsed-spent:0;}
  struct NiRouteCost old=ni_route_cost(0,epoch,elapsed),alt=ni_route_cost(1,epoch,elapsed);
  u32 saving=old.cost>alt.cost?old.cost-alt.cost:0,extra=alt.cost>old.cost?alt.cost-old.cost:0,remaining=traffic_remaining_cost();
- if((ml_offer_kind==0&&(saving<TRAFFIC_MIN_SAVING_DS||saving<remaining/10u))||(ml_offer_kind==1&&extra>1200u)){ni_resolve_original();return;}
- ni_offer_set_costs(old.cost,alt.cost);
+ /* The existing legacy search, hazard checks and calibrated automatic gate
+  * remain independent. New point costs update the displayed benefit and
+  * can veto adoption; they never inherit the old estimator's calibration. */
+ u32 shown_old=old.cost,shown_alt=alt.cost;
+ (void)rp_fork_points(now,elapsed,&shown_old,&shown_alt);
+ ni_route_eval_weather_used=rp_fork_weather_used;ni_route_eval_wx_generation=pr_wx_generation;
+ u32 shown_saving=shown_old>shown_alt?shown_old-shown_alt:0,shown_extra=shown_alt>shown_old?shown_alt-shown_old:0;
+ if((ml_offer_kind==0&&(shown_saving<TRAFFIC_MIN_SAVING_DS||shown_saving<remaining/10u))||(ml_offer_kind==1&&shown_extra>1200u)){ni_resolve_original();return;}
+ ni_offer_set_costs(shown_old,shown_alt);
  if(pref.nav_autonomy!=NI_INTELLIGENT||ni_undo.valid||ni_route_auto_block_session==mob_session_generation||!ni_ui_idle()||!ni_route_notice_ok()||trip_leg_choices[trip.active_idx].path||(ni_route_last_auto&&now-ni_route_last_auto<120000u))return;
  struct NiProposal p={0};p.mode=NI_INTELLIGENT;p.action=ml_offer_kind==1?NI_USUAL:NI_TRAFFIC;p.valid=p.feature_enabled=p.fresh_fix=p.legal=p.notice_ok=p.benefit_valid=1;
  p.stable=ni_route_eval_count>=2u;p.remaining_ds=remaining;p.predicted_saving_ds=saving;p.extra_ds=extra;p.extra_hazards=alt.hazards>old.hazards;
@@ -228,7 +249,11 @@ static void ni_route_service(u32 now){
   p.confidence_bp=ni_raw_confidence(&p.evidence);struct NiReliability r=ni_usual_reliability(p.confidence_bp/100u);
   p.calibrated_bp=ni_reliability_mean(&r);p.calibration_n=r.evaluated;p.calibration_valid=r.evaluated>=30u;
  }
- if(ni_decide(&p)==NI_AUTOMATIC)(void)ni_execute_route(now);
+ /* New estimate must also meet the automatic point-benefit floor; the
+  * legacy calibrated gate is evaluated using only its own costs above. */
+ if((p.action==NI_TRAFFIC&&(shown_saving<1800u||shown_saving<(remaining+9ull)/10ull))||(p.action==NI_USUAL&&(shown_extra>600u||shown_extra>remaining/20u)))return;
+ u32 finished=hud_now_ms();
+ if(finished-now<=2500u&&ni_fresh(finished)&&ni_decide_observed(&p,finished)==NI_AUTOMATIC)(void)ni_execute_route(finished);
 }
 static int ni_route_offer_blocked(u32 now){return ni_undo_live(now);}
 static void ni_service(u32 now,int fresh){(void)fresh;ni_destination_service(now);ni_route_service(now);}

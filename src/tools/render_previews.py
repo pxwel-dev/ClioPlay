@@ -19,7 +19,6 @@ from render_gallery import (ANIMATION_SAMPLE_MS, BLUETOOTH_SAMPLES, PHONE_CALC_S
                             V220_DESTINATION_SAMPLES, V220_FREQUENT_PLACE_SAMPLES,
                             V223_SECONDARY_MANOEUVRE_SAMPLES,
                             V224_ML_ETA_HABITS_SAMPLES, V224_ML_SLOWDOWNS_SAMPLES,
-                            V224_ML_ADAPTIVE_HUD_SAMPLES,
                             V225_GPS_PANEL_SAMPLES, V227_CAMERA_ALERTS_SAMPLES,
                             V300_QR_SYNC_SAMPLES, V300_PHONE_LINK_SAMPLES,
                             V400_NAV_LANES_SAMPLES, V400_ROUTE_PREVIEW_SAMPLES,
@@ -50,8 +49,7 @@ def previews():
         'v223-secondary-manoeuvre.gif': timeline('night', timed_scenes('preview-v223-secondary-manoeuvre', V223_SECONDARY_MANOEUVRE_SAMPLES, 7800)),
         'v224-ml-eta-and-habits.gif': timeline('night', timed_scenes('preview-v224-ml-eta-and-habits', V224_ML_ETA_HABITS_SAMPLES, 7600)),
         'v224-ml-slowdowns.gif': timeline('night', timed_scenes('preview-v224-ml-slowdowns', V224_ML_SLOWDOWNS_SAMPLES, 10800)),
-        'v224-ml-adaptive-hud.gif': timeline('night', timed_scenes('preview-v224-ml-adaptive-hud', V224_ML_ADAPTIVE_HUD_SAMPLES, 10100)),
-        'v225-gps-panel.gif': timeline('night', timed_scenes('preview-v225-gps-panel', V225_GPS_PANEL_SAMPLES, 13100)),
+        'v225-gps-panel.gif': timeline('night', timed_scenes('preview-v225-gps-panel', V225_GPS_PANEL_SAMPLES, 12000)),
         'v227-camera-alerts.gif': timeline('night', timed_scenes('preview-v227-camera-alerts', V227_CAMERA_ALERTS_SAMPLES, 8600)),
         'v300-qr-sync-and-connect.gif': timeline('night', timed_scenes('preview-v300-qr-sync', V300_QR_SYNC_SAMPLES, 14300)),
         'v400-navigation-lanes.gif': timeline('night', timed_scenes('preview-v400-nav-lanes', V400_NAV_LANES_SAMPLES, 11000)),
@@ -364,20 +362,16 @@ def main():
                 'ml_observe_decel() / ml_hazard_level() / traffic_scan_ex() '
                 'demonstrating warm repeat slowdown alerts, deduplication, cold-only '
                 'silence at 18C, cold-weather slowdown alerts at 1C and winter-calibrated ETA.'),
-            'v224-ml-adaptive-hud.gif': (
-                'Real Edinburgh (Princes Street) map tiles demonstrating production '
-                'ml_note_zoom_override() speed-band Auto-zoom personalisation and '
-                'saved Night brightness calibration without switching the capture theme.'),
             'v225-gps-panel.gif': (
                 'Real Liverpool Waterfront (Liver Street to Lime Street) driving map '
-                'demonstrating the expandable Clock/GPS HUD pill: double-OK expansion '
-                'from the driving map (first OK shows road name and ETA, second OK '
-                'expands the clock pill with live seconds, recessed compass, heading, '
-                'GST accuracy, signal bars/satellites, altitude and coordinates), '
-                '104 px medium panel alongside example lane and roundabout cues, '
-                '52 px small panel beside the trip-resume prompt, and the 27 px clock with '
-                'seconds, temperature and live weather in Settings and MAP. The full '
-                '148 px panel returns when space allows.'),
+                'demonstrating the expandable right-hand Weather and GPS panel: Right Soft '
+                'opens Weather at Full (126 px: precipitation, wind, visibility and +1h to +6h '
+                'hourly forecast), Down resizes Weather through Medium (88 px: +1h to +3h) '
+                'and Compact (50 px: telemetry strip) and back to Full, Up switches to the '
+                'GPS widget at Full (126 px: compass, heading, accuracy, satellites, altitude '
+                'and coordinates) sitting cleanly above lane guidance and secondary manoeuvres, '
+                'Down resizes GPS through Medium (88 px) and Compact (50 px), and Up returns '
+                'to Weather at its independently saved Full size.'),
             'v227-camera-alerts.gif': (
                 'Real Central London route (A3211 Victoria Embankment to Blackfriars) '
                 'calculated against the UK CPR2 graph, demonstrating v2.2.7 camera '
@@ -473,7 +467,7 @@ def main():
         for name in (*reports, 'manifest.json'):
             shutil.copyfile(work / name, output / name)
         if not args.only:
-            for obsolete in ('v400-navigation-diversions.gif', 'v224-ml-parking-and-pois.gif', 'boot-day.gif'):
+            for obsolete in ('v400-navigation-diversions.gif', 'v224-ml-parking-and-pois.gif', 'v224-ml-adaptive-hud.gif', 'boot-day.gif'):
                 (output / obsolete).unlink(missing_ok=True)
     for name, report in reports.items():
         print(f'{name}: {report["duration_ms"] / 1000:g}s, {report["frames"]} frames')

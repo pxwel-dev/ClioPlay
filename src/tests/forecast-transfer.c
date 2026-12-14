@@ -1,0 +1,18 @@
+#include <stdint.h>
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+typedef uint8_t u8;typedef uint16_t u16;typedef uint32_t u32;typedef int32_t s32;typedef int16_t s16;
+static u32 udiv32(u32 n,u32 d){return d?n/d:0;}
+static u32 isqrt32(u32 v){u32 r=0,b=1u<<30;while(b>v)b>>=2;while(b){if(v>=r+b){v-=r+b;r=(r>>1)+b;}else r>>=1;b>>=2;}return r;}
+#include "../clio843/src/forecast_h2_banks.h"
+static struct Wfc3Cache live,candidate,source;
+static struct ForecastTransfer tx;
+static u8 raw[WX_SNAPSHOT_MAX];
+static struct WfcClock clk={1800000000u,1000u,0,1};
+static u32 snapshot(u32 count,u32 f,u8 bank){source.count=count;for(u32 i=0;i<count;i++){u8 m[28]={0},codes[80];wfc_put32(m,i+1);wfc_put32(m+4,i+1);wfc_put32(m+12,f);wfc_put32(m+20,f-f%3600u);m[24]=bank;m[25]=1;u32 p=0;for(u32 j=0;j<8;j++)for(u32 k=0;k<h2_count[j];k++)codes[p++]=j==7?64:(j==0?100:(1u<<h2_width[j])-1u);assert(h2_pack(source.records[i],m,codes,p));}return wfc3_encode(&source,raw,sizeof(raw));}
+static int prepare(const struct ForecastTransfer*t,u32 batch,u32 ms,const struct WfcClock*clock,int habits,const struct Wfc3Cache*a,struct Wfc3Cache*b){return h2_prepare(t,batch,ms,clock,habits,0,a,b)==WXB_OK;}
+static void feed(u32 n,u32 batch){assert(wx_transfer_begin(&tx,batch,n,1000));for(u32 o=0;o<n;o+=60){u32 k=n-o<60?n-o:60;assert(wx_transfer_data(&tx,batch,o/60,raw+o,k,1000));}}
+int main(int argc,char**argv){if(argc>1&&!strcmp(argv[1],"b64")){char line[82];u8 out[60];while(fgets(line,sizeof(line),stdin)){u32 n=(u32)strlen(line);if(n&&line[n-1]=='\n')n--;u32 k=wx_b64decode(line,n,out);if(!k)return 2;if(fwrite(out,1,k,stdout)!=k)return 2;}return 0;}if(argc>1){u32 n=(u32)fread(raw,1,sizeof(raw),stdin);if(fgetc(stdin)!=EOF||!wfc3_snapshot_valid(raw,n)||!wx_transfer_begin(&tx,1,n,1000))return 2;for(u32 o=0;o<n;o+=60)if(!wx_transfer_data(&tx,1,o/60,raw+o,n-o<60?n-o:60,1000))return 2;if(!prepare(&tx,1,1000,&clk,1,&live,&candidate))return 2;n=wfc3_encode(&candidate,raw,sizeof(raw));return n&&fwrite(raw,1,n,stdout)==n?0:2;}
+ u32 n=snapshot(16,clk.utc,1);assert(n==1488);assert(wx_transfer_begin(&tx,1,n,1000));assert(!wx_transfer_data(&tx,1,1,raw+60,60,1000));assert(!wx_transfer_data(&tx,2,0,raw,60,1000));assert(wx_transfer_data(&tx,1,0,raw,60,1000));assert(wx_transfer_data(&tx,1,0,raw,60,1000));assert(!wx_transfer_data(&tx,1,0,raw+1,60,1000));assert(!prepare(&tx,1,1000,&clk,0,&live,&candidate));feed(n,1);assert(prepare(&tx,1,1000,&clk,0,&live,&candidate));assert(candidate.count==16&&live.count==0);live=candidate;assert(!prepare(&tx,1,1000+WX_TRANSFER_TIMEOUT,&clk,0,&live,&candidate));assert(!prepare(&tx,1,1000,&clk,0,&live,&live));n=snapshot(1,clk.utc-3600,1);feed(n,2);assert(!prepare(&tx,2,1000,&clk,0,&live,&candidate));n=snapshot(1,clk.utc,1);feed(n,3);assert(prepare(&tx,3,1000,&clk,0,&live,&candidate));tx.bytes[30]^=1;assert(!prepare(&tx,3,1000,&clk,0,&live,&candidate));live.count=0;n=snapshot(1,clk.utc,2);feed(n,4);assert(!prepare(&tx,4,1000,&clk,0,&live,&candidate));assert(prepare(&tx,4,1000,&clk,1,&live,&candidate));struct WfcClock invalid={0};assert(!prepare(&tx,4,1000,&invalid,1,&live,&candidate));
+ u8 out[60];assert(wx_b64decode("-_8",3,out)==2&&out[0]==251&&out[1]==255);assert(!wx_b64decode("-_9",3,out));assert(!wx_b64decode("a=",2,out));assert(!wx_b64decode("a",1,out));assert(!wx_b64decode("++",2,out));n=snapshot(0,clk.utc,1);assert(wx_transfer_begin(&tx,5,n,1000));assert(!wx_transfer_data_text(&tx,5,0,"AA",2,1000));assert(!wx_transfer_begin(&tx,5,17,1000));printf("H2 transfer fixture PASS; staging=%zu candidate=%zu live=%zu max=%u\n",sizeof(tx),sizeof(candidate),sizeof(live),WX_SNAPSHOT_MAX);return 0;}

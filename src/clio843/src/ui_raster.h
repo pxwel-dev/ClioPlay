@@ -63,13 +63,9 @@ static void circle(int x,int y,int r,u16 color){
   else if(d<=(r+1)*(r+1))blend_pixel(x+i,y+j,color,5);
  }
 }
-static void stroke(int x0,int y0,int x1,int y1,u16 c,int radius){
- int dx=x1>x0?x1-x0:x0-x1,dy=-(y1>y0?y1-y0:y0-y1),sx=x0<x1?1:-1,sy=y0<y1?1:-1,err=dx+dy;
- for(;;){circle(x0,y0,radius,c);if(x0==x1&&y0==y1)break;int e=2*err;if(e>=dy){err+=dy;x0+=sx;}if(e<=dx){err+=dx;y0+=sy;}}
-}
 static int cp_code(const char**s){return utf8_code(s);}
 
-static int cp_slot(int code){return code>=32&&code<=126?code-32:(code==176?95:(code==8226?96:(code==8230?97:31)));}
+static int cp_slot(int code){return code>=32&&code<=126?code-32:(code==176?95:((code==8226||code==183)?96:(code==8230?97:((code==8211||code==8212)?13:31))));}
 static int width(const char*s,int face){
 #if CLIO_UNICODE
  if(cliou_ready()&&utf8_native(s))return cliou_width(s,face);

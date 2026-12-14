@@ -23,7 +23,7 @@ static void fixture(u32 now){
  traffic_path[2]=(struct TrafficPoint){5497600,-161000,4,300,11,11,257};
  assert(traffic_prepare_offer()&&traffic_offer_valid());
 }
-static void observe(u32 now,s32 lat,s32 lon,u32 arc,int unique){fix(now,lat,lon);tl_arc=arc;tl_last_ms=mob_rmc_ms;ni_route_match_unique=unique;ni_route_match_sample=mob_rmc_generation;}
+static void observe(u32 now,s32 lat,s32 lon,u32 arc,int unique){fix(now,lat,lon);direct_traversal.arc=arc;direct_traversal.last_ms=mob_rmc_ms;ni_route_match_unique=unique;ni_route_match_sample=mob_rmc_generation;}
 static void branches(void){
  fixture(100000);ni_offer_set_costs(3000,1600);ni_offer_set_costs(3000,1500);assert(ni_offer_display_minutes()==2);observe(101000,5497250,-160950,10,1);assert(ni_passive_progress(101000));assert(route_node[2]==3);
  assert(ni_passive_progress(101500));assert(route_node[2]==3); /* duplicate fix */
