@@ -3,6 +3,7 @@
 *.cab
 *.osm.pbf
 **/.DS_Store
+**/.idea/
 **/__pycache__/
 *.pyc
 **/.venv/
