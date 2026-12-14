@@ -1,8 +1,8 @@
-# ClioPlay 5.0.1 — vehicle verification checklist
+# ClioPlay 5.0.2 — vehicle verification checklist
 
 ## Patch checks
 
-- Sync a forecast with GPS, disconnect the phone and test a cold start and Fast wake. Wait for GPS and compare the remaining hours with the original forecast. Check again after six hours and after expiry.
+- Sync a forecast with GPS, disconnect the phone and test a cold start and Fast wake. Confirm remaining forecasts appear immediately at the last saved location before GPS locks, transition cleanly once GPS locks, and show **Forecast expired** immediately after 24 hours.
 - Test Status left and Clock left on the remote and console, with BT CTRL available and unavailable. Confirm Explore zoom and keyboard actions stay fixed.
 - Scan a multi-frame sync, obscure the camera midway, then resume. Confirm all frames arrive, the checksum passes and music resumes only after completion.
 

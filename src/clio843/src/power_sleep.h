@@ -661,6 +661,7 @@ static int sleep_enter_and_resume(int wdfd){
  }
  sleep_restore_parked_view();
  live_info_clear_stale();
+ forecast_query_service();
  ts_reset_for_wake();
 
  u32 wnow = s_now_ms();

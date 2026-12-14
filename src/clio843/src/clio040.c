@@ -5790,7 +5790,12 @@ static int infd[INPUT_MAX]={-1,-1,-1,-1,-1,-1,-1,-1};
 static int input_lock=-1;
 static int known_remote_key(int code){return code==K_ESC||code==K_BACK||code==K_SR||code==K_ENTER||code==K_UP||code==K_LEFT||code==K_RIGHT||code==K_DOWN||code==K_MAP||code==K_MENU||code==K_ROTCW||code==K_ROTCCW;}
 static void input_log2(const char*tag,int ev,int code){if(!pref.debug)return;char b[72];b[0]=0;appendstr(b,sizeof(b),tag);appendstr(b,sizeof(b)," event");append_int(b,sizeof(b),ev);if(code>=0){appendstr(b,sizeof(b)," code=");append_int(b,sizeof(b),code);}log_append(KEY_LOG,b);}
-static void scan_inputs(void){char p[]="/dev/input/event0";for(int i=0;i<INPUT_MAX;i++){if(infd[i]>=0)continue;p[16]=(char)('0'+i);long fd=s_open(p,O_RDONLY_|O_NONBLOCK_,0);if(fd>=0){infd[i]=(int)fd;input_log2("INPUT OPEN",i,-1);}}}
+#ifdef HOST_TEST
+#define INPUT_EVENT_PATH CLIO_HOST_ROOT "event0"
+#else
+#define INPUT_EVENT_PATH "/dev/input/event0"
+#endif
+static void scan_inputs(void){char p[]=INPUT_EVENT_PATH;for(int i=0;i<INPUT_MAX;i++){if(infd[i]>=0)continue;p[sizeof(p)-2]=(char)('0'+i);long fd=s_open(p,O_RDONLY_|O_NONBLOCK_,0);if(fd>=0){infd[i]=(int)fd;input_log2("INPUT OPEN",i,-1);}}}
 static void open_inputs(void){for(int i=0;i<INPUT_MAX;i++)infd[i]=-1;input_lock=-1;if(pref.debug)log_append(KEY_LOG,"--- CLIOPLAY GLOBAL " CLIOPLAY_VERSION " MEDIA INPUT ---");scan_inputs();}
 static void keydiag(int code){if(!pref.debug)return;char b[48]="KEY code=";append_int(b,sizeof(b),code);log_append(KEY_LOG,b);}
 static void key_handle_state(int code){render_background_dirty=1;keydiag(code);
@@ -5890,13 +5895,11 @@ static int control_key(int code){
  return 0;
 }
 static void key_handle(int code){
-#ifndef HOST_TEST
  if(update_state){
   if(code==K_BACK)update_state=UPD_CANCEL;
   else if(code==K_ENTER&&update_state==UPD_CONFIRM)update_state=UPD_INSTALL;
   return;
  }
-#endif
  if(startup_timing.active&&!startup_timing.input_used){
   startup_timing.input_used=1;
   startup_timing_mark("FIRST_INPUT",s_now_ms());
@@ -6114,6 +6117,17 @@ static void poll_csw(void){
   if(n>0)csw_feed(b,(unsigned)n,now);else{if(n==0)csw.used=0;break;}
  }
  while(budget&&((key=csw_next())!=0)){console_key_handle(key);budget--;}
+}
+
+/* A sleeping HID remote reconnects as a new input device. Discovery must
+ * keep running even when the full-screen updater suspends the map model. */
+static void poll_controls(u32 now,u32 *next_scan){
+ if(frame_due(now,*next_scan)){
+  scan_inputs();
+  *next_scan=now+500u;
+ }
+ poll_csw();
+ poll_keys();
 }
 
 /* VehicleStatus alternative to Focus. Endpoint facts from Renatka PR #2;
@@ -6334,8 +6348,8 @@ static void run(void){
   memzero(&gps,sizeof(gps));gps.hour=-1;gps.min=0;
   memzero(&car,sizeof(car));memzero(&af,sizeof(af));memzero(&roadctx,sizeof(roadctx));
   load_prefs();
-  (void)forecast_load();
   load_last_fix();
+  (void)forecast_load();
   seed_boot_theme();
   apply_brightness();
   load_font();
@@ -6355,6 +6369,7 @@ static void run(void){
 
   if(!pref.debug)remove_stale_logs();
   hardware_load_bluetooth();
+  forecast_query_service();
   bt_name_cache_load();
   s_unlink(BT_CMD_PATH);s_unlink(BT_NAV_PATH);
   bt_write_small(BT_ACTIVE_PATH,"0\n");bt_active_written=0;
@@ -6382,7 +6397,7 @@ static void run(void){
    append_int(line,sizeof(line),route_geom_map_ok);
    debug_log(STATE_LOG,line);
   }
-  u32 tick=0,next_model=s_now_ms(),next_input=next_model;
+  u32 tick=0,next_model=s_now_ms(),next_input=next_model,next_scan=next_model;
   for(;;){
     u32 now=s_now_ms();int model_due=frame_due(now,next_model);
     int power_edge=0;
@@ -6396,7 +6411,7 @@ static void run(void){
         shutdown_finish(wdfd);return;
       }
     }
-    if(frame_due(now,next_input)){poll_csw();poll_keys();next_input=frame_after(next_input,now,33u);}
+    if(frame_due(now,next_input)){poll_controls(now,&next_scan);next_input=frame_after(next_input,now,33u);}
     if(!update_state&&model_due&&tick%5==0)update_listen();
     if(update_state==UPD_CANCEL)update_end(UPD_OFF);
     if(update_state){
@@ -6410,7 +6425,7 @@ static void run(void){
     if(model_due){
       next_model=frame_after(next_model,now,FRAME_MODEL_MS);
       sleep_poll_resume_services();
-      if((tick%5)==0)scan_inputs();int had_fix=gps.fix;poll_gps(now);if(gps.fix){if(!had_fix){track_valid=0;track_q4_valid=0;track_was_moving=0;track_settling=0;track_course=-1;visual_snap_reset();}remember_live_fix();}
+      int had_fix=gps.fix;poll_gps(now);if(gps.fix){if(!had_fix){track_valid=0;track_q4_valid=0;track_was_moving=0;track_settling=0;track_course=-1;visual_snap_reset();}remember_live_fix();}
       runtime_track_gps(now);
       if((tick%2)==0){poll_audio();poll_car();poll_vehicle();bt_source_service();}
       if(vehicle_can.user_off_edge){

@@ -4,7 +4,7 @@
 unified Remote/Console controls, persistent slim ETA+, and the expandable
 Weather / GPS panel.
 
-The v5.0.1 release retains the v5.0.0 captures with the default pill layout. The captures show the current Trips Preview controls. Press **OK** on
+The v5.0.2 release retains the v5.0.0 captures with the default pill layout. The captures show the current Trips Preview controls. Press **OK** on
 a route choice to apply it, or press **MAP** or **BACK** to drive on the
 preselected route after starting a trip. The phone demo combines a live v5.0
 browser capture of ClioPlay Link with native Carminat frames. The provenance
@@ -24,7 +24,7 @@ LCD or its contrast correction.
 The walkthrough combines the portrait Link interface, a parked frame from
 `trips-empty-layout.gif` and the native update screen. Tap indicators show
 the two phone actions. Transfer timing, Bluetooth replies and the example
-v5.0.1 package are simulated. The recording never installs software.
+v5.0.2 package are simulated. The recording never installs software.
 [Update guide](../updating.md#bluetooth-runtime-updates-from-link) · [Capture details](update-demo.json)
 
 ## Intelligent Navigation 2.0

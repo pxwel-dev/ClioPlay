@@ -12,7 +12,7 @@ EXCLUDED_NAMES = {
     'history.prev.dat', 'mobility.dat', 'mobility.tmp',
     'mobility-places.dat', 'mobility-places.tmp',
     'mobility-ml.dat', 'mobility-ml.tmp', 'mobility-intel.dat', 'mobility-intel.tmp',
-    'a6.dat', 'a6.bak', 'a6.tmp', 'a6.rev', 'a7.dat', 'a7.bak', 'a7.rev', 'wxh.rev', 'wx2.dat', 'wx2.tmp', 'wx2.clk', 'wx2.ctmp',
+    'a6.dat', 'a6.bak', 'a6.tmp', 'a6.rev', 'a7.dat', 'a7.bak', 'a7.rev', 'wxh.rev', 'wx2.dat', 'wx2.tmp', 'wx2.clk', 'wxc.tmp',
     'gpslast.dat', 'prepare_minimal_release.py'
 }
 PREVIEW_GIFS = ('personalisation.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
@@ -103,7 +103,7 @@ def gitignore():
 **/wx2.dat
 **/wx2.tmp
 **/wx2.clk
-**/wx2.ctmp
+**/wxc.tmp
 **/cswmap.ini
 /csw
 /vstat

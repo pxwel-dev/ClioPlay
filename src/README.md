@@ -376,12 +376,14 @@ All three sizes fit cleanly above lane guidance and secondary manoeuvres.
 | Compact | 50 px | Clock, weather icon & temp, and precipitation / wind / visibility telemetry strip | Clock, temperature when available, mini compass, heading, accuracy and satellites |
 | Collapsed | 27 px | Clock with seconds, temperature, weather icon and weather rim tint when active | Clock with seconds and temperature when available |
 
-After installing v5.0.1, sync a forecast once from Link with a GPS fix.
-After a cold start or Fast wake, **Acquiring GPS** appears while the car
-checks the time. With fresh GPS readings, the panel resumes the remaining
-forecast for your location without a phone connection. Time parked counts
-towards the original 24-hour window. Later hours disappear as the forecast
-runs out. Alerts and driving predictions still require fresher data.
+After installing v5.0.2, sync a forecast once from Link with a GPS fix.
+After a cold start or Fast wake, remaining forecasts appear immediately using
+the hardware RTC and your last saved GPS location, then switch automatically to
+live GPS once a fix locks (with GPS corroborating the clock). Time parked counts
+towards the original 24-hour window; if more than 24 hours have passed, the
+panel shows **Forecast expired** straight away. Later hours disappear as the
+forecast runs out. Alerts and driving predictions still require live GPS and
+fresher data.
 
 If cached weather has expired, has not been synced yet, or Adaptive weather is
 turned off, the Weather panel displays a clear reminder (`Forecast expired` /
@@ -395,7 +397,7 @@ fallback.
 
 ### Intelligent Navigation 2.0
 
-ClioPlay 5.0.1 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
+ClioPlay 5.0.2 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
 
 Manage forecasts in **Link → Settings → Car → Weather**. The Carminat keeps its forecast display and local Intelligent Navigation settings.
 

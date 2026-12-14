@@ -2,9 +2,11 @@ static int update_watchdog=-1;
 void update_feed(void){if(update_watchdog>=0)s_write(update_watchdog,"W",1);}
 #include "verify.h"
 
-#define UPDATE_PENDING "./clio843/ota.next"
-#define UPDATE_ACTIVE "./clio843/ota.live"
-#define UPDATE_TRIAL "./clio843/ota.test"
+/* The Carminat SD mount enforces 8.3 filenames (longer names fail with ENAMETOOLONG). */
+#define UPDATE_PENDING "./clio843/ota.nxt"
+#define UPDATE_ACTIVE "./clio843/ota.cur"
+#define UPDATE_TRIAL "./clio843/ota.try"
+#define UPDATE_TEMP "./clio843/ota.tmp"
 #define UPDATE_INPUT "/tmp/clupd.data"
 #define UPDATE_ARM "/tmp/clupd.arm"
 #define UPDATE_PROGRESS "/tmp/clupd.progress"
@@ -23,8 +25,9 @@ static int update_write(const char *path,const u8 *data,u32 bytes,int sd){
  if(fd<0)return 0;
  while(bytes){
   u32 n=bytes>32768?32768:bytes;
-  if(s_write(fd,data,n)!=n)break;
-  bytes-=n;data+=n;update_feed();
+  long w=s_write(fd,data,n);
+  if(w<=0)break;
+  bytes-=(u32)w;data+=w;update_feed();
  }
  int ok=!bytes&&(!sd||sc1(118,fd)==0);
  return s_close(fd)==0&&ok;
@@ -108,25 +111,38 @@ static int update_read(const char *path,u8 *p,int padded){
  int fd=s_open(path,O_RDONLY_,0);
  if(fd<0)return 0;
  long size=s_lseek(fd,0,2);
- int ok=size>=152&&size<=(padded?UPDATE_MAX:UPDATE_RAW+152)&&s_lseek(fd,0,0)==0&&s_read(fd,p,size)==size;
+ long limit=(long)(padded?UPDATE_MAX:UPDATE_RAW+152);
+ long got=0;
+ if(size>=152&&size<=limit&&s_lseek(fd,0,0)==0){
+  while(got<size){
+   u32 n=(u32)(size-got);
+   if(n>32768)n=32768;
+   long r=s_read(fd,p+got,n);
+   if(r<=0)break;
+   got+=r;update_feed();
+  }
+ }
  s_close(fd);
- if(!ok)return 0;
- if(!padded&&rd32u(p)==UPDATE_DIFF)return size;
+ if(got!=size||size<152)return 0;
+ if(!padded&&rd32u(p)==UPDATE_DIFF)return (int)size;
  u32 bytes=rd32u(p+8);
  if(bytes>UPDATE_MAX-152)return 0;
  bytes+=152;
- return size==(padded?((bytes+511)&~511u):bytes)?(int)bytes:0;
+ return (u32)size==(padded?((bytes+511)&~511u):bytes)?(int)bytes:0;
 }
 static u8 update_approved[32];
 static char update_label[48];
+static int update_fail_step;
 static int update_apply(int boot){
-
+ update_fail_step=0;
  int slot=boot>0?boot:update_marker(UPDATE_ACTIVE)=='A'?'B':'A';
  u8 *buf=s_mmap2(0,UPDATE_MAX+UPDATE_RAW+UPDATE_TABLE,3,34,-1,0);
- if(!buf)return 0;
+ if(!buf){update_fail_step=1;return 0;}
  u8 *raw=buf+UPDATE_MAX;
  int bytes=update_read(boot>0?update_slot(slot):UPDATE_INPUT,buf,boot<=0);
- raw=update_verify(buf,bytes,raw,boot>0);
+ if(!bytes)update_fail_step=2;
+ raw=bytes?update_verify(buf,bytes,raw,boot>0):0;
+ if(bytes&&!raw)update_fail_step=3;
  int ok=raw!=0;
  if(boot<0){
   if(ok){
@@ -152,12 +168,19 @@ static int update_apply(int boot){
    for(int i=0;i<152;i++)image[i]=buf[i];
    bytes=152+rd32u(buf+12)+rd32u(buf+16)+rd32u(buf+20);
   }
-  ok=update_write(path,image,bytes,1)&&update_read(path,buf,0)==bytes&&
-     update_verify(buf,bytes,raw,1)&&!power_onoff_peek()&&
-     update_write("./clio843/ota.tmp",&id,1,1)&&
-     s_rename("./clio843/ota.tmp",UPDATE_PENDING)==0;
+  ok=0;
+  if(!update_write(path,image,bytes,1))update_fail_step=5;
+  else if(update_read(path,buf,0)!=bytes)update_fail_step=6;
+  else if(!update_verify(buf,bytes,raw,1))update_fail_step=7;
+  else if(power_onoff_peek())update_fail_step=8;
+  else if(!update_write(UPDATE_TEMP,&id,1,1))update_fail_step=9;
+  else if(s_rename(UPDATE_TEMP,UPDATE_PENDING)!=0){update_fail_step=10;s_unlink(UPDATE_TEMP);}
+  else ok=1;
   s_sync();
- }else ok=0;
+ }else{
+  if(ok)update_fail_step=4;
+  ok=0;
+ }
  s_munmap(buf,UPDATE_MAX+UPDATE_RAW+UPDATE_TABLE);
  return ok;
 }

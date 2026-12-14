@@ -212,4 +212,28 @@ static void can_headlights_and_states(void){
  hud_capture_clock=0;
  puts("CAN VehicleStatus: HeadLights (ID 2) instant tunnel entry and exit, solar/custom night fallback, manual/setting overrides, UserPerceivedState (ID 1) and Screen (ID 3) passed.");
 }
-int main(void){console_protocol();console_ui();fifo_transport();temperatures();can_headlights_and_states();socket_transport();return 0;}
+static void update_remote_reconnect(void){
+ reset_console();
+ u32 next_scan=0;
+ struct input_event16 e={0,0,EV_KEY,K_ENTER,1};
+ for(int pass=0;pass<3;pass++){
+  const char *path=pass==1?CLIO_HOST_ROOT "event2":INPUT_EVENT_PATH;
+  assert(mkfifo(path,0600)==0);
+  int writer=open(path,O_RDWR|O_NONBLOCK);assert(writer>=0);
+  update_state=pass==2?UPD_FAILED:UPD_CONFIRM;
+  e.code=pass?K_BACK:K_ENTER;
+  assert(write(writer,&e,sizeof(e))==sizeof(e));
+  poll_controls(next_scan-1,&next_scan);
+  assert(input_lock==-1);
+  poll_controls(next_scan,&next_scan);
+  assert(input_lock==(pass==1?2:0));
+  assert(update_state==(pass?UPD_CANCEL:UPD_INSTALL));
+  s_close(writer);s_unlink(path);
+  poll_controls(next_scan-400,&next_scan);
+  assert(input_lock==-1);
+ }
+ update_state=UPD_OFF;
+ reset_console();s_unlink(CSW_FIFO_PATH);
+ puts("Update remote reconnect: OK to install, Back to cancel and Back after timeout passed.");
+}
+int main(void){update_remote_reconnect();console_protocol();console_ui();fifo_transport();temperatures();can_headlights_and_states();socket_transport();return 0;}

@@ -57,10 +57,10 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(self.apply(original[:-512]),1)
         self.assertEqual(self.apply(original,True),1)
         self.assertFalse(list(self.card.glob('ota.*')))
-        (self.card/'ota.live').write_bytes(b'A')
+        (self.card/'ota.cur').write_bytes(b'A')
         (self.card/'ota.a').write_bytes(b'known good')
         self.assertEqual(self.apply(original),0)
-        self.assertEqual((self.card/'ota.next').read_bytes(),b'B')
+        self.assertEqual((self.card/'ota.nxt').read_bytes(),b'B')
         self.assertEqual((self.card/'ota.a').read_bytes(),b'known good')
         self.assertEqual(self.apply(original),1)
         subprocess.run(['./test','B'],cwd=self.work,check=True)
@@ -101,16 +101,33 @@ class UpdateTest(unittest.TestCase):
         app.write_text('#!/bin/sh\nexec ./test "$(cat clupd.boot)"\n')
         app.chmod(0o755)
         (self.card/'ota.a').write_bytes(self.bundle)
-        (self.card/'ota.next').write_bytes(b'A')
+        (self.card/'ota.nxt').write_bytes(b'A')
         def boot():
             subprocess.run(['sh','-c',script.replace('\nota_select\n','\nstage_ram_runtime\nota_select\n')],cwd=self.work,check=True)
             return (self.work/'clioplay-bin/clio040').read_bytes()
         self.assertEqual(boot(),self.files[0])
         self.assertEqual(boot(),b'base\n')
-        (self.card/'ota.live').write_bytes(b'A')
-        (self.card/'ota.next').write_bytes(b'B')
+        (self.card/'ota.cur').write_bytes(b'A')
+        (self.card/'ota.nxt').write_bytes(b'B')
         (self.card/'ota.b').write_bytes(self.bundle[:-1])
         self.assertEqual(boot(),self.files[0])
+
+    def test_sd_markers_are_strict_8_3(self):
+        import re
+        for rel,pattern in (
+            ('clio843/src/update/install.h', r'\./clio843/([A-Za-z0-9._-]+)'),
+            ('card-template/ttn', r'\$CD/(ota\.[A-Za-z0-9_-]+)'),
+            ('clio843/src/forecast_resume.h', r'"/([A-Za-z0-9._-]+)"'),
+        ):
+            text=(ROOT/rel).read_text()
+            names=re.findall(pattern,text)
+            self.assertTrue(names, rel)
+            for name in names:
+                parts=name.split('.')
+                self.assertLessEqual(len(parts),2,f'{rel}: {name}')
+                self.assertLessEqual(len(parts[0]),8,f'{rel}: {name}')
+                if len(parts)==2:
+                    self.assertLessEqual(len(parts[1]),3,f'{rel}: {name}')
 
 
 if __name__=='__main__':

@@ -31,7 +31,7 @@ static void stage_h2(u32 batch,u32 n){stage_h2_mode('b',batch,n);}
 static void h2_runtime_tests(void){
  struct WxqResult q;assert(!pref.weather_off);assert(command('P',3,0,0));assert(!command('P',2,0,0));assert(command('x',0,0,0));raw_fix(s_now_ms(),UTC,7168);assert(command('T',UTC,0,0));
  u32 n=h2_snapshot(1,UTC,1);stage_h2(21,n);assert(!command('E',21,0,0));assert(!command('B',21,n,0));assert(command('e',21,0,0));assert(forecast_live.count==1);assert(command('i',wfc_get32(wire+12),n,0));assert(!command('I',wfc_get32(wire+12),n,0));assert(!command('B',22,n,0));assert(forecast_query_at(s_now_ms(),0,10,0,&q)&&q.value[0]==100);
- u8 old[1488];memcpy(old,wire,n);assert(forecast_load()&&forecast_live.count==1);assert(command('i',wfc_get32(old+12),n,0));assert(!forecast_query_at(s_now_ms(),0,10,0,&q));raw_fix(s_now_ms(),UTC,7168);assert(command('T',UTC,0,0));
+ u8 old[1488];memcpy(old,wire,n);assert(forecast_load()&&forecast_live.count==1);assert(command('i',wfc_get32(old+12),n,0));assert(forecast_query_at(s_now_ms(),0,10,0,&q)&&q.value[0]==100&&forecast_readonly&&!command('b',22,n,0));raw_fix(s_now_ms(),UTC,7168);assert(command('T',UTC,0,0));
  n=h2_snapshot(2,UTC,2);stage_h2(22,n);assert(!command('e',22,0,0));assert(forecast_live.count==1);
  n=h2_snapshot(2,UTC,1);stage_h2(23,n);assert(!mkdir(WX_CACHE_TMP,0700));assert(!command('e',23,0,0));assert(!rmdir(WX_CACHE_TMP));assert(command('i',wfc_get32(old+12),108,0));
  stage_h2(24,n);assert(command('e',24,0,0));assert(forecast_live.count==2);u32 full=wfc3_encode(&forecast_live,wire,sizeof(wire));assert(full==200&&command('i',wfc_get32(wire+12),full,0));
@@ -108,6 +108,7 @@ static void weather_preference_tests(void){
 static void auto_date_tests(void){
  assert(strlen("wx2.dat")<=8&&strlen("wx2.tmp")<=8);
  assert(!strcmp(strrchr(WX_CACHE_PATH,'/')+1,"wx2.dat"));assert(!strcmp(strrchr(WX_CACHE_TMP,'/')+1,"wx2.tmp"));
+ assert(!strcmp(strrchr(WX_CLOCK_PATH,'/')+1,"wx2.clk"));assert(!strcmp(strrchr(WX_CLOCK_TMP,'/')+1,"wxc.tmp"));
  forecast_reset_session();raw_fix(s_now_ms(),UTC,7168);pref.date_offset_days=0;
  u32 raw=mob_rmc_epoch;ordinary_clock(UTC);assert(pref.date_offset_days==7168&&forecast_clock.valid&&mob_rmc_epoch==raw);
  ordinary_clock(UTC);assert(pref.date_offset_days==7168&&mob_rmc_epoch==raw);
@@ -179,47 +180,114 @@ static void route_shadow_tests(void){
  route_status=R_IDLE;route_n=0;forecast_live.count=0;forecast_store_ready=0;forecast_reset_session();puts("Route shadow: 16/32 budget, bounded refresh, head/revision change, stale GPS, reset and monotonic wrap PASS");
 }
 static void resume_tests(void){
+ /* Anchor RTC in year 2000 (matching real Carminat S3C2443 hardware RTC). */
+ u32 rtc0=946771200u; /* 2000-01-02 00:00:00 */
+ forecast_rtc_override=1;forecast_rtc_unavailable=0;forecast_rtc_override_sec=rtc0;
  pref.weather_off=0;hw_bluetooth_enabled=1;gps.lat=10;gps.lon=0;car.tempok=0;
+ lastfix_valid=1;lastfix_lat=10;lastfix_lon=0;
  assert(command('x',0,0,0));
  raw_fix(s_now_ms(),UTC,7168);assert(command('T',UTC,0,0));
- // A complete 24-hour profile, with data even after the six-hour alert cutoff.
+ /* Two distinct locations so we can verify immediate lastfix -> live GPS transition. */
  h2_snapshot(1,UTC,1);
- u8 values[80]={0};values[32]=31;for(int i=0;i<6;i++)values[i]=120;
- assert(h2_pack(input.records[0],wire+16,values,80));
+ u8 v_home[80]={0},v_away[80]={0};
+ v_home[32]=31;for(int i=0;i<6;i++)v_home[i]=120; /* 10.0 C at home (10, 0) */
+ v_away[32]=31;for(int i=0;i<6;i++)v_away[i]=160; /* 30.0 C at away (200000, 0) */
+ assert(h2_pack(input.records[0],wire+16,v_home,80));
+ input.count=2;u8 meta2[28];memcpy(meta2,input.records[0],28);
+ wfc_put32(meta2,2);wfc_put32(meta2+4,20000);wfc_put32(meta2+8,0);
+ assert(h2_pack(input.records[1],meta2,v_away,80));
  u32 n=wfc3_encode(&input,wire,sizeof(wire));
  stage_h2(32,n);assert(command('e',32,0,0));
  assert(state_marker(WX_CLOCK_PATH));
- live_info_clear_stale();assert(forecast_load());
+
+ /* 1. Cold boot 8 hours later (no GPS fix yet): immediately shows forecast at
+  * last saved GPS location, including hourly slots and clock pill readout. */
+ live_info_clear_stale();
+ forecast_rtc_override_sec=rtc0+28800u;
+ gps.fix=0;mob_rmc_fix=0;gps.lat=0;gps.lon=0;
+ assert(forecast_load());
  u32 t=s_now_ms();
  forecast_query_service_at(t);
- assert(forecast_panel_snapshot(t)->state==WX_PANEL_GPS);
- raw_fix(t,UTC+28800,7168);forecast_query_service_at(t);
- assert(!forecast_local_valid);
- raw_fix(t+1000,UTC+28801,7168);forecast_query_service_at(t+1000);
- assert(forecast_local_valid&&forecast_readonly&&forecast_trust_utc==UTC);
- assert(forecast_panel_snapshot(t+1000)->state==WX_PANEL_OK&&forecast_panel.slot[5].valid);
- assert(forecast_local.stale&&!wxq_ui_field(&forecast_local,0));
- assert(!forecast_dispatch('b',42,n,0,t+1000));
- assert(forecast_checkpoint(t+1000));
- // Fast wake must not count a pre-sleep sample or accept a clock rollback.
- live_info_clear_stale();assert(!forecast_clock.valid);
- raw_fix(t+2000,UTC+10,7168);forecast_query_service_at(t+2000);
- raw_fix(t+3000,UTC+11,7168);forecast_query_service_at(t+3000);
- assert(!forecast_clock.valid);
- live_info_clear_stale();
- raw_fix(t+4000,UTC+82800,7168);forecast_query_service_at(t+4000);
- raw_fix(t+5000,UTC+82801,7168);forecast_query_service_at(t+5000);
- assert(forecast_local_valid&&forecast_panel_snapshot(t+5000)->state==WX_PANEL_OK&&!forecast_panel.slot[0].valid);
+ assert(forecast_local_valid&&!forecast_local_live&&forecast_readonly&&forecast_resume.rtc_provisional);
+ assert(forecast_trust_utc==UTC);
+ assert(forecast_panel_snapshot(t)->state==WX_PANEL_OK&&forecast_panel.slot[5].valid);
+ assert(forecast_panel.temp_dc==100);
+ /* Read-only provisional clock still rejects incoming forecast writes until C:T. */
+ assert(!forecast_dispatch('b',42,n,0,t));
+
+ /* 2. Live GPS locks at a different location (with +180 s RTC drift):
+  * immediately switches display to live GPS coords, then corroborates clock on 2nd fix. */
+ gps.lat=200000;gps.lon=0;
+ raw_fix(t+500,UTC+28620,7168);forecast_query_service_at(t+500);
+ assert(forecast_local_valid&&forecast_local_live);
+ assert(forecast_panel_snapshot(t+500)->temp_dc==300);
+ raw_fix(t+1500,UTC+28621,7168);forecast_query_service_at(t+1500);
+ assert(forecast_local_valid&&forecast_local_live&&!forecast_resume.rtc_provisional&&!forecast_resume.origin);
+ assert(forecast_clock.utc==UTC+28621&&forecast_trust_utc==UTC);
+
+ /* 3. Fast wake with consecutive sleeps without GPS must NEVER reset the 24h clock. */
+ live_info_clear_stale(); /* checkpoints at +28621 s, rtc0+28800 */
+ forecast_rtc_override_sec=rtc0+28800u+36000u; /* +10 h more (~18 h total): still valid */
+ gps.fix=0;mob_rmc_fix=0;
+ live_info_clear_stale(); /* wake #1 */
+ u32 t2=s_now_ms();
+ forecast_query_service_at(t2);
+ assert(forecast_local_valid&&forecast_resume.rtc_provisional&&forecast_panel_snapshot(t2)->state==WX_PANEL_OK);
+ /* Sleep #2 without ever getting GPS, wake another 10 h later (~28 h total > 24 h):
+  * must show WX_PANEL_EXPIRED from the very first frame! */
+ forecast_rtc_override_sec=rtc0+28800u+72000u;
+ live_info_clear_stale(); /* wake #2 */
+ u32 t3=s_now_ms();
+ forecast_query_service_at(t3);
+ assert(!forecast_clock.valid&&!forecast_local_valid&&!forecast_resume.origin);
+ assert(forecast_panel_snapshot(t3)->state==WX_PANEL_EXPIRED);
+
+ /* 4. Cold boot directly > 24 h later shows WX_PANEL_EXPIRED from the get-go. */
+ forecast_rtc_override_sec=rtc0+28800u+86401u;
  assert(forecast_load());
- raw_fix(t+6000,UTC+86401,7168);forecast_query_service_at(t+6000);
- raw_fix(t+7000,UTC+86402,7168);forecast_query_service_at(t+7000);
- assert(!forecast_clock.valid&&forecast_panel_snapshot(t+7000)->state==WX_PANEL_EXPIRED);
+ u32 t4=s_now_ms();
+ forecast_query_service_at(t4);
+ assert(!forecast_clock.valid&&!forecast_resume.origin&&forecast_panel_snapshot(t4)->state==WX_PANEL_EXPIRED);
+
+ /* 5. Fallback when hardware RTC was reset / unavailable: waits for 2 live GPS fixes,
+  * rejects GPS rollback, honours 24h expiry, and validates offset/CRC corruption. */
+ forecast_rtc_unavailable=1;
+ gps.lat=10;gps.lon=0;lastfix_valid=0;
+ live_info_clear_stale();assert(forecast_load());
+ u32 t6=s_now_ms();
+ forecast_query_service_at(t6);
+ assert(!forecast_clock.valid&&forecast_resume.origin&&!forecast_resume.rtc_provisional);
+ assert(forecast_panel_snapshot(t6)->state==WX_PANEL_GPS);
+ raw_fix(t6+1000,UTC+10,7168);forecast_query_service_at(t6+1000);
+ raw_fix(t6+2000,UTC+11,7168);forecast_query_service_at(t6+2000);
+ assert(!forecast_clock.valid); /* clock rollback rejected */
+ live_info_clear_stale();
+ raw_fix(t6+3000,UTC+82800,7168);forecast_query_service_at(t6+3000);
+ raw_fix(t6+4000,UTC+82801,7168);forecast_query_service_at(t6+4000);
+ assert(forecast_local_valid&&forecast_panel_snapshot(t6+4000)->state==WX_PANEL_OK&&!forecast_panel.slot[0].valid);
+ assert(forecast_load());
+ raw_fix(t6+5000,UTC+86401,7168);forecast_query_service_at(t6+5000);
+ raw_fix(t6+6000,UTC+86402,7168);forecast_query_service_at(t6+6000);
+ assert(!forecast_clock.valid&&forecast_panel_snapshot(t6+6000)->state==WX_PANEL_EXPIRED);
+
+ /* 6. Provisional RTC clock allows a fresh Link C:T sync even if RTC drifted ahead. */
+ forecast_rtc_unavailable=0;
+ forecast_rtc_override_sec=rtc0+28800u;
+ u32 t5=s_now_ms();
+ raw_fix(t5,UTC+28621,7168);assert(command('T',UTC+28621,0,0));
+ forecast_rtc_override_sec=rtc0+28800u+600u; /* RTC +10 min ahead of checkpoint */
+ assert(forecast_load()&&forecast_resume.rtc_provisional);
+ raw_fix(s_now_ms(),UTC+28621+120,7168); /* real GPS is 8 min behind provisional RTC */
+ assert(command('T',UTC+28621+120,0,0));
+ assert(!forecast_resume.rtc_provisional&&!forecast_readonly&&forecast_clock.utc==UTC+28621+120);
+
  pref.date_offset_days=0;assert(forecast_load()&&!forecast_resume.origin);
  pref.date_offset_days=7168;
  FILE*f=fopen(WX_CLOCK_PATH,"r+b");assert(f);fputc('X',f);fclose(f);
- assert(forecast_load()&&!forecast_resume.origin&&forecast_live.count==1);
+ assert(forecast_load()&&!forecast_resume.origin&&forecast_live.count==2);
  assert(command('x',0,0,0)&&!state_marker(WX_CLOCK_PATH));
- puts("Forecast restore: cold start, Fast wake, GPS acquisition, age, rollback, checksum and clear PASS");
+ forecast_rtc_override=0;forecast_rtc_unavailable=0;lastfix_valid=0;
+ puts("Forecast restore: instant RTC+lastfix boot, live GPS transition, 24h expiry, Fast wake, rollback and checksum PASS");
 }
 int main(void){
  route_shadow_tests();query_clock_tests();region_tests();hw_bluetooth_enabled=1;weather_preference_tests();auto_date_tests();s_unlink(WX_CACHE_PATH);s_unlink(WX_CACHE_TMP);assert(forecast_load());assert(!command('P',2,0,0));assert(!command('P',1,0,0));assert(!command('b',1,108,0));assert(!command('T',UTC,0,0));

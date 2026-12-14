@@ -1,5 +1,12 @@
 # Changelog
 
+## Version 5.0.2 - Instant forecast recovery and Bluetooth updater fixes
+
+- Saved forecasts now appear immediately on cold boot and Fast wake using the hardware RTC and the last saved GPS location, then transition seamlessly to live GPS as soon as a fix locks. Forecasts older than 24 hours show **Forecast expired** from the first frame instead of waiting for GPS or showing stale weather.
+- Fixed the forecast clock checkpoint temporary filename (`wxc.tmp`) so the clock reference saves cleanly on the Carminat's strict 8.3 SD filesystem.
+- Fixed Bluetooth OTA marker filenames (`ota.nxt`, `ota.try`, `ota.cur`, `ota.tmp`) for strict 8.3 SD compatibility, hardened chunked SD read/write staging with watchdog feeding, and kept remote HID discovery active during the update screen so a sleeping TomTom remote wakes cleanly to confirm or cancel.
+- Requires a one-time desktop SD-card update (to update both `ttn` and `clio040`) before future Bluetooth runtime updates can complete on the head unit.
+
 ## Version 5.0.1 - Forecast recovery, HUD controls and faster QR sync
 
 - After a cold start or Fast wake, fresh GPS readings restore the remaining local forecast. Sync once after upgrading. Restarting never extends the original 24-hour window.

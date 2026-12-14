@@ -260,7 +260,7 @@ itself or detect every fault after promotion.
 
 To force the SD runtime with
 the system off, back up the card and move the files named ota.a, ota.b,
-ota.next, ota.test, ota.live and ota.tmp out of clio843 if present.
+ota.nxt, ota.try, ota.cur and ota.tmp out of clio843 if present.
 
 ### Maintainer procedure
 

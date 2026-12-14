@@ -96,7 +96,7 @@ class PublicationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);managed=self.fixture(root)
             for name in ('src/docs/next-release/atlas-verification.json',
-                         'src/clio843/wx2.clk', 'src/clio843/wx2.ctmp',
+                         'src/clio843/wx2.clk', 'src/clio843/wxc.tmp',
                          'src/build/fixture/private.txt', 'src/clio843/prefs.ini',
                          'src/clio843/mobility-places.dat', 'src/clio843/mobility-places.tmp',
                          'src/clio843/mobility-ml.dat', 'src/clio843/mobility-ml.tmp',

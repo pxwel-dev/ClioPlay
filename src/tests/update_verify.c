@@ -13,6 +13,7 @@ typedef uint32_t u32;
 #define s_read read
 #define s_open open
 #define s_close close
+#define s_unlink unlink
 #define s_rename rename
 #define s_lseek lseek
 #define s_munmap munmap

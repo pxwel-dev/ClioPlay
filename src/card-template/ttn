@@ -1,6 +1,6 @@
 #!/bin/sh
 # ClioPlay bootstrap.
-CLIOPLAY_VERSION=5.0.1
+CLIOPLAY_VERSION=5.0.2
 # Persistent logs exist only when prefs.ini has debug=1.
 # Resolve the actual card before any executable, preference or log lookup.
 find_card(){
@@ -419,15 +419,15 @@ ota_load(){
 }
 ota_select(){
   rm -f /tmp/clupd.boot /tmp/clupd.trial /tmp/clupd.audio /tmp/clupd.arm
-  if [ -f "$CD/ota.test" ]; then rm -f "$CD/ota.test"; fi
-  if [ -f "$CD/ota.next" ] && mv "$CD/ota.next" "$CD/ota.test"; then
+  if [ -f "$CD/ota.try" ]; then rm -f "$CD/ota.try"; fi
+  if [ -f "$CD/ota.nxt" ] && mv "$CD/ota.nxt" "$CD/ota.try"; then
     sync
-    if ota_load "$CD/ota.test" && cp "$CD/ota.test" /tmp/clupd.trial; then return 0; fi
-    rm -f "$CD/ota.test"
+    if ota_load "$CD/ota.try" && cp "$CD/ota.try" /tmp/clupd.trial; then return 0; fi
+    rm -f "$CD/ota.try"
     stage_ram_runtime || return 1
   fi
-  if [ -f "$CD/ota.live" ]; then
-    ota_load "$CD/ota.live" || stage_ram_runtime || return 1
+  if [ -f "$CD/ota.cur" ]; then
+    ota_load "$CD/ota.cur" || stage_ram_runtime || return 1
   fi
   return 0
 }

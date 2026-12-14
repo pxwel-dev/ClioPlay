@@ -110,12 +110,14 @@ The HUD weather icon uses supported local forecast information, paired with a su
 
 ### Refreshing and managing forecast data
 
-After installing v5.0.1, sync a forecast once from Link with a GPS fix.
-After a cold start or Fast wake, **Acquiring GPS** appears while the car
-checks the time. With fresh GPS readings, the panel resumes the remaining
-forecast for your location without a phone connection. Time parked counts
-towards the original 24-hour window. Later hours disappear as the forecast
-runs out. Alerts and driving predictions still require fresher data.
+After installing v5.0.2, sync a forecast once from Link with a GPS fix.
+After a cold start or Fast wake, remaining forecasts appear immediately using
+the hardware RTC and your last saved GPS location, then transition to live GPS
+as soon as a fix locks (with GPS corroborating the clock). Time parked counts
+towards the original 24-hour window; if more than 24 hours have elapsed, the
+panel shows **Forecast expired** from startup. Later hours disappear as the
+forecast runs out. Alerts and driving predictions still require live GPS and
+fresher data.
 
 Sending a new route includes its forecast automatically. To refresh forecasts for a route already calculated on the car, scan **Car → Sync from Car** while parked to bring in its coarse route regions, then choose **Sync to Car**. Under **Manage forecast data**, **Remember forecasts on this phone** (off by default) keeps coarse route forecasts between visits, and **Clear car forecast** queues a separate car cache clear for the next sync. If Link cannot verify existing route forecasts on the car, it asks before replacing them.
 
@@ -191,7 +193,7 @@ checksums and atomic saves.
 | `mobility-intel.dat`, `mobility-intel.tmp` | Confidence and contextual branch evidence (MNI1). |
 | `a6.dat`, `a6.bak`, `a6.rev` | Unified historical learner and revocation marker. |
 | `a7.dat`, `a7.bak`, `a7.rev` | Explicit weather-conditioned learner and revocation marker. |
-| `wx2.dat`, `wx2.tmp`, `wx2.clk`, `wx2.ctmp`, `wxh.rev` | Forecast cache, verified clock reference, temporary writes and habitual revocation marker. |
+| `wx2.dat`, `wx2.tmp`, `wx2.clk`, `wxc.tmp`, `wxh.rev` | Forecast cache, verified clock reference, temporary writes and habitual revocation marker. |
 
 Raw records are 28 bytes, approximately 101 kB per recorded hour. The log
 rotates at the next session after about 32 MiB, with an absolute 64 MiB cap per

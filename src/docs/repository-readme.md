@@ -6,14 +6,14 @@
 
 ## New in v@@VERSION@@
 
-Weather forecasts now survive shutdown and Fast wake. The driving-map soft keys follow the top HUD pills when you swap them, and Link requests the next QR code immediately after each scan.
+Saved weather forecasts now appear immediately on cold boot and Fast wake using your last saved GPS location and hardware RTC, transition smoothly to live GPS once locked, and immediately show **Forecast expired** beyond 24 hours. This release also fixes strict 8.3 SD filenames for Bluetooth runtime updates and forecast persistence, and keeps remote wake-up discovery active on the update confirmation screen.
 
 | Weather and GPS on the driving map | Update the Carminat from ClioPlay Link |
 | --- | --- |
 | ![The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance](src/docs/demo/v225-gps-panel.gif) | ![Link starts a Bluetooth transfer and the Carminat verifies the update before asking for confirmation](src/docs/demo/v500-bluetooth-update.gif) |
 | Press the soft key on the **clock side** to open the panel. **Up** switches between Weather and GPS. **Down** changes the size. [Panel controls](src/README.md#gps-and-weather-panel) | While parked, tap **Car → Update over Bluetooth** in Link. Check the verified version and press **OK** on the car. [Setup and recovery](#update-from-your-phone) |
 
-Sync a forecast once after upgrading. After a restart, wait for GPS to restore the remaining hours of the original 24-hour forecast. [Weather and GPS guide](src/README.md#gps-and-weather-panel)
+Sync a forecast once after upgrading via the desktop SD updater. After a restart or Fast wake, remaining forecasts appear right away and live GPS updates them automatically once fixed. [Weather and GPS guide](src/README.md#gps-and-weather-panel)
 
 *Weather and phone updates require Bluetooth. The update demo uses a simulated, accelerated transfer and an example version.*
 

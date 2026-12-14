@@ -32,14 +32,14 @@
   ],
   "native_rgb565_sha256": "ec9812c4ded6a90dc6dbdcff286d40a67b2369ef3171c36cf195dcb6857c6e7c",
   "inputs": {
-    "clio843/src/update/screen.h": "8964148873d58ac2783672e3caa90a17ec08020e04bf1197e8e645b842b78e1b",
+    "clio843/src/update/screen.h": "39f74852cc839756667387e5acfb96cb407c05781dcc9adf3b05de21e0e6af69",
     "docs/demo/trips-empty-layout.gif": "95fd448763ca1ce2f4110af3c638fe50886258e6baf8b18e4945b50007421a40",
     "tools/render_update_demo.py": "78885564efb87a680d19dd0f49f27bbfa8bc4e734baac1d47f0a983742253650",
     "clio843/font.bin": "f45a6b3a6d6c539e0e83556a49049bb2ee4df7a04f17f9a43dfee3a3e8760ea1"
   },
   "link": {
     "app.js": "88f18c9d9b12af125c41fda3a692a0f391ff465294ca1887a1b5769430b5536c",
-    "index.html": "cc60b92971f023a771c662e788f93e969d48347f71fa8abfbdb9e338a2bfd127",
+    "index.html": "78fb85e0ea5e22b4f780d9bf4776811c0339d70bbd9834cf6bf8420a56420e9f",
     "styles.css": "6d986de34c53ed714028075ee6bd8bd5b69a56226dc5d121acfb5fb7772fc117",
     "software-update.js": "335fc220847cc5f87eca8883bd5e56efd0921c7e8900cf22597378c65770f9c3",
     "update-modem.js": "9385499d1daeeb32b32b4918cc48dfc4040d61780f9cc424fde71361546c2b75"

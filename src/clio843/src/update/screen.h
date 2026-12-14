@@ -3,6 +3,13 @@
 static u32 update_last,update_count,update_size,update_draw_at;
 #include "request.h"
 static void update_end(enum UpdateState state){
+ if(state==UPD_FAILED&&pref.debug){
+  char line[48]="UPDATE FAILED state=";
+  append_int(line,sizeof(line),(int)update_state);
+  appendstr(line,sizeof(line)," step=");
+  append_int(line,sizeof(line),update_fail_step);
+  debug_log(STATE_LOG,line);
+ }
  s_unlink(UPDATE_REQUEST);s_unlink(UPDATE_ARM);s_unlink(UPDATE_INPUT);
  update_state=state;
  update_draw_at=0;
@@ -61,10 +68,11 @@ static void update_step(u32 now,int wd){
   }
   if(now-update_last>120000u||(gps.fix&&gps.mph10>15))update_end(UPD_FAILED);
  }
- if((update_state==UPD_CONFIRM||update_state==UPD_INSTALL)&&((gps.fix&&gps.mph10>15)||now-update_last>120000u))update_end(UPD_FAILED);
+ if((update_state==UPD_CONFIRM||update_state==UPD_INSTALL)&&(gps.fix&&gps.mph10>15))update_end(UPD_FAILED);
+ if(update_state==UPD_CONFIRM&&now-update_last>120000u)update_end(UPD_FAILED);
  update_draw();
  if(update_state==UPD_VERIFY){
-  if(update_apply(-1)){update_state=UPD_CONFIRM;update_last=now;}
+  if(update_apply(-1)){update_state=UPD_CONFIRM;update_last=s_now_ms();}
   else update_end(UPD_FAILED);
  }else if(update_state==UPD_INSTALL)update_end(update_apply(0)?UPD_SAVED:UPD_FAILED);
 }
