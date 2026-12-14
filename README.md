@@ -4,18 +4,31 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## New in v5.0.0: Intelligent Navigation 2.0 & Adaptive Weather
+## New in v5.0.0
 
-ClioPlay 5.0.0 brings **Intelligent Navigation 2.0** and **Adaptive Weather** together on the Carminat head unit, combining offline hierarchical learning, familiar destinations, historical traffic diversions and personalised **ETA+** with compact 24-hour route and habitual forecasts synced from ClioPlay Link.
+**Intelligent Navigation 2.0** learns your usual routes and driving pace to personalise **ETA+**. You can now check the next six hours of weather on the map and start software updates from your phone.
+
+| Weather and GPS on the driving map | Update the Carminat from ClioPlay Link |
+| --- | --- |
+| ![The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance](src/docs/demo/v225-gps-panel.gif) | ![Link starts a Bluetooth transfer and the Carminat verifies the update before asking for confirmation](src/docs/demo/v500-bluetooth-update.gif) |
+| Press the **Right soft key** to open the panel. **Up** switches between Weather and GPS. **Down** changes the size. [Panel controls](src/README.md#gps-and-weather-panel) | While parked, tap **Car → Update over Bluetooth** in Link. Check the verified version and press **OK** on the car. [Setup and recovery](#update-from-your-phone) |
+
+*Weather and phone updates require Bluetooth. The update demo uses a simulated, accelerated transfer and an example version.*
+
+<details>
+<summary>More changes in v5.0.0</summary>
 
 - **Personalised ETA+**: learns road-class and duration patterns across journeys (with GPS dropout recovery and live current-journey adaptation) and applies weather-conditioned pace adjustments when supported.
 - **Adaptive & Habitual Weather**: displays current weather, forecast temperature fallback (`~°C`) when no vehicle sensor is present, an expandable top-right **Weather Panel** focused on your vehicle's location across three saved sizes — **Compact (`50 px`)** with precipitation, wind and visibility, **Medium (`88 px`)** adding `+1h / +2h / +3h`, and **Full (`126 px`)** adding `+4h / +5h / +6h` — all fitting cleanly above lane guidance, subtle clock-pill weather rim tints, proactive on-road weather alerts, and Trips destination arrival weather (shown in the top destination pill when it differs meaningfully from current weather, and per stop in the Trip drawer) — managed in **ClioPlay Link → Settings → Car → Weather**. On units without Bluetooth hardware (`hw_bluetooth=0`), Bluetooth and weather features are hidden so the head unit stays clean and self-contained.
 - **Unified Remote & Console Controls**: identical driving-map controls across the Bluetooth remote and physical Renault console — **Left Soft** toggles **BT CTRL**, **Right Soft** toggles the expandable **Weather / GPS** panel (**Up** switches Weather ↔ GPS, **Down** cycles Full / Medium / Compact and saves each widget's size independently), a slim persistent **ETA+** pill remains visible while navigating, and **OK** reviews timed navigation invitations.
 - **Reliable three-option route preview**: **MAP** and **Trips** consistently offer three distinct legal route alternatives across both single-region and cross-region journeys, with a clean Trip drawer showing distance, **ETA+**, and itinerary stops.
-- **Bluetooth software updates** let you start a signed update from Link and confirm installation on the Carminat. [Watch the walkthrough](#update-from-your-phone)
 - **Unified Link sync**: full Carminat preferences (including Day/Night brightness & contrast, all four camera alert modes, Clock offset, Fast wake, Sleep timeout, and all seven **Intelligent Navigation** settings) sync bidirectionally between Carminat and ClioPlay Link, Driving Insights presents clean per-road cards with confidence and weather impact on tap, **Places → Recent** merges recent routes and completed drives into one seamless list, and the Navigate **Sync to Car** button remains available after sending for easy resends.
 
-Choose how much control ClioPlay has over your navigation through three progressively autonomous modes:
+</details>
+
+### Intelligent Navigation 2.0
+
+Choose how much help you want in **Settings → Intelligent Navigation**.
 
 | Navigation mode | Behaviour |
 | --- | --- |
@@ -24,8 +37,6 @@ Choose how much control ClioPlay has over your navigation through three progress
 | **Intelligent (Automatic)** | ClioPlay can automatically start destination guidance, avoid predicted traffic and select familiar routes when sufficient confidence and safety checks are met. |
 
 Intelligent mode is enabled by default after a one-time stationary notice on fresh installations and upgrades. Automatic actions can be cancelled or undone, and individual automation features can be disabled while retaining their assisted behaviour. Parking and familiar stops always require your approval.
-
-Manage your preferred level of autonomy in **Settings → Intelligent Navigation**.
 
 ### Intelligent Navigation in action
 
@@ -92,14 +103,14 @@ Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The 
 
 ## Update from your phone
 
-With the Bluetooth updater installed, park and use **Car → Sync from Car** in Link.
-When a compatible release is available, choose **Update over Bluetooth → Start transfer**.
-The Carminat opens the update screen automatically. After verification, check
-the version and press **OK** on the car. Wait for the saved message before restarting.
+If your card predates the Bluetooth updater, [update it from a computer](src/docs/updating.md) first. For subsequent compatible releases, leave the SD card in the Carminat.
 
-![ClioPlay Link starts a Bluetooth update and the Carminat verifies and saves it](src/docs/demo/v500-bluetooth-update.gif)
+1. Park with the ignition on, wait for a GPS fix and connect Bluetooth audio to the car.
+2. In Link, use **Car → Sync from Car**. When an update is available, choose **Update over Bluetooth → Start transfer**.
+3. The Carminat opens the update screen automatically. Keep Link open. After verification, check the version and press **OK** on the car.
+4. Wait for **Saved. Restart the car** before switching off. After a cold start, repeat **Sync from Car** to check the installed version.
 
-*Simulated, accelerated transfer with an example version.* [Setup, transfer and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
+[Full update instructions and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
 
 ## Compatibility
 
