@@ -1,6 +1,6 @@
 # ClioPlay desktop setup and distribution
 
-The single `ClioPlay-4.5.1.zip` publication contains the source, ARM vehicle
+The single `ClioPlay-5.0.0.zip` publication contains the source, ARM vehicle
 programs, bootstrap, maps tooling and documentation, **not** a redistributed
 Python/Conda environment, Osmium, 7-Zip or prebuilt desktop compiler helpers.
 Desktop dependencies are acquired locally from their providers, with consent.
@@ -46,8 +46,8 @@ other native compilers are not promised to be supported by the guided path.
 ## Start the installer
 
 Download the shared ZIP and its `.zip.sha256` file from the official ClioPlay
-release. Verify before extracting (`shasum -a 256 -c ClioPlay-4.5.1.zip.sha256` on
-macOS, `sha256sum -c ClioPlay-4.5.1.zip.sha256` on Linux, or the Windows guide).
+release. Verify before extracting (`shasum -a 256 -c ClioPlay-5.0.0.zip.sha256` on
+macOS, `sha256sum -c ClioPlay-5.0.0.zip.sha256` on Linux, or the Windows guide).
 Extract the entire archive. Open `Install.cmd` on Windows, `Install.command`
 on macOS, or `./Install.sh` on Linux. If your unzip tool discards Unix permissions,
 run `chmod +x Install.command Install.sh` **inside the extracted ClioPlay folder**.
@@ -56,6 +56,10 @@ If macOS blocks the text launcher, verify its origin and use the normal macOS
 Open Anyway control for that file, or run `/bin/bash ./Install.sh` in Terminal.
 Do not disable Gatekeeper or recursively remove quarantine from unrelated files.
 Provider-installed tools are subject to their own security policies.
+
+For subsequent compatible software releases, a card provisioned with the
+Bluetooth updater can also accept [signed updates from Link](updating.md#bluetooth-runtime-updates-from-link).
+Use the desktop installer to provision older cards and change maps or signing keys.
 
 Choose an action before dependency installation. The guided software updater
 requires Python and `psutil` only. The direct `python3 install.py --update PATH`
@@ -156,7 +160,7 @@ settings to fix a dependency problem. Card writes are separately confirmed.
    the previously validated v4.4 fixture. Pull requests and manual workflow
    dispatches produce candidate artifacts only.
 4. After review and merge to `main`, push a matching stable version tag (e.g.
-   `v4.5.1`). The tagged workflow requires the tag to match `src/VERSION`, be
+   `v5.0.0`). The tagged workflow requires the tag to match `src/VERSION`, be
    reachable from `main`, pass full release verification and all five platform
    jobs, and pass routing parity. It creates a draft GitHub Release, uploads
    the shared ZIP and its checksum, verifies the hosted assets and publishes

@@ -1,5 +1,11 @@
 # Update an existing ClioPlay installation
 
+**Updating from your phone?** See [Bluetooth updates from Link](#bluetooth-runtime-updates-from-link).
+If your card predates the Bluetooth updater, install the compatible software
+from a computer first. Keep a private backup of the card.
+
+## Desktop SD-card update
+
 Use the software-only updater if ClioPlay is already installed on your SD card
 and you want the latest version while retaining your existing navigation maps,
 settings and personal data. You do **not** need to rebuild maps, download an
@@ -23,6 +29,12 @@ use the [fresh installation instructions](../README.md) instead.
    (the directory containing `ttn`, `ttsystem`, `vehicledaemon` and `clio843/`).
 
 Open the shared installer with Python 3.11+ (or Miniforge) and select **Software-only update**, then select your mounted FAT32 card. If card discovery needs `psutil`, the launcher offers to install just that dependency in a private environment. Osmium, a C++ compiler and map-building dependencies are not required. The direct `python3 install.py --update PATH` CLI below remains standard-library-only.
+
+If you previously installed software through Link, keep a copy of the entire
+card, including the `ota.*` files. The desktop updater replaces the base
+software. An active Bluetooth installation can still take precedence at boot.
+See [Return to the SD installation](#return-to-the-sd-installation) before
+switching back to the base software.
 
 ## 2. Update
 
@@ -86,13 +98,14 @@ The original software files are copied into a dated
 - `history.dat`, `history.prev.dat`, `mobility.dat`, `mobility-places.dat`, `mobility-ml.dat`, `mobility-intel.dat` and other learned data.
 - Navcore firmware, other files and folders on the SD card.
 
-**Intelligent Navigation in v4.5.0:** the first boot from legacy preferences
+**Intelligent Navigation in v5.0:** the first boot from legacy preferences
 migrates learning, suggestions and automatic guidance to enabled defaults.
 Your existing history and unrelated settings remain intact. ClioPlay waits
 for a stationary GPS-confirmed opportunity to show a one-time notice; history
-recording and history-dependent assistance wait for acknowledgement. Choose
-**Driving settings** to opt out before recording begins, or **Continue** to
-retain your choices. Later updates respect those choices. Older releases may
+recording and history-dependent assistance wait for acknowledgement. Press
+**Continue** to dismiss the notice permanently, and visit **Settings →
+Intelligent Navigation** any time to customise or opt out. Later updates respect
+those choices. Older releases may
 not preserve the new migration marker when saving preferences, so keep a card
 backup if rolling back. [Intelligent Navigation guide](intelligent-navigation.md)
 
@@ -102,7 +115,7 @@ The update backup contains its own checksums and version information.
 
 ## 4. Compatibility
 
-ClioPlay 4.5.0 reuses Global navigation packs from 2.1.8 through 4.2.0 with CPM5 display
+ClioPlay 5.0 reuses Global navigation packs with CPM5 display
 maps, CPR2 v5 routing and version-2 bundle or atlas manifests. QAD7 remains the
 optional route acceleration sidecar. Exact motorway, toll and ferry avoidance
 uses matching shortcut metadata on rebuilt maps. To add highway signboards and
@@ -120,11 +133,12 @@ appearance profiles and saved theme slots are stored with the other settings
 in `prefs.ini`. The previous last Custom palette migrates into the new
 collection on upgrade. Keep a card backup before updating or rolling back.
 Link backups include its independent named theme collection.
-On upgrade to 4.3.2, the previous single brightness preference initially supplies
-both Day and Night; set each explicitly in **Settings → Display**. Contrast
-starts at 0% unless a previous calibration exists. Other driving-history data
-and existing theme slots are retained. Link still uses the legacy single
-brightness field; scan the current settings before applying Link changes.
+On upgrade from earlier single-brightness builds, the previous brightness
+preference initially supplies both Day and Night; adjust Day brightness, Night
+brightness and contrast explicitly in **Settings → Display** or **ClioPlay Link
+→ Settings → Car → Display**. Contrast starts at 0% unless a previous
+calibration exists. Other driving-history data and existing theme slots are
+retained.
 [Personalisation and phone sync](personalisation.md)
 
 When replacing navigation packs, use the [fresh install guide](../README.md#set-up-a-card).
@@ -171,3 +185,133 @@ accepted just because an old binary matches it.
 See the [release workflow](release-workflow.md) for development and publication
 steps. Software-only installation does not require GIF regeneration or a
 publication refresh when the local rebuilt artifacts are current.
+
+## Bluetooth runtime updates from Link
+
+With a compatible SD installation, you can update ClioPlay from the **Car**
+tab in Link while the card stays in the Carminat. Maps, favourites, settings,
+pairings and driving history stay in place. Allow at least 7 MiB free on
+the card and keep a full backup. The first installation of the Bluetooth
+updater requires a desktop SD-card update.
+
+![Link starts the update and the Carminat receives, verifies and saves it](demo/v500-bluetooth-update.gif)
+
+The walkthrough uses an example version and a simulated, accelerated transfer.
+Availability and timing depend on the release, phone and car.
+
+### Start from Link
+
+1. Park, keep the ignition on and wait for a GPS fix. Pair your phone and
+   route Bluetooth audio to the Carminat. Disconnect headphones. If you
+   hear data tones, cancel immediately.
+2. In **Car → Sync from Car**, scan the full QR sequence. The Connect QR
+   opens Link but does not identify the installed software variant.
+3. Choose **Update over Bluetooth**. Link needs internet access to download
+   the update. It prefers **Changes only** when a smaller matching patch is
+   available. Choose **Use full update** to send the whole runtime. If the
+   installed files differ from the expected base, Link downloads the full
+   update automatically. Check the new size and tap **Start transfer** again.
+4. Tap **Start transfer**. The paired Carminat checks that it is stationary and
+   opens the update screen automatically. Leave the phone screen on and
+   Link in the foreground. The car mutes playback before Link tests the
+   connection. Both screens show progress during the transfer.
+5. Wait for the Carminat to verify the signature and display the version.
+   **Sent** on the phone means the transfer finished. Check the version
+   on the car and press **OK** to install, or **Back** to cancel.
+6. Keep the ignition on until **Saved. Restart the car** appears. The next
+   cold start tries the new software. After startup, repeat **Sync from Car**
+   to check the installed version.
+
+### If the update stops
+
+- **No update button** — Refresh **Sync from Car**. Link offers only a newer
+  release with a matching signed package. The phone browser must support Web
+  Audio and Bluetooth media controls. For older cards, missing packages or
+  unsupported browsers, use the desktop updater.
+- **No reply** — Check that this phone is paired and is playing to the car.
+  Finish any other Link transfer. Retry from Link while parked.
+- **Car not ready** — Wait for a fresh GPS fix, close Trip Summary and
+  restart the car first if an earlier update is waiting to start.
+- **Paused** — Return to the same dialog and tap **Resume**. The receiver
+  times out after two minutes without new data. Closing the dialog, pressing
+  Back on the car or losing power can require a new transfer.
+- **Update stopped** — Press Back. Check free space and the installed version
+  before retrying. If verification keeps failing, use the desktop updater.
+
+### What the car stores
+
+The signed files are the main app, Bluetooth receiver and Bluetooth startup
+script. The SD launcher, early splash, fonts, vendor software, navigation
+data and personal files stay in place. Use the SD updater for those other
+components or a change to the trust key.
+A delta reduces Bluetooth traffic. The car saves a complete, independently
+bootable copy in the inactive slot, so it never needs a chain of earlier
+patches. A transfer can use up to 1.5 MiB of RAM-backed temporary storage
+plus about 8 MiB of temporary address space for reconstruction.
+
+The launcher reads a signed runtime into RAM on each boot. It consumes the
+pending marker before starting a trial. The UI promotes the trial after
+initialisation and a Bluetooth startup signal. If interrupted before promotion,
+the next boot selects the previous active slot or the original SD installation.
+The SD runtime remains the recovery copy. This cannot repair damage to FAT
+itself or detect every fault after promotion.
+
+### Return to the SD installation
+
+To force the SD runtime with
+the system off, back up the card and move the files named ota.a, ota.b,
+ota.next, ota.test, ota.live and ota.tmp out of clio843 if present.
+
+### Maintainer procedure
+
+Run from src after rebuilding the corresponding release. Use OpenSSL 3.
+Keep the Ed25519 private key offline, outside both repositories. The public
+key in clio843/src/update/public.inc is compiled into the SD runtime.
+
+    python3 tools/update_bundle.py --key /path/to/release.pem --out /path/to/ClioPlay-Send
+
+Keep the full signed file for every published build in a release archive.
+To offer changes only, add one or more earlier full bundles of the same
+variant to that command. For example, when packaging a later release use
+
+    python3 tools/update_bundle.py --key /path/to/release.pem --out /path/to/ClioPlay-Send --base /archive/clioplay-5.0.0-0.cpupd
+
+The packager compares 64-byte target blocks against the earlier runtime,
+encodes shifts and byte differences and compresses them with DEFLATE.
+It omits a delta when it would be larger than the full package. Distribute
+the full file alongside the smaller version-specific files. Link selects a
+delta by QR capability, version and variant. Before sending audio it checks
+the SHA-256 of the running files via the car. A mismatch selects the full
+download. The car independently verifies the signed delta, the base hash
+and the reconstructed runtime before offering installation.
+
+The command checks the build reports and key and writes a versioned cpupd
+file. Put its printed JSON object under the bluetooth field in Link's
+release.json for the same version. Merge both entries if distributing both
+variants (0 for standard and 1 for no map antialiasing). Only mark a release
+eligible when the SD launcher, fixed assets and map formats remain compatible.
+Serve the bundle alongside Link over HTTPS. Reinstall by SD to change keys.
+Never publish a test key or an artificially bumped test version.
+
+Sync from Car advertises stereo capability in bit 7 of the update flags.
+Link prefers a smaller compatible delta. Choose **Use full update** to
+send the complete signed runtime. Both formats use the same calibration
+and recovery protocol. Check that stereo calibration selects a working
+mode on the phone and that a mono downmix falls back to mono. Compare
+Link's measured throughput and total elapsed time for both formats.
+
+Run python3 tests/test_bluetooth_update.py for isolated signing, feedback,
+staging and trial recovery tests. Use python3 tools/test_update_modem.py
+with Node and an SBC-enabled FFmpeg to loop compressed runtime bytes through
+the actual Link encoder, SBC and receiver. Use --bundle with a signed file to test the exact
+wire bytes. Try --stereo 3 --rate 320 for fast stereo, --stereo 2 --rate 256
+for the lower stereo rate and --robust --rate 224 for robust mono. Add
+--erase to a stereo run to remove one data packet per group and exercise
+parity recovery. Use --delay 6, --clock 44104 or --volume 0.05 to test
+sample alignment, clock drift or attenuation. Reported payload rates
+include parity overhead but exclude calibration, feedback and installation.
+
+These are host tests. Before enabling a public release,
+test both phone platforms, quiet audio routing, actual transfer speed, remote
+feedback, pauses, ignition shutdown, low storage and interrupted trial boots
+on a spare card and the intended head unit.

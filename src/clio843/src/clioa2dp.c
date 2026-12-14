@@ -399,8 +399,9 @@ static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
   out->a=op;out->lat=la;out->lon=lo;return 1;
  }
  if(act=='P'||act=='A'){
-  int len=act=='P'?24:84;
-  if(nf!=5||fe[2]-fs[2]!=len)return 0;
+  int len=(int)(fe[2]-fs[2]);
+  int ok_len=act=='P'?(len==24||len==26||len==38):(len==84);
+  if(nf!=5||!ok_len)return 0;
   for(int i=0;i<len;i++){
    int h=hexval0(fs[2][i]);if(h<0)return 0;
    out->hex[i]=(char)(h<10?'0'+h:'A'+h-10);
@@ -436,6 +437,30 @@ static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
   u32 proto=0;if(!parse_u32_span(fs[2],fe[2],&proto)||proto<1u||proto>99u)return 0;
   out->a=proto;return 1;
  }
+ if(act=='V'){
+  int len=(int)(fe[2]-fs[2]);char sub=fs[2][0];out->sub=sub;
+  if(sub=='P'&&len==1){if(nf!=6||!parse_u32_span(fs[3],fe[3],&out->a)||out->a!=3)return 0;return 1;}
+  if(len!=2||(fs[2][1]!='2'&&fs[2][1]!='3'))return 0;
+  if(fs[2][1]=='3'){if(sub!='B'&&sub!='R'&&sub!='D'&&sub!='E'&&sub!='I'&&sub!='X'&&sub!='U'&&sub!='J'&&sub!='K')return 0;out->sub=(char)(sub-'A'+'a');}
+  else if(sub!='T'&&sub!='Q'&&sub!='S'&&sub!='H'&&sub!='L'&&sub!='Y'&&sub!='Z')return 0;
+  if(sub=='X'||sub=='L'||sub=='Y'||sub=='Z'||(sub=='K'&&fs[2][1]=='3'))return nf==5;
+  if(sub=='H')return nf==6&&parse_hex32_span(fs[3],fe[3],8,8,&out->a)&&out->a>0&&out->a<=2147483647u;
+  /* Positive readback of either value, or compare-and-set (expected*2+desired). */
+  if(sub=='Q'||sub=='S')return nf==6&&fe[3]-fs[3]==1&&parse_u32_span(fs[3],fe[3],&out->a)&&out->a<=(sub=='Q'?1u:3u);
+  if(sub=='T')return nf==6&&parse_hex32_span(fs[3],fe[3],8,8,&out->a)&&out->a>=1577836800u&&out->a<=4102444799u;
+  if(sub=='I')return nf==7&&parse_hex32_span(fs[3],fe[3],8,8,&out->a)&&parse_u32_span(fs[4],fe[4],&out->c)&&out->c>=16&&out->c<=1488&&(out->c-16)%92==0;
+  u16 batch=0;if(nf<6||!parse_hex16_span(fs[3],fe[3],&batch)||!batch)return 0;out->a=batch;
+  if(sub=='E')return nf==6;
+  if(sub=='J')return fs[2][1]=='3'&&nf==7&&parse_hex32_span(fs[4],fe[4],8,8,&out->c);
+  if(sub=='B'||sub=='R'||(sub=='U'&&fs[2][1]=='3'))return nf==7&&parse_u32_span(fs[4],fe[4],&out->c)&&out->c>=16&&out->c<=1488&&(out->c-16)%92==0;
+  if(sub=='D'){
+   if(nf!=8||!parse_u32_span(fs[4],fe[4],&out->c)||out->c>=25)return 0;
+   int n=(int)(fe[5]-fs[5]);if(n<2||n>80||n%4==1)return 0;
+   for(int i=0;i<n;i++){char c=fs[5][i];if(!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='-'||c=='_'))return 0;out->hex[i]=c;}
+   out->hex[n]=0;return 1;
+  }
+  return 0;
+ }
  if(act=='W'){
   if(nf!=10)return 0;
   u32 cond=0,wind=0,vis=0,haz=0,ttl=0;s32 temp=0;
@@ -457,16 +482,69 @@ static u32 alert_now_ms(void);
 static u16 nav_last_seq=0,nav_ack_seq=0,nav_last_ack_seq=0;
 static int nav_last_seq_valid=0,nav_ack_pending=0,nav_last_ack_valid=0,nav_last_ack_ok=0;
 static u32 nav_ack_deadline=0,nav_last_activity_ms=0,real_media_playing_at=0,nav_qr_until=0;
-static int real_media_was_playing=0,nav_resume_music=0,nav_qr_active=0;
+static int real_media_was_playing=0,nav_resume_music=0,nav_qr_active=0,nav_weather_active=0;
+static u32 nav_weather_until=0;
+/* Link r051 publishes neutral metadata between requests. Polls of an
+ * unchanged command are not retransmissions; replay only after that fence.
+ * Old Link versions retain two bounded compatibility replays. */
+static u32 nav_fence_until=0,nav_ack_sent_ms=0;
+static int nav_fenced=0,nav_replay_armed=0,nav_legacy_replays=0,nav_marker_seen=0,nav_marker_retry=0;
+static u16 nav_marker_seq=0;
+static struct NavPacket nav_last_packet;
+static char nav_last_name[161];
+static void nav_packet_log(const char*msg,const struct NavPacket*p){
+ char b[128];b[0]=0;append_str(b,sizeof(b),msg);append_str(b,sizeof(b)," SEQ=");append_uint(b,sizeof(b),p->seq);
+ append_str(b,sizeof(b)," ACTION=");append_char(b,sizeof(b),p->action);
+ if(p->sub){append_str(b,sizeof(b)," SUB=");append_char(b,sizeof(b),p->sub);}
+ if(p->action=='V'&&(p->sub=='d'||p->sub=='b'||p->sub=='r'||p->sub=='u'||p->sub=='j'||p->sub=='e')){
+  append_str(b,sizeof(b)," BATCH=");append_uint(b,sizeof(b),p->a);
+  if(p->sub=='d'){append_str(b,sizeof(b)," CHUNK=");append_uint(b,sizeof(b),p->c);}
+ }
+ append_char(b,sizeof(b),'\n');bt_log_append(b);
+}
+static u32 nav_ack_window(const struct NavPacket*p){return (p->action=='V'&&(p->sub=='e'||p->sub=='x'||p->sub=='S'||p->sub=='L'||p->sub=='Y'||p->sub=='Z'))?8000u:1800u;}
+static int nav_same_packet(const struct NavPacket*p,const char*name){
+ const struct NavPacket*q=&nav_last_packet;
+ return p->ver==q->ver&&p->action==q->action&&p->sub==q->sub&&p->seq==q->seq&&p->lat==q->lat&&p->lon==q->lon&&p->a==q->a&&p->b==q->b&&p->c==q->c&&streq(p->hex,q->hex)&&streq(name?name:"",nav_last_name);
+}
+static void nav_ack_fence(u32 now,int retry,u16 seq){
+ /* A persistent neutral track is not an infinite renewal of the fence. */
+ if(nav_marker_seen&&nav_marker_retry==retry&&nav_marker_seq==seq)return;
+ nav_marker_seen=1;nav_marker_retry=retry;nav_marker_seq=seq;
+ nav_fenced=1;nav_replay_armed=retry&&nav_last_seq_valid&&seq==nav_last_seq;nav_fence_until=now+4000u;
+}
+static int nav_fence_meta(u32 now,const char*artist){
+ if(streq(artist,"CLP-ACK-FENCE")){nav_ack_fence(now,0,0);return 1;}
+ const char prefix[]="CLP-ACK-RETRY:";u32 n=sizeof(prefix)-1;
+ if(slen(artist)!=n+4)return 0;
+ for(u32 i=0;i<n;i++)if(artist[i]!=prefix[i])return 0;
+ u16 seq;if(!parse_hex16_span(artist+n,artist+n+4,&seq))return 0;
+ nav_ack_fence(now,1,seq);return 1;
+}
+
 static void nav_publish_ex(const struct NavPacket*p,const char*name){
  u32 now=alert_now_ms();
+ nav_marker_seen=0;
  if(nav_last_seq_valid&&nav_last_seq==p->seq){
-  if(p->ver>=3&&nav_last_ack_valid&&nav_last_ack_seq==p->seq){
-   avrcp_passthrough(nav_last_ack_ok?0x4b:0x4c);
-   bt_log_append(nav_last_ack_ok?"NAV TX ACK RETRY\n":"NAV TX NACK RETRY\n");
+  if(!nav_same_packet(p,name)){nav_packet_log("NAV RX SEQ COLLISION",p);return;}
+  int replay=nav_replay_armed||(!nav_fenced&&nav_legacy_replays<2&&(u32)(now-nav_ack_sent_ms)>=400u);
+  if(p->ver>=3&&replay&&!nav_ack_pending){
+   nav_replay_armed=0;
+   if(nav_last_ack_valid&&nav_last_ack_seq==p->seq){
+    if(!nav_fenced)nav_legacy_replays++;
+    avrcp_passthrough(nav_last_ack_ok?0x4b:0x4c);nav_ack_sent_ms=now;
+    nav_packet_log(nav_last_ack_ok?"NAV TX ACK RETRY":"NAV TX NACK RETRY",p);
+   }else if(nav_fenced){/* Recheck a late UI response, never re-execute. */
+    nav_ack_pending=1;nav_ack_seq=p->seq;nav_ack_deadline=now+nav_ack_window(p);
+   }
   }
   return;
  }
+ /* The native mailbox is a single slot. Never overwrite unconfirmed work. */
+ if(nav_ack_pending){nav_packet_log("NAV RX BUSY",p);return;}
+ nav_replay_armed=0;nav_legacy_replays=0;nav_last_ack_valid=0;
+ nav_last_packet=*p;copystr(nav_last_name,sizeof(nav_last_name),name?name:"");
+ s_unlink(BT_NAV_ACK_PATH);
  char b[448];b[0]=0;
  append_str(b,sizeof(b),"VER=");append_uint(b,sizeof(b),p->ver);append_char(b,sizeof(b),'\n');
  append_str(b,sizeof(b),"SEQ=");append_uint(b,sizeof(b),(u32)p->seq);append_char(b,sizeof(b),'\n');
@@ -483,7 +561,11 @@ static void nav_publish_ex(const struct NavPacket*p,const char*name){
  if(s_rename(BT_NAV_TMP_PATH,BT_NAV_PATH)<0){file_write(BT_NAV_PATH,b);s_unlink(BT_NAV_TMP_PATH);}
  nav_last_seq=p->seq;nav_last_seq_valid=1;nav_last_activity_ms=now;
  if(p->ver>=3){
-  nav_ack_pending=1;nav_ack_seq=p->seq;nav_ack_deadline=now+1800u;
+  nav_ack_pending=1;nav_ack_seq=p->seq;nav_ack_deadline=now+nav_ack_window(p);
+  if(p->action=='V'){
+   if(p->sub=='P'||p->sub=='T'||p->sub=='b'||p->sub=='r'||p->sub=='u'||p->sub=='j'||p->sub=='d'||p->sub=='Q'||p->sub=='S'||p->sub=='H'||p->sub=='L'||p->sub=='Y'||p->sub=='Z'){nav_weather_active=1;nav_weather_until=now+4000u;if(real_media_was_playing)nav_resume_music=1;}
+   else{nav_weather_active=0;nav_weather_until=0;}
+  }else{nav_weather_active=0;nav_weather_until=0;}
   if(p->action=='Q'&&p->sub!='D'){
    /* Keep AVRCP metadata polling snappy (200 ms) while scanning QR frames and
     * defer Smart Music Resume until Q:D so Spotify/Apple Music cannot steal
@@ -495,7 +577,7 @@ static void nav_publish_ex(const struct NavPacket*p,const char*name){
    if(real_media_was_playing&&(u32)(now-real_media_playing_at)<=6000u)nav_resume_music=1;
   }
  }
- bt_log_append(p->ver>=3?"NAV RX CLP3 ACCEPTED\n":"NAV RX ACCEPTED\n");
+ nav_packet_log(p->ver>=3?"NAV RX CLP3 ACCEPTED":"NAV RX ACCEPTED",p);
 }
 static void nav_publish(char action,s32 lat,s32 lon,u16 seq,const char*name){
  struct NavPacket p;memzero(&p,sizeof(p));p.ver=2;p.action=action;p.lat=lat;p.lon=lon;p.seq=seq;
@@ -884,7 +966,19 @@ static void pcm_pack(void){int q=0,d=snd_div;
   sbc_pcm_interleave(pcm_out,&decfr);
   q=128;
  }else{if(d<1)d=1;for(int i=0;i<128;i+=d){s32 l=0,r=0;for(int j=0;j<d;j++){l+=decfr.pcm[0][i+j];r+=decfr.pcm[1][i+j];}if(d==2){l>>=1;r>>=1;}else if(d==4){l>>=2;r>>=2;}int gain,tone=chime_sample(&camera_chime,&gain);s16 ls=(s16)chime_mix(l,gain,tone),rs=(s16)chime_mix(r,gain,tone);pcm_out[q++]=pcm_word(ls,rs);}}if(!snd_push((const u8*)pcm_out,(u32)q*4u))status_set("BT BUFFERING");else status_set(snd_started?"BT STREAMING":"BT BUFFERING");}
-static void media_packet(const u8*b,int n){if(!av_started||n<14)return;alert_last_media=alert_now_ms();snd_feed_now=alert_last_media;if(source_active&&snd_started)snd_sample_playback();media_packets++;media_bytes+=(u32)n;int cc=b[0]&15,off=12+4*cc;if(b[0]&0x10){if(off+4>n){media_decode_errors++;return;}int ext=((int)b[off+2]<<8)|b[off+3];off+=4+ext*4;}if(off>=n){media_decode_errors++;return;}u8 ph=b[off++];if(ph&0xe0){media_decode_errors++;return;}int frames=ph&15;if(frames<1){media_decode_errors++;return;}if(!source_active){sbc_resume_reset=1;return;}media_audio_idle=0;if(sbc_resume_reset){memzero(&decst,sizeof(decst));sbc_resume_reset=0;}int decoded=0;for(int k=0;k<frames&&off<n;k++){int used=sbc_decode(b+off,(u32)(n-off),&decst,&decfr);if(used<=0){media_decode_errors++;break;}off+=used;decoded++;media_frames++;if(sndfd<0&&!snd_open())return;pcm_pack();}u32 finished=alert_now_ms();if(decoded&&snd_feed_valid)snd_feed_at=finished;if(audio_profile_on){u32 elapsed=finished-alert_last_media;if(elapsed>audio_packet_max_ms)audio_packet_max_ms=elapsed;}if(media_packets==1||media_packets==10||(media_packets%100u)==0||decoded!=frames)av_log_media();}
+#include "update/receive.h"
+static void media_packet(const u8*b,int n){if(!av_started||n<14)return;alert_last_media=alert_now_ms();snd_feed_now=alert_last_media;if(source_active&&snd_started)snd_sample_playback();media_packets++;media_bytes+=(u32)n;int cc=b[0]&15,off=12+4*cc;if(b[0]&0x10){if(off+4>n){media_decode_errors++;return;}int ext=((int)b[off+2]<<8)|b[off+3];off+=4+ext*4;}if(off>=n){media_decode_errors++;return;}u8 ph=b[off++];if(ph&0xe0){media_decode_errors++;return;}int frames=ph&15;if(frames<1){media_decode_errors++;return;}if(!source_active&&!updating){sbc_resume_reset=1;return;}media_audio_idle=0;int direct=updating&&direct_mode;
+ if(sbc_resume_reset&&!direct){memzero(&decst,sizeof(decst));sbc_resume_reset=0;}
+ int decoded=0;
+ for(int k=0;k<frames&&off<n;k++){
+ int used=direct?sbc_unpack(b+off,(u32)(n-off),&decfr):sbc_decode(b+off,(u32)(n-off),&decst,&decfr);
+ if(used<=0){media_decode_errors++;break;}off+=used;decoded++;media_frames++;if(updating){
+  if(direct){
+   sbc_resume_reset=1;
+   if(update_fd>=0)for(int i=0;i<16;i++)sub_block(&sub_rx,decfr.sb[i]);
+  }else if(update_fd>=0)for(int i=0;i<128;i++)update_sample(&update_rx,decfr.pcm[0][i]);
+  continue;
+ }if(sndfd<0&&!snd_open())return;pcm_pack();}u32 finished=alert_now_ms();if(decoded&&snd_feed_valid)snd_feed_at=finished;if(audio_profile_on){u32 elapsed=finished-alert_last_media;if(elapsed>audio_packet_max_ms)audio_packet_max_ms=elapsed;}if(media_packets==1||media_packets==10||(media_packets%100u)==0||decoded!=frames)av_log_media();}
 
 /* ---------------- AVRCP Controller: metadata + notifications + 4 transport commands */
 #define AVRCP_EVT_PLAYBACK 0x01u
@@ -936,7 +1030,7 @@ static void nav_note_real_playback(int playing,u32 now){
 static void nav_ack_service(u32 now){
  if(nav_ack_pending){
   if((s32)(now-nav_ack_deadline)>=0){
-   nav_ack_pending=0;bt_log_append("NAV ACK TIMEOUT\n");
+   nav_ack_pending=0;nav_packet_log("NAV ACK TIMEOUT",&nav_last_packet);
   }else{
    char b[128];long fd=s_open(BT_NAV_ACK_PATH,O_RDONLY_,0);
    if(fd>=0){
@@ -959,7 +1053,7 @@ static void nav_ack_service(u32 now){
      if(have_seq&&have_res&&seq==(u32)nav_ack_seq){
       nav_ack_pending=0;nav_last_ack_valid=1;nav_last_ack_seq=nav_ack_seq;nav_last_ack_ok=is_ok;nav_last_activity_ms=now;
       avrcp_passthrough(is_ok?0x4b:0x4c);
-      bt_log_append(is_ok?"NAV TX ACK\n":"NAV TX NACK\n");
+      nav_ack_sent_ms=now;nav_packet_log(is_ok?"NAV TX ACK":"NAV TX NACK",&nav_last_packet);
       if(chime>=1u&&chime<=5u&&source_active&&snd_open()){
        chime_start_kind(&camera_chime,udiv32(44100u,(u32)snd_div),chime);
        alert_idle_until=now+950u;
@@ -969,7 +1063,8 @@ static void nav_ack_service(u32 now){
    }
   }
  }
- if(nav_resume_music&&!nav_ack_pending&&avrcp_state==2&&(s32)(now-nav_last_activity_ms)>=900){
+ if(nav_weather_active&&(s32)(now-nav_weather_until)>=0){nav_weather_active=0;nav_weather_until=0;}
+ if(nav_resume_music&&!nav_weather_active&&!nav_ack_pending&&(!nav_fenced||((s32)(now-nav_fence_until)>=0&&(!av_started||!alert_last_media||now-alert_last_media>1500u)))&&avrcp_state==2&&(s32)(now-nav_last_activity_ms)>=900){
   if(!av_started||!meta_playing){
    avrcp_passthrough(0x44);
    bt_log_append("NAV SMART MUSIC RESUME\n");
@@ -1008,7 +1103,7 @@ static void avrcp_parse(const u8*b,int n){if(n<6||b[1]!=0x11||b[2]!=0x0e)return;
   }
   if(ctype==0x08||ctype==0x0a)return;
   if(pdu==0x30&&plen>=9){u32 dur=be32(p),pos=be32(p+4);int play=p[8]==1;meta_dur=dur==0xffffffffu?0:(int)udiv32(dur,1000);meta_pos=(pos==0xffffffffu)?-1:(int)udiv32(pos,1000);meta_playing=play;meta_dirty=1;nav_note_real_playback(meta_playing,alert_now_ms());return;}
-  if(pdu==0x20&&plen>=1){char previous_title[sizeof(meta_title)];copystr(previous_title,sizeof(previous_title),meta_title);int has_duration=0;u32 off=1,count=p[0];meta_title[0]=meta_artist[0]=meta_album[0]=0;for(u32 k=0;k<count&&off+8<=plen;k++){u32 id=be32(p+off);u16 cs=be16(p+off+4),ln=be16(p+off+6);off+=8;if(off+ln>plen)break;if(cs==106){if(id==1)meta_text(meta_title,sizeof(meta_title),p+off,ln);else if(id==2)meta_text(meta_artist,sizeof(meta_artist),p+off,ln);else if(id==3)meta_text(meta_album,sizeof(meta_album),p+off,ln);else if(id==7){has_duration=1;meta_dur=avrcp_duration_seconds(p+off,ln);}}off+=ln;}if(streq(meta_album,"CLIOPLAY-NAV")){struct NavPacket np;if(nav_packet_parse_ex(meta_title,&np))nav_publish_ex(&np,meta_artist);else bt_log_append("NAV RX REJECTED\n");meta_hide_track();return;}if(nav_sender_fallback_meta()){bt_log_append("NAV SENDER FALLBACK METADATA HIDDEN\n");meta_hide_track();return;}nav_note_real_playback(meta_playing,alert_now_ms());if(!streq(previous_title,meta_title)){meta_pos=-1;if(!has_duration)meta_dur=0;}meta_dirty=1;return;}
+  if(pdu==0x20&&plen>=1){char previous_title[sizeof(meta_title)];copystr(previous_title,sizeof(previous_title),meta_title);int has_duration=0;u32 off=1,count=p[0];meta_title[0]=meta_artist[0]=meta_album[0]=0;for(u32 k=0;k<count&&off+8<=plen;k++){u32 id=be32(p+off);u16 cs=be16(p+off+4),ln=be16(p+off+6);off+=8;if(off+ln>plen)break;if(cs==106){if(id==1)meta_text(meta_title,sizeof(meta_title),p+off,ln);else if(id==2)meta_text(meta_artist,sizeof(meta_artist),p+off,ln);else if(id==3)meta_text(meta_album,sizeof(meta_album),p+off,ln);else if(id==7){has_duration=1;meta_dur=avrcp_duration_seconds(p+off,ln);}}off+=ln;}if(streq(meta_album,"CLIOPLAY-UPDATE")){if(!update_intercept())update_query();meta_hide_track();return;}if(updating){meta_hide_track();return;}if(streq(meta_album,"CLIOPLAY-NAV")){struct NavPacket np;if(nav_packet_parse_ex(meta_title,&np))nav_publish_ex(&np,meta_artist);else bt_log_append("NAV RX REJECTED\n");meta_hide_track();return;}if(nav_sender_fallback_meta()){if(!nav_fence_meta(alert_now_ms(),meta_artist)){nav_fenced=0;nav_replay_armed=0;nav_marker_seen=0;}bt_log_append("NAV SENDER FALLBACK METADATA HIDDEN\n");meta_hide_track();return;}nav_fenced=0;nav_replay_armed=0;nav_marker_seen=0;nav_note_real_playback(meta_playing,alert_now_ms());if(!streq(previous_title,meta_title)){meta_pos=-1;if(!has_duration)meta_dur=0;}meta_dirty=1;return;}
 }
 
 /* The daemon shares no auto-connect command file with the UI.  That means
@@ -1064,7 +1159,7 @@ static void auto_boot_service(u32 tick){
   status_set("BT RECONNECTING");
   hci_log(auto_attempts==1?"AUTO RECONNECT PROFILE-FIRST":"AUTO RECONNECT SECOND TRY",saved_peer,-1);
 }
-static void session_close(int keep_status){snd_close();avrcp_close();avrcp_delay_ticks=-1;reconnect_profile_ticks=-1;reconnect_wait_ticks=-1;if(mediafd>=0)s_close(mediafd);if(sigfd>=0)s_close(sigfd);mediafd=sigfd=-1;av_reset_stream();live_peer_valid=0;meta_connected=0;meta_playing=0;nav_ack_pending=0;nav_resume_music=0;real_media_was_playing=0;nav_qr_active=0;nav_qr_until=0;if(saved_peer_valid)meta_device_set_addr(saved_peer);else meta_device_addr[0]=meta_device[0]=0;meta_dirty=1;if(!keep_status)status_set("BT WAIT PHONE");}
+static void session_close(int keep_status){snd_close();avrcp_close();avrcp_delay_ticks=-1;reconnect_profile_ticks=-1;reconnect_wait_ticks=-1;if(mediafd>=0)s_close(mediafd);if(sigfd>=0)s_close(sigfd);mediafd=sigfd=-1;av_reset_stream();live_peer_valid=0;meta_connected=0;meta_playing=0;nav_ack_pending=0;nav_fenced=nav_replay_armed=nav_legacy_replays=nav_marker_seen=0;nav_fence_until=0;nav_resume_music=0;real_media_was_playing=0;nav_qr_active=0;nav_qr_until=0;nav_weather_active=0;nav_weather_until=0;if(saved_peer_valid)meta_device_set_addr(saved_peer);else meta_device_addr[0]=meta_device[0]=0;meta_dirty=1;if(!keep_status)status_set("BT WAIT PHONE");}
 static int shutdown_requested(void){return auto_path_exists(SHUTDOWN_PATH);}
 static void audio_shutdown_cleanup(void){
  session_close(1);
@@ -1120,9 +1215,13 @@ static void audio_profile_service(u32 now){
  append_str(b,sizeof(b)," DROPS=");append_uint(b,sizeof(b),snd_pcm_drops-drops);append_char(b,sizeof(b),'\n');bt_log_append(b);
  packets=media_packets;frames=media_frames;maintenance=audio_maintenance_runs;underruns=snd_underruns;drops=snd_pcm_drops;audio_packet_max_ms=0;
 }
-static void serve(void){long prio=s_audio_priority();bt_log_append("CLIOPLAY " CLIOPLAY_VERSION " BLUETOOTH AUDIO START\n");peer_load();local_bdaddr_load();meta_write();status_set("BT WAIT PHONE");hcifd=hci_raw_open();if(hcifd<0)hci_log("HCI MONITOR OPEN FAIL",0,-1);if(saved_peer_valid)bond_restore_hcid(saved_peer);device_list_write();hci_log("AVRCP SDP / MULTI-DEVICE BONDS / BUFFERED AUDIO / EARLY PHONE RECONNECT",0,-1);hci_log(prio<0?"AUDIO PRIORITY 0 REQUEST DENIED":"AUDIO PRIORITY 0 SET",0,-1);u32 tick=0;struct AudioPeriodic maintenance={0},status_poll={0},metadata_poll={0};for(;;){
+static void serve(void){
+ int ready=s_open("/tmp/clupd.audio",O_WRONLY_|O_CREAT_|O_TRUNC_,0600);
+ if(ready>=0){s_write(ready,"A",1);s_close(ready);}
+ long prio=s_audio_priority();bt_log_append("CLIOPLAY " CLIOPLAY_VERSION " BLUETOOTH AUDIO START\n");peer_load();local_bdaddr_load();meta_write();status_set("BT WAIT PHONE");hcifd=hci_raw_open();if(hcifd<0)hci_log("HCI MONITOR OPEN FAIL",0,-1);if(saved_peer_valid)bond_restore_hcid(saved_peer);device_list_write();hci_log("AVRCP SDP / MULTI-DEVICE BONDS / BUFFERED AUDIO / EARLY PHONE RECONNECT",0,-1);hci_log(prio<0?"AUDIO PRIORITY 0 REQUEST DENIED":"AUDIO PRIORITY 0 SET",0,-1);u32 tick=0;struct AudioPeriodic maintenance={0},status_poll={0},metadata_poll={0};for(;;){
     u32 now=alert_now_ms(),steps=audio_periodic(&maintenance,now,100u);
-    nav_ack_service(now);
+    update_service(now,steps);
+    if(!updating)nav_ack_service(now);
     if(steps){
     if(shutdown_requested()){bt_log_append("BT SHUTDOWN REQUESTED\n");audio_shutdown_cleanup();return;}
     tick+=steps;audio_maintenance_runs++;
@@ -1153,11 +1252,11 @@ static void serve(void){long prio=s_audio_priority();bt_log_append("CLIOPLAY " C
     if(avrcp_delay_ticks==0&&meta_connected&&!manual_block){avrcp_open(tick);if(avrcp_state)avrcp_delay_ticks=-1;}
     else if(avrcp_delay_ticks<0&&meta_connected&&avrcp_state==0&&av_started&&!manual_block&&tick>=avrcp_retry_at)avrcp_open(tick);
     audio_source_refresh();
-    alert_service();audio_playback_service(now);
+    if(!updating){alert_service();audio_playback_service(now);}
     if(nav_qr_active&&(s32)(now-nav_qr_until)>=0){nav_qr_active=0;nav_qr_until=0;}
     if(meta_connected&&avrcp_state==2){
       if(audio_periodic(&status_poll,now,1000u))avrcp_get_status();
-      if(audio_periodic(&metadata_poll,now,nav_qr_active?200u:3000u))avrcp_get_meta();
+      if(audio_periodic(&metadata_poll,now,(updating||(wake_pending&&now-wake_at<8000u)||nav_qr_active||nav_weather_active||(nav_fenced&&(s32)(now-nav_fence_until)<0))?200u:3000u))avrcp_get_meta();
     }else{status_poll.initialized=metadata_poll.initialized=0;}
     if(meta_dirty)meta_write();
     device_list_service();

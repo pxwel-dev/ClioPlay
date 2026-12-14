@@ -31,7 +31,7 @@ static void render_paint_overlay(u32 now,u8*rows){
  * Include the raw menu inputs as well as the prepared HUD and popup views. */
 static u32 overlay_model(void){
  u32 hash=2166136261u;
- const int context[]={screen,theme_resolved,pref.language,pref.gps_hud,gps_hud_mode(),route_status,freecam,
+ const int context[]={screen,theme_resolved,pref.language,pref.gps_hud,gps_hud_effective_pane(),(int)forecast_panel_serial(),gps_hud_mode(),route_status,freecam,
   bt_control_mode,bt_controls_available(),hud_speed_over,hud_speed_from,
   traffic_offer_valid(),mob_suggest_valid,ml_park_valid,ml_stop_valid,ml_offer_kind,hw_bluetooth_enabled,
   sheet_page,sheet_old_page,sheet_focus,sheet_old_focus,places_tab,sheet_old_tab,
@@ -60,7 +60,7 @@ static u32 overlay_model(void){
  }
  if(rp_exit.active){OVERLAY_HASH(rp_exit);}
  OVERLAY_HASH(lg_hud_at);OVERLAY_HASH(ts_opened_ms);OVERLAY_HASH(qr_pill_started_ms);
- OVERLAY_HASH(overlay_input_serial);OVERLAY_HASH(hud_glass_background);OVERLAY_HASH(qr_pill_serial);OVERLAY_HASH(rp_serial);OVERLAY_HASH(ts_serial);OVERLAY_HASH(lw_state.serial);
+ OVERLAY_HASH(overlay_input_serial);OVERLAY_HASH(hud_glass_background);OVERLAY_HASH(qr_pill_serial);OVERLAY_HASH(rp_serial);if(rp_itinerary_edit){OVERLAY_HASH(trip_draft_valid);OVERLAY_HASH(trip_start_pending);OVERLAY_HASH(trip_preview_failed);OVERLAY_HASH(trip_draft);}OVERLAY_HASH(ts_serial);OVERLAY_HASH(lw_state.serial);
  OVERLAY_HASH(hud_tween);OVERLAY_HASH(hud_status_layout);OVERLAY_HASH(hud_progress_at);
  OVERLAY_HASH(hud_playback);OVERLAY_HASH(bt_transport_press);OVERLAY_HASH(hud_speed_at);
  OVERLAY_HASH(traffic_offer_serial);OVERLAY_HASH(ni_offer_view);OVERLAY_HASH(ni_passive_notice);OVERLAY_HASH(mob_suggest_serial);
@@ -80,7 +80,7 @@ static u32 overlay_model(void){
   OVERLAY_HASH(remaining);
   const int sheet_extra[]={confirm_kind,place_from_nearby,places_picker,nearby_category,nearby_scope,nearby_count,nearby_status};
   OVERLAY_HASH(sheet_extra);
-  if(sheet_page==P_PLACES||sheet_old_page==P_PLACES||sheet_page==P_DEST||sheet_old_page==P_DEST){
+  if(sheet_page==P_PLACES||sheet_old_page==P_PLACES){
    OVERLAY_HASH(nrecents);OVERLAY_HASH(nfaves);
    hash=mob_hash(hash,recents,(unsigned)nrecents*sizeof(*recents));
    hash=mob_hash(hash,faves,(unsigned)nfaves*sizeof(*faves));

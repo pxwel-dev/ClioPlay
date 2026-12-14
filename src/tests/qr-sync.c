@@ -68,6 +68,10 @@ int main(void){
  pref.language = 7; /* Polish */
  pref.nav_chimes = 2;
  pref.learn_history = 1;
+ pref.nav_autonomy = 1;
+ pref.nav_auto_dest = 0;
+ pref.nav_auto_traffic = 1;
+ pref.nav_auto_usual = 0;
  pref.bright = 75;
 
  /* Set map coverage & region ISO. */
@@ -186,7 +190,7 @@ int main(void){
  assert(memcmp(reassembled + 17, exp_prefs, 12) == 0);
 
  int pos = 29, payload_end = rlen - 2;
- int seen_faves = 0, seen_trip = 0, seen_recents = 0, seen_insights = 0, seen_calendar=0;
+ int seen_faves = 0, seen_trip = 0, seen_recents = 0, seen_insights = 0, seen_calendar=0, seen_nav_v5=0, seen_cold=0;
  while(pos + 3 <= payload_end){
   u8 tag = reassembled[pos];
   u16 blen = rd_u16(reassembled + pos + 1);
@@ -219,11 +223,32 @@ int main(void){
    assert(body[47] == 1 && body[48] == 1 && body[49] == 1); /* park, stop, haz */
    assert(body[50] == 0 && body[51] == 0); /* reserved */
    assert(body[52] == 2); /* 2 clustered destinations */
+  }else if(tag == 0x0e){
+   seen_nav_v5 = 1;
+   assert(blen == 8 && body[0] == 1);
+   assert((body[1] & 3u) == 1u);
+   assert(((body[1] >> 2) & 1u) == 0u);
+   assert(((body[1] >> 3) & 1u) == 1u);
+   assert(((body[1] >> 4) & 1u) == 0u);
+   assert(body[2] >= 10u && body[2] <= 100u && body[3] >= 10u && body[3] <= 100u);
+   assert(body[4] <= 100u && body[5] <= 100u);
+   u16 st = (u16)((u16)body[6] | ((u16)body[7] << 8));
+   assert(st >= 15u && st <= 10080u);
+  }else if(tag == 0x0f){
+   seen_cold = 1;
+   assert(blen == 25 && body[0] == 1);
+   int any_cold = 0;
+   for(int c = 0; c < 8; c++){
+    u8 cc = body[1 + c * 3];
+    u16 rq = rd_u16(body + 2 + c * 3);
+    if(cc >= 3 && rq == 290) any_cold = 1;
+   }
+   assert(any_cold);
   }
   pos += 3 + blen;
  }
  assert(pos == payload_end);
- assert(seen_faves && seen_trip && seen_recents && seen_insights && seen_calendar);
+ assert(seen_faves && seen_trip && seen_recents && seen_insights && seen_calendar && seen_nav_v5 && seen_cold);
  pref.date_offset_days=0;
 
  /* Optional visual + CoreImage PPM dump of floating pill! */
@@ -378,6 +403,8 @@ int main(void){
  menu_push(P_PHONE_ACTIONS, 0, now + 600u);
  struct HudBox ab = menu_box(P_PHONE_ACTIONS);
  assert(ab.w == 384 && ab.h == 166);
+ assert(menu_count(P_PHONE_ACTIONS)==2);
+ assert((reassembled[3]&240u)==(MAP_ANTIALIAS?208u:240u));
  if(dump_dir && dump_dir[0]){
   char path[256];
   menu_settle(now + 1000u);

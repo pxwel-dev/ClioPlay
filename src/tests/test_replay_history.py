@@ -165,8 +165,8 @@ int main(void){{
  for(int i=0;i<MOB_ML_CHAINS;i++)if(mob_ml.chains[i].count>=3)found_chain=1;
  for(int i=0;i<MOB_ML_STOPS;i++)if(mob_ml.stops[i].count>=3)found_stop=1;
  assert(found_chain&&found_stop);
- /* Preserved UI preferences survived replay */
- assert(ml_autozoom_offset(100)==1&&ml_autozoom_offset(500)==-1);
+ /* Preserved MML1 v1 tail fields survived replay untouched */
+ assert(mob_ml.zoom_bias_q4[0]==12&&mob_ml.zoom_bias_q4[2]==-12&&mob_ml.zoom_samples[0]==4&&mob_ml.zoom_samples[2]==4);
  assert(!mob_ml.reserved_ui[0]&&!mob_ml.reserved_ui[1]&&!mob_ml.reserved_ui[2]&&!mob_ml.reserved_ui[3]);
  return 0;
 }}

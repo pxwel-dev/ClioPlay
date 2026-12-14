@@ -96,12 +96,6 @@ static unsigned ml_stage_pref_n;
 struct MobMlStageBrake {u32 key; s32 lat, lon; u8 cold;};
 static struct MobMlStageBrake ml_stage_brake[MOB_ML_STAGE_BRAKES];
 static unsigned ml_stage_brake_n;
-#define ML_ZOOM_SETTLE_MS 20000u /* Sustained manual zoom before learning (avoids misclicks/peeks) */
-static u8 ml_zoom_nudged[3];
-static int ml_zoom_pend_band = -1;
-static int ml_zoom_pend_base = -1;
-static int ml_zoom_pend_target = -1;
-static u32 ml_zoom_pend_since = 0;
 static int ml_prev_speed = -1;
 static u32 ml_prev_speed_ms = 0;
 
@@ -138,18 +132,10 @@ static int ml_offer_kind = 0;
 static u8 ml_poi_recorded_session = 0;
 static u8 ml_session_saw_cold = 0;
 
-static void ml_zoom_cancel_override(void){
- ml_zoom_pend_band = -1;
- ml_zoom_pend_base = -1;
- ml_zoom_pend_target = -1;
- ml_zoom_pend_since = 0;
-}
 static void ml_session_reset(void){
  memzero(ml_stage_cls, sizeof(ml_stage_cls));
  ml_stage_pref_n = 0;
  ml_stage_brake_n = 0;
- memzero(ml_zoom_nudged, sizeof(ml_zoom_nudged));
- ml_zoom_cancel_override();
  ml_poi_recorded_session = 0;
  ml_session_saw_cold = 0;
  ml_prev_speed = -1;
@@ -250,9 +236,7 @@ static void ml_mark_dirty(u32 now){
  ml_dirty = 1;
  ml_dirty_at = now;
 }
-static void ml_poll_zoom_override(u32 now);
 static void ml_dirty_service(u32 now){
- ml_poll_zoom_override(now);
  if(ml_dirty && ni_history_enabled() && now - ml_dirty_at >= 3000u){
   (void)ml_save();
  }
@@ -268,14 +252,14 @@ static int ml_is_cold(void){
  return car.tempok && car_temp_valid(car.temp) && car.temp <= 3;
 }
 static void ml_stage_class(unsigned cls, int roundabout, u32 base_ds, u32 actual_ds, int cold){
- if(!mob_recording || !mob_started || base_ds < 20u || base_ds > 36000u || actual_ds < 10u || actual_ds > 36000u) return;
+ if(!mob_recording || !mob_started || base_ds < 20u || base_ds > 36000u || actual_ds < 10u || actual_ds > 36000u){ld_inc(LD_class_stage_rejected);return;}
  unsigned idx = roundabout ? 0u : (cls < MOB_ML_CLASSES ? cls : 0u);
- if(!roundabout && (idx == 0u || idx >= MOB_ML_CLASSES)) return;
+ if(!roundabout && (idx == 0u || idx >= MOB_ML_CLASSES)){ld_inc(LD_class_stage_rejected);return;}
  u32 q8 = (actual_ds * 256u + base_ds / 2u) / base_ds;
  if(q8 < 180u) q8 = 180u;
  if(q8 > 512u) q8 = 512u;
  struct MobMlStageCls *s = &ml_stage_cls[idx];
- if(s->count < 200u){ s->sum_q8 += q8; s->count++; }
+ if(s->count < 200u){ s->sum_q8 += q8; s->count++;ld_inc(LD_class_stage); }else ld_inc(LD_class_stage_full);
  if(cold && s->cold_count < 200u){ s->cold_sum_q8 += q8; s->cold_count++; }
 }
 static void ml_commit_classes(void){
@@ -283,6 +267,7 @@ static void ml_commit_classes(void){
   struct MobMlStageCls *s = &ml_stage_cls[i];
   struct MobClassProfile *p = &mob_ml.road_cls[i];
   if(s->count){
+   ld_inc(LD_class_commit);
    u32 obs = (s->sum_q8 + s->count / 2u) / s->count;
    u32 n = p->count; if(n > 32u) n = 32u;
    p->ratio_q8 = (p->ratio_q8 * n + obs) / (n + 1u);
@@ -558,68 +543,7 @@ static u32 ml_road_mad(u32 key, u32 epoch){
  return cnt >= 3u ? sum / cnt : 0u;
 }
 
-/* ---------- 5. Adaptive Auto-Zoom ---------- */
-/* Three speed regimes aligned with Auto zoom's hysteresis tiers:
- *   0: < 25 mph (Z9-Z7)   1: 25-45 mph (Z6)   2: >= 45 mph (Z5-Z4). */
-static int ml_zoom_band(int mph10){
- return mph10 >= 450 ? 2 : (mph10 >= 250 ? 1 : 0);
-}
-static int ml_zoom_band_for_level(int base_z){
- return base_z <= 5 ? 2 : (base_z == 6 ? 1 : 0);
-}
-static void ml_note_zoom_override_band(int band, int delta){
- if(!ni_history_enabled() || !pref.autozoom || !delta || band < 0 || band > 2) return;
- if(ml_zoom_nudged[band]) return;
- ml_zoom_nudged[band] = 1u;
- int cur = mob_ml.zoom_bias_q4[band];
- int target = delta > 0 ? 16 : -16;
- /* Slow integer EWMA (~1/4 step); takes 4 consistent sessions from 0 to cross +-10. */
- cur = cur + (target - cur) / 4;
- if(cur > 16) cur = 16;
- if(cur < -16) cur = -16;
- mob_ml.zoom_bias_q4[band] = (signed char)cur;
- if(mob_ml.zoom_samples[band] < 250u) mob_ml.zoom_samples[band]++;
- ml_mark_dirty(hud_now_ms());
-}
-static void ml_note_zoom_override(int mph10, int delta){
- ml_note_zoom_override_band(ml_zoom_band(mph10), delta);
-}
-static void ml_zoom_stage_override(int band, int base_zoom, int target_zoom, u32 now){
- if(!ni_history_enabled() || !pref.autozoom || band < 0 || band > 2 || ml_zoom_nudged[band]) return;
- if(target_zoom == base_zoom){ ml_zoom_cancel_override(); return; }
- ml_zoom_pend_band = band;
- ml_zoom_pend_base = base_zoom;
- ml_zoom_pend_target = target_zoom;
- ml_zoom_pend_since = now;
-}
-static void ml_zoom_adjust_override(int target_zoom, u32 now){
- if(ml_zoom_pend_band < 0) return;
- ml_zoom_pend_target = target_zoom;
- ml_zoom_pend_since = now;
-}
-static void ml_poll_zoom_override(u32 now){
- if(ml_zoom_pend_band < 0) return;
- if(!ni_history_enabled() || !pref.autozoom || freecam || zoom_override < 0){
-  ml_zoom_cancel_override();
-  return;
- }
- if(ml_zoom_pend_target == ml_zoom_pend_base) return;
- if((u32)(now - ml_zoom_pend_since) < ML_ZOOM_SETTLE_MS) return;
- int band = ml_zoom_pend_band, delta = ml_zoom_pend_target - ml_zoom_pend_base;
- ml_zoom_cancel_override();
- if(delta) ml_note_zoom_override_band(band, delta > 0 ? 1 : -1);
-}
-static int ml_autozoom_offset_band(int band){
- if(!ni_history_enabled() || band < 0 || band > 2) return 0;
- if(mob_ml.zoom_samples[band] < 3u) return 0;
- int bias = mob_ml.zoom_bias_q4[band];
- if(bias >= 10) return 1;
- if(bias <= -10) return -1;
- return 0;
-}
-static int ml_autozoom_offset(int mph10){
- return ml_autozoom_offset_band(ml_zoom_band(mph10));
-}
+/* ---------- 5. Reserved (legacy MML1 v1 zoom fields preserved on disk) ---------- */
 /* ---------- 6. Nearby-POI Affinity & Usual Parking Spot ---------- */
 static u32 ml_name_hash(const char *s){
  if(!s || !s[0]) return 0;
@@ -914,7 +838,7 @@ static void ml_commit_session(void){
  mob_ml.last_dest = mob_live.dest;
  mob_ml.last_arrival = mob_live.depart != MOB_UNKNOWN ? sat_add32(mob_live.depart, mob_live.duration) : MOB_UNKNOWN;
  mob_ml.last_valid = 1u;
- (void)ml_save();
+ if(!ml_save())ld_inc(LD_ml_save_failed);
  ml_session_reset();
 }
 

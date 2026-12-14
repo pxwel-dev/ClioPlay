@@ -19,7 +19,7 @@ int main(void){
  hud_capture_ms=11000;key_handle(K_MENU);prepare(11000);assert(menu_animating(11000));
  assert(hud_box_eq(hud_status_pose(11000),sb));
  for(int i=0;i<3;i++){
-  hud_capture_ms=11400+(u32)i*400;menu_open(i==0?P_TRIP:i==1?P_PHONE:P_SETTINGS,0,hud_now_ms());prepare(hud_now_ms());
+  hud_capture_ms=11400+(u32)i*400;menu_open(i==0?P_NEARBY:i==1?P_PHONE:P_SETTINGS,0,hud_now_ms());prepare(hud_now_ms());
   assert(hud_audio.until==term&&status->position_at==entry&&status->content_at==content);
   assert(clock->position_at==clock_at&&hud_box_eq(hud_pose(clock,hud_now_ms()),cb));
   assert(sheet_to_box.y>=sb.y+sb.h+8);
@@ -47,7 +47,7 @@ int main(void){
   last_top=b.y;
  }
  assert(last_top>before.y&&hud_box_eq(menu_pose(15820),sheet_to_box));
- hud_capture_ms=16000;menu_open(P_TRIP,0,16000);prepare(16000);
+ hud_capture_ms=16000;menu_open(P_NEARBY,0,16000);prepare(16000);
  hud_bt_feedback.kind=HUD_NONE;prepare(16100);
  assert(menu_at==16000&&sheet_old_page==P_PLACES);
  prepare(16420);

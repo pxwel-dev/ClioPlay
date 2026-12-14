@@ -25,15 +25,41 @@ static void test_hardware(void){
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS);
  menu_open(P_PHONE,0,hud_now_ms());assert(sheet_page==P_SETTINGS);
  screen=SCR_MAP;menu_sync(hud_now_ms());key_handle(K_BACK);assert(!bt_control_mode);
- /* GPS HUD toggle stays directly reachable without Bluetooth hardware. */
- pref.gps_hud=0;
- key_handle(K_CONSOLE_GPS);assert(pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_FULL);
- key_handle(K_CONSOLE_GPS);assert(!pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_OFF);
+ /* Without Bluetooth hardware, all weather UI/runtime is hidden and SOFT-RIGHT opens GPS directly. */
+ pref.gps_hud=0;pref.right_pane=0;pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
+ lw_reset();car.tempok=0;
+ lw_apply((LW_COND_RAIN)|(35u<<8)|(4u<<16)|(LW_HAZ_HEAVY_RAIN<<24),11,60u,"Rain",hud_now_ms());
+ assert(!lw_valid(hud_now_ms())&&!lw_banner_active(hud_now_ms()));
+ assert(!lw_trigger_h2_banner(LW_COND_STORM,2,"Storm",hud_now_ms()));
+ assert(forecast_panel_snapshot(hud_now_ms())->state==WX_PANEL_OFF);
+ {int dc=0;assert(forecast_ambient_temperature_at(hud_now_ms(),&dc)==WX_TEMP_NONE);}
+ car.tempok=1;car.temp=18;
+ {int dc=0;assert(forecast_ambient_temperature_at(hud_now_ms(),&dc)==WX_TEMP_SENSOR&&dc==180);}
+ hud_clock_prepare(hud_now_ms());
+ assert(hud_tween[HC_CLOCK].target.kind==0&&hud_tween[HC_CLOCK].target.flags==1);
+ key_handle(K_SR);assert(pref.gps_hud&&screen==SCR_MAP&&gps_hud_effective_pane()==1&&gps_hud_mode()==GPS_HUD_FULL);
+ hud_clock_prepare(hud_now_ms());assert(hud_tween[HC_CLOCK].target.flags==1&&hud_tween[HC_CLOCK].target.kind==0);
+ key_handle(K_UP);assert(pref.gps_hud&&gps_hud_effective_pane()==1&&pref.right_pane==0&&gps_hud_mode()==GPS_HUD_FULL);
+ key_handle(K_DOWN);assert(pref.gps_hud&&pref.gps_hud_size==GPS_HUD_MEDIUM&&pref.wx_hud_size==GPS_HUD_FULL&&gps_hud_mode()==GPS_HUD_MEDIUM);
+ key_handle(K_DOWN);assert(pref.gps_hud&&pref.gps_hud_size==GPS_HUD_COMPACT&&gps_hud_mode()==GPS_HUD_COMPACT);
+ key_handle(K_DOWN);assert(pref.gps_hud&&pref.gps_hud_size==GPS_HUD_FULL&&gps_hud_mode()==GPS_HUD_FULL);
+ key_handle(K_SR);assert(!pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_OFF);
+ key_handle(K_UP);assert(!pref.gps_hud&&pref.right_pane==0&&!rp_active&&!freecam);
  pref.cameras=3;char b[96];assert(streq(setting_value(4,b),ui_tr("Visual")));
  pref.cameras=2;assert(streq(setting_value(4,b),ui_tr("Visual")));
- set_focus=4;settings_key(K_RIGHT);assert(pref.cameras<2);
+ settings_key(4,K_RIGHT);assert(pref.cameras<2);
  hardware_file("  export hw_bluetooth='1'\n");
  hardware_load_bluetooth();assert(hw_bluetooth_enabled);
+ /* With Bluetooth hardware enabled, Weather <-> GPS switching and live weather icons are available. */
+ pref.gps_hud=0;pref.right_pane=0;pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
+ lw_apply(LW_COND_RAIN,11,60u,"Rain",hud_now_ms());
+ assert(lw_valid(hud_now_ms()));
+ hud_clock_prepare(hud_now_ms());assert(hud_tween[HC_CLOCK].target.kind==LW_COND_RAIN+1&&hud_tween[HC_CLOCK].target.flags==0);
+ key_handle(K_SR);assert(pref.gps_hud&&gps_hud_effective_pane()==0&&gps_hud_mode()==GPS_HUD_FULL);
+ key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==1&&gps_hud_effective_pane()==1);
+ key_handle(K_DOWN);assert(pref.gps_hud&&pref.gps_hud_size==GPS_HUD_MEDIUM&&pref.wx_hud_size==GPS_HUD_FULL);
+ key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==0&&gps_hud_mode()==GPS_HUD_FULL);
+ key_handle(K_SR);assert(!pref.gps_hud);lw_reset();
  menu_open(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==SETTINGS_GROUP_COUNT+1);
  key_handle(K_ENTER);assert(sheet_page==P_PHONE);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
@@ -78,8 +104,8 @@ static void test_speed_stays_outside(void){
 static void test_prefs_and_geometry(void){
  mkdir(CLIO_HOST_ROOT "clio843",0777);
  pref.top_swap=pref.bottom_swap=0;
- set_focus=10;settings_key(K_RIGHT);assert(pref.top_swap==1);
- set_focus=11;settings_key(K_LEFT);assert(pref.bottom_swap==1);
+ settings_key(10,K_RIGHT);assert(pref.top_swap==1);
+ settings_key(11,K_LEFT);assert(pref.bottom_swap==1);
  save_prefs();
  pref.top_swap=pref.bottom_swap=0;
  load_prefs();assert(pref.top_swap==1&&pref.bottom_swap==1);

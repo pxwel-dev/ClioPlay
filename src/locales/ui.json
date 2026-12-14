@@ -912,10 +912,6 @@
       "Décision : ",
       "Decisión: "
     ],
-    "BACK to review": [
-      "Retour pour voir",
-      "Atrás para ver"
-    ],
     "OK to review": [
       "OK pour voir",
       "OK para ver"
@@ -1672,6 +1668,10 @@
       "Navigation intelligente",
       "Navegación inteligente"
     ],
+    "Adaptive weather": [
+      "Météo adaptative",
+      "Tiempo adaptativo"
+    ],
     "Learns from your journeys.": [
       "Apprend de vos trajets.",
       "Aprende de tus trayectos."
@@ -1763,6 +1763,154 @@
     "Confirm": [
       "Confirmer",
       "Confirmar"
+    ],
+    "Learning support": [
+      "Appui à l’apprentissage",
+      "Soporte de aprendizaje"
+    ],
+    "Route forecast": [
+      "Prévisions du trajet",
+      "Previsión de ruta"
+    ],
+    "Forecast sample": [
+      "Point de prévision",
+      "Muestra de previsión"
+    ],
+    "Sampled rain coverage": [
+      "Couverture pluie échant.",
+      "Cobertura de lluvia muestreada"
+    ],
+    "Rain": [
+      "Pluie",
+      "Lluvia"
+    ],
+    "Snow": [
+      "Neige",
+      "Nieve"
+    ],
+    "Strong winds": [
+      "Vent fort",
+      "Vientos fuertes"
+    ],
+    "Habitual weather": [
+      "Météo habituelle",
+      "Tiempo habitual"
+    ],
+    "Share coarse frequent areas": [
+      "Partager les zones habituelles",
+      "Compartir zonas frecuentes"
+    ],
+    "with Link for weather?": [
+      "avec Link pour la météo ?",
+      "con Link para el tiempo?"
+    ],
+    "Rain ahead": [
+      "Pluie devant",
+      "Lluvia delante"
+    ],
+    "Rain expected": [
+      "Pluie prévue",
+      "Lluvia prevista"
+    ],
+    "Weather": [
+      "Météo",
+      "Tiempo"
+    ],
+    "Cloudy": [
+      "Nuageux",
+      "Nublado"
+    ],
+    "Fog": [
+      "Brouillard",
+      "Niebla"
+    ],
+    "Storm": [
+      "Orage",
+      "Tormenta"
+    ],
+    "Ice": [
+      "Verglas",
+      "Hielo"
+    ],
+    "Wind": [
+      "Vent",
+      "Viento"
+    ],
+    "Gusts": [
+      "Rafales",
+      "Rachas"
+    ],
+    "Visibility": [
+      "Visibilité",
+      "Visibilidad"
+    ],
+    "Rain chance": [
+      "Risque pluie",
+      "Prob. lluvia"
+    ],
+    "Route": [
+      "Trajet",
+      "Ruta"
+    ],
+    "Dest": [
+      "Dest.",
+      "Dest."
+    ],
+    "Forecast expired": [
+      "Prévisions expirées",
+      "Pronóstico caducado"
+    ],
+    "No forecast synced": [
+      "Aucune météo reçue",
+      "Sin pronóstico"
+    ],
+    "Weather is off": [
+      "Météo désactivée",
+      "Tiempo desactivado"
+    ],
+    "Sync from Link to update": [
+      "Synchronisez via Link",
+      "Sincroniza con Link"
+    ],
+    "Enable in ClioPlay Link": [
+      "Activer dans ClioPlay Link",
+      "Activar en ClioPlay Link"
+    ],
+    "Software update": [
+      "Mise à jour",
+      "Actualizar software"
+    ],
+    "Waiting for Bluetooth": [
+      "Attente du Bluetooth",
+      "Esperando Bluetooth"
+    ],
+    "Receiving software": [
+      "Réception en cours",
+      "Recibiendo software"
+    ],
+    "Verifying software": [
+      "Vérification en cours",
+      "Verificando software"
+    ],
+    "Saving software": [
+      "Enregistrement en cours",
+      "Guardando software"
+    ],
+    "Saved. Restart the car": [
+      "Enregistré. Redémarrez le véhicule",
+      "Guardado. Reinicia el coche"
+    ],
+    "Update stopped": [
+      "Mise à jour arrêtée",
+      "Actualización detenida"
+    ],
+    "OK to install / Back to cancel": [
+      "OK pour installer / Retour pour annuler",
+      "OK para instalar / Atrás para cancelar"
+    ],
+    "Stay parked. Keep ignition on": [
+      "Restez garé. Gardez le contact",
+      "No circules. Mantén el contacto"
     ]
   },
   "language_names": {

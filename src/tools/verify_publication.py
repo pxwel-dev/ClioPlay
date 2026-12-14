@@ -132,6 +132,21 @@ def verify_previews(source, readme, retained=None):
             for name, report in previews.items()}
 
 
+def verify_update_demo(source):
+    # The offline browser capture is independent of retained map previews.
+    demo = source / 'docs/demo'
+    path = demo / 'v500-bluetooth-update.gif'
+    report = json.loads((demo/'update-demo.json').read_text())
+    inputs = ('clio843/src/update/screen.h', 'clio843/font.bin',
+              'docs/demo/trips-empty-layout.gif', 'tools/render_update_demo.py')
+    if (report['inputs'] != {key: sha(source/key) for key in inputs}
+            or report['sha256'] != sha(path) or report['transport'] != 'simulated'
+            or path.read_bytes()[:10] != b'GIF89a'+struct.pack('<HH',480,272)
+            or report['frames'] < 2 or not 0 < report['duration_ms'] <= 15000):
+        raise ValueError('Stale Bluetooth walkthrough. Run tools/render_update_demo.py')
+    return {key: report[key] for key in ('frames','duration_ms','transport')}
+
+
 def verify_tree(folder, retained_previews=None):
     folder = Path(folder)
     source = folder / 'src'
@@ -152,6 +167,7 @@ def verify_tree(folder, retained_previews=None):
     paths = [folder / name for name in managed] if managed else [p for p in folder.rglob('*') if p.is_file()]
     vendor_hashes = {digest for _, digest in VENDOR.values()}
     forbidden = {'history.dat', 'history.prev.dat', 'mobility.dat', 'mobility.tmp', 'mobility-places.dat', 'mobility-places.tmp', 'mobility-ml.dat', 'mobility-ml.tmp', 'mobility-intel.dat', 'mobility-intel.tmp', 'gpslast.dat', 'bond.dat', 'recent.dat', 'trip.dat', 'faves.dat', 'audlast.dat',
+                 'a6.dat', 'a6.bak', 'a6.tmp', 'a6.rev', 'a7.dat', 'a7.bak', 'a7.rev', 'wxh.rev', 'wx2.dat', 'wx2.tmp',
                  'ttsystem', 'PNDNavigator', 'vehicledaemon'}
     for path in paths:
         cursor=folder
@@ -205,6 +221,7 @@ def verify_tree(folder, retained_previews=None):
             'bootstrap': 'default scripts, focusd, hidd and extracted AUX verified',
             'vendor_and_personal_data': 'excluded from managed publication files',
             'framebuffer_previews': preview_report,
+            'bluetooth_walkthrough': verify_update_demo(source),
             'framebuffer_preview_provenance': retained_previews or 'matches current renderer',
             'git_publication': verify_git_candidates(folder, managed) if managed else 'staged export; no Git index',
             'hardware': 'not tested'}

@@ -29,6 +29,16 @@
 **/mobility-ml.tmp
 **/mobility-intel.dat
 **/mobility-intel.tmp
+**/a6.dat
+**/a6.bak
+**/a6.tmp
+**/a6.rev
+**/a7.dat
+**/a7.bak
+**/a7.rev
+**/wxh.rev
+**/wx2.dat
+**/wx2.tmp
 **/cswmap.ini
 /csw
 /vstat

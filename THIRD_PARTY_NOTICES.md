@@ -74,3 +74,12 @@ contributed by bobczan through [Renatka](https://github.com/bobczan/Renatka) and
 (see LICENSE). The original source-only `cswd.c` / `vstatd.c`, diagnostic tools
 and hardware notes are retained as references. ClioPlay integrates both readers
 into `clio040`; it does not build or launch those additional helpers.
+
+### Bluetooth update verification
+
+- Monocypher 4.0.2 and its optional Ed25519 module, distributed under the
+  BSD-2-Clause option. See clio843/src/update/LICENCE.md and the source
+  notices. Source https://monocypher.org/download/monocypher-4.0.2.tar.gz
+- Mark Adler's puff 2.3 from zlib 1.3.1, adapted for freestanding ARM and
+  watchdog servicing. See clio843/src/update/puff.h for the licence.
+  Source https://zlib.net/fossils/zlib-1.3.1.tar.gz

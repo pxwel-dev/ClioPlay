@@ -8,7 +8,8 @@
 #ifndef CLIO_QR_SYNC_H
 #define CLIO_QR_SYNC_H
 
-#define QR_SYNC_MAX_BYTES 1400
+#define QR_SYNC_LEGACY_BYTES 1400
+#define QR_SYNC_MAX_BYTES 1655 /* 1400 + 252 byte payload + 3 byte TLV; <=24 frames */
 #define QR_SYNC_CHUNK_BYTES 69
 #define QR_SYNC_MAX_FRAMES 24
 
@@ -151,7 +152,7 @@ static void qr_put_bytes(u8* dst, int* pos, int cap, const u8* src, int n){
  for(int i = 0; i < n; i++) dst[(*pos)++] = src[i];
 }
 static int qr_append_tlv(u8 tag, const u8* body, int blen){
- if(blen < 0 || qr_sync_len + 3 + blen + 2 > QR_SYNC_MAX_BYTES) return 0;
+ if(blen < 0 || qr_sync_len + 3 + blen + 2 > (tag==0x0b?QR_SYNC_MAX_BYTES:QR_SYNC_LEGACY_BYTES)) return 0;
  qr_sync_buf[qr_sync_len++] = tag;
  qr_sync_buf[qr_sync_len++] = (u8)(blen & 0xff);
  qr_sync_buf[qr_sync_len++] = (u8)((blen >> 8) & 0xff);
@@ -376,14 +377,17 @@ static void qr_sync_build_insights(u8* sec, int* slen, int cap){
  *slen = p;
 }
 
+#include "forecast_regions.h"
+#include "intelligence_sync.h"
 static int qr_sync_build(void){
  qr_sync_len = 0;
+ u32 snapshot_now=hud_now_ms();
  u8 maj = 0, min = 0, pat = 0;
  qr_parse_version(&maj, &min, &pat);
  s16 la0 = 0, la1 = 0, lo0 = 0, lo1 = 0;
  qr_map_bbox(&la0, &la1, &lo0, &lo1);
  u8 flags = (u8)((mapok ? 1u : 0u) | (display_imperial() ? 2u : 0u) |
-                 (ni_history_enabled() ? 4u : 0u) | (clock_valid ? 8u : 0u));
+                 (ni_history_enabled() ? 4u : 0u) | (clock_valid ? 8u : 0u) | 16u | 64u | 128u | (MAP_ANTIALIAS ? 0u : 32u));
  u8 packed_prefs[12];
  clio_prefs_pack(packed_prefs);
 
@@ -402,8 +406,31 @@ static int qr_sync_build(void){
  qr_put_s16(qr_sync_buf, &qr_sync_len, QR_SYNC_MAX_BYTES, lo0);
  qr_put_s16(qr_sync_buf, &qr_sync_len, QR_SYNC_MAX_BYTES, lo1);
  qr_put_bytes(qr_sync_buf, &qr_sync_len, QR_SYNC_MAX_BYTES, packed_prefs, 12);
+ /* Versioned preference extensions, ahead of optional large sections. Old
+  * readers skip unknown TLVs; the legacy 12-byte prefs stay identical. */
+ {u8 wx[2]={1,(u8)!pref.weather_off};(void)qr_append_tlv(0x0a,wx,2);}
+ {u16 st=(u16)sleep_timeout_clamp(pref.sleep_timeout);
+  u8 ni[8]={1,
+   (u8)((pref.nav_autonomy&3)|(pref.nav_auto_dest?4:0)|(pref.nav_auto_traffic?8:0)|(pref.nav_auto_usual?16:0)|(pref.fast_wake?32:0)),
+   (u8)display_brightness_clamp(display_brightness[0]),
+   (u8)display_brightness_clamp(display_brightness[1]),
+   (u8)display_contrast_clamp(display_contrast[0]),
+   (u8)display_contrast_clamp(display_contrast[1]),
+   (u8)(st&0xff),(u8)((st>>8)&0xff)};
+  (void)qr_append_tlv(0x0e,ni,8);}
 
  static u8 sec[640];
+ /* Forecast inventory and route samples have priority over optional history. */
+ if(!pref.weather_off){u8 inv[12];forecast_inventory_summary(inv,snapshot_now);(void)qr_append_tlv(0x0d,inv,12);}
+ /* Optional weather-only current-leg public regions. Existing QR insights
+  * remain unchanged; historical weather regions are deliberately not exported. */
+ {struct WxRegion r[16];unsigned n=wx_route_regions(r);int p=0;
+  if(n){qr_put_u8(sec,&p,sizeof(sec),1);qr_put_u8(sec,&p,sizeof(sec),(u8)n);
+   for(unsigned i=0;i<n;i++){qr_put_s16(sec,&p,sizeof(sec),r[i].lat);qr_put_s16(sec,&p,sizeof(sec),r[i].lon);}
+   (void)qr_append_tlv(0x09,sec,p);
+  }
+ }
+
  /* TLV 0x07 v1: signed calendar offset in days and serials for the most
   * recent learned journeys in the same order as 0x04. No raw epoch rewrite. */
  {
@@ -444,7 +471,7 @@ static int qr_sync_build(void){
   int rem = trip.count - trip.active_idx;
   if(rem > TRIP_MAX_TARGETS) rem = TRIP_MAX_TARGETS;
   u32 leg0_m = route_status == R_READY ? sat_add32(route_path_m(), atlas_future_m) : 0;
-  u32 leg0_ds = route_status == R_READY ? sat_add32(traffic_remaining_cost(), atlas_future_cost) : 0;
+  u32 leg0_ds = route_status == R_READY ? route_prediction(snapshot_now).total_ds : 0;
   u32 fut_m = trip_plan_future_dist_m();
   u32 fut_ds = trip_plan_future_cost_ds();
   if(fut_ds == ROUTE_INF) fut_ds = 0;
@@ -476,7 +503,7 @@ static int qr_sync_build(void){
  /* Section 0x04: Driving Insights (mobility.h + mobility_ml.h) before Recents
   * so insights are guaranteed a budget even with 25 favourites. */
  if(ni_history_enabled() && mob.n > 0){
-  int avail = QR_SYNC_MAX_BYTES - qr_sync_len - 5;
+  int avail = QR_SYNC_LEGACY_BYTES - qr_sync_len - 5;
   if(avail > 560) avail = 560;
   if(avail >= 64){
    int slen = 0;
@@ -487,7 +514,7 @@ static int qr_sync_build(void){
 
  /* Section 0x05: Last-Trip Receipt (ClioPlay v4.0 Trip Summary + QR Sync). */
  {
-  int avail = QR_SYNC_MAX_BYTES - qr_sync_len - 5;
+  int avail = QR_SYNC_LEGACY_BYTES - qr_sync_len - 5;
   if(avail > 96) avail = 96;
   if(avail >= 40){
    int rlen = ts_encode_tlv05(sec, avail);
@@ -497,7 +524,7 @@ static int qr_sync_build(void){
 
  /* Section 0x03: Recents (up to 10, trimmed to remaining byte budget). */
  if(nrecents > 0){
-  int avail = QR_SYNC_MAX_BYTES - qr_sync_len - 5;
+  int avail = QR_SYNC_LEGACY_BYTES - qr_sync_len - 5;
   if(avail > 320) avail = 320;
   if(avail >= 16){
    int p = 1;
@@ -517,6 +544,26 @@ static int qr_sync_build(void){
   }
  }
 
+ /* Append after all legacy sections: their original 1400-byte budget is
+  * unchanged. Maximum enlarged bundle fits the existing 24-frame limit. */
+ {int n=intelligence_sync_encode(sec,snapshot_now);if(n)(void)qr_append_tlv(0x0b,sec,n);}
+ /* Optional TLV 0x0f v1: per-class cold-weather pace (<=3 C) from CAN sensor.
+  * Emitted only when history is enabled and at least one class has >= 3 drives. */
+ if(ni_history_enabled()){
+  int has_cold=0;
+  for(int c=0;c<MOB_ML_CLASSES;c++)if(mob_ml.road_cls[c].cold_count>=3u&&mob_ml.road_cls[c].cold_ratio_q8>=128u&&mob_ml.road_cls[c].cold_ratio_q8<=640u){has_cold=1;break;}
+  if(has_cold){
+   int p=0;
+   qr_put_u8(sec,&p,sizeof(sec),1);
+   for(int c=0;c<MOB_ML_CLASSES;c++){
+    u16 cc=mob_ml.road_cls[c].cold_count;
+    u16 rq=(cc>=3u&&mob_ml.road_cls[c].cold_ratio_q8>=128u&&mob_ml.road_cls[c].cold_ratio_q8<=640u)?mob_ml.road_cls[c].cold_ratio_q8:0;
+    qr_put_u8(sec,&p,sizeof(sec),(u8)(cc>255u?255u:cc));
+    qr_put_u16(sec,&p,sizeof(sec),rq);
+   }
+   (void)qr_append_tlv(0x0f,sec,p);
+  }
+ }
  /* 2-byte trailing CRC-16-CCITT (LE). */
  u16 crc = qr_crc16(qr_sync_buf, qr_sync_len);
  qr_put_u16(qr_sync_buf, &qr_sync_len, QR_SYNC_MAX_BYTES, crc);
@@ -574,6 +621,10 @@ static void qr_pill_dismiss(void){
  qr_pill_bt_ack = 0;
  qr_pill_serial++;
 }
+
+/* Abort an in-flight optical snapshot when its learning permission or
+ * weather data is revoked. Already scanned phone copies require resync. */
+static void qr_privacy_invalidate(void){qr_pill_dismiss();qr_sync_len=qr_pill_total=0;memzero(qr_sync_buf,sizeof(qr_sync_buf));memzero(qr_pill_frame_text,sizeof(qr_pill_frame_text));memzero(&qr_pill_mat,sizeof(qr_pill_mat));}
 
 static int phone_qr_command(char sub, u32 arg){
  if(sub == 'S'){

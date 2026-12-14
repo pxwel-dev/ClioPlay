@@ -18,7 +18,7 @@ def sha(path):
  return h.hexdigest()
 
 def inputs(published_reports):
- from build_ui import inspect_elf
+ from build_ui import inspect_elf, require_active_intelligence
  from release_version import check as check_release_version
  check_release_version(ROOT)
  files={};reports={};report_paths={};expected={}
@@ -27,6 +27,9 @@ def inputs(published_reports):
   if published_reports or not report.is_file():report=ROOT/'build-reports'/f'{name}.build.json'
   report_paths[name]=report
   data=json.loads(report.read_text());binary=ROOT/'clio843'/name
+  if any(flag.startswith(('-DCLIO_EXPERIMENTAL_', '-DCLIO_INTELLIGENCE_VALIDATION')) for flag in data.get('compile_flags',[])):
+   raise ValueError('Validation/experimental build cannot be published: '+name)
+  if name=='clio040':require_active_intelligence(data)
   if inspect_elf(binary)['sha256']!=data['sha256'] or sha(ROOT/'clio843'/name)!=data['sha256']:
    raise ValueError('Compile and install the current program first: '+name)
   for rel,digest in data['inputs'].items():

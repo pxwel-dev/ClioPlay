@@ -1,32 +1,20 @@
-# Intelligent Navigation
+# Intelligent Navigation 2.0
 
-ClioPlay learns typical destinations, road travel times and familiar routes on
-the head unit, including journeys without guidance. It works offline with your
-installed maps. It does not receive live traffic information; traffic warnings
-and estimated savings describe patterns learned from earlier journeys, not
-current incidents or closures.
+ClioPlay learns your typical destinations, road travel times, weather pace patterns and familiar routes directly on the head unit, including journeys without guidance. Routing and learning work offline with your installed maps; ClioPlay does not use a live traffic provider, so traffic warnings and estimated savings reflect patterns learned from your completed journeys rather than current incidents or closures.
 
 ## Getting started
 
-Intelligent Navigation is enabled by default in v4.5.0. On a fresh installation
-or the first upgrade from the earlier opt-in settings, ClioPlay presents a
-one-time notice when the driving map is idle and fresh GPS observations confirm
-that the car is stationary.
-Choose **Continue** to keep the selected settings, or **Driving settings** to
-open **Settings → Intelligent Navigation** and customise or disable learning.
-Return to the driving map to acknowledge the notice. New history recording and
+Intelligent Navigation is enabled by default in v5.0. On first use, ClioPlay
+presents a one-time notice when the driving map is idle and fresh GPS
+observations confirm that the car is stationary. Press **OK** on **Continue** to
+acknowledge and dismiss the notice (you can customise or disable learning at any
+time in **Settings → Intelligent Navigation**). New history recording and
 history-dependent assistance wait for acknowledgement. If the car moves or GPS
 becomes unavailable, the notice is deferred until another stationary opportunity.
 
-The upgrade enables learning, suggestions, diversions and Intelligent autonomy
-once; it preserves existing history, saved places, trips and unrelated settings.
-Earlier preferences did not distinguish an untouched default from a deliberate
-opt-out, so check these settings if you previously disabled learning. Choices
-made after the migration are retained on subsequent updates.
-
 | Setting | Effect |
 | --- | --- |
-| Learn driving history | Master switch for local recording and history-dependent assistance. Off retains the stored history without using it for assistance. |
+| Learn driving history | Master switch for local recording and history-dependent assistance. Off retains legacy raw history but revokes the new A6/A7 models and habitual weather; no history-dependent assistance. |
 | Navigation autonomy | **Manual:** learn without proactive offers. **Assisted:** timed invitations and passive route choices. **Intelligent (default):** additionally allows automatic actions when confidence and safety checks pass. |
 | Destination suggestions | Controls learned destination, favourite, stop and parking invitations. |
 | Intelligent diversions | Controls historical traffic warnings and familiar or traffic route alternatives. |
@@ -35,8 +23,8 @@ made after the migration are retained on subsequent updates.
 
 All controls are available using the remote or physical console. Ordinary
 manual navigation works without history. There is no requirement to use a phone
-or sign in. ClioPlay Link can explicitly sync driving summaries when learning
-is enabled; its existing settings transport is unchanged.
+or sign in. ClioPlay Link can explicitly sync driving summaries and all seven
+Intelligent Navigation preferences between the phone and head unit.
 
 ## Destinations and optional stops
 
@@ -48,13 +36,12 @@ explicitly promoted. **BACK to cancel** is shown for 30 seconds once guidance is
 ready. Manual trip commands always take precedence, and a contradictory
 trajectory can withdraw inferred guidance.
 
-Invitations show **OK to review**, or **BACK to review** in BT CTRL (including
-physical console BACK); OK remains play/pause in BT CTRL. The numeric countdown
-starts when the invitation is presented and expires after 30 seconds without
-interaction. The same candidate cannot restart the timer in that session.
-Ignoring an invitation is not a rejection. Explicitly rejecting a reviewed
-suggestion suppresses that candidate for the session. A stale or changed
-suggestion cannot be applied.
+Invitations show **OK to review** with a numeric countdown of up to 30 seconds,
+starting when the invitation is presented. Press **OK** to review, or leave it
+to expire cleanly without interaction. The same candidate cannot restart the
+timer in that session. Ignoring an invitation is not a rejection. Explicitly
+rejecting a reviewed suggestion suppresses that candidate for the session. A
+stale or changed suggestion cannot be applied.
 
 - **Familiar destinations:** review the suggested destination, then choose Yes
   to start a normal trip or No to decline. Named nearby Favourites, Recents,
@@ -105,13 +92,40 @@ displaced section, afterwards it requests legal guidance from the actual
 position. No turn-back is forced. Ordinary **MAP → Trip** itinerary planning
 and manual route alternatives remain available independently of this system.
 
+## Personalised ETA+ and route previews
+
+Completed drives supply learning evidence even without active guidance. The unified historical model (`A6`) shares road-class and nominal-duration knowledge across compatible maps, covering eight road classes and three duration contexts per class. Brief GPS interruptions can be recovered (`G2C` / `G8e`) when timing and trajectory evidence qualify, without inventing missing individual road timings.
+
+The **ETA+** label on the Carminat HUD and **Maps → Trip** drawer indicates that the integrated personalised estimate is active. It requires a current matching route and at least 80% exact-context nominal-duration coverage; otherwise ordinary navigation supplies the ETA. During a drive, live journey adaptation (`J2`) responds to consistent recent pace observations, and weather-conditioned learning (`A7`) applies supported forecast pace adjustments. A qualifying live correction takes precedence over weather correction for each road group so they are never compounded. Arrival times remain estimates, not guarantees.
+
+The **Maps → Trip** drawer shows remaining distance, arrival estimates and itinerary stops, and **MAP** consistently offers up to three distinct legal route alternatives across both single-region and cross-region journeys. Intelligent mode can choose a fresh single-leg alternative automatically if its estimated saving is at least 30 seconds, while manual and saved choices, resumed trips and road restrictions always take priority.
+
+## Adaptive and Habitual Weather
+
+Manage **Adaptive weather** and **Habitual weather** in **ClioPlay Link → Settings → Car → Weather**. Use **Sync to Car** to send forecasts and apply changes to Adaptive weather. Carminat uses the forecasts it receives for the HUD display and weather-conditioned ETA+; driving history, ETA+, destination suggestions and learned diversions continue to work in the car without a phone. Switching off Adaptive weather stops forecast requests in Link immediately, and the next sync switches off weather on the car and clears cached forecasts and weather-conditioned learning while keeping your general driving model intact.
+
+Link requests forecasts in the foreground during sync. [Open-Meteo](https://open-meteo.com/en/terms) receives approximate public sampling regions of around 5 km for route weather and 20 km for habitual weather, along with the phone's IP address and request time. The compact `H2` cache on the car retains up to 16 forecast points over a 24-hour horizon, subject to freshness, coverage and a trusted clock. Regular route forecasts work with Habitual weather off.
+
+The HUD weather icon uses supported local forecast information, paired with a subtle weather rim tint on the clock pill during rain, frost, fog or storms. Press the **Right soft key** to expand the top-right **Weather Panel** across three saved sizes focused on your vehicle's location — **Compact (`50 px`)** showing precipitation, wind and visibility, **Medium (`88 px`)** adding `+1h / +2h / +3h`, and **Full (`126 px`)** adding `+4h / +5h / +6h` (or a clear re-sync reminder if the forecast has expired or is off). While open, press **Up** to switch between Weather and GPS, and **Down** to resize the active panel. Proactive on-road weather alerts announce approaching route hazards or local deterioration in the top-left status pill, while **MAP / Trip** shows destination arrival weather (`~°C`) in the top destination pill when it differs meaningfully from current weather and per stop in the Trip drawer. On units without Bluetooth hardware (`hw_bluetooth=0`), weather features and the Weather panel are hidden completely. Actual vehicle ambient temperature always takes priority; a forecast estimate appears in the same position with a `~` prefix only when no vehicle sensor reading is available, and is kept separate from vehicle sensor measurements. Missing forecast data is displayed as unknown rather than assuming clear conditions.
+
+### Refreshing and managing forecast data
+
+Sending a new route includes its forecast automatically. To refresh forecasts for a route already calculated on the car, scan **Car → Sync from Car** while parked to bring in its coarse route regions, then choose **Sync to Car**. Under **Manage forecast data**, **Remember forecasts on this phone** (off by default) keeps coarse route forecasts between visits, and **Clear car forecast** queues a separate car cache clear for the next sync. If Link cannot verify existing route forecasts on the car, it asks before replacing them.
+
+### Habitual weather (optional)
+
+Turn on **Habitual weather** in **Link → Settings → Car → Weather** and tap **Sync to Car**. The same sync sends the forecasts. Link selects up to eight approximate 20 km public areas using saved Home and Work plus destinations visited or sent on at least three separate days in the past 30 days. Turning Habitual weather off stops new requests and clears stored route days; existing habitual forecasts on the car expire naturally or give way to regular route forecasts.
+
+## Reading Driving Insights in Link
+
+Use **Car → Sync from Car** to update **Driving Insights**. Everything on the **Car** tab reflects cumulative, long-term driving history: total distance, drive count, time driven, longest drive, weekly and time-of-day rhythm charts, learned driving pace per road type, summary badges, frequent places and repeat slowdown hotspots. Tap any road type under **Learned driving pace** to view its normalised confidence progress and the weather condition that impacts your pace most on that road type — comparing Rain / reduced visibility, Adverse conditions and per-road-class Cold (`≤3°C`) from the vehicle ambient sensor (or showing a quiet learning indicator while Adaptive weather is still gathering drives). The combined chronological drive list lives in **Places → Recent**.
+
 ## Other learned assistance
 
 | Feature | Behaviour |
 | --- | --- |
-| ETA calibration | Personal road-class and cold-weather timing adjustments; uncertainty ranges when estimated spread is significant. |
+| ETA+ calibration | Supported **ETA+** combines unified road-class and duration learning (`A6`) with live journey adaptation (`J2`) or weather-conditioned pace (`A7`) per road group; ordinary ETA remains the fallback when coverage does not qualify. |
 | Recurring trip chains | Previous completed journey and dwell duration help distinguish errands from longer stays; repeated stops can support invitations. |
-| Adaptive Auto-zoom | Sustained manual zoom overrides can adjust a speed band's zoom after consistent journeys; an opposite sustained override returns it toward neutral. |
 | Nearby preferences | Frequently visited or chosen fuel, parking and hospital POIs receive a modest ranking boost. |
 | Usual parking | Repeated parking near a destination or mapped parking POI can support a later review invitation. |
 | Slowdown alerts | Repeat sharp-braking locations can produce direction-specific frequent or cold-weather slowdown warnings. Smooth passes and age reduce stale evidence. |
@@ -168,12 +182,14 @@ checksums and atomic saves.
 | `mobility-places.dat`, `mobility-places.tmp` | Frequent-place invitation record. |
 | `mobility-ml.dat`, `mobility-ml.tmp` | Companion learning model (MML1). |
 | `mobility-intel.dat`, `mobility-intel.tmp` | Confidence and contextual branch evidence (MNI1). |
+| `a6.dat`, `a6.bak`, `a6.rev` | Unified historical learner and revocation marker. |
+| `a7.dat`, `a7.bak`, `a7.rev` | Explicit weather-conditioned learner and revocation marker. |
+| `wx2.dat`, `wx2.tmp`, `wxh.rev` | Forecast cache, candidate and habitual revocation marker. |
 
 Raw records are 28 bytes, approximately 101 kB per recorded hour. The log
 rotates at the next session after about 32 MiB, with an absolute 64 MiB cap per
 file (at most two files). Model and working buffers have fixed capacities.
-Software-only updates retain the history. Geometry fingerprints preserve
-compatible road profiles across map changes; raw traces can be replayed offline
+Software-only updates retain the history. The new general A6 model is shared across compatible maps; geometry fingerprints remain relevant to legacy graph-dependent road profiles; raw traces can be replayed offline
 against rebuilt maps. A failed or corrupt aggregate is not automatically replayed
 on the head unit.
 

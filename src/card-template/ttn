@@ -1,6 +1,6 @@
 #!/bin/sh
 # ClioPlay bootstrap.
-CLIOPLAY_VERSION=4.5.3
+CLIOPLAY_VERSION=5.0.0
 # Persistent logs exist only when prefs.ini has debug=1.
 # Resolve the actual card before any executable, preference or log lookup.
 find_card(){
@@ -405,7 +405,33 @@ CLIO_SLEEP_EOF
   RAMBIN="$DIR"
   return 0
 }
-if stage_ram_runtime; then
+# Trial markers are consumed before launching any candidate. A reset before
+# the healthy UI promotes it leaves the previous active runtime selected.
+ota_load(){
+  SLOT=$(cat "$1" 2>/dev/null)
+  case "$SLOT" in A|B) ;; *) return 1 ;; esac
+  printf '%s' "$SLOT" > /tmp/clupd.boot || return 1
+  "$SD/clio843/clio040"
+  RESULT=$?
+  rm -f /tmp/clupd.boot
+  [ "$RESULT" = 0 ] || return 1
+  chmod 755 "$DIR/clio040" "$DIR/clioa2dp" "$DIR/btstart.sh"
+}
+ota_select(){
+  rm -f /tmp/clupd.boot /tmp/clupd.trial /tmp/clupd.audio /tmp/clupd.arm
+  if [ -f "$CD/ota.test" ]; then rm -f "$CD/ota.test"; fi
+  if [ -f "$CD/ota.next" ] && mv "$CD/ota.next" "$CD/ota.test"; then
+    sync
+    if ota_load "$CD/ota.test" && cp "$CD/ota.test" /tmp/clupd.trial; then return 0; fi
+    rm -f "$CD/ota.test"
+    stage_ram_runtime || return 1
+  fi
+  if [ -f "$CD/ota.live" ]; then
+    ota_load "$CD/ota.live" || stage_ram_runtime || return 1
+  fi
+  return 0
+}
+if stage_ram_runtime && ota_select; then
   log "RAM RUNTIME STAGED ($RAMBIN)"
 else
   rm -rf /tmp/clioplay-bin /tmp/clramrun >/dev/null 2>&1

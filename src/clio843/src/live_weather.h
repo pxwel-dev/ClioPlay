@@ -25,14 +25,15 @@ static struct {
  s16 temp_c;
  u32 updated_ms,expires_ms;
  u32 banner_until;
- u8 banner_haz;
+ u8 banner_haz,h2_banner_cond;
  u32 haz_seen_ms[6];
+ u32 h2_alert_seen_ms[8];
  u32 serial;
  char summary[64];
 } lw_state;
 
 static int lw_valid(u32 now){
- return lw_state.valid&&time_before_u32(now,lw_state.expires_ms);
+ return hw_bluetooth_enabled&&!pref.weather_off&&lw_state.valid&&time_before_u32(now,lw_state.expires_ms);
 }
 static int lw_temp_c(void){return (int)lw_state.temp_c;}
 static u8 lw_cond(void){return lw_state.cond;}
@@ -53,12 +54,26 @@ static const char* lw_hazard_label(u8 haz_bit){
 
 static u8 lw_banner_icon_cond(void){
  u8 h=lw_state.banner_haz;
+ if(h==0x80u)return lw_state.h2_banner_cond;
  if(h&LW_HAZ_ICE)return LW_COND_ICE;
  if(h&LW_HAZ_SNOW)return LW_COND_SNOW;
  if(h&LW_HAZ_STORM)return LW_COND_STORM;
  if(h&LW_HAZ_FOG)return LW_COND_FOG;
  if(h&LW_HAZ_HEAVY_RAIN)return LW_COND_HEAVY_RAIN;
  return lw_state.cond;
+}
+static int lw_trigger_h2_banner(u8 cond,u8 haz_idx,const char*line,u32 now){
+ if(!hw_bluetooth_enabled||pref.weather_off||!line||!line[0]||haz_idx>=8u)return 0;
+ if(lw_state.h2_alert_seen_ms[haz_idx]&&(u32)(now-lw_state.h2_alert_seen_ms[haz_idx])<LW_HAZARD_COOLDOWN_MS)return 0;
+ if(cond>LW_COND_ICE)cond=LW_COND_CLOUD;
+ lw_state.h2_alert_seen_ms[haz_idx]=now?now:1u;
+ lw_state.banner_haz=0x80u;
+ lw_state.h2_banner_cond=cond;
+ lw_state.banner_until=now+LW_BANNER_MS;
+ hud_event_set(HUD_EVENT_WEATHER,line,HUD_WARNING);
+ hud_events[HUD_EVENT_WEATHER].left=LW_BANNER_MS;
+ lw_state.serial++;
+ return 1;
 }
 
 static void lw_format_hazard_line(char*out,unsigned cap,u8 haz_bit){
@@ -74,6 +89,7 @@ static void lw_format_hazard_line(char*out,unsigned cap,u8 haz_bit){
 }
 
 static void lw_apply(u32 packed_a,s32 temp_c,u32 ttl_min,const char*summary,u32 now){
+ if(!hw_bluetooth_enabled)return;
  u8 cond=(u8)(packed_a&0xffu);
  u8 wind=(u8)((packed_a>>8)&0xffu);
  u8 vis=(u8)((packed_a>>16)&0xffu);
@@ -116,7 +132,7 @@ static void lw_dismiss_banner(void){
 }
 
 static int lw_banner_active(u32 now){
- return lw_valid(now)&&lw_state.banner_haz&&lw_state.banner_until&&time_before_u32(now,lw_state.banner_until);
+ return hw_bluetooth_enabled&&!pref.weather_off&&(lw_state.banner_haz==0x80u||lw_valid(now))&&lw_state.banner_haz&&lw_state.banner_until&&time_before_u32(now,lw_state.banner_until);
 }
 
 /* Subtle Q8 weather ETA multiplier (256 = 1.00x). */
@@ -180,6 +196,27 @@ static void lw_draw_icon(int x,int y,u8 cond,int alpha){
    if(aa){
     int ca=(aa*a+7)/15;
     if(ca>0)blend_pixel(x+col,y+row,ac,ca);
+   }
+  }
+ }
+}
+
+/* Monochrome-tinted weather icon for highlighted/selected rows so the glyph
+ * matches the highlighted text colour (C_ACTIVE_TEXT) in both Day and Night themes. */
+static void lw_draw_icon_mono(int x,int y,u8 cond,u16 col,int alpha){
+ if(alpha<=0)return;
+ if(cond>LW_COND_ICE)cond=LW_COND_CLOUD;
+ int a=alpha>15?15:alpha;
+ const u8*pm=lw_icon_primary[cond];
+ const u8*am=lw_icon_accent[cond];
+ for(int row=0;row<LW_ICON_SIZE;row++){
+  int off=row*LW_ICON_SIZE;
+  for(int col_i=0;col_i<LW_ICON_SIZE;col_i++){
+   int pa=pm[off+col_i],aa=am[off+col_i];
+   int m=pa>aa?pa:aa;
+   if(m){
+    int ca=(m*a+7)/15;
+    if(ca>0)blend_pixel(x+col_i,y+row,col,ca);
    }
   }
  }

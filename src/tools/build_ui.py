@@ -60,14 +60,31 @@ def inspect_elf(path):
                         for n in ('.text','.rodata','.data','.bss')}}
 
 
-def main():
+def parse_build_args(argv=None):
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--install', action='store_true', help='also install the executable into this version’s clio843 folder')
     ap.add_argument('--no-map-antialias',action='store_true',help='build the original map rasterizer as a performance fallback')
     ap.add_argument('--clang')
     ap.add_argument('--linker')
-    ap.add_argument('--out',type=Path,default=ROOT/'build/clio040')
-    a=ap.parse_args()
+    ap.add_argument('--out',type=Path,default=None)
+    a=ap.parse_args(argv)
+    if a.out is None:a.out=ROOT/'build/clio040'
+    return a
+
+
+def intelligence_flags(a):
+    """The selected v5 engine is the sole deployable configuration."""
+    return ['-DCLIO_ACTIVE_INTELLIGENCE=1']
+
+
+def require_active_intelligence(report):
+    flags=report.get('compile_flags',[])
+    if not isinstance(flags,list) or any(not isinstance(f,str) for f in flags) or [f for f in flags if f.startswith('-DCLIO_ACTIVE_INTELLIGENCE')]!=['-DCLIO_ACTIVE_INTELLIGENCE=1'] or any(f.startswith(('-DCLIO_EXPERIMENTAL_', '-DCLIO_INTELLIGENCE_VALIDATION')) for f in flags):
+        raise ValueError('Rebuild clio040 with the normal v5 intelligence configuration')
+
+
+def main():
+    a=parse_build_args()
     release_version.generate()
     release_version.check()
     import build_thin_coverage
@@ -82,6 +99,8 @@ def main():
     build_roundabout_icon.main()
     import build_keyboard_data
     build_keyboard_data.main([])
+    import build_update_filters
+    build_update_filters.main()
     import build_speed_defaults
     build_speed_defaults.main()
     import build_translations
@@ -93,14 +112,20 @@ def main():
                                       '/opt/homebrew/opt/llvm/bin/ld.lld'))
     out=a.out.expanduser().resolve();out.parent.mkdir(parents=True,exist_ok=True)
     # The iCloud conflict copy is unused; only ui_translations.h is included.
-    inputs=sorted(p for p in (ROOT/'clio843/src').rglob('*') if p.is_file() and 'recovered' not in p.parts and '__pycache__' not in p.parts and p.name not in ('.DS_Store','ui_translations 2.h'))+[Path(__file__).resolve(),ROOT/'VERSION',ROOT/'tools/release_version.py',ROOT/'tools/text_engine.py',ROOT/'tools/build_translations.py',ROOT/'tools/build_splash_icon.py',ROOT/'tools/build_keyboard_data.py',ROOT/'tools/build_speed_defaults.py',ROOT/'tools/build_roundabout_icon.py',ROOT/'tools/build_poi_icons.py',ROOT/'tools/build_weather_icons.py',ROOT/'tools/build_vehicle_icon.py',ROOT/'tools/build_thin_coverage.py',ROOT/'navigation-builder/tools/global_speeds.py',ROOT/'navigation-builder/data/speed-contexts.json']+sorted((ROOT/'locales').rglob('*.json'))
+    inputs=sorted(p for p in (ROOT/'clio843/src').rglob('*') if p.is_file() and 'recovered' not in p.parts and '__pycache__' not in p.parts and p.name not in ('.DS_Store','ui_translations 2.h'))+[Path(__file__).resolve(),ROOT/'VERSION',ROOT/'tools/release_version.py',ROOT/'tools/text_engine.py',ROOT/'tools/build_translations.py',ROOT/'tools/build_splash_icon.py',ROOT/'tools/build_keyboard_data.py',ROOT/'tools/build_speed_defaults.py',ROOT/'tools/build_update_filters.py',ROOT/'tools/build_roundabout_icon.py',ROOT/'tools/build_poi_icons.py',ROOT/'tools/build_weather_icons.py',ROOT/'tools/build_vehicle_icon.py',ROOT/'tools/build_thin_coverage.py',ROOT/'navigation-builder/tools/global_speeds.py',ROOT/'navigation-builder/data/speed-contexts.json']+sorted((ROOT/'locales').rglob('*.json'))
     before=hashlib.sha256(b''.join(str(p.relative_to(ROOT)).encode()+b'\0'+p.read_bytes() for p in inputs)).hexdigest()
     for source,destination in ((SOURCE,out),(ROOT/'clio843/src/cliospl.c',out.with_name('cliospl')),(ROOT/'clio843/src/clioa2dp.c',out.with_name('clioa2dp'))):
         with tempfile.TemporaryDirectory(prefix='clioplay-arm-build-') as tmp:
             obj=Path(tmp)/'native.o';binary=Path(tmp)/destination.name
             compile_flags=CFLAGS+['-ffunction-sections','-fdata-sections']+(['-DCLIO_UNICODE=1'] if source==SOURCE else [])+(['-DMAP_ANTIALIAS=0'] if a.no_map_antialias and source==SOURCE else [])
+            if source==SOURCE:compile_flags.extend(intelligence_flags(a))
             subprocess.run([clang,*compile_flags,'-c',str(source),'-o',str(obj)],check=True)
             extras=[str(text_engine.build('arm',clang))] if source==SOURCE else []
+            if source==SOURCE:
+                for unit in ('monocypher','monocypher-ed25519','puff'):
+                    extra=Path(tmp)/(unit+'.o')
+                    subprocess.run([clang,*compile_flags,'-c',str(source.parent/'update'/(unit+'.c')),'-o',str(extra)],check=True)
+                    extras.append(str(extra))
             subprocess.run([linker,*LDFLAGS,'--gc-sections',str(obj),*extras,'-o',str(binary)],check=True)
             report=inspect_elf(binary)
             if before!=hashlib.sha256(b''.join(str(p.relative_to(ROOT)).encode()+b'\0'+p.read_bytes() for p in inputs)).hexdigest():

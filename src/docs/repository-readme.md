@@ -4,9 +4,16 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## New in v4.5.0: Intelligent Navigation 2.0
+## New in v5.0.0: Intelligent Navigation 2.0 & Adaptive Weather
 
-ClioPlay learns your driving habits, familiar destinations, preferred routes and historical traffic patterns directly on the head unit, entirely offline.
+ClioPlay 5.0.0 brings **Intelligent Navigation 2.0** and **Adaptive Weather** together on the Carminat head unit, combining offline hierarchical learning, familiar destinations, historical traffic diversions and personalised **ETA+** with compact 24-hour route and habitual forecasts synced from ClioPlay Link.
+
+- **Personalised ETA+**: learns road-class and duration patterns across journeys (with GPS dropout recovery and live current-journey adaptation) and applies weather-conditioned pace adjustments when supported.
+- **Adaptive & Habitual Weather**: displays current weather, forecast temperature fallback (`~°C`) when no vehicle sensor is present, an expandable top-right **Weather Panel** focused on your vehicle's location across three saved sizes — **Compact (`50 px`)** with precipitation, wind and visibility, **Medium (`88 px`)** adding `+1h / +2h / +3h`, and **Full (`126 px`)** adding `+4h / +5h / +6h` — all fitting cleanly above lane guidance, subtle clock-pill weather rim tints, proactive on-road weather alerts, and Trips destination arrival weather (shown in the top destination pill when it differs meaningfully from current weather, and per stop in the Trip drawer) — managed in **ClioPlay Link → Settings → Car → Weather**. On units without Bluetooth hardware (`hw_bluetooth=0`), Bluetooth and weather features are hidden so the head unit stays clean and self-contained.
+- **Unified Remote & Console Controls**: identical driving-map controls across the Bluetooth remote and physical Renault console — **Left Soft** toggles **BT CTRL**, **Right Soft** toggles the expandable **Weather / GPS** panel (**Up** switches Weather ↔ GPS, **Down** cycles Full / Medium / Compact and saves each widget's size independently), a slim persistent **ETA+** pill remains visible while navigating, and **OK** reviews timed navigation invitations.
+- **Reliable three-option route preview**: **MAP** and **Trips** consistently offer three distinct legal route alternatives across both single-region and cross-region journeys, with a clean Trip drawer showing distance, **ETA+**, and itinerary stops.
+- **Bluetooth software updates** let you start a signed update from Link and confirm installation on the Carminat. [Watch the walkthrough](#update-from-your-phone)
+- **Unified Link sync**: full Carminat preferences (including Day/Night brightness & contrast, all four camera alert modes, Clock offset, Fast wake, Sleep timeout, and all seven **Intelligent Navigation** settings) sync bidirectionally between Carminat and ClioPlay Link, Driving Insights presents clean per-road cards with confidence and weather impact on tap, **Places → Recent** merges recent routes and completed drives into one seamless list, and the Navigate **Sync to Car** button remains available after sending for easy resends.
 
 Choose how much control ClioPlay has over your navigation through three progressively autonomous modes:
 
@@ -83,11 +90,22 @@ without a vertical side marker. [Display calibration](src/docs/personalisation.m
 
 Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The car's controls still handle volume. At the end of a drive, **Trip Summary** can show distance, time and speed. Scan its QR code with Link to keep a trip receipt on your phone. Turn on **Fast wake** in **Settings → System** to suspend the head unit at ignition-off for faster restarts. At the **Sleep timeout** (up to 7 days), the unit powers down fully if the ignition is still off. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
 
+## Update from your phone
+
+With the Bluetooth updater installed, park and use **Car → Sync from Car** in Link.
+When a compatible release is available, choose **Update over Bluetooth → Start transfer**.
+The Carminat opens the update screen automatically. After verification, check
+the version and press **OK** on the car. Wait for the saved message before restarting.
+
+![ClioPlay Link starts a Bluetooth update and the Carminat verifies and saves it](src/docs/demo/v500-bluetooth-update.gif)
+
+*Simulated, accelerated transfer with an example version.* [Setup, transfer and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
+
 ## Compatibility
 
 ClioPlay is built for the **non-live Carminat TomTom**. The main setup uses a non-Bluetooth radio with a CD player and either the Clio III remote or a physical console such as those in the Scénic III and Mégane III. The remote and console can be used together. Outside temperature is shown when the car supplies a compatible reading. [Console and temperature setup](src/README.md#physical-console-and-temperature-sources)
 
-Bluetooth hardware has been verified in non-live units controlled by a physical console without a Bluetooth remote. The tested Scénic III reported `hw_remote=0` and `hw_bluetooth=1`. We expect most, and possibly all, console-controlled non-live units to support ClioPlay's full Bluetooth features, including music, playback controls and phone sync. ClioPlay enables these features when the head unit reports `hw_bluetooth=1`. [Scénic III hardware evidence](src/docs/scenic-iii-hardware.md#hardware-evidence-and-validation)
+Bluetooth hardware has been verified in non-live units controlled by a physical console without a Bluetooth remote. The tested Scénic III reported `hw_remote=0` and `hw_bluetooth=1`. We expect most, and possibly all, console-controlled non-live units to support ClioPlay's full Bluetooth features, including music, playback controls, weather and phone sync. ClioPlay enables these features when the head unit reports `hw_bluetooth=1`, and hides Bluetooth and weather UI cleanly when `hw_bluetooth=0`. [Scénic III hardware evidence](src/docs/scenic-iii-hardware.md#hardware-evidence-and-validation)
 
 **CD** shows as **BT**, **AUX** stays wired, and FM, MW and LW keep their radio labels. If the radio does not report its source, ClioPlay uses Bluetooth as the default on equipped units. [Radio and Bluetooth behaviour](src/README.md#radio-and-bluetooth-source-selection)
 
@@ -98,7 +116,7 @@ SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.
 
-**Already using ClioPlay?** Choose Software-only update to keep compatible maps,
+**Upgrading an older card or updating from a computer?** Choose Software-only update to keep compatible maps,
 settings, saved places, Bluetooth pairings and driving history. Only Python 3.11+
 and card discovery are needed; no map toolchain. [Update guide](src/docs/updating.md)
 
@@ -125,12 +143,13 @@ backs up replaced files and leaves formatting to you. [Full installation guide](
 
 ## Use your remote or console
 
-- **MAP** opens the map with route options, restores Auto zoom, or returns to driving.
-- **MENU** opens Settings. **Settings → Bluetooth → Pair new phone** is available on Bluetooth-equipped units.
-- An arrow key opens Explore. Use **OK** to select a point on the map.
-- On the Bluetooth remote, press **OK** once on the driving map for road and journey information (or twice within four seconds for the GPS panel), and press **BACK** to toggle persistent **BT CTRL**.
+ClioPlay uses identical driving-map controls on both the Bluetooth remote and physical Renault consoles:
 
-On the console, **DEST** opens Explore directly, **INFO** toggles persistent **BT CTRL**, **REPEAT** toggles the GPS panel (and shows the road name and ETA when turned on), and **LIGHT** cycles the theme. Press the knob once for road and journey information, or turn it to zoom the map or scroll through a list. [Remote and console controls](src/README.md#remote-and-console-controls)
+- **MAP** opens the map hub (or route preview while navigating) and returns to driving. Open **MAP → Explore** to browse the map and pick a destination with **OK**.
+- **MENU** opens Settings. **Settings → Bluetooth → Pair new phone** is available on Bluetooth-equipped units.
+- **Left soft key** toggles **BT CTRL** (use **Left / Right** or the console knob to skip tracks and **OK** to play or pause).
+- **Right soft key** toggles the expandable top-right **Weather / GPS** panel (**GPS** only when `hw_bluetooth=0`); while open, **Up** switches between **Weather** and **GPS** and **Down** cycles the active panel's size (**Full → Medium → Compact**), saving each widget's size independently.
+- **OK** reviews a timed navigation invitation; **BACK** cancels or undoes active actions. [Remote and console controls](src/README.md#remote-and-console-controls)
 
 ## Status and development
 

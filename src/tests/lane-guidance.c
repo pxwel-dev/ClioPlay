@@ -106,8 +106,8 @@ static void test_gps_lane_clearance(void){
   now+=400;
   nav_man_m=180;
   hud_prepare(7,now,1);hud_driver_prepare(now);
-  if(gps_hud_mode()!=GPS_HUD_MEDIUM||hud_tween[HC_CLOCK].target.box.h!=GPS_HUD_MEDIUM_H||!lg_hud_to)
-   fail("GPS must fold for lanes and the full-size next-turn pill");
+  if(gps_hud_mode()!=GPS_HUD_FULL||hud_tween[HC_CLOCK].target.box.h!=GPS_HUD_FULL_H||!lg_hud_to)
+   fail("full widget (126 px) must fit above lanes and full-size next-turn pill without collapsing");
   for(u32 t=0;t<=320;t+=16){
    struct HudBox clock=hud_pose(&hud_tween[HC_CLOCK],now+t),lane=lg_hud_pose(now+t);
    struct HudBox next=hud_pose(&hud_tween[HC_TURN_NEXT],now+t);
@@ -119,7 +119,7 @@ static void test_gps_lane_clearance(void){
   now+=400;
   nav_next_type=MAN_LEFT;
   hud_prepare(7,now,1);hud_driver_prepare(now);
-  if(gps_hud_mode()!=GPS_HUD_MEDIUM||!lg_hud_to)fail("normal next-turn pill also needs lane clearance");
+  if(gps_hud_mode()!=GPS_HUD_FULL||!lg_hud_to)fail("full widget must also stay expanded above normal next-turn pill + lanes");
   now+=400;
   pref.top_swap=!left;
   hud_prepare(7,now,1);hud_driver_prepare(now);

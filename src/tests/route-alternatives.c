@@ -83,9 +83,14 @@ static void test_unified_hub_and_smooth_transitions(void){
  struct HudBox status_before=hud_status_pose(now);
  assert(status_before.a==256);
 
- /* 1. Driving -> Direct Explore (D-pad nudge): ALL nav pills fade smoothly (no hard cut!),
-  * GPS HUD smoothly collapses 148 -> 27 px, HC_STATUS hands off into rp_pill! */
+ /* 1. Driving: UP switches Right Pane (Weather <-> GPS) and does NOT enter Explore;
+  * direct Explore entry still fades ALL nav pills smoothly, collapses Right Pane 148 -> 27 px,
+  * and hands HC_STATUS off into rp_pill! */
+ int pane_before=pref.right_pane;
  key_handle(K_UP);
+ assert(!rp_active&&!freecam&&pref.right_pane!=pane_before);
+ pref.right_pane=pane_before;
+ rp_open_explore_direct(now);
  assert(rp_active&&rp_mode==RP_MODE_EXPLORE&&freecam);
  hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);rp_prepare(now);
  assert(gps_hud_mode()==GPS_HUD_MIN&&hud_tween[HC_CLOCK].target.box.h==27);
@@ -194,7 +199,7 @@ static void test_preview_ui_and_flows(void){
  trip_legs[1]=(struct TripLeg){TLEG_READY,5498000,-160000,5499500,-155000,1200,4500,0,2};
 
  rp_arm(RP_REASON_START,0);
- menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now-320u);
+ menu_open(P_SOURCE,0,now-320u);
  gps.hour=13;gps.min=35;
  hud_clock_prepare(now-320u);
  struct HudBox clock=hud_pose(&hud_tween[HC_CLOCK],now);
@@ -383,8 +388,8 @@ static void test_preview_ui_and_flows(void){
  assert(rp_key(K_ENTER,now+11600u)&&rp_active&&trip.active&&rp_reason==RP_REASON_BROWSE);
  assert(rp_key(K_MAP,now+11700u)&&!rp_active&&trip.active);
 
- /* Verify Settings -> Navigation has 8 rows including all 3 Avoid toggles. */
- assert(settings_groups[2].count==8&&settings_row(P_SET_NAV,4)==19&&settings_row(P_SET_NAV,5)==20&&settings_row(P_SET_NAV,6)==21&&settings_row(P_SET_NAV,7)==23);
+ /* Verify Settings -> Navigation has 7 rows (Auto zoom retired) including all 3 Avoid toggles. */
+ assert(settings_groups[2].count==7&&settings_row(P_SET_NAV,3)==19&&settings_row(P_SET_NAV,4)==20&&settings_row(P_SET_NAV,5)==21&&settings_row(P_SET_NAV,6)==23);
  hud_capture_clock=0;
 }
 
@@ -410,8 +415,7 @@ static void test_multileg_preview(void){
  trip.count=3;
  save_trip();trip_request_route();finish_route_blocking();
  assert(route_status==R_READY);
- menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);
- key_handle(K_ENTER);
+ rp_open_hub(now);
  trip_request_route();finish_route_blocking();
  assert(rp_active&&rp_future&&rp_leg==0);
  rp_key(K_DOWN,now);
@@ -438,8 +442,7 @@ static void test_multileg_preview(void){
  assert(!rp_draft_paths[1]&&!rp_draft_paths[2]&&!rp_show_confirm_button());
  assert(rp_key(K_MAP,now)&&!rp_active&&trip.active);
  /* Reopen, edit and dismiss. The saved selections and route geometry remain. */
- menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);
- key_handle(K_ENTER);
+ rp_open_hub(now);
  assert(rp_active);
  rp_key(K_DOWN,now);
  for(int i=0;i<100&&trip_plan_pending();i++)trip_plan_service_until(s_now_ms()+20u);
@@ -460,7 +463,7 @@ static void test_multileg_preview(void){
  /* A previously selected future leg is now active. Alternatives survive
   * confirming, switching back, and reopening from either entry point. */
  assert(rp_cached_valid()&&rp_cached_count>=2);
- menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);key_handle(K_ENTER);
+ rp_open_hub(now);
  int count=rp_count;
  assert(rp_active&&rp_leg==trip.active_idx&&count>=2&&rp_selected==0&&rp_applied==0&&!rp_show_confirm_button());
  assert(rp_alt[0].path_key==outbound);
@@ -476,7 +479,7 @@ static void test_multileg_preview(void){
  assert(rp_key(K_RIGHT,now)&&rp_selected==1);
  assert(rp_key(K_ENTER,now)&&rp_active&&trip_leg_choice(1)==changed);
  assert(rp_key(K_MAP,now)&&!rp_active&&trip.active&&rp_cached_valid());
- menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);key_handle(K_ENTER);
+ rp_open_hub(now);
  assert(rp_active&&rp_count==count&&rp_selected==0&&rp_alt[0].path_key==changed);
  assert(rp_key(K_BACK,now)&&!rp_active&&trip.active&&trip_leg_choice(1)==changed);
  set_pos(5498000,-160500,0);
@@ -507,18 +510,16 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
 
  /* Confirming the destination starts guidance and keeps the preview optional. */
  clear_trip();
- menu_open(P_TRIP,0,now);
  trip_itinerary_new("East City",5498000,-160500);
  assert(!trip.active&&trip_draft_valid&&trip_start_pending&&!rp_armed&&!rp_active);
  rp_service(now);
- assert(trip_start_calculating&&sheet_page==P_TRIP&&!rp_active);
+ assert(trip_start_calculating&&sheet_page==P_CLOSED&&!rp_active);
  key_handle(K_BACK);
  assert(sheet_page==P_CLOSED&&trip_start_calculating&&trip_draft_valid);
  trip_request_route();finish_route_blocking();
  assert(!rp_active&&!trip_manual_preview&&!trip_draft_valid&&route_status==R_READY&&sheet_page==P_CLOSED);
  assert((route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
- menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);
- key_handle(K_ENTER);
+ rp_open_hub(now);
  assert(rp_active&&rp_count>=2&&rp_selected==0&&rp_focus_zone==RP_ZONE_ROUTES&&!rp_show_confirm_button());
  key_handle(K_BACK);
  assert(!rp_active&&route_status==R_READY&&(route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
@@ -536,6 +537,7 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  assert((route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
  clear_trip();
 
+
  /* 1a. Direct start (set_destination / map point / phone) starts guidance
   * immediately without forcing Preview and populates rp_cached[] so Preview
   * trip opens instantaneously with CH Plateau alternatives. */
@@ -547,8 +549,7 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  u8 fl_mway=route_used_flags();
  assert((fl_mway&CPR_ARC_HAS_MWAY)!=0);
  /* Opening Preview trip reuses cached CH Plateau alternatives immediately! */
- menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);
- key_handle(K_ENTER);
+ rp_open_hub(now);
  assert(rp_active&&rp_count>=2);
  printf("  CH Plateau extracted %d alternatives (alt0=%u ds, alt1=%u ds)\n",rp_count,rp_alt[0].cost_ds,rp_alt[1].cost_ds);
  assert(rp_alt[1].cost_ds>=rp_alt[0].cost_ds);
@@ -565,11 +566,37 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
   * path: Carminat menus, map-point/set_destination, phone CLP3 trips, resumed
   * trips, off-route full reroutes, and multi-stop leg advances! */
  pref.learn_history=1;pref.diversions=0;
+ /* Populate all contexts in a controlled fixture, then extract real CH
+  * alternatives. The legacy selected path must remain unchanged. */
+ a6_runtime_clear();ni_notice_pending=0;a6_purge_pending=a6_store_fault=0;
+ assert(a6_init(&a6_runtime.model,a6_compat,A6_TOTAL));struct A6Journey aj;a6_begin(&a6_runtime.model,&aj);
+ for(u32 c=0;c<8;c++)for(u32 k=0;k<3;k++){
+  u32 ds=k==0?30:k==1?100:300;struct A6Observation o={c,ds,ds,100,100,ds*100,0,0,0};assert(a6_stage(&a6_runtime.model,&aj,a6_compat,&o));
+ }
+ assert(a6_commit(&a6_runtime.model,&aj,a6_compat));a6_runtime.ready=1;a6_runtime.generation=route_data_generation;a6_runtime.region=atlas_route_region;pref.debug=1;
  u32 now_real=hud_now_ms();
  mob_current_epoch=mob_epoch(2026,1,15,14,30,0);mob_clock_ms=now_real;
  set_destination("East City",5498000,-160500);
  trip_request_route();finish_route_blocking();
  assert(!rp_active&&route_status==R_READY&&(route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
+ FILE*pl=fopen(STATE_LOG,"r");assert(pl);char line[512];int compared=0;while(fgets(line,sizeof(line),pl))if(strstr(line,"PE ROUTE POINT v1"))compared++;fclose(pl);assert(compared);for(int i=0;i<rp_cached_count;i++)assert(!rp_cached[i].point_valid);
+ /* Qualified automatic start adopts a real alternate with different A6
+  * costs, without legacy per-road learning or changed avoid flags. */
+ pref.nav_autonomy=NI_INTELLIGENT;pref.weather_off=1;
+ for(unsigned i=0;i<A6_NODES;i++)a6_runtime.model.nodes[i]=(struct A6Moment){A6_RATIO_ONE,0,0,32};
+ a6_runtime.model.nodes[2].ratio=2*A6_RATIO_ONE;
+ for(unsigned k=0;k<3;k++)a6_runtime.model.nodes[12+k].ratio=2*A6_RATIO_ONE;
+ mob_rmc_fix=1;mob_rmc_ms=hud_now_ms();
+ set_destination("East City",5498000,-160500);trip_request_route();finish_route_blocking();
+ assert(!trip_point_start_pending&&route_status==R_READY&&rp_cached_valid());
+ assert(!(route_used_flags()&CPR_ARC_HAS_MWAY));
+ /* Manual mode retains nominal/legacy route choice, no preference rewrite. */
+ pref.nav_autonomy=NI_MANUAL;mob_rmc_ms=hud_now_ms();
+ set_destination("East City",5498000,-160500);trip_request_route();finish_route_blocking();
+ assert(!trip_point_start_pending&&(route_used_flags()&CPR_ARC_HAS_MWAY));
+ pref.nav_autonomy=NI_INTELLIGENT;pref.weather_off=0;
+ puts("Real CH active start: personalised alternate selected, manual fallback PASS");
+ pref.debug=0;a6_runtime_clear();puts("Real CH point alternatives: compared, neutral A6 preserves legacy selection, cache invalidated PASS");
  for(int i=route_head+1;i<route_n;i++){
   struct CprBase b;
   if(!route_read_base(route_seg_arc[i],&b)||b.cls!=1)continue;
@@ -625,8 +652,7 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  rp_service(now);
  trip_request_route();finish_route_blocking();
  assert(!rp_active&&!trip_draft_valid&&route_status==R_READY&&(route_used_flags()&CPR_ARC_HAS_MWAY)==0);
- menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);
- key_handle(K_ENTER);
+ rp_open_hub(now);
  assert(rp_active&&rp_selected==0&&!(rp_alt[0].flags_used&CPR_ARC_HAS_MWAY));
  int motorway=0;
  for(int k=1;k<rp_count;k++)if(rp_alt[k].flags_used&CPR_ARC_HAS_MWAY)motorway=k;
@@ -636,8 +662,7 @@ static void test_real_flag_preserving_ch(const char*cpr,const char*qad,const cha
  assert(rp_active&&route_status==R_READY&&(route_used_flags()&CPR_ARC_HAS_MWAY)!=0);
  key_handle(K_MAP);
  assert(!rp_active&&trip.active);
- menu_open(P_TRIP,trip.count+TRIP_ACTION_PREVIEW,now);
- key_handle(K_ENTER);
+ rp_open_hub(now);
  assert(rp_active&&rp_selected==0&&(rp_alt[0].flags_used&CPR_ARC_HAS_MWAY));
 
  rp_close();
@@ -753,7 +778,6 @@ static void test_preview_camera_follows_car(void){
  mapok=1;mh.minlvl=0;mh.maxlvl=6;
  mh.minlat=5400000;mh.maxlat=5600000;mh.minlon=-300000;mh.maxlon=-100000;
  hud_status_reset();hud_reset_animations();
- pref.autozoom=0;manual_zoom=7;
  pref.avoid_motorways=0;pref.avoid_tolls=0;pref.avoid_ferries=0;
  pref.gps_hud=0;pref.top_swap=0;
  clear_trip();rp_close();recenter_map();
@@ -783,12 +807,13 @@ static void test_preview_camera_follows_car(void){
  assert(cx==MAP_ANCHOR_X&&cy==FREECAM_ANCHOR_Y);
  visual_snap.dlat4=0;visual_snap.dlon4=0;
 
- /* Continued driving keeps car centred; manual zoom is preserved. */
- assert(rp_key(K_SR,now)&&active_zoom()==8&&rp_idle_zoom==8);
+ /* Soft keys are consumed as no-op (no zoom) in Trips; camera keeps tracking car. */
+ int z_up=active_zoom();
+ assert(rp_key(K_SR,now)&&rp_key(K_ESC,now)&&active_zoom()==z_up&&rp_idle_zoom==z_up);
  now+=100u;hud_capture_ms=now;
  set_pos(5498400,-169300,320);
  rp_service(now);
- assert(cam_lat==5498400&&cam_lon==-169300&&active_zoom()==8&&!freecam_transition_active());
+ assert(cam_lat==5498400&&cam_lon==-169300&&active_zoom()==z_up&&!freecam_transition_active());
 
  /* Parked tiny GPS jitter (< ~9 m) holds calm without chasing noise. */
  now+=100u;hud_capture_ms=now;
@@ -806,7 +831,7 @@ static void test_preview_camera_follows_car(void){
  assert(cam_lat<5400000);
  now+=FREECAM_ORIENT_ANIM_MS;hud_capture_ms=now;menu_presented_at=now;
  assert(rp_key(K_BACK,now)&&!rp_drawer_open&&!rp_pin_valid);
- assert(cam_lat==5498402&&cam_lon==-169298&&freecam_zoom==8);
+ assert(cam_lat==5498402&&cam_lon==-169298&&freecam_zoom==z_up);
  freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
  now+=FREECAM_ORIENT_ANIM_MS;hud_capture_ms=now;menu_presented_at=now;
 
@@ -822,7 +847,7 @@ static void test_preview_camera_follows_car(void){
  rp_service(now);
  assert(cam_lat==exp_lat&&cam_lon==exp_lon); /* Explore stays manually panned */
  assert(rp_key(K_BACK,now)&&rp_mode==RP_MODE_IDLE);
- assert(cam_lat==5499000&&cam_lon==-168000&&freecam_zoom==8);
+ assert(cam_lat==5499000&&cam_lon==-168000&&freecam_zoom==z_up);
  rp_close();recenter_map();
 
  /* 2. Active route (RP_MODE_ROUTE): car->stop leg updates camera to keep
@@ -896,13 +921,13 @@ static void test_preview_camera_follows_car(void){
  rp_service(now);
  assert(!rp_alt_on_route[0]&&cam_lat<before_off_lat);
 
- /* Manual zoom in RP_MODE_ROUTE is preserved while car-follow still recentres. */
+ /* Soft keys do not zoom in RP_MODE_ROUTE; car-follow continues framing the remaining route. */
  int z_before_man=freecam_zoom;
- assert(rp_key(K_ESC,now)&&freecam_zoom==z_before_man-1&&rp_manual_zoom==1);
+ assert(rp_key(K_ESC,now)&&rp_key(K_SR,now)&&freecam_zoom==z_before_man&&rp_manual_zoom==0);
  now+=600u;hud_capture_ms=now;menu_presented_at=now;
  set_pos(5498000,-159000,350);
  rp_service(now);
- assert(freecam_zoom==z_before_man-1&&rp_alt_on_route[0]);
+ assert(rp_alt_on_route[0]);
 
  /* Switching to future Leg 1 (stop -> stop) must keep static framing untouched
   * even when the car moves dramatically. */
@@ -937,7 +962,6 @@ static void test_suggest_preview_parking_and_stop(void){
  mapok=1;mh.minlvl=0;mh.maxlvl=6;
  mh.minlat=5400000;mh.maxlat=5600000;mh.minlon=-300000;mh.maxlon=-100000;
  hud_status_reset();hud_reset_animations();
- pref.autozoom=0;manual_zoom=7;
  pref.gps_hud=0;pref.top_swap=0;
  clear_trip();rp_close();recenter_map();
  set_pos(5498000,-168000,300);

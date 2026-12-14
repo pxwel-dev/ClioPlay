@@ -1,8 +1,8 @@
 /* Shared live popup model and presentation. Action handlers retain ownership of
  * modal state; copied view data survives closing, deletion and page changes. */
-enum {POPUP_PHONE=100,POPUP_KEYBOARD=101,POPUP_ITEMS=9};
+enum {POPUP_ITEMS=9};
 struct PopupItem {int x,y,w,face,button;u16 ink;char text[193];};
-struct PopupView {int key,count,selected,scroll_first,scroll_visible,scroll_total;struct HudBox box;struct PopupItem item[POPUP_ITEMS];};
+struct PopupView {int key,count,selected;struct HudBox box;struct PopupItem item[POPUP_ITEMS];};
 static struct {
  struct PopupView card,previous;
  struct HudBox from,to,focus_from,focus_to;
@@ -27,24 +27,6 @@ static void popup_option(struct PopupView*v,int x,int y,int w,const char*s,int c
 }
 static void popup_build(struct PopupView*v,int key){
  memzero(v,sizeof(*v));v->key=key;v->selected=-1;
- if(key==POPUP_KEYBOARD){
-  v->box=hud_box(76,MENU_BODY_Y,328,164);
-  popup_text(v,88,MENU_BODY_Y+12,304,1,kbd_language_labels[pref.language],C_WHITE,0);
-  int first=kbd_pick>=5?kbd_pick-4:0;if(first+5>UI_LANGUAGE_COUNT)first=UI_LANGUAGE_COUNT-5;
-  v->scroll_first=first;v->scroll_visible=5;v->scroll_total=UI_LANGUAGE_COUNT;
-  for(int row=0;row<5;row++){
-   int i=first+row;if(i==kbd_pick)v->selected=v->count;
-   popup_text(v,88,MENU_BODY_Y+33+row*24,296,1,kbd_layouts[i].name,C_WHITE,1);
-  }return;
- }
- if(key==POPUP_PHONE){
-  v->key+=bt_page_dialog*256;v->box=hud_box(76,105,328,92);
-  popup_text(v,90,117,300,1,bt_display_name(bt_page_dialog),C_WHITE,0);
-  popup_text(v,90,138,300,0,ui_tr("Saved phone"),C_MUTED,0);
-  v->selected=2+bt_page_dialog_choice;
-  popup_text(v,96,157,132,0,ui_tr("Reconnect"),C_WHITE,1);
-  popup_text(v,252,157,132,0,ui_tr("Forget"),C_WHITE,1);return;
- }
  if(key==MOD_ARRIVED_STOP||key==MOD_ARRIVED_DEST){
   v->box=hud_box(100,101,280,70);
   popup_text(v,112,112,256,1,ui_tr(key==MOD_ARRIVED_STOP?"Arrived at stop":"Destination reached"),C_WHITE,0);
@@ -54,55 +36,36 @@ static void popup_build(struct PopupView*v,int key){
   popup_text(v,112,138,256,0,hint,C_CYAN,0);return;
  }
  if(key==MOD_INTELLIGENCE_NOTICE){
-  v->box=hud_box(24,68,432,128);
-  popup_text(v,36,78,408,1,ui_tr("Intelligent Navigation"),C_WHITE,0);
-  popup_text(v,36,101,408,0,ui_tr("Learns from your journeys."),C_MUTED,0);
-  popup_text(v,36,119,408,0,ui_tr("Driving history stays on this device."),C_MUTED,0);
-  popup_text(v,36,137,408,0,ui_tr("Change or disable it in Settings."),C_MUTED,0);
-  popup_option(v,38,164,196,ui_tr("Driving settings"),0);
-  popup_option(v,246,164,196,ui_tr("Continue"),1);return;
+  const char*ttl=ui_tr("Intelligent Navigation");
+  const char*l1=ui_tr("Learns from your journeys.");
+  const char*l2=ui_tr("Driving history stays on this device.");
+  const char*l3=ui_tr("Change or disable it in Settings.");
+  const char*btn=ui_tr("Continue");
+  int tw=width(ttl,1),w1=width(l1,0),w2=width(l2,0),w3=width(l3,0);
+  if(w1>tw)tw=w1;if(w2>tw)tw=w2;if(w3>tw)tw=w3;
+  int bw=width(btn,CONFIRMATION_FACE)+44;
+  if(bw<132)bw=132;if(bw>200)bw=200;
+  int w=(tw>bw?tw:bw)+36;
+  if(w<224)w=224;if(w>432)w=432;
+  int x=(W-w)/2;
+  v->box=hud_box(x,68,w,128);
+  popup_text(v,x+14,78,w-28,1,ttl,C_WHITE,0);
+  popup_text(v,x+14,101,w-28,0,l1,C_MUTED,0);
+  popup_text(v,x+14,119,w-28,0,l2,C_MUTED,0);
+  popup_text(v,x+14,137,w-28,0,l3,C_MUTED,0);
+  popup_option(v,x+(w-bw)/2,164,bw,btn,0);return;
  }
- if(key==MOD_SOURCE_PICK){
-  v->key+=dest_pick_action*256;v->box=hud_box(80,64,320,144);
-  popup_text(v,92,74,296,1,ui_tr(dest_pick_action==DEST_PICK_CHANGE_DEST?"Change destination":"Add stop"),C_WHITE,0);
-  const char*options[]={"Recents","Favourites","Coordinates","Cancel"};
-  for(int i=0;i<4;i++)popup_option(v,94,98+i*25,292,ui_tr(options[i]),i);return;
- }
- /* The card's height follows its actual content, not the largest action
-  * list. Keep the 22px focus targets and a compact title/button gap. */
- int yes_no=key==MOD_ROUTE_POINT||key==MOD_CANCEL_ROUTE||key==MOD_REMOVE_STOP||key==MOD_RESUME_TRIP;
- int rows=key==MOD_RECENT?(trip.active?3:2):key==MOD_FAVE?(trip.active?4:3):key==MOD_TARGET&&modal_index>=0&&modal_index<trip.count?(modal_index<trip.count-1?3:2):0;
- int w=yes_no?280:320,h=yes_no?72:36+rows*25+7;
- int x=(W-w)/2,y=(H-h)/2;
+ /* Only the live route-point and resume confirmations use this
+  * popup renderer. Stop and place actions belong to the route hub. */
+ if(key!=MOD_ROUTE_POINT&&key!=MOD_RESUME_TRIP)return;
+ int w=280,h=72,x=(W-w)/2,y=(H-h)/2;
  v->box=hud_box(x,y,w,h);
  const char*title=key==MOD_ROUTE_POINT?(pending_point_stop?"Add point as stop?":"Route to point?"):
-  key==MOD_CANCEL_ROUTE?"Cancel current route?":key==MOD_REMOVE_STOP?"Remove stop?":key==MOD_RESUME_TRIP?"Resume saved trip?":
-  key==MOD_RECENT?"Recent trip":key==MOD_FAVE?"Favourite":"Manage target";
- popup_text(v,x+12,y+10,w-24,yes_no?CONFIRMATION_FACE:1,ui_tr(title),C_WHITE,0);
- if(yes_no){
-  int bw=(w-40)/2;popup_option(v,x+14,y+38,bw,ui_tr("Yes"),0);popup_option(v,x+26+bw,y+38,bw,ui_tr("No"),1);return;
- }
- int bx=x+14,bw=w-28,top=y+34,step=25;
- if(key==MOD_RECENT||key==MOD_FAVE){
-  int row=0;
-  if(trip.active){popup_option(v,bx,top+row*step,bw,ui_tr("Add as stop"),row);row++;}
-  popup_option(v,bx,top+row*step,bw,ui_tr("Route as new"),row);row++;
-  if(key==MOD_RECENT)popup_option(v,bx,top+row*step,bw,ui_tr("Add to favourites"),row);
-  else{
-   popup_option(v,bx,top+row*step,bw,ui_tr("Rename favourite"),row);row++;
-   popup_option(v,bx,top+row*step,bw,ui_tr("Remove favourite"),row);
-  }return;
- }
- if(key==MOD_TARGET&&modal_index>=0&&modal_index<trip.count){
-  if(modal_index<trip.count-1){
-   popup_option(v,bx,top,bw,ui_tr("Remove stop"),0);popup_option(v,bx,top+step,bw,ui_tr("Move up"),1);popup_option(v,bx,top+2*step,bw,ui_tr("Move down"),2);
-  }else{
-   popup_option(v,bx,top,bw,ui_tr("Change destination"),0);
-   popup_option(v,bx,top+step,bw,ui_tr(fave_contains(trip.target[modal_index].lat,trip.target[modal_index].lon)>=0?"Remove favourite":"Add to favourites"),1);
-  }
- }
+  "Resume saved trip?";
+ popup_text(v,x+12,y+10,w-24,CONFIRMATION_FACE,ui_tr(title),C_WHITE,0);
+ int bw=(w-40)/2;popup_option(v,x+14,y+38,bw,ui_tr("Yes"),0);popup_option(v,x+26+bw,y+38,bw,ui_tr("No"),1);
 }
-/* Every confirmation, source picker and keyboard-triggered popup remains
+/* Every confirmation and keyboard-triggered popup remains
  * above the bottom driving pills. Rebase the content with the card, rather
  * than merely clipping or shrinking its glass background. */
 static void popup_fit_between_pills(struct PopupView*v){
@@ -206,7 +169,6 @@ static void popup_paint(u32 now){
   hud_glass_surface(focus,C_ACTIVE,C_CYAN,appearance.enabled?16u:(theme_resolved?12u:16u),0);
  }
  hud_ink_alpha=(16*alpha+128)>>8;
- if(v->scroll_total)ui_scrollbar(v->box.x+v->box.w-12+dx,v->box.y+31+dy,v->box.h-40,v->scroll_first,v->scroll_visible,v->scroll_total);
  for(int i=0;i<v->count;i++){
   const struct PopupItem*r=&v->item[i];
   u16 ink=r->ink;

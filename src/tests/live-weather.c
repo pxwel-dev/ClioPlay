@@ -103,6 +103,12 @@ static void test_weather_and_banners(void){
  for(int night=0;night<=1;night++){
   apply_palette(night);fill(0,0,W,H,C_MAP_BG);
   for(u8 c=0;c<=LW_COND_ICE;c++)lw_draw_icon(16+c*24,16,c,15);
+  /* Selected Trip-drawer monochrome icon matches C_ACTIVE_TEXT in both Day and Night themes. */
+  fill(0,40,40,30,C_ACTIVE);
+  lw_draw_icon_mono(10,44,LW_COND_RAIN,C_ACTIVE_TEXT,16);
+  int matched=0;
+  for(int y=44;y<58;y++)for(int x=10;x<24;x++)if(fb[y*W+x]==C_ACTIVE_TEXT)matched++;
+  assert(matched>10);
  }
 
  /* Render HC_CLOCK + Integrated HC_STATUS Weather Hazard in Day & Night (verify zero OOB/UBSan). */

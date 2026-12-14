@@ -182,11 +182,12 @@ static void prediction_ui(void){
  assert(hud_inv_remaining(HUD_INV_SUGGESTION,shown_at+29999u)==1u);
  assert(!hud_inv_remaining(HUD_INV_SUGGESTION,shown_at+30000u));
  assert(ni_mob_evidence.visits==5u&&ni_mob_evidence.days==5u);
- /* BT CTRL preserves OK for playback; physical BACK reviews a visible invitation. */
- assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"BACK to review"));assert(hud_suggestion_shortcut_ready());
- console_key_handle(K_BACK);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0&&menu_suggestion_current()&&bt_control_mode);
+ /* Timed invitations always review on OK without pausing Bluetooth audio or closing BT CTRL. */
+ assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"OK to review"));assert(hud_suggestion_shortcut_ready());
+ u32 bt_seq_before=bt_cmd_seq;
+ console_key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0&&menu_suggestion_current()&&bt_control_mode&&bt_cmd_seq==bt_seq_before);
  key_handle(K_BACK);assert(screen==SCR_MAP&&mob_suggest_valid&&!mob_declined_n&&!trip.active&&bt_control_mode);
- key_handle(K_BACK);assert(!bt_control_mode);prediction_draw();assert(hud_suggestion_shortcut_ready());
+ key_handle(K_ESC);assert(!bt_control_mode);prediction_draw();assert(hud_suggestion_shortcut_ready());
  key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0&&menu_suggestion_current());
  key_handle(K_BACK);assert(screen==SCR_MAP&&mob_suggest_valid&&!mob_declined_n&&!trip.active);
  prediction_draw();assert(hud_suggestion_shortcut_ready());key_handle(K_ENTER);
@@ -197,7 +198,7 @@ static void prediction_ui(void){
  assert(!trip.active&&mob_declined_destination(pred_north)&&!mob_suggest_valid&&screen==SCR_MAP);
  assert(!mob_predict(hud_capture_ms));
  mob_declined_n=0;assert(mob_predict(hud_capture_ms));prediction_draw();
- menu_open(P_TRIP,0,hud_now_ms());assert(menu_count(P_TRIP)==1);key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_BACK);assert(screen==SCR_MAP);
+ rp_open_hub(hud_now_ms());assert(rp_active&&rp_mode==RP_MODE_IDLE);key_handle(K_BACK);assert(screen==SCR_MAP&&!rp_active);
  prediction_draw();assert(hud_suggestion_shortcut_ready());key_handle(K_ENTER);mob_suggest_serial++;
  key_handle(K_ENTER);assert(!trip.active&&screen==SCR_MAP);prediction_draw();
  assert(hud_suggestion_shortcut_ready());key_handle(K_ENTER);assert(sheet_focus==0);key_handle(K_ENTER);
@@ -230,7 +231,7 @@ static void frequent_review(void){
  assert(sheet_page==P_CLOSED&&ni_favourite_valid);
  hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());hud_inv_note_presented(hud_now_ms());
  assert(hud_favourite_shortcut_ready());
- key_handle(bt_control_mode&&bt_controls_available()?K_BACK:K_ENTER);
+ key_handle(K_ENTER);
  assert(sheet_page==P_CONFIRM&&confirm_kind==5);
 }
 static void frequent_places(void){
@@ -461,7 +462,7 @@ static void two_diversions(void){
  for(int i=0;i<100&&traffic_searching;i++)traffic_search_step(1100+i*10);
  assert(traffic_offer_valid()&&traffic_path[1].node==8&&traffic_join_idx==5);
  /* The Trip sheet has three normal actions even during an offer. */
- assert(menu_trip_action_count()==3&&menu_count(P_TRIP)==trip.count+3);
+ assert(trip.count>0);
  assert(traffic_offer_valid()&&!traffic_segment_declined(5));
  /* Map shortcut respects BT CTRL, Explore and console Info. */
  rp_close();menu_close(hud_now_ms());freecam=0;modal=MOD_NONE;screen=SCR_MAP;
@@ -483,20 +484,19 @@ static void two_diversions(void){
  assert(!hud_tween[HC_STATUS].target.traffic_hint[0]);
  hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
  assert(!hud_tween[HC_STATUS].target.traffic_hint[0]);
- /* Passive offer never intercepts BT BACK. */
+ /* Passive offer never intercepts BT SOFT-LEFT (K_ESC); BACK never closes BT CTRL. */
  assert(!rp_active&&traffic_offer_valid());
- key_handle(K_BACK);assert(!bt_control_mode&&screen==SCR_MAP);
+ key_handle(K_BACK);assert(bt_control_mode&&screen==SCR_MAP);
+ key_handle(K_ESC);assert(!bt_control_mode&&screen==SCR_MAP);
  hud_capture_ms+=500;hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
  assert(!hud_tween[HC_STATUS].target.traffic_hint[0]);
  assert(starts(hud_tween[HC_STATUS].target.traffic_detail,"Alternative saves ~"));
  assert(!hud_tween[HC_STATUS].target.traffic_hint[0]);
- key_handle(K_CONSOLE_INFO);assert(screen==SCR_MAP&&hud_navigation.kind==HUD_JOURNEY);
- pref.autozoom=1;zoom_override=5;
  /* Trip drawer row zero remains the actual itinerary destination. */
- assert(menu_trip_action_count()==3&&menu_count(P_TRIP)==trip.count+3);
- menu_open(P_TRIP,0,hud_now_ms());assert(sheet_page==P_TRIP&&traffic_offer_valid());
- menu_key(K_ENTER,hud_now_ms());assert(sheet_page==P_DEST&&traffic_offer_valid());
- menu_reset(hud_now_ms());screen=SCR_MAP;
+ assert(trip.count>0);
+ rp_open_itinerary(trip.active_idx,hud_now_ms());assert(rp_drawer==RP_DRAWER_TRIP&&traffic_offer_valid());
+ rp_key(K_ENTER,hud_now_ms());assert(rp_sub==RP_SUB_STOP&&traffic_offer_valid());
+ rp_exit_to_driving(hud_now_ms());menu_reset(hud_now_ms());screen=SCR_MAP;
  /* A passive offer retains its benefit text and never gains a review shortcut. */
  hud_capture_ms+=500;freecam_orientation_anim_update(hud_now_ms());hud_prepare(5,hud_now_ms(),1);
  assert(!hud_tween[HC_STATUS].target.traffic_hint[0]);
@@ -592,56 +592,15 @@ static void ml_features(void){
  assert(ml_road_mad(777u,ep)>=2000u);
  route_result_cost=6000u;route_result_m=3218u;atlas_future_cost=0;atlas_future_m=0;
  ml_route_var_ds=2400u;traffic_eta_revision=0xffffffffu;
- char jbuf[96];hud_journey_text(jbuf,sizeof(jbuf));
+ char jbuf[96];hud_journey_text(jbuf,sizeof(jbuf),route_prediction(hud_now_ms()));
  assert(strstr(jbuf,"-")!=0&&strstr(jbuf,"min")!=0);
- pref.learn_history=0;hud_journey_text(jbuf,sizeof(jbuf));assert(strstr(jbuf,"-")==0);pref.learn_history=1;
+ pref.learn_history=0;hud_journey_text(jbuf,sizeof(jbuf),route_prediction(hud_now_ms()));assert(strstr(jbuf,"-")==0);pref.learn_history=1;
  ml_route_var_ds=0;
- /* 5: Adaptive auto-zoom (aligned bands + hysteresis + sustained override) */
+ /* 5: Speed-based auto-zoom stays strictly automatic (MML1 v1 tail fields preserved) */
  menu_reset(hud_now_ms());bt_control_mode=0;mh.minlvl=0;mh.maxlvl=6;
- pref.autozoom=1;screen=SCR_MAP;freecam=0;modal=MOD_NONE;zoom_override=-1;
- assert(ml_zoom_band(240)==0&&ml_zoom_band(250)==1&&ml_zoom_band(440)==1&&ml_zoom_band(450)==2);
- assert(ml_zoom_band_for_level(9)==0&&ml_zoom_band_for_level(7)==0&&ml_zoom_band_for_level(6)==1&&ml_zoom_band_for_level(5)==2&&ml_zoom_band_for_level(4)==2);
- for(int i=0;i<4;i++){memzero(ml_zoom_nudged,sizeof(ml_zoom_nudged));ml_note_zoom_override(120,1);ml_note_zoom_override(500,-1);}
- assert(ml_autozoom_offset(120)==1&&ml_autozoom_offset(240)==1&&ml_autozoom_offset(250)==0&&ml_autozoom_offset(440)==0&&ml_autozoom_offset(450)==-1);
- gps.mph10=700;auto_zoom_level=4;assert(speed_auto_zoom()==4); /* clamped at 4 */
- gps.mph10=0;auto_zoom_level=9;assert(speed_auto_zoom()==9); /* clamped at 9 */
- gps.mph10=120;auto_zoom_level=7;assert(speed_auto_zoom()==8); /* learned +1 shifts Z7->Z8 */
- /* Hysteresis inheritance: at 26 mph while base Z7 holds (below 27 mph out-threshold), band 0 stays active */
- gps.mph10=260;assert(speed_auto_zoom()==8&&auto_zoom_level==7);
- gps.mph10=270;assert(speed_auto_zoom()==6&&auto_zoom_level==6); /* cleanly enters band 1 (Z6) */
- gps.mph10=470;assert(speed_auto_zoom()==6&&auto_zoom_level==6); /* below 48 mph out-threshold, stays in band 1 */
- gps.mph10=480;assert(speed_auto_zoom()==4&&auto_zoom_level==5); /* cleanly enters band 2 (Z5-1=Z4) */
- /* Sustained override guard in band 1 (30 mph, base Z6): misclick undo & quick peek must not bias ML */
- gps.mph10=300;auto_zoom_level=6;zoom_override=-1;memzero(ml_zoom_nudged,sizeof(ml_zoom_nudged));ml_zoom_cancel_override();
- /* Misclick undo: zoom out 6->5 then back 5->6; even after settle time, zero vote */
- key_handle(K_ESC);assert(zoom_override==5);
- hud_capture_ms+=1000u;key_handle(K_SR);assert(zoom_override==6);
- hud_capture_ms+=ML_ZOOM_SETTLE_MS;ml_poll_zoom_override(hud_now_ms());
- assert(mob_ml.zoom_samples[1]==0&&mob_ml.zoom_bias_q4[1]==0);
- /* Quick peek: zoom out 6->5 for 10 s then MAP returns to Auto zoom -> zero vote */
- key_handle(K_MAP);assert(zoom_override<0);
- key_handle(K_ESC);assert(zoom_override==5);
- hud_capture_ms+=10000u;ml_poll_zoom_override(hud_now_ms());
- key_handle(K_MAP);assert(zoom_override<0);
- hud_capture_ms+=ML_ZOOM_SETTLE_MS;ml_poll_zoom_override(hud_now_ms());
- assert(mob_ml.zoom_samples[1]==0&&mob_ml.zoom_bias_q4[1]==0);
- /* Direction change 6->5->6->7 then held >= 20 s -> commits +1 (not -1), timer restarts on last tap */
- key_handle(K_ESC);assert(zoom_override==5);
- hud_capture_ms+=15000u;key_handle(K_SR);key_handle(K_SR);assert(zoom_override==7);
- hud_capture_ms+=10000u;ml_poll_zoom_override(hud_now_ms());
- assert(mob_ml.zoom_samples[1]==0&&mob_ml.zoom_bias_q4[1]==0); /* timer reset on last tap */
- hud_capture_ms+=10000u;ml_poll_zoom_override(hud_now_ms());
- assert(mob_ml.zoom_samples[1]==1&&mob_ml.zoom_bias_q4[1]==4);
- /* Three more sustained sessions reach +10 and activate +1; one sustained opposite session cancels it */
- for(int i=0;i<3;i++){memzero(ml_zoom_nudged,sizeof(ml_zoom_nudged));ml_note_zoom_override(300,1);}
- key_handle(K_MAP);assert(zoom_override<0&&speed_auto_zoom()==7);
- memzero(ml_zoom_nudged,sizeof(ml_zoom_nudged));
- key_handle(K_ESC);assert(zoom_override==6); /* effective base was 7, target 6 -> delta -1 */
- hud_capture_ms+=ML_ZOOM_SETTLE_MS;ml_poll_zoom_override(hud_now_ms());
- key_handle(K_MAP);assert(zoom_override<0&&mob_ml.zoom_bias_q4[1]==4&&speed_auto_zoom()==6);
- /* Reset band 1 back to neutral for downstream checks */
- mob_ml.zoom_bias_q4[1]=0;mob_ml.zoom_samples[1]=0;
- hud_navigation.kind=HUD_NONE;hud_capture_ms+=2000u;
+ pref.autozoom=1;screen=SCR_MAP;freecam=0;modal=MOD_NONE;
+ gps.mph10=700;auto_zoom_level=4;assert(speed_auto_zoom()==4);
+ gps.mph10=0;auto_zoom_level=9;assert(speed_auto_zoom()==9);
  gps.mph10=300;auto_zoom_level=6;assert(speed_auto_zoom()==6);
  display_brightness[0]=90;display_brightness[1]=30;
  pref.learn_history=0; /* calibration does not depend on recording */
@@ -660,7 +619,7 @@ static void ml_features(void){
  assert(nearby_before(&p_shell,&p_bp)&&nearby_before(&p_esso,&p_shell));
  struct MobPoint park={5499450,-161000}; /* ~275 m from work */
  for(int i=0;i<3;i++)ml_record_parking(work,park);
- set_destination("WORK",work.lat,work.lon);route_status=R_READY;
+ set_destination("WORK",work.lat,work.lon);route_status=hud_observed_route=R_READY;hud_navigation.kind=HUD_NONE;
  assert(ml_park_valid);
  hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
  assert(streq(hud_tween[HC_STATUS].target.title,"Usual parking available")&&hud_parking_shortcut_ready());
@@ -670,7 +629,7 @@ static void ml_features(void){
  key_handle(K_ENTER);assert(!rp_active&&!freecam&&screen==SCR_MAP&&trip.target[0].lat==park.lat&&trip.target[0].lon==park.lon);
  clear_trip();
  /* Declining usual parking (Current -> OK) suppresses it for this destination. */
- set_destination("WORK",work.lat,work.lon);route_status=R_READY;
+ set_destination("WORK",work.lat,work.lon);route_status=hud_observed_route=R_READY;hud_navigation.kind=HUD_NONE;
  assert(ml_park_valid);
  hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
  key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_PARKING&&rp_sug_focus==1);
@@ -786,7 +745,7 @@ static void ml_features(void){
   ml_offer_kind=0;assert(route_overlay_slot(traffic_begin_idx+1,1)==1);ml_offer_kind=1;
   hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_card(HC_STATUS,hud_now_ms());
   assert(streq(hud_tween[HC_STATUS].target.title,"Usual route available")&&!hud_tween[HC_STATUS].target.traffic_hint[0]);
-  assert(menu_trip_action_count()==3);
+  assert(traffic_offer_valid());
   assert(traffic_accept()&&!traffic_offer_valid());
   /* 3b: Unguided-learned Usual Route proposal (pure positive familiarity >= +40 on incoming shortcut, zero guided avoidance). */
   memzero(mob_ml.pref_arcs,sizeof(mob_ml.pref_arcs));
@@ -819,7 +778,7 @@ static void ml_features(void){
    mr->count=8u;mr->mean_ds=cost[1]+1600u;mr->stamp=mob.serial;
    route_status=R_IDLE;pref.diversions=1;gps.fix=1;track_valid=0;gps.mph10=200;freecam=0;screen=SCR_MAP;
    gps.lat=pts[1].lat;gps.lon=pts[1].lon;gps.course=0;
-   tl_arc=1;tl_key=k_avoid;tl_region=atlas_route_region;tl_last_ms=tnow;
+   direct_traversal.arc=1;direct_traversal.key=k_avoid;direct_traversal.region=atlas_route_region;direct_traversal.last_ms=tnow;
    ml_congestion_seen_n=0;traffic_un_cong_ms=0;hud_navigation.kind=HUD_NONE;
    /* Respects pref.diversions == 0 */
    pref.diversions=0;traffic_service(tnow);assert(hud_navigation.kind==HUD_NONE);
@@ -831,7 +790,7 @@ static void ml_features(void){
    /* Deduplicated on same trip */
    hud_navigation.kind=HUD_NONE;traffic_un_cong_ms=0;traffic_service(tnow+4000u);
    assert(hud_navigation.kind==HUD_NONE);
-   mr->count=0;mr->key=0;tl_arc=ROUTE_NOARC;mob.n=saved_n;
+   mr->count=0;mr->key=0;direct_traversal.arc=ROUTE_NOARC;mob.n=saved_n;
   }
   fclose(f);routefd=-1;routeok=0;traffic_invalidate();
  }

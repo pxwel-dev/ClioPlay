@@ -1,0 +1,163 @@
+static int update_watchdog=-1;
+void update_feed(void){if(update_watchdog>=0)s_write(update_watchdog,"W",1);}
+#include "verify.h"
+
+#define UPDATE_PENDING "./clio843/ota.next"
+#define UPDATE_ACTIVE "./clio843/ota.live"
+#define UPDATE_TRIAL "./clio843/ota.test"
+#define UPDATE_INPUT "/tmp/clupd.data"
+#define UPDATE_ARM "/tmp/clupd.arm"
+#define UPDATE_PROGRESS "/tmp/clupd.progress"
+#define UPDATE_BOOT "/tmp/clupd.boot"
+
+static int update_marker(const char *path){
+ char c=0;
+ int fd=s_open(path,O_RDONLY_,0);
+ if(fd<0)return 0;
+ long n=s_read(fd,&c,1);
+ s_close(fd);
+ return n==1&&(c=='A'||c=='B')?c:0;
+}
+static int update_write(const char *path,const u8 *data,u32 bytes,int sd){
+ int fd=s_open(path,O_WRONLY_|O_CREAT_|O_TRUNC_,0755);
+ if(fd<0)return 0;
+ while(bytes){
+  u32 n=bytes>32768?32768:bytes;
+  if(s_write(fd,data,n)!=n)break;
+  bytes-=n;data+=n;update_feed();
+ }
+ int ok=!bytes&&(!sd||sc1(118,fd)==0);
+ return s_close(fd)==0&&ok;
+}
+static const char *update_slot(int slot){
+ return slot=='A'?"./clio843/ota.a":"./clio843/ota.b";
+}
+static const char *const update_paths[]={
+ "/tmp/clioplay-bin/clio040","/tmp/clioplay-bin/clioa2dp","/tmp/clioplay-bin/btstart.sh"
+};
+
+// Hash the running RAM copies, including any previously promoted overlay.
+static u32 update_base(u8 *base,u8 digest[32]){
+ struct A6Hash h;
+ u8 chunk[4096];
+ u32 used=0;
+ a6_hash_init(&h);
+ for(int i=0;i<3;i++){
+  int fd=s_open(update_paths[i],O_RDONLY_,0);
+  if(fd<0)return 0;
+  long n;
+  u32 before=used;
+  while((n=s_read(fd,chunk,sizeof(chunk)))>0){
+   if((u32)n>UPDATE_RAW-used){s_close(fd);return 0;}
+   if(base)for(long j=0;j<n;j++)base[used+j]=chunk[j];
+   a6_hash_update(&h,chunk,n);
+   used+=n;update_feed();
+  }
+  s_close(fd);
+  if(n<0||used==before)return 0;
+ }
+ a6_hash_final(&h,digest);
+ return used;
+}
+static int update_arm(void){
+ static const char hex[]="0123456789abcdef";
+ u8 digest[32],id[64];
+ if(!update_base(0,digest))return update_write(UPDATE_ARM,(const u8*)"1",1,0);
+ for(int i=0;i<32;i++){
+  id[2*i]=hex[digest[i]>>4];id[2*i+1]=hex[digest[i]&15];
+ }
+ return update_write(UPDATE_ARM,id,64,0);
+}
+static int update_delta(const u8 *wire,u32 size,u8 *raw,u32 total){
+ if(size<=32)return 0;
+ u8 *base=s_mmap2(0,UPDATE_RAW,3,34,-1,0);
+ if(!base)return 0;
+ u8 digest[32];
+ u32 len=update_base(base,digest),table=((total+63)/64)*4;
+ int ok=len&&!crypto_verify32(wire,digest)&&
+        update_inflate(wire+32,size-32,raw,table+total);
+ // Decode in place after the shift table. Unsigned addition also handles
+ // negative displacements. A wrapped source range is rejected below.
+ for(u32 pos=0;ok&&pos<total;pos+=64){
+  u32 shift=rd32u(raw+(pos>>6)*4);
+  u32 start=pos+shift,n=total-pos<64?total-pos:64;
+  if(shift&&(start>len||n>len-start)){ok=0;break;}
+  for(u32 k=0;k<n;k++)raw[table+pos+k]+=(start+k<len?base[start+k]:0);
+  if(!(pos&32767))update_feed();
+ }
+ s_munmap(base,UPDATE_RAW);
+ if(ok)for(u32 i=0;i<total;i++)raw[i]=raw[table+i];
+ return ok;
+}
+static u8 *update_verify(u8 *p,u32 bytes,u8 *raw,int stored){
+ u32 total=update_layout(p,bytes);
+ if(!total)return 0;
+ int delta=rd32u(p)==UPDATE_DIFF;
+ if(stored&&delta){
+  if(bytes!=152+total)return 0;
+  raw=p+152;
+ }else{
+  if(bytes>UPDATE_MAX||rd32u(p+8)!=bytes-152||!update_hash(p+152,bytes-152,p+24))return 0;
+  if(delta){
+   if(!update_delta(p+152,bytes-152,raw,total))return 0;
+  }else if(!update_inflate(p+152,bytes-152,raw,total))return 0;
+ }
+ return update_hash(raw,total,p+56)?raw:0;
+}
+static int update_read(const char *path,u8 *p,int padded){
+ int fd=s_open(path,O_RDONLY_,0);
+ if(fd<0)return 0;
+ long size=s_lseek(fd,0,2);
+ int ok=size>=152&&size<=(padded?UPDATE_MAX:UPDATE_RAW+152)&&s_lseek(fd,0,0)==0&&s_read(fd,p,size)==size;
+ s_close(fd);
+ if(!ok)return 0;
+ if(!padded&&rd32u(p)==UPDATE_DIFF)return size;
+ u32 bytes=rd32u(p+8);
+ if(bytes>UPDATE_MAX-152)return 0;
+ bytes+=152;
+ return size==(padded?((bytes+511)&~511u):bytes)?(int)bytes:0;
+}
+static u8 update_approved[32];
+static char update_label[48];
+static int update_apply(int boot){
+
+ int slot=boot>0?boot:update_marker(UPDATE_ACTIVE)=='A'?'B':'A';
+ u8 *buf=s_mmap2(0,UPDATE_MAX+UPDATE_RAW+UPDATE_TABLE,3,34,-1,0);
+ if(!buf)return 0;
+ u8 *raw=buf+UPDATE_MAX;
+ int bytes=update_read(boot>0?update_slot(slot):UPDATE_INPUT,buf,boot<=0);
+ raw=update_verify(buf,bytes,raw,boot>0);
+ int ok=raw!=0;
+ if(boot<0){
+  if(ok){
+   for(int j=0;j<32;j++)update_approved[j]=buf[24+j];
+   copystr(update_label,sizeof(update_label),"ClioPlay ");
+   for(int i=4;i<=6;i++){
+    if(i>4)appendstr(update_label,sizeof(update_label),".");
+    append_int(update_label,sizeof(update_label),buf[i]);
+   }
+  }
+ }else if(boot){
+  for(int i=0;i<3&&ok;i++){
+   u32 len=rd32u(buf+12+i*4);
+   ok=update_write(update_paths[i],raw,len,0);
+   raw+=len;
+  }
+ }else if(ok&&!crypto_verify32(update_approved,buf+24)&&!power_onoff_peek()&&!update_marker(UPDATE_PENDING)){
+  const char *path=update_slot(slot);
+  u8 id=slot;
+  u8 *image=buf;
+  if(rd32u(buf)==UPDATE_DIFF){
+   image=raw-152;
+   for(int i=0;i<152;i++)image[i]=buf[i];
+   bytes=152+rd32u(buf+12)+rd32u(buf+16)+rd32u(buf+20);
+  }
+  ok=update_write(path,image,bytes,1)&&update_read(path,buf,0)==bytes&&
+     update_verify(buf,bytes,raw,1)&&!power_onoff_peek()&&
+     update_write("./clio843/ota.tmp",&id,1,1)&&
+     s_rename("./clio843/ota.tmp",UPDATE_PENDING)==0;
+  s_sync();
+ }else ok=0;
+ s_munmap(buf,UPDATE_MAX+UPDATE_RAW+UPDATE_TABLE);
+ return ok;
+}

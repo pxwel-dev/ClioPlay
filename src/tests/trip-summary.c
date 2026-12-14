@@ -78,6 +78,12 @@ int main(void){
  }
  assert(found_tlv5);
 
+ /* The small Menu sheet is genuinely reachable via a Trip Summary review.
+  * It is not the obsolete full-screen menu and must retain this entry point. */
+ assert(ts_open(TS_REVIEW,t+1500u));
+ key_handle(K_MENU);assert(!ts_active&&sheet_page==P_HOME&&screen==SCR_MENU);
+ key_handle(K_BACK);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
+
  /* 4. Hard Shutdown (TS_SHUTDOWN) Model 29 hardware-safe state machine. */
  u32 sd_t=t+2000u;
  vehicle_can.user_valid=1;vehicle_can.user_state=0;

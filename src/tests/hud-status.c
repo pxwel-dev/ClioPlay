@@ -15,7 +15,8 @@ static void baseline(void){
  freecam=bt_control_mode=0;modal=MOD_NONE;car.tempok=0;pref.language=0;
  hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
  audio_source_live=1;copystr(af.band,sizeof(af.band),"CD");btui.connected=1;
- hud_reset_animations();prepare(10000,1);assert(!card()->box.a);
+ hud_reset_animations();prepare(10000,1);
+ assert(card()->box.a&&card()->kind==HUD_JOURNEY&&card()->box.h==27);
 }
 int main(void){
  baseline();gps.fix=0;set_volume(16);prepare(10100,1);
@@ -57,7 +58,7 @@ int main(void){
  fill(0,0,W,H,0x1234);hud_draw_card(HC_STATUS,15320);
  for(int i=(card()->box.y+card()->box.h)*W;i<W*H;i++)assert(fb[i]==0x1234);
 
- baseline();screen=SCR_TRIP;modal=MOD_RECENT;
+ baseline();screen=SCR_SHEET;modal=MOD_RESUME_TRIP;
  notice_success("Favourite saved");notice_success("Stop moved");
  prepare(11000,0);prepare(18000,0);
  assert(hud_events[HUD_EVENT_ACTION].left==4200); /* dialog does not consume lifetime */

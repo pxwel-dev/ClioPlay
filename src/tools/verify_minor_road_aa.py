@@ -20,7 +20,7 @@ static double seconds(void){struct timespec t;assert(!clock_gettime(CLOCK_MONOTO
 int main(int argc,char**argv){
  assert(argc==2);outdir=argv[1];assert(load_font());assert(load_map());
  for(int night=0;night<2;night++)for(int explore=0;explore<2;explore++)for(int z=4;z<=6;z++){
-  fixture();pref.theme=night?THEME_NIGHT:THEME_DAY;apply_palette(night);screen=SCR_MAP;manual_zoom=freecam_zoom=z;
+  fixture();pref.theme=night?THEME_NIGHT:THEME_DAY;apply_palette(night);screen=SCR_MAP;freecam_zoom=z;auto_zoom_level=z;gps.mph10=z<=4?700:z==5?500:300;
   if(explore){enter_freecam();freecam_orientation_anim_update(hud_now_ms()+FREECAM_ORIENT_ANIM_MS);}
   settle();char name[64];snprintf(name,sizeof(name),"%s-%s-z%d",night?"night":"day",explore?"explore":"drive",z);snapshot(name);
   double samples[5];for(int sample=0;sample<5;sample++){double start=seconds();for(int i=0;i<20;i++)draw_map();samples[sample]=(seconds()-start)*1000.0/20.0;}

@@ -58,9 +58,8 @@ static void coordinates_open(int action){
  memzero(&coordinates,sizeof(coordinates));coordinates.action=action;
  coordinates_active=1;modal=MOD_NONE;screen=SCR_COORDINATES;
 }
-static void coordinates_leave(int sources){
- coordinates_active=0;screen=SCR_TRIP;
- if(sources&&coordinates.action!=DEST_PICK_NONE){dest_pick_action=coordinates.action;modal=MOD_SOURCE_PICK;modal_choice=2;}
+static void coordinates_leave(void){
+ coordinates_active=0;screen=SCR_SHEET;
 }
 /* Soft-right always cycles between the two coordinate fields; it never
  * silently submits the destination. The on-screen Next key validates both. */
@@ -145,17 +144,17 @@ static void coordinates_submit_at(int index){
   if(!trip_itinerary()->count){notice_fail(ui_tr("No active route"));return;}
   trip_itinerary_destination(name,coordinates.lat,coordinates.lon);
  }else trip_itinerary_new(name,coordinates.lat,coordinates.lon);
- coordinates_active=0;trip_pick_mode=dest_pick_action=DEST_PICK_NONE;
+ coordinates_active=0;
  /* The explicit on-screen confirmation takes precedence over a phone packet
   * received during entry. Cancellation leaves that packet available instead. */
  phone_destination_clear();modal=MOD_NONE;
- screen=SCR_TRIP;trip_pane=1;trip_right_focus=0;
+ screen=SCR_SHEET;
 }
 static void coordinates_submit(void){coordinates_submit_at(trip_itinerary()->count-1);}
 static void coordinates_handle(int code){
  if(code==K_BACK){
   if(coordinates.step==COORD_REVIEW)coordinates_open_name();
-  else coordinates_leave(1);
+  else coordinates_leave();
   return;
  }
  if(coordinates.step==COORD_REVIEW){
@@ -164,7 +163,7 @@ static void coordinates_handle(int code){
   else if(code==K_ENTER){
    if(coordinates.review_focus==0)coordinates_submit();
    else if(coordinates.review_focus==1){coordinates.step=COORD_LAT;coordinates.focus=0;coordinates.error=0;}
-   else if(coordinates.review_focus==2)coordinates_open_name();else coordinates_leave(0);
+   else if(coordinates.review_focus==2)coordinates_open_name();else coordinates_leave();
   }
   return;
  }
@@ -172,26 +171,4 @@ static void coordinates_handle(int code){
  if(code==K_SR){coordinates_next();return;}
  if(code==K_LEFT||code==K_RIGHT||code==K_UP||code==K_DOWN||code==K_ROTCW||code==K_ROTCCW)coordinate_move(code);
  else if(code==K_ENTER){if(coordinates.focus==COORD_NEXT)coordinates_finish();else coordinates_type(coordinates.focus);}
-}
-static void draw_coordinates(void){
- fill(0,0,W,H,C_BG);
- if(coordinates.step==COORD_REVIEW){
-  keyboard_surface(12,MENU_BODY_Y,456,80,0);
-  char lat[20],lon[20];coordinate_format(lat,sizeof(lat),coordinates.lat);coordinate_format(lon,sizeof(lon),coordinates.lon);
-  compact_fit(24,51,432,1,coordinates.name[0]?coordinates.name:ui_tr("Coordinates"),C_WHITE);
-  compact_fit(24,78,208,0,ui_tr("Latitude"),C_MUTED);compact_fit(248,78,208,0,ui_tr("Longitude"),C_MUTED);
-  compact_fit(24,94,208,1,lat,C_WHITE);compact_fit(248,94,208,1,lon,C_WHITE);
-  const char*options[]={coordinates.action==DEST_PICK_ADD_STOP?ui_tr("Add stop"):coordinates.action==DEST_PICK_CHANGE_DEST?ui_tr("Change destination"):ui_tr("Route as new"),ui_tr("Edit coordinates"),ui_tr("Edit name"),ui_tr("Cancel")};
-  for(int i=0;i<4;i++){int y=132+i*32,f=coordinates.review_focus==i;keyboard_surface(12,y,456,28,f);compact_center(240,y+6,432,1,options[i],ui_choice_text(f));}
-  return;
- }
- int axis=coordinates.step;const char*value=coordinates.value[axis];
- keyboard_surface(12,MENU_BODY_Y,456,44,0);
- compact_fit(24,50,430,3,value[0]?value:"0.00000",value[0]?C_WHITE:C_MUTED);
- if(coordinates.error)compact_fit(24,112,432,0,ui_tr(axis==COORD_LAT?"Enter a valid latitude":"Enter a valid longitude"),C_WARN);
- for(int i=0;i<COORD_KEY_COUNT;i++){
-  int x,w,y=131+(i<COORD_SIGN?i/3:3)*29,f=coordinates.focus==i;char b[2];
-  coordinate_key_bounds(i,132,8,&x,&w);x+=42;
-  keyboard_surface(x,y,w,25,f);compact_center(x+w/2,y+3,w-8,1,coordinate_key_label(i,b),ui_choice_text(f));
- }
 }

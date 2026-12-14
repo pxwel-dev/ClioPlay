@@ -481,63 +481,6 @@ static void map_line(int x0,int y0,int x1,int y1,u16 c,int wid){map_line_q8(x0*2
 /* Antialiased filled triangle in Q8 screen coordinates (pixel centres at
  * (px*256, py*256) matching map_line_q8_w4 and map_dot_q8_r). Uses exact 4x4
  * supersampling on fringe pixels and solid fast-accept on interior pixels. */
-static void map_tri_q8(int x0,int y0,int x1,int y1,int x2,int y2,u16 c){
- int a0=((x0+2)>>2)+32,b0=((y0+2)>>2)+32;
- int a1=((x1+2)>>2)+32,b1=((y1+2)>>2)+32;
- int a2=((x2+2)>>2)+32,b2=((y2+2)>>2)+32;
- s32 area=(s32)(a1-a0)*(b2-b0)-(s32)(b1-b0)*(a2-a0);
- if(!area)return;
- if(area<0){int tx=a1,ty=b1;a1=a2;b1=b2;a2=tx;b2=ty;}
- int minx=a0<a1?a0:a1;if(a2<minx)minx=a2;
- int maxx=a0>a1?a0:a1;if(a2>maxx)maxx=a2;
- int miny=b0<b1?b0:b1;if(b2<miny)miny=b2;
- int maxy=b0>b1?b0:b1;if(b2>maxy)maxy=b2;
- int px0=minx>>6,px1=maxx>>6,py0=miny>>6,py1=maxy>>6;
- if(px0<0)px0=0;if(px1>=W)px1=W-1;
- if(py0<MAP_TOP)py0=MAP_TOP;if(py1>=MAP_BOTTOM)py1=MAP_BOTTOM-1;
- if(px0>px1||py0>py1)return;
- if(!MAP_ANTIALIAS){
-  s32 dx0=a1-a0,dy0=b1-b0,dx1=a2-a1,dy1=b2-b1,dx2=a0-a2,dy2=b0-b2;
-  for(int py=py0;py<=py1;py++){
-   int cy=py*64+32;
-   for(int px=px0;px<=px1;px++){
-    int cx=px*64+32;
-    if(dx0*(cy-b0)-dy0*(cx-a0)>=0&&dx1*(cy-b1)-dy1*(cx-a1)>=0&&dx2*(cy-b2)-dy2*(cx-a2)>=0)
-     map_blend(px,py,c,32);
-   }
-  }
-  return;
- }
- s32 dx0=a1-a0,dy0=b1-b0,dx1=a2-a1,dy1=b2-b1,dx2=a0-a2,dy2=b0-b2;
- s32 r0x=dy0>0?0:-dy0*64,r0y=dx0>0?dx0*64:0,n0x=dy0>0?-dy0*64:0,n0y=dx0>0?0:dx0*64;
- s32 r1x=dy1>0?0:-dy1*64,r1y=dx1>0?dx1*64:0,n1x=dy1>0?-dy1*64:0,n1y=dx1>0?0:dx1*64;
- s32 r2x=dy2>0?0:-dy2*64,r2y=dx2>0?dx2*64:0,n2x=dy2>0?-dy2*64:0,n2y=dx2>0?0:dx2*64;
- s32 max0=r0x+r0y,min0=n0x+n0y,max1=r1x+r1y,min1=n1x+n1y,max2=r2x+r2y,min2=n2x+n2y;
- for(int py=py0;py<=py1;py++){
-  int basey=py*64;
-  for(int px=px0;px<=px1;px++){
-   int basex=px*64;
-   s32 e0=dx0*(basey-b0)-dy0*(basex-a0);
-   if(e0+max0<0)continue;
-   s32 e1=dx1*(basey-b1)-dy1*(basex-a1);
-   if(e1+max1<0)continue;
-   s32 e2=dx2*(basey-b2)-dy2*(basex-a2);
-   if(e2+max2<0)continue;
-   if(e0+min0>=0&&e1+min1>=0&&e2+min2>=0){map_blend(px,py,c,32);continue;}
-   int hits=0;
-   s32 row0=e0+dx0*8-dy0*8,row1=e1+dx1*8-dy1*8,row2=e2+dx2*8-dy2*8;
-   for(int sy=0;sy<4;sy++){
-    s32 c0=row0,c1=row1,c2=row2;
-    for(int sx=0;sx<4;sx++){
-     if(c0>=0&&c1>=0&&c2>=0)hits++;
-     c0-=dy0*16;c1-=dy1*16;c2-=dy2*16;
-    }
-    row0+=dx0*16;row1+=dx1*16;row2+=dx2*16;
-   }
-   if(hits)map_blend(px,py,c,hits<<1);
-  }
- }
-}
 /* Seamless single-pass 4x4 SSAA notched arrowhead (union of two wing triangles
  * sharing (tip -> notch)). Evaluating the boolean union per subpixel avoids
  * the 50% alpha centreline seam that occurs when drawing two triangles into a

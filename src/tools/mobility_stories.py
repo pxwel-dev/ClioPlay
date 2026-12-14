@@ -2,9 +2,9 @@
 """Controlled native capture sequences for the intelligent navigation preview GIFs."""
 
 DESTINATION_EVENTS = (
-    (0, 'preview_prediction_seed();bt_control_mode=0;key_handle(K_BACK);assert(bt_control_mode);'),
-    (1400, 'settle();assert(bt_control_mode&&hud_suggestion_shortcut_ready()&&streq(hud_tween[HC_STATUS].target.traffic_hint,"BACK to review"));'),
-    (2600, 'settle();assert(hud_suggestion_shortcut_ready());console_key_handle(K_BACK);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0);'),
+    (0, 'preview_prediction_seed();bt_control_mode=0;key_handle(K_ESC);assert(bt_control_mode);'),
+    (1400, 'settle();assert(bt_control_mode&&hud_suggestion_shortcut_ready()&&streq(hud_tween[HC_STATUS].target.traffic_hint,"OK to review"));'),
+    (2600, 'settle();assert(hud_suggestion_shortcut_ready());console_key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0);'),
     (4400, 'key_handle(K_ENTER);assert(trip.active&&streq(trip.target[0].name,"Work")&&!mob_suggest_valid);'),
 )
 
@@ -48,7 +48,7 @@ V450_TRAFFIC_EVENTS = passive_events(0)
 V450_USUAL_EVENTS = passive_events(1)
 V450_DEST_EVENTS = (
     (0, 'preview_v450_onboarding();'),
-    (2500, 'mob_rmc(hud_now_ms(),mob_epoch(2026,10,21,8,30,3),1,gps.lat,gps.lon,0,gps.course);key_handle(K_RIGHT);assert(modal_choice==1);'),
+    (2500, 'mob_rmc(hud_now_ms(),mob_epoch(2026,10,21,8,30,3),1,gps.lat,gps.lon,0,gps.course);assert(modal==MOD_INTELLIGENCE_NOTICE&&modal_choice==0);'),
     (3300, 'preview_v450_onboarding_accept();preview_v450_destination_seed();settle();'),
     (4200, 'preview_v450_destination_depart();assert(!trip.active);'),
     (5600, 'preview_v450_destination_predict();assert(ni_is_inferred()&&trip.active);'),
@@ -64,8 +64,8 @@ V450_STOPS_EVENTS = (
     (3800, 'hud_capture_ms+=6000u;'),
     (4600, 'hud_capture_ms+=6000u;'),
     (5400, 'hud_capture_ms+=7000u;assert(!hud_inv_remaining(HUD_INV_PARKING,hud_now_ms()));'),
-    (6400, 'key_handle(K_BACK);assert(bt_control_mode);settle();assert(hud_stop_shortcut_ready()&&streq(hud_tween[HC_STATUS].target.traffic_hint,"BACK to review"));'),
-    (7400, 'console_key_handle(K_BACK);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP);'),
+    (6400, 'key_handle(K_ESC);assert(bt_control_mode);settle();assert(hud_stop_shortcut_ready()&&streq(hud_tween[HC_STATUS].target.traffic_hint,"OK to review"));'),
+    (7400, 'console_key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP);'),
     (8800, 'key_handle(K_ENTER);preview_ml_finish_route();assert(!rp_active&&trip.count==2&&streq(trip.target[0].name,"Coffee Stop"));'),
     (10100, 'key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_ROUTE);for(int i=0;i<12&&!(rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_TRIP);i++)key_handle(K_RIGHT);assert(rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_TRIP);key_handle(K_ENTER);assert(rp_drawer_open&&rp_drawer==RP_DRAWER_TRIP);'),
     (11300, 'key_handle(K_UP);key_handle(K_ENTER);assert(rp_mode==RP_MODE_IDLE&&rp_pick_mode==RP_PICK_ADD_STOP);'),

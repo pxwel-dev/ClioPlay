@@ -60,10 +60,10 @@ static void test_chevron_and_future_overlay(void){
  assert(trip_plan_all_ready());
  assert(trip_plan_future_cost_ds()==1800);
  assert(trip_plan_future_dist_m()==1200);
- u32 c0=trip_plan_stop_cum_cost_ds(0);
- u32 c1=trip_plan_stop_cum_cost_ds(1);
+ u32 c0=route_prediction_stop_cost(0,hud_now_ms(),0);
+ u32 c1=route_prediction_stop_cost(1,hud_now_ms(),0);
  assert(c0<c1&&c1-c0==1800);
- char hud_line[96];hud_journey_text(hud_line,sizeof(hud_line));
+ char hud_line[96];hud_journey_text(hud_line,sizeof(hud_line),route_prediction(hud_now_ms()));
  /* Option B: HUD pill reports Next stop (~2 min), NOT combined 5 min! */
  assert(strstr(hud_line,"2 min"));
 }
@@ -112,9 +112,51 @@ static void test_real_ch_multileg(const char*cpr_path){
  trip_plan_reset();route_cancel();
 }
 
+static void test_add_stop_explore_and_long_overview(void){
+ /* Active trip -> Add stop picker -> RIGHT across drawers reaches Explore -> OK enters Explore. */
+ u32 now=100000;
+ hud_capture_clock=1;hud_capture_ms=now;
+ load_font();apply_palette(1);
+ memzero(&trip,sizeof(trip));
+ trip.active=1;trip.count=1;trip.active_idx=0;
+ trip.target[0]=(struct TripTarget){5497830,-161780,"Newcastle"};
+ set_pos(5497000,-161000);
+ nrecents=1;copystr(recents[0].name,sizeof(recents[0].name),"Gateshead");
+ recents[0].lat=5496210;recents[0].lon=-160170;
+ rp_active=1;rp_mode=RP_MODE_ROUTE;
+ rp_open_picker(RP_PICK_ADD_STOP,now);
+ assert(rp_active&&rp_mode==RP_MODE_IDLE&&rp_pick_mode==RP_PICK_ADD_STOP&&rp_drawer==RP_DRAWER_RECENTS);
+ /* Cycle RIGHT through Recents -> Favourites -> Nearby -> Explore (closes drawer, selects Explore). */
+ rp_key(K_RIGHT,now);assert(rp_drawer==RP_DRAWER_FAVES);
+ rp_key(K_RIGHT,now);assert(rp_drawer==RP_DRAWER_NEARBY);
+ rp_key(K_RIGHT,now);assert(rp_drawer==RP_DRAWER_NONE&&rp_idle_focus==RP_IDLE_EXPLORE);
+ /* OK from Explore enters Explore mode while preserving RP_PICK_ADD_STOP. */
+ rp_key(K_ENTER,now);assert(rp_mode==RP_MODE_EXPLORE&&rp_pick_mode==RP_PICK_ADD_STOP);
+ /* Cycle LEFT from More also lands on Explore. */
+ rp_open_picker(RP_PICK_ADD_STOP,now);
+ rp_key(K_LEFT,now);assert(rp_drawer==RP_DRAWER_MORE);
+ rp_key(K_LEFT,now);assert(rp_drawer==RP_DRAWER_NONE&&rp_idle_focus==RP_IDLE_EXPLORE);
+ rp_close();
+
+ /* Long-route overview framing (Newcastle -> London ~440 km) drops into negative overview zoom safely. */
+ int z=preview_fit_zoom(5497830-5150740,-12780-(-161780),300,200);
+ assert(z<0&&z>=MIN_PREVIEW_ZOOM);
+ struct PreviewBounds pb={-161780,5497830,5497830,0,0};
+ preview_bounds_extend(&pb,5150740,-12780);
+ s32 clat=0,clon=0;int oz=0;
+ preview_bounds_camera_at(pb,300,200,240,136,PREVIEW_ZOOM_AUTO,PREVIEW_ZOOM_AUTO,&clat,&clon,&oz);
+ assert(oz<0&&oz>=MIN_PREVIEW_ZOOM&&clat>5200000&&clat<5450000&&clon>-150000&&clon<0);
+ freecam_preview_framed=1;
+ enter_freecam_at(clat,clon,oz);
+ assert(freecam&&freecam_zoom==oz&&freecam_anim_mode==FC_ANIM_NONE&&active_zoom()==oz);
+ draw_map_geometry(oz);
+ freecam=0;freecam_preview_framed=0;
+}
+
 int main(int argc,char**argv){
  test_chevron_and_future_overlay();
+ test_add_stop_explore_and_long_overview();
  if(argc>1)test_real_ch_multileg(argv[1]);
- puts("Multi-leg CH planner, partial invalidation/compaction, Option B HUD, future overlay and Z8 turn chevron passed.");
+ puts("Multi-leg CH planner, partial invalidation/compaction, Option B HUD, future overlay, Add-Stop Explore, long overview and Z8 turn chevron passed.");
  return 0;
 }

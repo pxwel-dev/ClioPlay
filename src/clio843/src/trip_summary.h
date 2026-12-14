@@ -299,8 +299,8 @@ static int ts_open(int mode,u32 now){
  }
 
  if(sheet_page)menu_close(now);
- coordinates_active=0;dest_pick_action=trip_pick_mode=DEST_PICK_NONE;
- modal=MOD_NONE;screen=SCR_MAP;driving_info_ok_armed=0;
+ coordinates_active=0;
+ modal=MOD_NONE;screen=SCR_MAP;
  /* Encode the receipt and committed trip after closing any route draft. */
  (void)phone_qr_command('S',0);
  ts_scan_paused=0;ts_scan_last_idx=-1;ts_scan_paused_rem=0;ts_scan_last_ms=0;

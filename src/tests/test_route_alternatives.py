@@ -118,27 +118,30 @@ class RouteAlternativesTests(unittest.TestCase):
             struct.pack_into('<H', raw, 6, flags & ~4)
             legacy_cpr.write_bytes(raw)
 
-            # Compile and run route-alternatives.c with UBSan!
-            host_root = work / 'host'
-            (host_root / 'clio843').mkdir(parents=True)
-            exe = work / 'route-alternatives'
-            subprocess.run([
-                'cc', '-O1', '-g', '-fsanitize=undefined', '-fno-sanitize-recover=all',
-                f'-DCLIO_HOST_ROOT="{host_root}/"',
-                str(ROOT / 'tests' / 'route-alternatives.c'),
-                '-lm', '-o', str(exe)
-            ], check=True)
-            res = subprocess.run(
-                [str(exe), str(cpr), str(qad), str(legacy_cpr)],
-                capture_output=True, text=True
-            )
-            if res.returncode != 0:
-                self.fail(f'route-alternatives exited {res.returncode}\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}')
-            self.assertIn('CH Plateau extracted', res.stdout)
-            self.assertIn('Avoid Motorways (QAD7)', res.stdout)
-            self.assertIn('Avoid All 3 (QAD7)', res.stdout)
-            self.assertIn('Soft-Avoid Fallback', res.stdout)
-            self.assertIn('Legacy v3.0.2 map Avoid Motorways fallback verified', res.stdout)
+            # The selected engine must preserve existing route/avoid semantics.
+            for mode in ("active",):
+                paired = True
+                host_root = work / ("host-" + mode)
+                (host_root / 'clio843').mkdir(parents=True)
+                exe = host_root / 'route-alternatives'
+                subprocess.run([
+                    'cc', '-O0' if paired else '-O1', '-g', '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                    f'-DCLIO_HOST_ROOT="{host_root}/"',
+                    str(ROOT / 'tests' / 'route-alternatives.c'),
+                    '-lm', '-o', str(exe)
+                ], check=True)
+                res = subprocess.run(
+                    [str(exe), str(cpr), str(qad), str(legacy_cpr)],
+                    capture_output=True, text=True
+                )
+                if res.returncode != 0:
+                    self.fail(f'route-alternatives (mode={mode}) exited {res.returncode}\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}')
+                self.assertIn('CH Plateau extracted', res.stdout)
+                if paired:self.assertIn('Real CH point alternatives:',res.stdout)
+                self.assertIn('Avoid Motorways (QAD7)', res.stdout)
+                self.assertIn('Avoid All 3 (QAD7)', res.stdout)
+                self.assertIn('Soft-Avoid Fallback', res.stdout)
+                self.assertIn('Legacy v3.0.2 map Avoid Motorways fallback verified', res.stdout)
 
     def test_long_ferry_segment_subdivided_for_qad7(self):
         """A single >65.5 km open-water ferry segment must subdivide in CPR2 so QAD7 builds cleanly."""

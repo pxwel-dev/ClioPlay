@@ -238,10 +238,6 @@ static int hud_glass_cache_slot(struct HudBox b,int rows,int cols){
  hud_glass_painted[slot]=b;
  return clear?(int)slot:-1;
 }
-static u16 hud_sample(int x,int y){
- if(x<0)x=0;if(y<0)y=0;if(x>=W)x=W-1;if(y>=H)y=H-1;
- return fb[y*W+x];
-}
 /* Combine 4x4 sums to cover EVERY pixel of each 8x8 filter footprint.
  * Each source pixel is read only once per card, with clamping at screen edges.
  * Up to 64 blue values fit below the packed red field, so RB can share a sum. */
@@ -380,6 +376,13 @@ static void hud_glass_role(struct HudBox b,int alert,int role){
  u16 tint=appearance_role(role,theme_resolved?rgb(13,21,33):rgb(247,251,255));
  u16 edge=hud_mix16(appearance_role(AP_BORDER,theme_resolved?rgb(125,152,184):rgb(128,151,174)),rgb(255,43,59),(unsigned)(alert+8)/16u);
  hud_glass_surface(b,tint,edge,appearance.enabled?14u:(theme_resolved?12u:11u),alert);
+}
+static void hud_glass_role_accent(struct HudBox b,int role,u16 accent){
+ if(b.a>0)overlay_mark_rows(b.y,b.y+b.h);
+ u16 tint=appearance_role(role,theme_resolved?rgb(13,21,33):rgb(247,251,255));
+ u16 base=appearance_role(AP_BORDER,theme_resolved?rgb(125,152,184):rgb(128,151,174));
+ u16 edge=hud_mix16(base,accent,8u);
+ hud_glass_surface(b,tint,edge,appearance.enabled?14u:(theme_resolved?12u:11u),0);
 }
 static void hud_glass(struct HudBox b,int alert){hud_glass_role(b,alert,AP_HUD);}
 static void hud_menu_glass(struct HudBox b,int alert){hud_glass_role(b,alert,AP_MENU);}

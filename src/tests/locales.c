@@ -64,22 +64,21 @@ int main(int argc,char**argv){assert(argc==3&&load_font()&&cliou_load(argv[1]));
   for(unsigned i=0;i<sizeof(nearby_cats)/sizeof(nearby_cats[0]);i++)assert(width(ui_tr(nearby_cats[i]),1)<=340);
   assert(streq(place_display_name("FUEL"),ui_tr("Fuel"))&&streq(place_display_name("PARKING"),ui_tr("Parking"))&&streq(place_display_name("HOSPITAL"),ui_tr("Hospital")));
   /* The action hint must always fit an available status HUD column. */
-  assert(width(ui_tr("BACK to review"),0)<=220&&width(ui_tr("OK to review"),0)<=220);
+  assert(width(ui_tr("OK to review"),0)<=220);
   assert(width(ui_tr("Traffic diversion available"),0)<=280&&width(ui_tr("Usual route available"),0)<=280);
   char traffic_line[112];traffic_saving=3600;diversion_saving_text(traffic_line,sizeof(traffic_line));whole_utf8(traffic_line);assert(width(traffic_line,0)+18<=164);
   const char*offer_titles[]={"Traffic diversion available","Usual route available"};
-  for(unsigned k=0;k<2;k++)for(int media=0;media<2;media++){
-   const char*title=ui_tr(offer_titles[k]),*hint=ui_tr(media?"BACK to review":"OK to review");
+  for(unsigned k=0;k<2;k++){
+   const char*title=ui_tr(offer_titles[k]),*hint=ui_tr("OK to review");
    whole_utf8(title);whole_utf8(hint);
    assert(hud_diversion_line_width(title,hint)<=HUD_CLOCK_X-36);
   }
   kbd_language=lang;kbd_page=0;for(int i=36;i<40;i++){if(!keyboard_valid_focus(i))continue;char b[16];const char*key=key_label(i,b);int limit=101;if(width(key,0)>limit)fprintf(stderr,"Key overflow %s %d: %s (%d)\n",ui_language_codes[lang],i,key,width(key,0));assert(width(key,0)<=limit);}
   const char*states[]={"Ready","Calc","No data","No road","No route","Mem full","Error","Wait","Done","Wait"};int over=0;for(unsigned i=0;i<sizeof(states)/sizeof(states[0]);i++){int w=width(ui_tr(states[i]),0);if(w>104){fprintf(stderr,"Status overflow %s %s: %s (%d)\n",ui_language_codes[lang],states[i],ui_tr(states[i]),w);over++;}}if(over)return 1;assert(width(ui_tr("CTRL"),0)<=52);
   nav_man_type=MAN_ROUNDABOUT;nav_man_exit=123;const char*exit=nav_man_text();whole_utf8(exit);assert(strstr(exit,"123"));assert(slen(exit)<64);
-  pref.debug=1;struct HudCard zoom={0};hud_nav_text(&zoom,6,HUD_MANUAL_ZOOM,1);whole_utf8(zoom.title);assert(streq(zoom.title,ui_tr("Manual zoom")));pref.debug=0;
  }
  if(cliou_missing())fprintf(stderr,"Missing glyphs after dictionary checks: %u\n",cliou_missing());assert(!cliou_missing());
- pref.language=1;nav_man_type=MAN_LEFT;assert(streq(nav_man_text(),"Tourner à gauche"));pref.units=1;assert(streq(units_value(),"Métrique"));pref.autozoom=0;pref.debug=0;struct HudCard zoom={0};hud_nav_text(&zoom,6,HUD_MANUAL_ZOOM,1);assert(streq(zoom.title,"Zoom manuel"));
+ pref.language=1;nav_man_type=MAN_LEFT;assert(streq(nav_man_text(),"Tourner à gauche"));pref.units=1;assert(streq(units_value(),"Métrique"));
  // Keep the existing numeric IDs and persist every new one through real card I/O.
  for(int lang=0;lang<UI_LANGUAGE_COUNT;lang++){pref.language=lang;save_prefs();pref.language=-1;load_prefs();assert(pref.language==lang);}
  char invalid[]="language=999";parse_pref_line(invalid);assert(pref.language==0);
@@ -92,7 +91,7 @@ int main(int argc,char**argv){assert(argc==3&&load_font()&&cliou_load(argv[1]));
  nrecents=nfaves=1;copystr(recents[0].name,sizeof(recents[0].name),"Settings");copystr(faves[0].name,sizeof(faves[0].name),"Cancel");trip.active=1;trip.count=1;trip.active_idx=0;copystr(trip.target[0].name,sizeof(trip.target[0].name),"Saved");route_status=R_IDLE;trip_need_route=0;gps.hour=12;gps.min=35;
  int frames=0;
  for(int lang=0;lang<UI_LANGUAGE_COUNT;lang++)for(int night=0;night<2;night++)for(int page=0;page<21;page++){
-  pref.language=lang;pref.theme=night?THEME_NIGHT:THEME_DAY;pref.gps_hud=(page>=19);modal=MOD_NONE;trip.active=trip.count=page==5?0:1;screen=page==0?SCR_MENU:(page==1||page==5||page==6)?SCR_TRIP:page==2?SCR_BT:page==3?SCR_SET:page>=19?SCR_MAP:SCR_KEY;if(page>=7&&page<10){screen=SCR_MAP;mapok=page!=7;gps.fix=page==9;track_valid=page==9;track_lat=5500000;track_lon=-160000;}else if(page>=19){mapok=0;gps.fix=1;track_valid=1;gps.sats=9;gps.hdop10=8;gps.gst_dm=0;gps.alt_valid=1;gps.alt_dm=620;gps.lat=track_lat=5497100;gps.lon=track_lon=-161367;gps.sec=7;display_course_valid=1;display_course=48;car.tempok=1;car.temp=18;if(page==20)modal=MOD_RESUME_TRIP;}else{mapok=0;gps.fix=0;track_valid=0;}if(screen==SCR_KEY)keyboard_begin();set_focus=7;kbd_action=KBD_NAME_FAVE;copystr(kbd_text,sizeof(kbd_text),"Cancel");if(page>=10&&page<14){screen=page==13?SCR_KEY:SCR_COORDINATES;coordinates.step=page==10?COORD_LAT:page==11?COORD_LON:COORD_REVIEW;coordinates.error=page<12;coordinates.focus=12;coordinates.review_focus=0;coordinates.lat=5497548;coordinates.lon=-164050;copystr(coordinates.value[0],sizeof(coordinates.value[0]),"54.97548");copystr(coordinates.value[1],sizeof(coordinates.value[1]),"-1.64050");copystr(coordinates.name,sizeof(coordinates.name),"Cancel");if(page==13)kbd_action=KBD_NAME_COORDINATES;}if(page==6)modal=MOD_RESUME_TRIP;menu_reset(hud_now_ms());if(page>=14&&page<19)menu_open(P_SET_DISPLAY+page-14,0,hud_now_ms());draw();hud_settle_for_capture(hud_now_ms());menu_settle(hud_now_ms());draw();assert(streq(recents[0].name,"Settings")&&streq(faves[0].name,"Cancel")&&streq(trip.target[0].name,"Saved")&&streq(kbd_text,"Cancel"));char file[640];snprintf(file,sizeof(file),"%s/%s-%s-%d.rgb565",argv[2],ui_language_codes[lang],night?"night":"day",page);FILE*f=fopen(file,"wb");assert(f);fwrite(fb,1,sizeof(fb),f);fclose(f);frames++;
+  pref.language=lang;pref.theme=night?THEME_NIGHT:THEME_DAY;pref.gps_hud=(page>=19);modal=MOD_NONE;trip.active=trip.count=page==5?0:1;screen=page==0?SCR_MENU:(page==1||page==5||page==6)?SCR_SHEET:page==2?SCR_BT:page==3?SCR_SET:page>=19?SCR_MAP:SCR_KEY;if(page>=7&&page<10){screen=SCR_MAP;mapok=page!=7;gps.fix=page==9;track_valid=page==9;track_lat=5500000;track_lon=-160000;}else if(page>=19){mapok=0;gps.fix=1;track_valid=1;gps.sats=9;gps.hdop10=8;gps.gst_dm=0;gps.alt_valid=1;gps.alt_dm=620;gps.lat=track_lat=5497100;gps.lon=track_lon=-161367;gps.sec=7;display_course_valid=1;display_course=48;car.tempok=1;car.temp=18;if(page==20)modal=MOD_RESUME_TRIP;}else{mapok=0;gps.fix=0;track_valid=0;}if(screen==SCR_KEY)keyboard_begin();kbd_action=KBD_NAME_FAVE;copystr(kbd_text,sizeof(kbd_text),"Cancel");if(page>=10&&page<14){screen=page==13?SCR_KEY:SCR_COORDINATES;coordinates.step=page==10?COORD_LAT:page==11?COORD_LON:COORD_REVIEW;coordinates.error=page<12;coordinates.focus=12;coordinates.review_focus=0;coordinates.lat=5497548;coordinates.lon=-164050;copystr(coordinates.value[0],sizeof(coordinates.value[0]),"54.97548");copystr(coordinates.value[1],sizeof(coordinates.value[1]),"-1.64050");copystr(coordinates.name,sizeof(coordinates.name),"Cancel");if(page==13)kbd_action=KBD_NAME_COORDINATES;}if(page==6)modal=MOD_RESUME_TRIP;menu_reset(hud_now_ms());if(page>=14&&page<19)menu_open(P_SET_DISPLAY+page-14,0,hud_now_ms());draw();hud_settle_for_capture(hud_now_ms());menu_settle(hud_now_ms());draw();assert(streq(recents[0].name,"Settings")&&streq(faves[0].name,"Cancel")&&streq(trip.target[0].name,"Saved")&&streq(kbd_text,"Cancel"));char file[640];snprintf(file,sizeof(file),"%s/%s-%s-%d.rgb565",argv[2],ui_language_codes[lang],night?"night":"day",page);FILE*f=fopen(file,"wb");assert(f);fwrite(fb,1,sizeof(fb),f);fclose(f);frames++;
  }
  pref.gps_hud=0;
  // New persistent suggested-trip row and confirmation in both themes and
@@ -107,7 +106,7 @@ int main(int argc,char**argv){assert(argc==3&&load_font()&&cliou_load(argv[1]));
   for(int state=0;state<3;state++){
    hud_reset_animations();screen=SCR_MAP;bt_control_mode=state==1;draw();hud_settle_for_capture(hud_now_ms());draw();
    assert(hud_tween[HC_STATUS].target.suggestion_serial==mob_suggest_serial);
-   assert(streq(hud_tween[HC_STATUS].target.traffic_hint,ui_tr(state==1?"BACK to review":"OK to review")));
+   assert(streq(hud_tween[HC_STATUS].target.traffic_hint,ui_tr("OK to review")));
    assert(hud_suggestion_shortcut_ready());
    if(state==2){key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0);draw();menu_settle(hud_now_ms());draw();}
    char file[640];snprintf(file,sizeof(file),"%s/%s-%s-suggestion-%d.rgb565",argv[2],ui_language_codes[lang],night?"night":"day",state);

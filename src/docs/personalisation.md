@@ -87,7 +87,7 @@ While parked, select or edit the appearance you want to keep, then open
    save the desired palette.
 
 Changing the active preset or editing colours does not overwrite a saved
-snapshot. On upgrade from 4.3.0, an existing last Custom palette is migrated
+snapshot. On upgrade from earlier releases, an existing last Custom palette is migrated
 into slot 1 if the collection has not already been initialised. The original
 Custom shortcut remains available.
 
@@ -105,7 +105,7 @@ preview it, or use **Rename** or **Delete** to organise the collection. Saving
 it to the collection does not change the active phone or car appearance.
 
 Choose **Save on phone** to activate the previewed palette in Link, then
-**Apply to car** while parked. Before the first application, use **Sync from
+**Sync to Car** while parked. Before the first application, use **Sync from
 Car** to scan the head unit's QR code. If both devices have pending edits,
 choose **Use car appearance** or **Keep phone appearance** before applying.
 

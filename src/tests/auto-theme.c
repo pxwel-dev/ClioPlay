@@ -121,16 +121,16 @@ int main(void){
  assert(pref.day_start==420&&pref.night_start==1080&&pref.auto_solar==1);
 
  pref.theme=THEME_AUTO;pref.auto_solar=0;pref.hoff=pref.moff=0;gps.hour=6;gps.min=30;
- menu_open_setting(8,hud_now_ms());set_focus=8;theme_time_part=0;
+ menu_open_setting(8,hud_now_ms());theme_time_part=0;
  key_handle(K_LEFT);assert(pref.day_start==360&&!auto_is_night());
  key_handle(K_ENTER);key_handle(K_RIGHT);assert(theme_time_part==1&&pref.day_start==361);
- key_handle(K_DOWN);assert(set_focus==9&&theme_time_part==0);
+ key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==9&&theme_time_part==0);
  key_handle(K_RIGHT);assert(pref.night_start==1140);
  key_handle(K_ENTER);key_handle(K_LEFT);assert(pref.night_start==1139);
  save_prefs();load_prefs();assert(pref.auto_solar==0&&pref.day_start==361&&pref.night_start==1139);
  // Adjusting Day starts while in Solar mode seamlessly switches to Custom.
  pref.auto_solar=1;gps.fix=1;gps.lat=5348000;gps.lon=-224000;gps.year=2026;gps.mon=12;gps.day=21;
- menu_open_setting(8,hud_now_ms());set_focus=8;theme_time_part=0;
+ menu_open_setting(8,hud_now_ms());theme_time_part=0;
  key_handle(K_RIGHT);assert(pref.auto_solar==0);
 #ifdef CLIO_CONSOLE_TEST
  // Compare physical console records against the real remote handler.
@@ -145,7 +145,7 @@ int main(void){
  const int saved_ap_init=appearance_initialized,saved_role=appearance_edit_role,saved_mode=appearance_edit_mode;
  const int saved_speed=gps.mph10;
  const int keys[]={K_LEFT,K_RIGHT,K_ENTER,K_UP,K_DOWN};
- const int rows[]={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
+ const int rows[]={1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
                    DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST};
  for(unsigned r=0;r<sizeof(rows)/sizeof(rows[0]);r++){
   int row=rows[r],calibration=display_calibration_row(row);
@@ -176,7 +176,7 @@ int main(void){
       appearance_begin_edit();menu_open(P_SET_COLOURS,row-27,hud_now_ms());
      }else menu_open_setting(row,hud_now_ms());
      assert(settings_row(sheet_page,sheet_focus)==row);
-     set_focus=row;theme_time_part=part;
+     theme_time_part=part;
      if(!input){
       (key_handle)(keys[k]); // Bypass the fixture macro: real remote handler.
       expected=pref;expected_theme=theme_resolved;
@@ -184,7 +184,7 @@ int main(void){
       expected_c[0]=display_contrast[0];expected_c[1]=display_contrast[1];
       expected_ap=appearance;expected_custom=appearance_custom;expected_draft=appearance_draft;
       role=appearance_edit_role;mode=appearance_edit_mode;
-      focus=set_focus;edit=theme_time_part;page=sheet_page;selection=sheet_focus;
+      focus=settings_row(sheet_page,sheet_focus);edit=theme_time_part;page=sheet_page;selection=sheet_focus;
      }else{
       key_handle(keys[k]); // Production console decoder via fixture macro.
       int same=memcmp(&pref,&expected,sizeof(pref))==0&&theme_resolved==expected_theme&&
@@ -194,7 +194,7 @@ int main(void){
        ap_equal(&appearance_custom,&expected_custom)&&appearance_custom.revision==expected_custom.revision&&
        ap_equal(&appearance_draft,&expected_draft)&&appearance_draft.revision==expected_draft.revision&&
        appearance_edit_role==role&&appearance_edit_mode==mode&&
-       set_focus==focus&&theme_time_part==edit&&sheet_page==page&&sheet_focus==selection;
+       settings_row(sheet_page,sheet_focus)==focus&&theme_time_part==edit&&sheet_page==page&&sheet_focus==selection;
       if(!same)fprintf(stderr,"Console parity mismatch: row=%d start_mode=%d part=%d key=%d\n",row,calibration?m:saved_theme,part,keys[k]);
       assert(same);
      }
@@ -206,7 +206,7 @@ int main(void){
  appearance=saved_ap;appearance_custom=saved_custom;appearance_draft=saved_draft;
  appearance_initialized=saved_ap_init;appearance_edit_role=saved_role;appearance_edit_mode=saved_mode;
  gps.mph10=saved_speed;apply_palette(saved_theme);apply_brightness();
- modal=MOD_NONE;menu_open_setting(9,hud_now_ms());set_focus=9;theme_time_part=0;
+ modal=MOD_NONE;menu_open_setting(9,hud_now_ms());theme_time_part=0;
  puts("Console Settings parity: ordinary rows, four calibration rows in both themes, colour editor, both edit parts and all navigation/value/OK actions match remote input.");
 #endif
  // Draw both scrolled schedule rows through the normal page entry point.

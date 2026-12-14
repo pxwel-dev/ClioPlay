@@ -96,7 +96,8 @@ class RebuildArmTests(unittest.TestCase):
                 binary = build/name
                 binary.write_bytes(b'ELF-test-ClioPlay '+version.encode()+b' '+name.encode())
                 (build/f'{name}.build.json').write_text(json.dumps({
-                    'version':version, 'sha256':rebuild_arm.sha256(binary), 'bytes':binary.stat().st_size
+                    'version':version, 'sha256':rebuild_arm.sha256(binary), 'bytes':binary.stat().st_size,
+                    'compile_flags':['-DCLIO_ACTIVE_INTELLIGENCE=1'] if name=='clio040' else []
                 }))
         with (patch.object(rebuild_arm, 'ROOT', self.root),
               patch.object(rebuild_arm, 'find_compiler', return_value='/fake/clang'),

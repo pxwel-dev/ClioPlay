@@ -3,7 +3,7 @@
 ClioPlay uses offline OpenStreetMap data on the non-live Carminat TomTom.
 **MAP** opens route and trip controls, and **MENU** opens Settings.
 The optional ClioPlay Link app sends trips, syncs saved places and settings,
-and supplies weather over Bluetooth.
+supplies weather and sends signed software updates over Bluetooth.
 
 Existing Global maps can be reused. Rebuild the maps if you want route
 avoidance metadata or the optional `guidance.cpg` file for highway signs and
@@ -12,7 +12,12 @@ lane guidance. Check the changelog for version-specific compatibility.
 
 ## Set up a card
 
-Already installed? Use the [software-only update guide](docs/updating.md) to update without rebuilding maps or downloading firmware. The steps below are for a fresh installation.
+Already have the Bluetooth updater? While parked with a GPS fix, choose
+**Car → Sync from Car** in Link. For an eligible release, select **Update over
+Bluetooth → Start transfer**. The Carminat opens the update screen automatically.
+Check the verified version and press **OK** on the car. [Bluetooth walkthrough](docs/updating.md#bluetooth-runtime-updates-from-link)
+
+For an older card or desktop installation, use the [software-only update guide](docs/updating.md) to update without rebuilding maps or downloading firmware. The steps below are for a fresh installation.
 
 Current prebuilt programs are included in this source/publication folder.
 To change and rebuild the runtime, follow [BUILDING.md](BUILDING.md).
@@ -82,25 +87,28 @@ preparation, use [BUILDING.md](BUILDING.md).
   still require physical validation.
 
 - **Driving display:** the full-screen map shows speed, upcoming turns, time,
-  available outside temperature and temporary audio/navigation notices. The road
-  name appears briefly on entering a named road or pressing **OK**, sharing its
-  pill with camera warnings. A **Then …** pill shows a follow-up manoeuvre within
-  250 m of the next one. Active and upcoming stops have route-coloured endpoint
-  rings; the final destination has a bullseye or a mapped Fuel, Parking or
-  Hospital badge. Exceeding a confirmed limit pulses the speed pill red. Nearby
-  POIs use non-overlapping badges selected from the installed map tiles; missing
-  source POIs cannot be added by the renderer.
+  available outside temperature (or forecast `~°C` fallback), weather icon and
+  rim tint, and temporary audio/navigation notices. During active guidance, a
+  slim persistent **ETA+** (or **ETA**) pill stays visible in the top-left
+  status slot and yields automatically whenever BT CTRL, volume, weather alerts,
+  invitations or notices appear. The road name appears briefly on entering a
+  named road, sharing its pill with camera warnings. A **Then …** pill shows a
+  follow-up manoeuvre within 250 m of the next one. Active and upcoming stops
+  have route-coloured endpoint rings; the final destination has a bullseye or a
+  mapped Fuel, Parking or Hospital badge. Exceeding a confirmed limit pulses the
+  speed pill red. Nearby POIs use non-overlapping badges selected from the
+  installed map tiles; missing source POIs cannot be added by the renderer.
 
 - **Settings and MAP:** Settings opens as a glass sheet over the map. Trip
   controls open from the MAP dock, where the active route or Explore map stays
   visible. In Bluetooth control mode, Left and Right skip tracks, and OK toggles
   playback.
-- **Bluetooth audio:** units without Bluetooth hardware (`hw_bluetooth=0`) hide
-  the Bluetooth menu, phone audio, phone destinations and related controls.
-  Equipped units retain phone connectivity and destination reception when another
-  audio source suspends decoding. Track, playback and Link updates use AVRCP
-  notifications when supported, with polling fallback. Playback recovers when
-  packets return after a stall. See [Radio and Bluetooth source selection](#radio-and-bluetooth-source-selection).
+- **Bluetooth and weather:** units without Bluetooth hardware (`hw_bluetooth=0`)
+  hide the Bluetooth menu, phone audio, phone destinations, the Weather panel and
+  all weather features. Equipped units retain phone connectivity and destination
+  reception when another audio source suspends decoding. Track, playback and Link
+  updates use AVRCP notifications when supported, with polling fallback. Playback
+  recovers when packets return after a stall. See [Radio and Bluetooth source selection](#radio-and-bluetooth-source-selection).
 
 - **Units:** Auto / Metric / Imperial. Country profiles cover 260 territories;
   explicit mph road evidence is a fallback when country resolution is unavailable. Speed, limits and distances agree.
@@ -185,17 +193,13 @@ ClioPlay Link sync. ClioPlay enables Bluetooth features based on
 
 | Console control | Action |
 | --- | --- |
-| Top-left / top-right soft buttons | Same as remote soft-left / soft-right: zoom, delete, next or space according to the current page. |
-| BACK | Go back or cancel; review an invitation in BT CTRL or cancel/undo guidance when the corresponding hint is visible. Does not toggle persistent BT CTRL on the driving map. |
-| INFO | Toggle persistent **BT CTRL** on or off (saved in `prefs.ini`; steps aside in menus, MAP hub, Explore, modals and non-BT sources, and resumes automatically on the driving map). |
+| Top-left / top-right soft buttons | Same as remote soft-left / soft-right: toggle **BT CTRL** (left) and the **Weather / GPS** panel (right, GPS only when `hw_bluetooth=0`) on the driving map; zoom in Explore; delete/space on the keyboard. |
+| BACK | Go back, cancel or undo an intelligent action, or exit Explore and menus. |
 | MENU | Open or close Settings. |
-| LIGHT | Cycle Day, Night and Auto. |
-| REPEAT | Toggle the live expandable **GPS** HUD in the clock pill on or off (and briefly show the current road name and ETA when turned on). |
-| DEST | Open or close Explore directly on the map (including while BT CTRL is enabled), unless an active dialog owns the controls. |
-| MAP | Restore Auto zoom after a temporary adjustment, open the MAP hub, or return to driving (identical to the Bluetooth remote). |
-| Joystick | The existing arrow actions, including Explore panning. |
-| Knob rotation | Zoom the map; previous/next track in BT CTRL; scroll menus; select dialog choices; traverse keyboard and coordinate keypad keys. |
-| Knob press | OK/confirm; play/pause in BT CTRL; single press on the driving map briefly shows the road name and ETA (double knob press does not toggle GPS). |
+| MAP | Open the MAP hub or route preview, or return to driving. |
+| Joystick | Press **Up** to switch **Weather ↔ GPS** and **Down** to resize the active panel when open (each panel remembers its own size); skip tracks with **Left / Right** when BT CTRL is open; pan in Explore; navigate lists and menus. |
+| Knob rotation | Previous/next track in BT CTRL; zoom in Explore; scroll menus; select dialog choices; traverse keyboard and coordinate keypad keys. |
+| Knob press | OK/confirm; review timed navigation invitations; play or pause in BT CTRL. |
 
 Duplicate evdev knob events are ignored only after valid console FIFO input;
 an open but idle FIFO does not claim the controls. The optional `cswmap.ini`
@@ -204,22 +208,14 @@ configuration is retained across installations.
 Default mappings work without a configuration file. For overrides, copy
 [the contributed example](card-template/cswmap.example.ini) to the card as
 `clio843/cswmap.ini` (or `cswmap.ini` in the card root, which takes precedence).
-The example contains the contributor’s conservative bindings; it disables LIGHT
-and REPEAT and maps DEST to MENU. Change `btn4=BT`, `btn6=THEME`, `btn7=GPS`
-and `btn8=EXPLORE` to keep the integrated defaults. Actions accept upper/lower
-case; `ROTNEXT`/`ROTPREV` or `knob+`/`knob-` select contextual knob movement.
-`BT` (alias `BTCTRL`) toggles persistent **BT CTRL** (default on `btn4` / INFO),
-`GPS` toggles the live GPS HUD and pulses road/ETA when turned on (default on
-`btn7` / REPEAT), and `EXPLORE` opens Explore directly (default on `btn8` /
-DEST). `INFO` (road/ETA only) and `TRIP` (MAP hub toggle) also remain available
-for custom `cswmap.ini` overrides. `NONE` disables a control. Add `verbose=1` for interpreted console-field logging
+Actions accept upper/lower case; `ROTNEXT`/`ROTPREV` or `knob+`/`knob-` select contextual knob movement, and `NONE` disables a control. Add `verbose=1` for interpreted console-field logging
 while Debug is enabled. File edits, including same-size edits, reload within
 five seconds; invalid/oversize files keep the last valid bindings. Deleting the
 file restores defaults. Long-press mapping is optional and remains unverified;
-neutral records never act as OK, and holds do not become repeated confirmations.
+neutral records are ignored, and holds do not repeat confirmations.
 
 **Temperature:** valid Focus `cfstate` data takes priority, with VehicleStatus
-item 4 from interface 37 as a fallback. Invalid readings are hidden. A connected
+item 4 from interface 37 as a fallback. If neither sensor is available, a fresh supported forecast temperature is shown with a `~` prefix when Bluetooth and weather are active; otherwise the compact clock remains. Forecast temperature is kept separate from measured vehicle sensor inputs. A connected
 source does not expire just because the temperature is unchanged; disconnecting
 VehicleStatus invalidates its cached reading. Temperature works independently of
 console input.
@@ -244,55 +240,44 @@ coordinate-entry and dialog instructions:
 | Up / Down / Left / Right | Move the joystick in that direction |
 | Left / right soft keys | Upper-left / upper-right console buttons |
 
-Turning the knob is an additional convenience: it zooms the map, selects tracks
-in BT CTRL, scrolls lists and traverses keyboard/keypad buttons and dialog choices.
+Turning the knob is an additional convenience: it selects tracks in BT CTRL,
+zooms the map in Explore, scrolls lists and traverses keyboard/keypad buttons
+and dialog choices.
 In Settings, turn it to select a row; joystick Left/Right changes the value and
 knob press performs OK. In MAP, use Left/Right to move between route
 options and dock buttons. The knob or Up/Down moves through rows in open lists. No long-press binding is required.
 
-The [console action table](#physical-console-and-temperature-sources) also covers
-INFO, REPEAT, LIGHT and DEST shortcuts. Optional custom mappings can change these
-bindings; the defaults provide complete remote-equivalent control.
-
 ### Driving, map browsing and BT CTRL
 
-| Button | Driving map | Map browsing | BT CTRL on the driving map |
+| Button | Driving map | Map browsing (Explore) | BT CTRL on the driving map |
 | --- | --- | --- | --- |
-| **MAP** | Restore Auto zoom after a temporary adjustment, or open the MAP hub. | Return to driving from Explore or a preview. | Restore Auto zoom or open the MAP hub (BT CTRL steps aside and resumes on return). |
-| **MENU** | Open Settings. | Fold open drawers and open Settings over the current map. | Open Settings (BT CTRL steps aside and resumes on return). |
-| **BACK** | Cancel or undo an intelligent action when its hint is visible. Otherwise, the remote toggles persistent **BT CTRL** when available; the console uses **INFO** for that toggle. | Exit Explore or point confirmation. | Review a timed invitation or cancel/undo an intelligent action when indicated (both inputs). Otherwise, the remote turns off BT CTRL; the console uses INFO. |
-| **Centre / OK** | Review a timed invitation when **OK to review** is visible. Otherwise show road and journey information; a second remote press within 4 seconds toggles the GPS HUD (console: REPEAT). | Open the route or add-stop prompt for the point under the crosshair. | Play or pause; timed navigation invitations use BACK instead. |
-| **Up / Down** | Enter map browsing and pan. | Pan up or down. | |
-| **Left / Right** | Enter map browsing and pan. | Pan left or right. | Previous or next track. |
-| **Left / right soft keys** | Zoom out or in. With Auto zoom enabled, this sets a temporary override. | Zoom out or in. | Zoom out or in on the driving map. |
+| **MAP** | Open the MAP hub (or route preview while navigating). | Return to driving from Explore or a preview. | Open the MAP hub. |
+| **MENU** | Open Settings. | Fold open drawers and open Settings over the current map. | Open Settings. |
+| **BACK** | Cancel or undo an intelligent action when its hint is visible. | Exit Explore or point confirmation. | Cancel or undo an intelligent action when its hint is visible. |
+| **Centre / OK** | Review a timed invitation when **OK to review** is visible. | Open the route or add-stop prompt for the point under the crosshair. | Review a timed invitation when **OK to review** is visible; otherwise play or pause. |
+| **Up** | Switch **Weather ↔ GPS** while the right-hand panel is open (Bluetooth-equipped units). | Pan up. | Switch **Weather ↔ GPS** while the right-hand panel is open. |
+| **Down** | Cycle the open panel's size (**Full → Medium → Compact**), saved independently for Weather and GPS. | Pan down. | Cycle the open panel's size (**Full → Medium → Compact**). |
+| **Left / Right** | — | Pan left or right. | Previous or next track. |
+| **Left soft key** | Toggle **BT CTRL** on or off. | Zoom out. | Close **BT CTRL**. |
+| **Right soft key** | Toggle the **Weather / GPS** panel (**GPS** only when `hw_bluetooth=0`). | Zoom in. | Toggle the **Weather / GPS** panel. |
 
-With Auto zoom enabled, soft keys temporarily adjust driving zoom. **MAP**
-restores Auto zoom before opening the hub on a subsequent press. Arrow keys
-enter Explore; console **DEST** can open it even in BT CTRL.
+Open **Explore** from **MAP → Explore**. Speed-based automatic zoom runs on the driving map; inside Explore, use the soft keys or console knob to zoom.
 
-BT CTRL persists as `btctrl` in `prefs.ini`. It steps aside during Settings,
-MAP, Explore, modals, QR sync and FM/AUX audio, then resumes when Bluetooth
-playback is active on the driving map. Timed invitations can remain visible
-alongside playback controls: **BACK to review** works on both the remote and
-physical console, while OK retains play/pause. Follow any displayed cancellation
-or undo shortcut; passive route alternatives need no button input.
+BT CTRL persists as `btctrl` in `prefs.ini` and toggles with the **Left soft key**. It steps aside during Settings, MAP, Explore, modals, QR sync and FM/AUX audio, then resumes when Bluetooth playback is active on the driving map. Press **OK** to review timed invitations and **BACK** to cancel or undo automatic actions when their hint is shown; passive route alternatives need no button input.
 
-Explore shows one entry notice. Zooming and panning within Explore neither replay
-that notice nor extend it. Leaving Explore shows **Auto zoom**, or **Manual zoom**
-when Auto zoom is disabled in Settings → Navigation. These mode notices share the usual glass
-styling, transitions and temporary display time.
+Explore shows one entry notice and returns smoothly to speed-based driving zoom when you exit.
 
 In Explore, press **OK** to open the bottom point confirmation. Choose **Route
 here**, or choose between **Add as stop** and **Route as new** during an active
 trip. The route frames on the map while it calculates. Press **OK** on a route
-choice to apply it without closing the preview, then press **MAP** to return to
-driving with guidance. With only one route, use **MAP** to accept and leave
-the preview. **BACK** closes the point confirmation while preserving the
-Explore view.
+choice to apply it while keeping the preview open, then press **MAP** to return
+to driving with guidance. With only one route, use **MAP** to accept and leave
+the preview. **BACK** closes the point confirmation while keeping the Explore
+view.
 
-#### Auto zoom and close-up street names
+#### Automatic driving zoom and close-up street names
 
-Auto zoom selects across **Z9–Z4**, giving closer views at low speeds while keeping roughly 33–51 seconds of forward sightline across driving speeds. Manual driving zoom (soft keys / knob rotation) also reaches **Z9** on standard Z6 map packs. Separate speed thresholds for speeding up (zooming out) and slowing down (zooming in) create a hysteresis band around each boundary so small speed fluctuations do not keep changing the zoom; large speed jumps step straight to the matching level. When **Learn driving history** is enabled, Adaptive Auto-zoom tracks sustained manual overrides (held for at least 20 seconds, ignoring misclicks and brief peeks) across three speed regimes aligned with these hysteresis tiers (`< 25 mph` / `Z9–Z7`, `25–45 mph` / `Z6`, `≥ 45 mph` / `Z5–Z4`) and applies learned `±1` adjustments clamped across **Z4–Z9**.
+Speed-based automatic zoom is always active on the driving map across **Z9–Z4**, giving closer views at low speeds while keeping roughly 33–51 seconds of forward sightline across driving speeds. Separate speed thresholds for speeding up (zooming out) and slowing down (zooming in) create a hysteresis band around each boundary so small speed fluctuations do not keep changing the zoom; large speed jumps step straight to the matching level.
 
 | Zoom | Default speed band | Zooms out (speeding up) | Zooms in (slowing down) | Forward view | Where it fits |
 | --- | --- | --- | --- | --- | --- |
@@ -332,6 +317,7 @@ these features.
   route and discards unconfirmed edits. Use **MAP** to accept a staged itinerary
   change in a single-route preview. The hands-free phone-start countdown also
   remains available.
+  The destination pill at the top of Trips displays destination weather when it differs meaningfully from your vehicle's current weather (different condition or ≥ 2 °C difference), while the **Trip** drawer lists arrival weather per stop.
   An itinerary can contain up to 24 targets, including
   the destination and silent via-points sent from ClioPlay Link. These manual
   route previews are separate from passive intelligent route choices, which
@@ -344,6 +330,9 @@ these features.
 - **MENU** opens **Settings**. Open **Bluetooth** and select **Pair new phone**
   to pair. The Connect QR opens ClioPlay Link. Use the saved-phone list to
   connect, disconnect or forget a device.
+- Start software transfers in **Link → Car**. The phone menu on the Carminat
+  handles pairing, connection and removal. **Back** cancels a transfer before
+  installation. Keep the ignition on until the car confirms it has saved the update.
 - From ClioPlay Link, start **Sync from car** to show the optical QR in driving
   mode or MAP. Open sheets and drawers fold away before the code appears.
   A powered-off session with enough driving to record a trip opens **Trip
@@ -353,43 +342,52 @@ these features.
 On desktop, `python3 tools/favourites_tool.py` inspects, exports and imports
 `faves.dat` and `recent.dat` via CSV, JSON and GPX.
 
-### GPS panel
+### GPS and Weather panel
 
-Press **OK** twice within 4 seconds on the driving map (Bluetooth remote), or
-press **REPEAT** on the console, to enable or disable GPS details. ClioPlay
-saves this preference as `gpshud` in `prefs.ini` and chooses the height
-automatically.
+Press the **Right soft key** on the driving map to open or close the expandable
+top-right panel. On Bluetooth-equipped units, press **Up** while open to switch
+between **Weather** and **GPS**, and press **Down** to cycle the active panel's
+size (**Full → Medium → Compact**). On units without Bluetooth hardware
+(`hw_bluetooth=0`), weather features and the Weather panel are hidden; **Right
+soft key** toggles the **GPS** panel directly and **Down** cycles its three
+sizes. ClioPlay saves the panel state (`gpshud`), last view (`rightpane`), and
+each panel's chosen size independently (`wxsize` and `gpssize`) in `prefs.ini`.
+All three sizes fit cleanly above lane guidance and secondary manoeuvres.
 
-| Layout | When it appears | What it shows |
-| --- | --- | --- |
-| Full, 148 px | Driving with enough space | Clock with seconds, temperature when available, compass, heading, estimated accuracy, satellite signal and count, altitude and coordinates |
-| Medium, 104 px | Lane guidance and a secondary manoeuvre need room on the GPS panel's side | Clock, temperature when available, compass, heading, accuracy and satellites |
-| Small, 52 px | A driving confirmation needs space | Clock, temperature when available, mini compass, heading, accuracy and satellites |
-| Collapsed, 27 px | Settings, MAP, Explore and phone QR sync | Normal clock with seconds, temperature and weather when available |
+| Layout | Height | Weather view (vehicle location) | GPS view |
+| --- | --- | --- | --- |
+| Full | 126 px | Clock, weather icon & temp, precipitation / wind / visibility telemetry strip, `+1h / +2h / +3h` forecast row, and `+4h / +5h / +6h` forecast row | Clock with seconds, temperature when available, compass, heading, estimated accuracy, satellite signal and count, altitude and coordinates |
+| Medium | 88 px | Clock, weather icon & temp, precipitation / wind / visibility telemetry strip, and `+1h / +2h / +3h` forecast row | Clock, temperature when available, compass, heading, accuracy and satellites |
+| Compact | 50 px | Clock, weather icon & temp, and precipitation / wind / visibility telemetry strip | Clock, temperature when available, mini compass, heading, accuracy and satellites |
+| Collapsed | 27 px | Clock with seconds, temperature, weather icon and weather rim tint when active | Clock with seconds and temperature when available |
 
-The panel stays in its usual corner while it folds and restores the altitude and
-coordinates tray when space returns. You can place the clock above the speed
-pill with **Settings → Personalisation → Top pill order** to keep the full panel
-alongside lane guidance. GPS accuracy uses a recent GST estimate when available,
-with HDOP as a fallback.
+If cached weather has expired, has not been synced yet, or Adaptive weather is
+turned off, the Weather panel displays a clear reminder (`Forecast expired` /
+`No forecast synced` → `Sync from Link to update`, or `Weather is off` →
+`Enable in ClioPlay Link`).
 
-### Intelligent navigation
+The panel folds temporarily during full-screen overlays (Settings, MAP, Explore,
+QR sync) or driving confirmations, then returns when you go back to the driving
+map. GPS accuracy uses a recent GST estimate when available, with HDOP as a
+fallback.
+
+### Intelligent Navigation 2.0
+
+ClioPlay 5.0.0 unifies offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
+
+Manage forecasts in **Link → Settings → Car → Weather**. The Carminat keeps its forecast display and local Intelligent Navigation settings.
 
 ClioPlay learns locally from completed journeys, including drives without active
 navigation. **Settings → Intelligent Navigation** controls learning, autonomy
 and individual features. Learning and Intelligent mode are enabled by default
-in v4.5.0, but history recording and history-dependent assistance wait until
+in v5.0, but history recording and history-dependent assistance wait until
 onboarding is acknowledged.
 
-**First use and upgrades:** the one-time notice appears on the idle driving map
-when fresh GPS observations confirm that the vehicle is stationary. Choose
-**Continue** to retain the selected preferences, or **Driving settings** to open
-the settings page and change them before returning to the driving map to
-acknowledge the notice. BACK, movement or loss of fresh GPS defers the notice.
-The upgrade applies the new defaults once, preserves existing history and
-unrelated settings, and respects subsequent opt-outs. Earlier preferences could
-not distinguish an untouched default from a deliberate opt-out, so review these
-settings if you previously disabled learning.
+**First use:** the one-time notice appears on the idle driving map when fresh
+GPS observations confirm that the vehicle is stationary. Press **OK** on
+**Continue** to acknowledge and dismiss the notice (you can adjust or disable
+learning at any time in **Settings → Intelligent Navigation**). BACK, movement
+or loss of fresh GPS defers the notice until another stationary opportunity.
 
 | Autonomy | Behaviour |
 | --- | --- |
@@ -404,8 +402,8 @@ to Recents or the trip-resume record unless explicitly promoted. Use the visible
 **BACK to cancel** hint to cancel. Familiar stops, parking and frequent-place
 Favourite invitations always require explicit approval. Invitations show a
 numeric countdown of up to 30 seconds, starting when actually presented. Press
-**OK to review**, or **BACK to review** in BT CTRL (both controllers). Ignoring
-an invitation is not a rejection; an expired invitation disappears quietly.
+**OK** whenever **OK to review** is shown. Ignoring an invitation is not a
+rejection; an expired invitation disappears quietly.
 
 **Route choices:** while driving with guidance, a dashed teal alternative can
 appear ahead of the vehicle. For historical traffic, the affected section is
@@ -425,8 +423,7 @@ to restore the displaced section before divergence or request legal guidance
 from the actual position afterwards. Explicit trip commands take priority.
 
 **Privacy and limitations:** history stays on the SD card. Turning off learning
-stops recording and history-dependent assistance without affecting ordinary
-navigation. **Clear driving history** deletes the recorded history and learned
+stops recording and history-dependent assistance, revokes A6/A7 and habitual weather, and preserves ordinary navigation. Legacy raw history is retained until cleared. **Clear driving history** deletes the recorded history and learned
 models, not saved places or trips. Historical traffic is not live traffic;
 estimates are approximate and automatic actions need sufficient independent
 calibration evidence. See the [Intelligent Navigation guide](docs/intelligent-navigation.md)
@@ -449,10 +446,10 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Personalisation | Edit colours | | Preview and adjust the Day or Night palette while parked. |
 | Personalisation | Saved themes | Choose one of eight numbered slots. | Open the collection; Save palette, Load theme or Delete while parked. |
 | Navigation | Units | Cycle Auto, Metric and Imperial. | |
-| Navigation | Auto zoom | Toggle on or off. | |
 | Navigation | Avoid motorways / tolls / ferries | Toggle avoidance. The MAP Options drawer exposes the same preferences. | |
 | Navigation | Lane guidance | Toggle signboards and lane arrows when compatible guidance data is installed. | |
 | Navigation | Camera alerts | Cycle Off, Visual, Phone audio and Overspeed audio (Off/Visual only if Bluetooth hardware is absent). | |
+| Navigation | Audio chimes | Cycle Off, Link only and All cues (Off when Bluetooth hardware is absent). | |
 | Intelligent Navigation | Learn driving history | Toggle recording and history-dependent assistance (default On). | Toggle. |
 | Intelligent Navigation | Navigation autonomy | Cycle Manual, Assisted and Intelligent (default). | Cycle. |
 | Intelligent Navigation | Destination suggestions | Toggle learned destination suggestions (default On). | Toggle. |
@@ -467,6 +464,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | System | Fast wake | Toggle opt-in Suspend-to-RAM at ignition-off. | Toggle. |
 | System | Sleep timeout | Step the automatic deep-sleep power-off limit (`15m`–`7d`). | Cycle quick presets (`15m`, `1h`, `6h`, `12h`, `1d`, `3d`, `7d`). |
 | System | Debug log | Toggle on or off. | Toggle. |
+| System | GPS date offset | Adjust individual days. | Apply or clear the +7,168-day rollover offset. |
 
 The release version is shown at the bottom of Settings.
 
@@ -500,7 +498,7 @@ the saved collections remain local. [Personalisation and sync](docs/personalisat
 
 ## UI previews
 
-The main README includes four [Intelligent Navigation previews](../README.md#new-in-v450--intelligent-navigation):
+The main README includes four [Intelligent Navigation previews](../README.md#intelligent-navigation-in-action):
 automatic destination guidance and onboarding, passive traffic diversion, passive
 usual-route choice, and timed invitations with familiar stops and fuel. The
 [interface and driving previews](../README.md#interface-and-driving-previews)
@@ -635,9 +633,9 @@ formats and migration behaviour.
 
 ## Settings controls
 
-The footer describes the selected row. Left/right changes its value; OK
-toggles switches, advances choices or performs the indicated shortcut.
-Day/Night brightness is adjusted with left/right; OK resets Day/Night contrast.
+Use **Up / Down** to choose a row, **Left / Right** to adjust values, and **OK**
+to toggle switches, open sub-pages or run shortcuts.
+Day/Night brightness is adjusted with Left/Right; OK resets Day/Night contrast.
 For a custom day/night schedule, OK switches between hours and minutes.
 For Sleep timeout, OK advances to the next preset (15 min, 1 h, 6 h, 12 h,
 1 day, 3 days, 7 days). Under System → GPS date offset, OK applies the

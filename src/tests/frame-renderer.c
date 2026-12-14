@@ -346,7 +346,7 @@ static void hud_priority_before_map_checks(void){
   *    exiting back to driving plays HUD exit + driving pill fade-in FIRST. */
  {
   u32 t=220000u;
-  setup(R_READY,t);gps.fix=1;gps.mph10=0;pref.autozoom=0;manual_zoom=7;
+  setup(R_READY,t);gps.fix=1;gps.mph10=0;auto_zoom_level=-1;
   gps.lat=track_lat=5498000;gps.lon=track_lon=-170000;
   memzero(&trip,sizeof(trip));trip.active=1;trip.count=1;trip.active_idx=0;
   trip.target[0]=(struct TripTarget){5498000,-158000,"Dest",0};
@@ -392,7 +392,7 @@ static void hud_priority_before_map_checks(void){
   *    close BACK): every drawer/pill HUD animation plays FIRST before pin/car framing. */
  {
   u32 t=240000u;
-  setup(R_IDLE,t);gps.fix=1;pref.autozoom=0;manual_zoom=7;
+  setup(R_IDLE,t);gps.fix=1;gps.mph10=0;auto_zoom_level=-1;
   gps.lat=track_lat=5498000;gps.lon=track_lon=-170000;
   nrecents=2;
   recents[0]=(struct SavedPlace){5499500,-165000,"Airport"};
@@ -430,7 +430,7 @@ static void hud_priority_before_map_checks(void){
   *    rendering a single map camera frame when the camera has not moved yet. */
  {
   u32 t=260000u;
-  setup(R_IDLE,t);gps.fix=1;pref.autozoom=0;manual_zoom=7;
+  setup(R_IDLE,t);gps.fix=1;gps.mph10=0;auto_zoom_level=-1;
   gps.lat=track_lat=5498000;gps.lon=track_lon=-170000;
   for(u32 x=t;x<t+700u;x++)at(x,x%100u==0);
   assert(!overlay.batch_count);
@@ -619,7 +619,7 @@ static void memory_and_overlay_model_checks(void){
  nav_next_type=MAN_UTURN;hud_driver_prepare(200000);
  assert(overlay_model()!=base);
  nav_next_type=MAN_LEFT;hud_driver_prepare(200000);
- menu_open(P_CONFIRM,0,200000);confirm_kind=0;u32 m0=overlay_model();
+ menu_open(P_CONFIRM,0,200000);confirm_kind=2;u32 m0=overlay_model();
  confirm_kind=4;assert(overlay_model()!=m0);
  menu_open(P_NEARBY_LIST,0,200000);nearby_count=1;nearby_pois[0].dist_m=120;copystr(nearby_pois[0].name,sizeof(nearby_pois[0].name),"Shell");
  u32 n0=overlay_model();
@@ -722,7 +722,7 @@ int main(void){
  /* Repeated page changes and dirty inputs cannot bypass the calculation cap. */
  setup(R_CALC,13000);
  for(u32 t=13000;t<14000;t++){
-  screen=(t%40<20)?SCR_MENU:SCR_TRIP;render_background_dirty=1;
+  screen=(t%40<20)?SCR_MENU:SCR_SHEET;render_background_dirty=1;
   at(t,t%100==0);
  }
  assert(render_stats.presents==5&&render_stats.maps==1);
@@ -790,7 +790,8 @@ int main(void){
  assert(render_stats.maps==parked_draws&&render_stats.presents>=9);
  route_status=R_READY;route_n=2;at(41000,1);assert(render_stats.maps==++parked_draws);
  route_head=1;at(41100,1);assert(render_stats.maps==++parked_draws);
- manual_zoom=4;pref.autozoom=0;at(41200,1);assert(render_stats.maps==++parked_draws);
+ gps.mph10=700;auto_zoom_level=-1;at(41200,1);assert(render_stats.maps==++parked_draws);
+ gps.mph10=0;auto_zoom_level=-1;
  apply_palette(0);at(41300,1);assert(render_stats.maps==++parked_draws);
  gps.fix=0;at(41400,1);assert(render_stats.maps==++parked_draws);
  gps.fix=1;gps.mph10=20;at(41500,1);assert(render_stats.maps==++parked_draws);
@@ -838,7 +839,7 @@ int main(void){
   at(renderer.ui.next,1);assert(render_stats.maps==1);
  }
  /* Route framing plays HUD fade-out first, then eases centre, zoom and tilt. */
- setup(R_IDLE,52000);gps.fix=1;pref.autozoom=0;manual_zoom=8;
+ setup(R_IDLE,52000);gps.fix=1;gps.mph10=80;auto_zoom_level=8;
  at(52000,1);
  enter_freecam_at(300,600,5);
  assert(view_lat()==0&&view_lon()==0&&freecam_render_zoom(active_zoom())==8);
@@ -879,7 +880,7 @@ int main(void){
   * A new route calculation also releases the queue and keeps the 5 Hz cap. */
  for(int calculating=0;calculating<2;calculating++){
   u32 base=56000u+(u32)calculating*2000u;
-  setup(R_IDLE,base);gps.fix=1;at(base,1);key_handle(K_UP);
+  setup(R_IDLE,base);gps.fix=1;at(base,1);overlay_input_serial++;rp_open_explore_direct(base);
   u32 hud_end=run_hud_phase(base+1u,1,0,0,0);
   at(hud_end+1u,1);assert(explore_preparing()&&freecam_buffered);
   hud_capture_ms=hud_end+2u;

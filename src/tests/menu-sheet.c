@@ -6,6 +6,7 @@
 #undef main
 #include <assert.h>
 #include <string.h>
+#include "fixtures/itinerary-drawer.h"
 #ifdef CLIO_CONSOLE_TEST
 #include "fixtures/console-input.h"
 #endif
@@ -15,17 +16,11 @@ static void reset(void){
  rp_close();trip_discard_draft();recenter_map();
  memset(&trip,0,sizeof(trip));nrecents=nfaves=0;coordinates_active=0;phone_dest.valid=0;
  hud_reset_animations();s_unlink(TRIP_PATH);s_unlink(RECENT_PATH);s_unlink(FAVES_PATH);s_unlink(BT_CMD_PATH);
- menu_open(P_TRIP,0,hud_now_ms());assert(sheet_page==P_TRIP&&sheet_focus==0);
+ menu_reset(hud_now_ms());
 }
 static void choose(int row){
- int count=trip_itinerary()->count;
- if(sheet_page==P_TRIP&&count&&row>=count){
-  for(int i=0;sheet_focus<count&&i<count;i++)key_handle(K_DOWN);
-  for(int i=0;sheet_focus!=row&&i<4;i++)key_handle(K_RIGHT);
- }else{
-  while(sheet_focus<row)key_handle(K_DOWN);
-  while(sheet_focus>row)key_handle(K_UP);
- }
+ while(sheet_focus<row)key_handle(K_DOWN);
+ while(sheet_focus>row)key_handle(K_UP);
  assert(sheet_focus==row);key_handle(K_ENTER);
 }
 static void tabs(void){
@@ -41,59 +36,56 @@ static void tabs(void){
   last=rows.offset;menu_rows_end(rows,450,22,12,16);
   assert(clip_y==0&&clip_bottom==H);
  }
- key_handle(K_SR);key_handle(K_ESC);assert(sheet_page==P_TRIP&&sheet_focus==0);
- key_handle(K_RIGHT);assert(sheet_page==P_PLACES&&!places_tab&&sheet_focus==0);
+ places_tab=0;menu_open(P_PLACES,0,hud_now_ms());key_handle(K_SR);key_handle(K_ESC);assert(sheet_page==P_PLACES&&!places_tab&&sheet_focus==0);
  key_handle(K_UP);assert(sheet_focus==nrecents-1);key_handle(K_DOWN);assert(sheet_focus==0);
  for(int i=0;i<10;i++)key_handle(K_DOWN);assert(sheet_focus==10);
  key_handle(K_RIGHT);assert(places_tab==1&&sheet_focus==0);key_handle(K_DOWN);
  key_handle(K_RIGHT);assert(sheet_page==P_NEARBY&&sheet_focus==0);key_handle(K_DOWN);assert(sheet_focus==1);
- key_handle(K_RIGHT);assert(sheet_page==P_TRIP);key_handle(K_RIGHT);assert(!places_tab&&sheet_focus==10);
- key_handle(K_LEFT);assert(sheet_page==P_TRIP);key_handle(K_LEFT);assert(sheet_page==P_NEARBY&&sheet_focus==1);
+ key_handle(K_RIGHT);assert(sheet_page==P_PLACES&&!places_tab&&sheet_focus==10);
+ key_handle(K_LEFT);assert(sheet_page==P_NEARBY&&sheet_focus==1);
  key_handle(K_LEFT);assert(sheet_page==P_PLACES&&places_tab==1&&sheet_focus==1);
  key_handle(K_MAP);key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
  key_handle(K_MENU);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
 }
 static void saved_places(void){
- reset();add_recent("Museum",5498000,-164000);key_handle(K_RIGHT);key_handle(K_ENTER);
+ reset();add_recent("Museum",5498000,-164000);places_tab=0;menu_open(P_PLACES,0,hud_now_ms());key_handle(K_ENTER);
  assert(sheet_page==P_PLACE);choose(2);assert(sheet_page==P_NAME&&kbd_place_lat==5498000&&kbd_place_lon==-164000);
  copystr(kbd_text,sizeof(kbd_text),"My Museum");pk_focus=PK_SAVE;key_handle(K_ENTER);
  assert(sheet_page==P_PLACES&&places_tab==1&&nfaves==1&&faves[0].lat==5498000&&streq(faves[0].name,"My Museum"));
  key_handle(K_ENTER);choose(2);assert(sheet_page==P_NAME);copystr(kbd_text,sizeof(kbd_text),"Renamed");pk_focus=PK_SAVE;key_handle(K_ENTER);
  assert(streq(faves[0].name,"Renamed"));key_handle(K_ENTER);choose(0);
- assert(screen==SCR_TRIP&&!trip.active&&trip_draft_valid&&trip_itinerary()->count==1&&trip_itinerary()->target[0].lat==5498000);
- menu_open(P_TRIP,1,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_SOURCE);
+ assert(itinerary_drawer_visible()&&!trip.active&&trip_draft_valid&&trip_itinerary()->count==1&&trip_itinerary()->target[0].lat==5498000);
+ itinerary_footer(0);assert(sheet_page==P_SOURCE);
  key_handle(K_ENTER);assert(sheet_page==P_PLACES&&places_picker);key_handle(K_ENTER);
  assert(sheet_page==P_REVIEW&&coordinates.action==DEST_PICK_ADD_STOP&&trip_itinerary()->count==1);
- key_handle(K_ENTER);assert(!trip.active&&trip_itinerary()->count==2&&sheet_page==P_TRIP&&trip_itinerary()->target[0].lat==5498000);
+ key_handle(K_ENTER);assert(!trip.active&&trip_itinerary()->count==2&&itinerary_drawer_visible()&&trip_itinerary()->target[0].lat==5498000);
  /* Draft cancellation does not modify trip; back preserves the source. */
- menu_open(P_TRIP,trip_itinerary()->count,hud_now_ms());key_handle(K_ENTER);choose(1);key_handle(K_ENTER);
+ itinerary_footer(0);choose(1);key_handle(K_ENTER);
  assert(sheet_page==P_REVIEW&&review_from_place);choose(1);assert(sheet_page==P_COORD);
  key_handle(K_ESC);key_handle(K_BACK);assert(sheet_page==P_REVIEW&&review_from_place&&coordinates_active);
  assert(streq(coordinates.value[0],"54.98000")&&streq(coordinates.name,"Renamed"));
  key_handle(K_BACK);assert(sheet_page==P_PLACES);
- key_handle(K_BACK);assert(sheet_page==P_SOURCE);key_handle(K_BACK);assert(sheet_page==P_TRIP&&trip_itinerary()->count==2);
+ key_handle(K_BACK);assert(sheet_page==P_SOURCE);key_handle(K_BACK);assert(itinerary_drawer_visible()&&trip_itinerary()->count==2);
 }
 static void itinerary(void){
  reset();set_destination("Home",100,200);assert(trip_add_stop("First",110,210));assert(trip_add_stop("Second",120,220));
- menu_open(P_TRIP,1,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_STOP);choose(0);
- assert(sheet_page==P_TRIP&&streq(trip_itinerary()->target[0].name,"Second"));
+ itinerary_open_row(1);key_handle(K_ENTER);itinerary_select_action(RPSUB_MOVE_UP);
+ assert(itinerary_drawer_visible()&&streq(trip_itinerary()->target[0].name,"Second"));
  assert(trip_draft_valid&&streq(trip.target[0].name,"First"));
- choose(0);assert(sheet_page==P_STOP);choose(2);
- assert(sheet_page==P_CONFIRM&&sheet_focus==1);key_handle(K_LEFT);key_handle(K_ENTER);
- int count=trip_itinerary()->count;
- assert(count==2&&trip.count==3&&streq(trip_itinerary()->target[0].name,"First"));
- menu_open(P_TRIP,1,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_DEST);choose(0);
+ itinerary_open_row(0);key_handle(K_ENTER);itinerary_select_action(RPSUB_REMOVE_STOP);
+ assert(rp_sub==RP_SUB_CANCEL&&rp_confirm_remove==0&&rp_sub_focus==1);
+ key_handle(K_ENTER);assert(trip_itinerary()->count==3&&itinerary_drawer_visible());
+ key_handle(K_ENTER);itinerary_select_action(RPSUB_REMOVE_STOP);key_handle(K_LEFT);key_handle(K_ENTER);
+ int count=trip_itinerary()->count;assert(count==2&&trip.count==3&&streq(trip_itinerary()->target[0].name,"First"));
+ itinerary_open_row(1);key_handle(K_ENTER);itinerary_select_action(RPSUB_CHANGE_DEST);
  assert(sheet_page==P_SOURCE&&source_action==DEST_PICK_CHANGE_DEST);
- key_handle(K_BACK);assert(sheet_page==P_DEST);key_handle(K_BACK);assert(sheet_page==P_TRIP);
- key_handle(K_DOWN);assert(sheet_focus==count+TRIP_ACTION_ADD);
- key_handle(K_RIGHT);assert(sheet_focus==count+TRIP_ACTION_PREVIEW);
- key_handle(K_RIGHT);assert(sheet_focus==count+TRIP_ACTION_CANCEL);
- key_handle(K_RIGHT);assert(sheet_focus==count+TRIP_ACTION_ADD);
- key_handle(K_LEFT);assert(sheet_focus==count+TRIP_ACTION_CANCEL);
- key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==1);key_handle(K_BACK);
- assert(trip.active&&sheet_focus==count+TRIP_ACTION_CANCEL);
- key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_UP);assert(sheet_focus==count+TRIP_ACTION_ADD);
- key_handle(K_LEFT);key_handle(K_ENTER);key_handle(K_LEFT);key_handle(K_ENTER);
+ key_handle(K_BACK);assert(itinerary_drawer_visible());
+ itinerary_open_row(count);rp_trip_footer_focus=0;key_handle(K_RIGHT);assert(rp_trip_footer_focus==1);
+ key_handle(K_RIGHT);assert(rp_trip_footer_focus==2);key_handle(K_RIGHT);assert(rp_trip_footer_focus==0);
+ key_handle(K_LEFT);key_handle(K_ENTER);assert(rp_sub==RP_SUB_CANCEL&&rp_sub_focus==1);
+ key_handle(K_BACK);assert(trip.active&&rp_trip_footer_focus==2);
+ key_handle(K_DOWN);assert(rp_drawer_focus==0);key_handle(K_UP);assert(rp_drawer_focus==count);
+ key_handle(K_ENTER);key_handle(K_LEFT);key_handle(K_ENTER);
  assert(!trip.active&&!trip.count&&!trip_draft_valid);
 }
 static void manual_preview_rollback(void){
@@ -110,7 +102,7 @@ static void manual_preview_rollback(void){
  assert(f&&fread(&magic,4,1,f)==1&&magic==0x35525443u);
  assert(fread(&saved,sizeof(saved),1,f)==1&&!fclose(f)&&saved.count==1&&streq(saved.target[0].name,"Home"));
  trip_need_route=0;route_status=R_UNREACHABLE;rp_service(hud_now_ms());
- assert(sheet_page==P_TRIP&&trip.count==1&&trip_draft.count==2&&trip_preview_failed&&!trip_start_pending&&trip_need_route);
+ assert(itinerary_drawer_visible()&&trip.count==1&&trip_draft.count==2&&trip_preview_failed&&!trip_start_pending&&trip_need_route);
  assert(streq(trip_preview_status(),"Route unavailable"));
  key_handle(K_ENTER);
  assert(trip_manual_preview==TRIP_PREVIEW_ROUTING&&trip.count==2&&!trip_preview_failed);
@@ -133,13 +125,13 @@ static void long_itinerary(void){
  for(int i=1;i<TRIP_MAX_TARGETS;i++){char name[32];snprintf(name,sizeof(name),"Stop %d",i);assert(trip_add_stop(name,100+i,200+i));}
  assert(trip.count==24&&streq(trip.target[23].name,"Home"));
  assert(!trip_add_stop("Overflow",0,0));
- menu_open(P_TRIP,0,hud_now_ms());assert(menu_count(P_TRIP)==27);
- for(int i=1;i<=23;i++){key_handle(K_DOWN);assert(sheet_focus==i);}
- key_handle(K_ENTER);assert(sheet_page==P_DEST);key_handle(K_BACK);assert(sheet_focus==23);
- key_handle(K_DOWN);assert(sheet_focus==25);
- key_handle(K_LEFT);key_handle(K_RIGHT);assert(sheet_focus==25&&trip.count==24);
- key_handle(K_RIGHT);assert(sheet_focus==26);key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&sheet_focus==1);key_handle(K_BACK);
- menu_close(hud_now_ms());phone_dest.valid=1;phone_dest.action='S';phone_destination_apply();assert(!phone_dest.valid&&trip.count==24&&streq(notice_text,ui_tr("Trip full - stop not added")));
+ itinerary_open_row(0);
+ for(int i=1;i<=23;i++){key_handle(K_DOWN);assert(rp_drawer_focus==i);}
+ key_handle(K_ENTER);assert(rp_sub==RP_SUB_STOP);key_handle(K_BACK);assert(rp_drawer_focus==23);
+ key_handle(K_DOWN);assert(rp_drawer_focus==24);rp_trip_footer_focus=0;
+ key_handle(K_ENTER);assert(itinerary_drawer_visible()&&trip.count==24&&streq(notice_text,ui_tr("Trip full - stop not added")));
+ key_handle(K_LEFT);key_handle(K_ENTER);assert(rp_sub==RP_SUB_CANCEL&&rp_sub_focus==1);key_handle(K_BACK);
+ rp_close();menu_close(hud_now_ms());phone_dest.valid=1;phone_dest.action='S';phone_destination_apply();assert(!phone_dest.valid&&trip.count==24&&streq(notice_text,ui_tr("Trip full - stop not added")));
  trip_change_destination("New home",500,600);assert(trip.count==24&&streq(trip.target[23].name,"New home"));
  trip_move_stop(22,-1);assert(streq(trip.target[21].name,"Stop 23"));trip_move_stop(21,1);
  trip_remove_stop(22);assert(trip.count==23&&streq(trip.target[22].name,"New home"));assert(trip_add_stop("Replacement",777,888));
@@ -165,46 +157,45 @@ static void long_itinerary(void){
 }
 static void itinerary_connector_bounds(void){
  reset();load_font();set_destination("Destination",100,200);for(int i=0;i<9;i++)assert(trip_add_stop("Stop",i,i));
- for(int night=0;night<2;night++)for(int h=150;h<=220;h++){
-  apply_palette(night);struct HudBox b={12,44,456,h,256};
-  int list_top=b.y+69,list_space=h-99,step=21;
-  int show=list_space/step,view_h=show*step;
-  int view_top=list_top+(list_space-view_h+(view_h<list_space))/2;
-  int first_cy=view_top+(step-1)/2,last_cy=first_cy+(show-1)*step;
-  /* Visible rows stay centred within the list viewport with equal margins (+/-1 px). */
-  int top_gap=view_top-list_top,bot_gap=(list_top+list_space)-(view_top+view_h-1);
-  assert(top_gap>=0&&bot_gap>=0&&top_gap-bot_gap>=-1&&top_gap-bot_gap<=1);
-  /* Check top, scrolled middle, bottom, and footer-focused states: no vertical
-   * connector may ever appear above the top visible marker or below the bottom one. */
-  const int selects[]={0,1,show,show+2,trip.count-1,trip.count};
-  for(unsigned s=0;s<sizeof(selects)/sizeof(selects[0]);s++){
-   int sel=selects[s];
-   fill(0,0,W,H,C_BG);trip_content(b,sel,16);
-   int top_limit=(sel==0)?view_top:first_cy-4;
-   for(int y=list_top;y<top_limit;y++)assert(fb[y*W+b.x+23]==C_BG);
-   int bot_start=(sel>=show-1&&sel<trip.count)?view_top+view_h-1:last_cy+5;
-   for(int y=bot_start;y<b.y+b.h-25;y++)assert(fb[y*W+b.x+23]==C_BG);
-   for(int k=0;k<show-1;k++)assert(fb[(first_cy+k*step+6)*W+b.x+23]!=C_BG);
+ itinerary_open_row(0);struct HudBox dock={RP_MARGIN,RP_DOCK_Y,W-2*RP_MARGIN,RP_DOCK_HEIGHT,256};
+ for(int night=0;night<2;night++)for(int n=1;n<=TRIP_MAX_TARGETS;n++){
+  apply_palette(night);trip.count=n;struct HudBox b=rp_drawer_target_box(RP_DRAWER_TRIP,dock,hud_now_ms());
+  assert(b.x>=0&&b.x+b.w<=W&&b.y>=0&&b.y+b.h<=RP_DOCK_Y);
+  int list_top=b.y+RP_DRAWER_HEADER+RP_TRIP_EDIT_STATUS_H+2,footer=b.y+b.h-RP_TRIP_FOOTER_H-3;
+  assert(footer-list_top-4>=RP_DRAWER_ROW-1);
+  for(int sel=0;sel<=n;sel++){
+   rp_drawer_focus=sel;rp_drawer_rect_seen=0;rp_drawer_from=256;rp_drawer_at=hud_now_ms()-RP_DRAWER_MS;
+   fill(0,0,W,H,C_BG);rp_draw_drawer(dock,hud_now_ms());
+   assert(clip_x==0&&clip_y==0&&clip_right==W&&clip_bottom==H&&hud_ink_alpha==16);
   }
  }
+ rp_close();
 }
 static void bluetooth(void){
  reset();nbtdev=2;btui.connected=1;
  copystr(btdev[0].name,sizeof(btdev[0].name),"One");copystr(btdev[0].addr,18,"00:11:22:33:44:00");btdev[0].connected=0;
  copystr(btdev[1].name,sizeof(btdev[1].name),"Two");copystr(btdev[1].addr,18,"00:11:22:33:44:01");btdev[1].connected=1;
- menu_open(P_PHONE,2,hud_now_ms());key_handle(K_SR);assert(sheet_page==P_PHONE&&sheet_focus==2);
+ /* The physical Menu key opens Settings, not the historical full-screen menu.
+  * Enter Bluetooth, choose the second device with keys, and exercise the
+  * canonical address-stable device action sheet. */
+ key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
+ key_handle(K_ENTER);assert(sheet_page==P_PHONE&&sheet_focus==0);
+ key_handle(K_DOWN);key_handle(K_DOWN);assert(sheet_focus==2);
+ key_handle(K_SR);assert(sheet_page==P_PHONE&&sheet_focus==2);
  {FILE*none=fopen(BT_CMD_PATH,"r");assert(!none);}
  key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_ENTER);assert(sheet_page==P_PAIR);key_handle(K_BACK);assert(sheet_page==P_PHONE&&sheet_focus==0);
  key_handle(K_UP);assert(sheet_focus==2);
  key_handle(K_ENTER);assert(sheet_page==P_PHONE_ACTIONS);
- struct BtDeviceUi temp=btdev[0];btdev[0]=btdev[1];btdev[1]=temp;menu_sync(hud_now_ms());assert(phone_index==0);
+ struct BtDeviceUi temp=btdev[0];btdev[0]=btdev[1];btdev[1]=temp;menu_sync(hud_now_ms());assert(menu_phone_index()==0);
  key_handle(K_ENTER);assert(sheet_page==P_PHONE);
  FILE*f=fopen(BT_CMD_PATH,"r");assert(f);char cmd[128];assert(fgets(cmd,sizeof(cmd),f));fclose(f);assert(strstr(cmd,"DISCONNECT 00:11:22:33:44:01"));
  sheet_focus=1;key_handle(K_ENTER);nbtdev=0;menu_sync(hud_now_ms());assert(sheet_page==P_PHONE);
+ key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
+ key_handle(K_BACK);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
 }
 static void nmea_line(const char*s){char b[128];snprintf(b,sizeof(b),"%s",s);parse_nmea(b);}
 static void gps_panel(void){
- reset();key_handle(K_MAP);assert(screen==SCR_MAP);
+ reset();assert(screen==SCR_MAP);
  memset(&gps,0,sizeof(gps));gps.hour=12;gps.min=35;track_course=-1;
  assert(gps_accuracy_dm()<0&&gps_panel_heading()<0);
  nmea_line("$GPRMC,123507,A,4729.887,N,01902.420,E,010.0,091.0,171126,,,A*00");
@@ -237,42 +228,40 @@ static void gps_panel(void){
  pref.gps_hud=0;assert(gps_hud_mode()==GPS_HUD_OFF);
  gps_hud_toggle();assert(pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_FULL);
  gps_hud_toggle();assert(!pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_OFF);
- /* Double-OK on the driving map toggles the GPS HUD within 4 s on the Bluetooth remote;
-  * on the physical console, REPEAT (K_CONSOLE_GPS) owns GPS and double knob press stays road/ETA only. */
+ /* SOFT-RIGHT (K_SR) toggles the Right Pane (Weather <-> GPS) identically on remote and console;
+  * UP flips between Weather and GPS while open, DOWN cycles and saves each widget's size independently,
+  * and OK no longer double-toggles GPS. */
  hud_capture_clock=1;
-#ifdef CLIO_CONSOLE_TEST
  for(int has_fix=0;has_fix<2;has_fix++){
-  reset();pref.gps_hud=0;key_handle(K_MAP);assert(screen==SCR_MAP);
+  reset();pref.gps_hud=0;pref.right_pane=0;pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;assert(screen==SCR_MAP);
   gps.fix=has_fix;trip.active=has_fix;route_status=has_fix?R_READY:R_IDLE;
   roadctx.valid=has_fix;copystr(roadctx.street,sizeof(roadctx.street),has_fix?"Quayside":"");
   hud_capture_ms=20000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
   hud_capture_ms=21000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
-  hud_capture_ms=22000;key_handle(K_CONSOLE_GPS);assert(screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL);
-  hud_capture_ms=23000;key_handle(K_CONSOLE_GPS);assert(!pref.gps_hud&&gps_hud_mode()==GPS_HUD_OFF);
+  hud_capture_ms=22000;key_handle(K_SR);assert(screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL&&pref.right_pane==0);
+  hud_capture_ms=22200;key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==0&&pref.wx_hud_size==GPS_HUD_MEDIUM&&gps_hud_mode()==GPS_HUD_MEDIUM);
+  hud_capture_ms=22500;key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_FULL&&gps_hud_mode()==GPS_HUD_FULL);
+  hud_capture_ms=22700;key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_MEDIUM);
+  hud_capture_ms=22800;key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_COMPACT&&gps_hud_mode()==GPS_HUD_COMPACT);
+  hud_capture_ms=22850;key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_FULL&&gps_hud_mode()==GPS_HUD_FULL);
+  hud_capture_ms=22900;key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==0&&pref.wx_hud_size==GPS_HUD_MEDIUM&&gps_hud_mode()==GPS_HUD_MEDIUM);
+  save_prefs();pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_COMPACT;load_prefs();
+  assert(pref.wx_hud_size==GPS_HUD_MEDIUM&&pref.gps_hud_size==GPS_HUD_FULL);
+  hud_capture_ms=23000;key_handle(K_SR);assert(!pref.gps_hud&&gps_hud_mode()==GPS_HUD_OFF);
+  hud_capture_ms=23500;key_handle(K_UP);assert(!pref.gps_hud&&pref.right_pane==0&&!rp_active&&!freecam);
+  pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
  }
-#else
- for(int has_fix=0;has_fix<2;has_fix++){
-  reset();pref.gps_hud=0;key_handle(K_MAP);assert(screen==SCR_MAP);
-  gps.fix=has_fix;trip.active=has_fix;route_status=has_fix?R_READY:R_IDLE;
-  roadctx.valid=has_fix;copystr(roadctx.street,sizeof(roadctx.street),has_fix?"Quayside":"");
-  hud_capture_ms=20000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
-  hud_capture_ms=23999;key_handle(K_ENTER);assert(screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL);
-  /* Triple-tap starts a fresh first press; does not immediately collapse. */
-  hud_capture_ms=24200;key_handle(K_ENTER);assert(pref.gps_hud);
-  /* A second OK within 4 s turns it back off cleanly. */
-  hud_capture_ms=25000;key_handle(K_ENTER);assert(!pref.gps_hud&&gps_hud_mode()==GPS_HUD_OFF);
+ /* Settings root shows only the ClioPlay version; Settings subpages show no control hints. */
+ {
+  char fb_txt[193];
+  settings_footer_text(P_SETTINGS,0,fb_txt);assert(strstr(fb_txt,CLIOPLAY_VERSION)!=NULL);
+  settings_footer_text(P_SET_DISPLAY,0,fb_txt);assert(fb_txt[0]==0);
+  settings_footer_text(P_SET_NAV,0,fb_txt);assert(fb_txt[0]==0);
+  settings_footer_text(P_SET_HISTORY,0,fb_txt);assert(fb_txt[0]==0);
+  settings_footer_text(P_SET_SYSTEM,0,fb_txt);assert(fb_txt[0]==0);
  }
- /* After 4 s, OK starts a fresh first press instead of toggling GPS. */
- reset();pref.gps_hud=0;key_handle(K_MAP);hud_capture_ms=30000;key_handle(K_ENTER);assert(!pref.gps_hud);
- hud_capture_ms=34000;key_handle(K_ENTER);assert(!pref.gps_hud);
- hud_capture_ms=35000;key_handle(K_ENTER);assert(pref.gps_hud);
- /* Any intervening key cancels the double-OK window. */
- hud_capture_ms=40000;key_handle(K_ENTER);assert(pref.gps_hud);
- hud_capture_ms=40500;key_handle(K_CONSOLE_THEME);
- hud_capture_ms=41000;key_handle(K_ENTER);assert(pref.gps_hud);
-#endif
  /* Existing OK priorities (OK-to-review invitation, BT CTRL, Explore) always win. */
- reset();pref.gps_hud=0;key_handle(K_MAP);gps.fix=track_valid=1;gps.lat=track_lat=5497800;gps.lon=track_lon=-161700;
+ reset();pref.gps_hud=0;gps.fix=track_valid=1;gps.lat=track_lat=5497800;gps.lon=track_lon=-161700;
  trip.active=trip.count=0;pref.learn_history=pref.destination_predictions=1;mob_declined_n=0;
  hud_capture_ms=50000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
  mob_suggest_valid=1;mob_suggest_serial++;
@@ -303,7 +292,7 @@ static void gps_panel(void){
  assert(hud_tween[HC_STATUS].target.box.x+hud_tween[HC_STATUS].target.box.w+8<=hud_tween[HC_CLOCK].target.box.x);
  bt_control_mode=0;
  /* Popups use COMPACT (52 px) and stay vertically centred identically to GPS-off. */
- pref.gps_hud=0;confirm_kind=0;menu_open(P_CONFIRM,1,80075);hud_prepare(5,80075,1);menu_prepare(80075);
+ pref.gps_hud=0;confirm_kind=2;menu_open(P_CONFIRM,1,80075);hud_prepare(5,80075,1);menu_prepare(80075);
  int centered_confirm_y=sheet_to_box.y;
  pref.gps_hud=1;hud_prepare(5,80100,1);menu_prepare(80100);
  assert(gps_hud_mode()==GPS_HUD_COMPACT&&hud_tween[HC_CLOCK].target.box.h==GPS_HUD_COMPACT_H);
@@ -313,7 +302,7 @@ static void gps_panel(void){
  pref.gps_hud=1;hud_prepare(5,80150,1);popup_prepare(80150);
  assert(gps_hud_mode()==GPS_HUD_COMPACT&&hud_tween[HC_CLOCK].target.box.h==GPS_HUD_COMPACT_H);
  assert(popup.to.y==centered_modal_y);
- modal=MOD_SOURCE_PICK;hud_prepare(5,80200,1);popup_prepare(80200);
+ modal=MOD_INTELLIGENCE_NOTICE;hud_prepare(5,80200,1);popup_prepare(80200);
  assert(gps_hud_mode()==GPS_HUD_COMPACT&&popup.to.y>=hud_tween[HC_CLOCK].target.box.y+hud_tween[HC_CLOCK].target.box.h+8);
  modal=MOD_NONE;
  /* Menus and Explore/Hub collapse smoothly to MIN (27 px) while keeping seconds visible. */
@@ -392,18 +381,18 @@ static void nearby_pois_workflow(void){
  dist[0]=0;append_nearby_distance(dist,sizeof(dist),1609);assert(streq(dist,"1.0 mi"));
  pref.units=0;
  /* Full sheet navigation: Trip -> Left -> Nearby -> Fuel -> Shell -> Route as new. */
- key_handle(K_LEFT);assert(sheet_page==P_NEARBY&&sheet_focus==0);
+ menu_open(P_NEARBY,0,hud_now_ms());assert(sheet_page==P_NEARBY&&sheet_focus==0);
  key_handle(K_ENTER);assert(sheet_page==P_NEARBY_LIST&&nearby_count==2);
  key_handle(K_ENTER);assert(sheet_page==P_PLACE&&place_from_nearby&&menu_count(P_PLACE)==3);
- key_handle(K_ENTER);assert(screen==SCR_TRIP&&!trip.active&&trip_itinerary()->count==1&&streq(trip_itinerary()->target[0].name,"Shell"));
+ key_handle(K_ENTER);assert(itinerary_drawer_visible()&&!trip.active&&trip_itinerary()->count==1&&streq(trip_itinerary()->target[0].name,"Shell"));
  /* Add stop via P_SOURCE -> Nearby -> Parking -> Review -> Add stop. */
- menu_open(P_TRIP,trip_itinerary()->count,hud_now_ms());key_handle(K_ENTER);assert(sheet_page==P_SOURCE);
+ itinerary_footer(0);assert(sheet_page==P_SOURCE);
  choose(2);assert(sheet_page==P_NEARBY&&places_picker);
  /* Left/Right in picker mode does not escape into Trip tabs. */
  key_handle(K_LEFT);assert(sheet_page==P_NEARBY&&places_picker);
  choose(1);assert(sheet_page==P_NEARBY_LIST&&nearby_count==1&&streq(nearby_pois[0].name,"Grainger Car Park"));
  key_handle(K_ENTER);assert(sheet_page==P_REVIEW&&review_from_place&&streq(coordinates.name,"Grainger Car Park"));
- key_handle(K_ENTER);assert(sheet_page==P_TRIP&&!trip.active&&trip_itinerary()->count==2&&streq(trip_itinerary()->target[0].name,"Grainger Car Park"));
+ key_handle(K_ENTER);assert(itinerary_drawer_visible()&&!trip.active&&trip_itinerary()->count==2&&streq(trip_itinerary()->target[0].name,"Grainger Car Park"));
  /* The following POI search uses a confirmed route fixture. */
  trip=*trip_itinerary();trip_discard_draft();
  /* Along-route ("On route") POI search: excludes behind-car & far-off-route POIs,
@@ -448,7 +437,7 @@ static void nearby_pois_workflow(void){
   trip.target[0]=(struct TripTarget){5500800,-161700,"Mid Stop"};
   trip.target[1]=(struct TripTarget){5503000,-161700,"Final Dest"};
   key_handle(K_ENTER);assert(sheet_page==P_PLACE&&place_from_nearby);
-  choose(1);assert(sheet_page==P_TRIP&&trip.count==2&&trip_draft.count==3);
+  choose(1);assert(itinerary_drawer_visible()&&trip.count==2&&trip_draft.count==3);
   assert(streq(trip_draft.target[0].name,"Ahead Shell")&&streq(trip.target[0].name,"Mid Stop"));
   /* Without an active route, nearby_scan() automatically uses radial ranking (finds Behind BP). */
   route_status=R_IDLE;route_n=0;route_head=0;
@@ -464,7 +453,7 @@ static void nearby_pois_workflow(void){
  mapok=0;gps.fix=0;track_valid=0;memzero(tc,sizeof(tc));
 }
 static void bounds(void){
- reset();load_font();const int pages[]={P_HOME,P_SETTINGS,P_SET_DISPLAY,P_SET_HUD,P_SET_NAV,P_SET_HISTORY,P_SET_SYSTEM,P_PHONE,P_TRIP,P_NEARBY,P_NEARBY_LIST,P_SOURCE,P_COORD,P_NAME,P_REVIEW,P_CONFIRM};
+ reset();load_font();const int pages[]={P_HOME,P_SETTINGS,P_SET_DISPLAY,P_SET_HUD,P_SET_NAV,P_SET_HISTORY,P_SET_SYSTEM,P_PHONE,P_PLACES,P_NEARBY,P_NEARBY_LIST,P_SOURCE,P_COORD,P_NAME,P_REVIEW,P_CONFIRM};
  for(int night=0;night<2;night++)for(unsigned i=0;i<sizeof(pages)/sizeof(pages[0]);i++){
   apply_palette(night);menu_open(pages[i],0,hud_now_ms());hud_prepare(5,hud_now_ms(),1);hud_driver_prepare(hud_now_ms());menu_prepare(hud_now_ms());
   struct HudBox b=sheet_to_box;assert(b.x>=0&&b.x+b.w<=W&&b.y>=0&&b.y+b.h<=H);
@@ -477,14 +466,14 @@ static void confirmation_typography(void){
  reset();load_font();struct HudBox b={100,90,280,92,256};
  static u16 expected[FB_PIX];
  for(int night=0;night<2;night++)for(int kind=0;kind<4;kind++){
-  apply_palette(night);confirm_kind=kind;
+  const int live[]={2,4,5,8};apply_palette(night);confirm_kind=live[kind];
   fill(0,0,W,H,C_BG);hud_ink_alpha=16;
   box_text(b.x+14,b.y+4,b.w-28,22,CONFIRMATION_FACE,ui_tr(menu_title(P_CONFIRM)),C_WHITE);
   memcpy(expected,fb,sizeof(fb));
   fill(0,0,W,H,C_BG);menu_contents(P_CONFIRM,0,b,16,hud_now_ms());
   for(int y=b.y+4;y<b.y+26;y++)assert(!memcmp(&expected[y*W],&fb[y*W],W*sizeof(u16)));
  }
- const int modals[]={MOD_ROUTE_POINT,MOD_CANCEL_ROUTE,MOD_REMOVE_STOP,MOD_RESUME_TRIP};
+ const int modals[]={MOD_ROUTE_POINT,MOD_RESUME_TRIP};
  for(unsigned i=0;i<sizeof(modals)/sizeof(modals[0]);i++){
   struct PopupView v;popup_build(&v,modals[i]);assert(v.count==3);
   for(int j=0;j<v.count;j++)assert(v.item[j].face==CONFIRMATION_FACE);
@@ -592,8 +581,8 @@ static void settings_categories(void){
   }
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g+bt_off);
  }
- assert(seen==0xffffffffu&&calibration_seen==15&&ni_seen==15&&date_seen==1);
- choose(3+bt_off);choose(7);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
+ assert(seen==(0xffffffffu&~(1u<<3))&&calibration_seen==15&&ni_seen==15&&date_seen==1);
+ choose(3+bt_off);assert(menu_count(P_SET_HISTORY)==8);choose(7);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
  key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==7);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3+bt_off);
  choose(4+bt_off);choose(0);assert(sheet_page==P_LANG&&!language_keyboard);
@@ -604,38 +593,34 @@ static void settings_categories(void){
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==4+bt_off);
  key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
 }
-/* Every visible settings row advertises its real controls. Exercise the
- * formerly silent OK rows through the production key path. */
+/* Settings root shows only the ClioPlay version; subpages omit control hints
+ * while keeping every OK action working through the production key path. */
 static void settings_controls(void){
  reset();load_font();gps.mph10=0;
  struct Prefs old=pref;
  char hint[193];
+ settings_footer_text(P_SETTINGS,0,hint);assert(streq(hint,"ClioPlay " CLIOPLAY_VERSION));
  for(int p=P_SET_DISPLAY;p<=P_SET_THEMES;p++)for(int i=0;i<menu_count(p);i++){
   int row=settings_row(p,i);
   assert(row>=0);
   assert(settings_ok_action(row)!=SET_OK_NONE||row==DISPLAY_DAY_BRIGHT||row==DISPLAY_NIGHT_BRIGHT);
-  settings_footer_text(p,i,hint);assert(hint[0]);
-  if(settings_ok_hint(row)[0])assert(strstr(hint,"OK: "));
-  else assert(!strstr(hint,"OK: "));
+  settings_footer_text(p,i,hint);assert(!hint[0]);
  }
  pref.theme=THEME_DAY;menu_open_setting(1,hud_now_ms());key_handle(K_ENTER);assert(pref.theme==THEME_NIGHT);
  pref.units=0;menu_open_setting(2,hud_now_ms());key_handle(K_ENTER);assert(pref.units==1);
- pref.autozoom=0;menu_open_setting(3,hud_now_ms());key_handle(K_ENTER);assert(pref.autozoom==1);
  pref.cameras=0;menu_open_setting(4,hud_now_ms());key_handle(K_ENTER);assert(pref.cameras==1);
  pref.debug=0;menu_open_setting(6,hud_now_ms());key_handle(K_ENTER);assert(pref.debug==1);key_handle(K_ENTER);assert(!pref.debug);
  pref.top_swap=0;menu_open_setting(10,hud_now_ms());key_handle(K_ENTER);assert(pref.top_swap==1);
  pref.bottom_swap=0;menu_open_setting(11,hud_now_ms());key_handle(K_ENTER);assert(pref.bottom_swap==1);
  pref.sleep_timeout=15;menu_open_setting(25,hud_now_ms());key_handle(K_ENTER);assert(pref.sleep_timeout==60);
  pref.date_offset_days=0;menu_open_setting(DATE_OFFSET_ROW,hud_now_ms());
- settings_footer_text(sheet_page,sheet_focus,hint);assert(strstr(hint,"OK: Fix GPS rollover"));
+ settings_footer_text(sheet_page,sheet_focus,hint);assert(!hint[0]);
  key_handle(K_ENTER);assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS);
- settings_footer_text(sheet_page,sheet_focus,hint);assert(strstr(hint,"OK: Clear date offset"));
  char value[96];assert(streq(date_offset_value(value),"+1024 weeks"));
  key_handle(K_ENTER);assert(!pref.date_offset_days);
- pref.auto_solar=1;menu_open_setting(8,hud_now_ms());settings_footer_text(sheet_page,sheet_focus,hint);
- assert(strstr(hint,"Set custom time")&&!strstr(hint,"OK: "));
+ pref.auto_solar=1;menu_open_setting(8,hud_now_ms());settings_footer_text(sheet_page,sheet_focus,hint);assert(!hint[0]);
  key_handle(K_ENTER);assert(pref.auto_solar==1);
- pref.auto_solar=0;settings_footer_text(sheet_page,sheet_focus,hint);assert(strstr(hint,"OK: Hours / minutes"));
+ pref.auto_solar=0;settings_footer_text(sheet_page,sheet_focus,hint);assert(!hint[0]);
  theme_time_part=0;key_handle(K_ENTER);assert(theme_time_part==1);
  pref=old;clock_next_ms=0;clock_valid=0;solar_cache.valid=0;refresh_theme();
  key_handle(K_MAP);
@@ -758,4 +743,4 @@ static void input_wrap(void){
  }
  pref_keyboard_language=-1;
 }
-int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();settings_controls();appearance_editor();appearance_preview_line();puts("Menu sheets: four tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds and appearance preview colours passed.");}
+int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();settings_controls();appearance_editor();appearance_preview_line();puts("Menu sheets: three source tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds and appearance preview colours passed.");}
