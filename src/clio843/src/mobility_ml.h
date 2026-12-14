@@ -7,11 +7,13 @@
 #define CLIO_MOBILITY_ML_H
 
 #ifdef HOST_TEST
-#define MOB_ML_FILE CLIO_HOST_ROOT "mobility-ml.dat"
-#define MOB_ML_TEMP CLIO_HOST_ROOT "mobility-ml.tmp"
+#define MOB_ML_OLD CLIO_HOST_ROOT "mobility-ml.dat"
+#define MOB_ML_FILE CLIO_HOST_ROOT "mobml.dat"
+#define MOB_ML_TEMP CLIO_HOST_ROOT "mobml.tmp"
 #else
-#define MOB_ML_FILE "./clio843/mobility-ml.dat"
-#define MOB_ML_TEMP "./clio843/mobility-ml.tmp"
+#define MOB_ML_OLD "./clio843/mobility-ml.dat"
+#define MOB_ML_FILE "./clio843/mobml.dat"
+#define MOB_ML_TEMP "./clio843/mobml.tmp"
 #endif
 
 #define MOB_ML_MAGIC 0x314c4d4du /* MML1 */
@@ -198,9 +200,9 @@ static int ml_validate(void){
  }
  return 1;
 }
-static void ml_load(void){
+static void ml_read_model(const char*path){
  ml_reset();
- long fd = s_open(MOB_ML_FILE, O_RDONLY_, 0);
+ long fd=s_open(path,O_RDONLY_,0);
  if(fd < 0) return;
  u32 check = 0; u8 extra = 0;
  int ok = mob_read_all((int)fd, &mob_ml, sizeof(mob_ml)) &&
@@ -211,6 +213,16 @@ static void ml_load(void){
   ml_reset();
  }
  memzero(mob_ml.reserved_ui,sizeof(mob_ml.reserved_ui));
+}
+static void ml_load(void){
+ const char*path=MOB_ML_FILE;
+ ml_read_model(path);
+ if(!state_marker(MOB_ML_TEMP))return;
+ u32 serial=mob_ml.serial;
+ ml_read_model(MOB_ML_TEMP);
+ if(mob_ml.serial>serial&&mob_ml.serial<=mob.serial){
+  if(s_rename(MOB_ML_TEMP,MOB_ML_FILE)==0)s_sync();
+ }else ml_read_model(path);
 }
 static int ml_save(void){
  memzero(mob_ml.reserved_ui,sizeof(mob_ml.reserved_ui));
@@ -226,11 +238,11 @@ static int ml_save(void){
  if(fd < 0) return 0;
  int ok = mob_write_all((int)fd, &mob_ml, sizeof(mob_ml)) &&
           mob_write_all((int)fd, &check, 4);
- s_close((int)fd);
- if(ok){ s_sync(); ok = s_rename(MOB_ML_TEMP, MOB_ML_FILE) >= 0; }
- if(!ok) s_unlink(MOB_ML_TEMP);
- else ml_dirty = 0;
- return ok;
+ if(ok)ok=state_fsync((int)fd)==0;
+ if(s_close((int)fd))ok=0;
+ if(!ok){s_unlink(MOB_ML_TEMP);return 0;}
+ if(s_rename(MOB_ML_TEMP,MOB_ML_FILE)<0)return 0;
+ s_sync();ml_dirty=0;return 1;
 }
 static void ml_mark_dirty(u32 now){
  ml_dirty = 1;
@@ -238,12 +250,13 @@ static void ml_mark_dirty(u32 now){
 }
 static void ml_dirty_service(u32 now){
  if(ml_dirty && ni_history_enabled() && now - ml_dirty_at >= 3000u){
-  (void)ml_save();
+  if(!ml_save())ml_dirty_at=now;
  }
 }
 static void ml_clear(void){
  ml_reset();
  s_unlink(MOB_ML_FILE);
+ s_unlink(MOB_ML_OLD);
  s_unlink(MOB_ML_TEMP);
 }
 
@@ -838,7 +851,7 @@ static void ml_commit_session(void){
  mob_ml.last_dest = mob_live.dest;
  mob_ml.last_arrival = mob_live.depart != MOB_UNKNOWN ? sat_add32(mob_live.depart, mob_live.duration) : MOB_UNKNOWN;
  mob_ml.last_valid = 1u;
- if(!ml_save())ld_inc(LD_ml_save_failed);
+ if(!ml_save()){ml_dirty=1;ld_inc(LD_ml_save_failed);}
  ml_session_reset();
 }
 

@@ -104,7 +104,7 @@ static void ts_load(void){
 }
 
 static void ts_save(void){
- if(!ts_last.valid)return;
+ if(history_locked||!ts_last.valid)return;
  struct TripReceiptDisk d;
  memzero(&d,sizeof(d));
  d.magic[0]='C';d.magic[1]='T';d.magic[2]='L';d.magic[3]='1';d.ver=1;

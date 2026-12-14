@@ -65,7 +65,7 @@ static void unified(void){
  identity(a);eligible(1000);assert(mob_finish(72000));assert(a6_runtime.model.nodes[0].count==1&&a6_slot.generation==1);
  identity(b);atlas_route_region=1;eligible(100000);assert(a6_runtime.model.nodes[0].count==1&&mob_finish(171000));assert(a6_runtime.model.nodes[0].count==2&&a6_slot.generation==2);
  a6_runtime_clear();mob_load();identity(a);atlas_route_region=0;eligible(200000);assert(a6_runtime.model.nodes[0].count==2&&mob_finish(271000));assert(a6_runtime.model.nodes[0].count==3);
- eligible(300000);a6_runtime_abort();assert(mob_finish(371000));struct A6Model model;struct A6Slot slot;assert(a6_store_load(&model,&slot)&&model.nodes[0].count==3&&slot.generation==3);
+ eligible(300000);a6_runtime_abort();assert(mob_finish(371000));struct A6Model model;struct A6Slot slot;assert(a6_store_load(&model,&slot)&&model.nodes[0].count==3&&slot.generation==4&&slot.progress.complete==4);
  /* A MOB1 write without A6 and a changed graph cannot invalidate the model. */
  assert(mob.serial==4);a6_runtime_clear();mob_load();identity(b);eligible(400000);assert(a6_runtime.model.nodes[0].count==3);route_data_generation++;a6_runtime_context(route_data_generation,1,mob_session_generation,1);assert(a6_runtime.blocked&&!a6_runtime.active&&a6_runtime.model.nodes[0].count==3);assert(mob_finish(471000));
  assert(a6_store_load(&model,&slot)&&model.nodes[0].count==3);mob_clear();fclose(a);fclose(b);routefd=-1;routeok=0;

@@ -196,7 +196,7 @@ def run_update(sd, dry_run=False, root=ROOT):
     print(f'Target: {sd}')
     for name in files:
         print('  ' + name)
-    print('Maps, settings, pairing, saved places, trips, GPS/history and firmware stay untouched.')
+    print('Maps, settings, pairing, saved places, trips and firmware stay untouched. The first boot of v5.0.3 or later archives pre-v5.0.3 driving history once.')
     if dry_run:
         print('Dry run: no card files changed.')
         return

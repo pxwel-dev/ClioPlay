@@ -4,16 +4,18 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## New in v5.0.2
+## New in v5.0.3
 
-Saved weather forecasts now appear immediately on cold boot and Fast wake using your last saved GPS location and hardware RTC, transition smoothly to live GPS once locked, and immediately show **Forecast expired** beyond 24 hours. This release also fixes strict 8.3 SD filenames for Bluetooth runtime updates and forecast persistence, and keeps remote wake-up discovery active on the update confirmation screen.
+When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat archives existing driving logs and models once in `clio843/archive/v502/`. You can skip v5.0.3. Cards with no history skip the archive, and later updates leave new and restored journeys in place. With **Learn driving history** enabled, new drives start a fresh model. Your favourites, saved trips, pairing and settings stay in place.
+
+Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in the extracted ZIP to [restore journeys and optionally rebuild road pace](src/docs/updating.md#driving-history-after-upgrading). Link counts a drive once per road group.
 
 | Weather and GPS on the driving map | Update the Carminat from ClioPlay Link |
 | --- | --- |
 | ![The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance](src/docs/demo/v225-gps-panel.gif) | ![Link starts a Bluetooth transfer and the Carminat verifies the update before asking for confirmation](src/docs/demo/v500-bluetooth-update.gif) |
 | Press the soft key on the **clock side** to open the panel. **Up** switches between Weather and GPS. **Down** changes the size. [Panel controls](src/README.md#gps-and-weather-panel) | While parked, tap **Car → Update over Bluetooth** in Link. Check the verified version and press **OK** on the car. [Setup and recovery](#update-from-your-phone) |
 
-Sync a forecast once after upgrading via the desktop SD updater. After a restart or Fast wake, remaining forecasts appear right away and live GPS updates them automatically once fixed. [Weather and GPS guide](src/README.md#gps-and-weather-panel)
+Use Bluetooth from a standard v5.0.2 installation with the updated launcher. Use the desktop SD updater for older installations.
 
 *Weather and phone updates require Bluetooth. The update demo uses a simulated, accelerated transfer and an example version.*
 
@@ -124,7 +126,7 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
-Download the single **ClioPlay-5.0.2.zip** from the official release, verify its
+Download the single **ClioPlay-5.0.3.zip** from the official release, verify its
 SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.

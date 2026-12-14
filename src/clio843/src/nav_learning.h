@@ -4,11 +4,13 @@
 #define CLIO_NAV_LEARNING_H
 #include "nav_confidence.h"
 #ifdef HOST_TEST
-#define NI_MODEL CLIO_HOST_ROOT "mobility-intel.dat"
-#define NI_TEMP CLIO_HOST_ROOT "mobility-intel.tmp"
+#define NI_MODEL_OLD CLIO_HOST_ROOT "mobility-intel.dat"
+#define NI_MODEL CLIO_HOST_ROOT "mobni.dat"
+#define NI_TEMP CLIO_HOST_ROOT "mobni.tmp"
 #else
-#define NI_MODEL "./clio843/mobility-intel.dat"
-#define NI_TEMP "./clio843/mobility-intel.tmp"
+#define NI_MODEL_OLD "./clio843/mobility-intel.dat"
+#define NI_MODEL "./clio843/mobni.dat"
+#define NI_TEMP "./clio843/mobni.tmp"
 #endif
 #define NI_BINS 4u
 #define NI_MAGIC 0x31494e4du
@@ -31,7 +33,7 @@ static unsigned ni_route_undo_stage;
 static int ni_learning_dirty;
 static void ni_learning_reset(void){memzero(&ni_model,sizeof(ni_model));ni_model.magic=NI_MAGIC;}
 static void ni_learning_session(void){memzero(&ni_observation,sizeof(ni_observation));ni_road_stage_n=ni_choice_stage_n=ni_route_undo_stage=0;}
-static void ni_learning_clear(void){ni_learning_reset();ni_learning_session();s_unlink(NI_MODEL);s_unlink(NI_TEMP);}
+static void ni_learning_clear(void){ni_learning_reset();ni_learning_session();s_unlink(NI_MODEL);s_unlink(NI_MODEL_OLD);s_unlink(NI_TEMP);}
 static void ni_learning_load(void){
  ni_learning_reset();ni_learning_session();long fd=s_open(NI_MODEL,O_RDONLY_,0);if(fd<0)return;
  u32 checksum=0;u8 extra;int ok=mob_read_all((int)fd,&ni_model,sizeof(ni_model))&&mob_read_all((int)fd,&checksum,4)&&s_read((int)fd,&extra,1)==0;s_close((int)fd);
@@ -45,8 +47,9 @@ static void ni_learning_load(void){
 }
 static int ni_learning_save(void){
  u32 checksum=mob_hash(2166136261u,&ni_model,sizeof(ni_model));long fd=s_open(NI_TEMP,O_WRONLY_|O_CREAT_|O_TRUNC_,0600);if(fd<0)return 0;
- int ok=mob_write_all((int)fd,&ni_model,sizeof(ni_model))&&mob_write_all((int)fd,&checksum,4);s_close((int)fd);
- if(ok){s_sync();ok=s_rename(NI_TEMP,NI_MODEL)>=0;}if(!ok)s_unlink(NI_TEMP);return ok;
+ int ok=mob_write_all((int)fd,&ni_model,sizeof(ni_model))&&mob_write_all((int)fd,&checksum,4)&&state_fsync((int)fd)==0;
+ if(s_close((int)fd))ok=0;
+ if(ok){ok=s_rename(NI_TEMP,NI_MODEL)>=0;if(ok)s_sync();}if(!ok)s_unlink(NI_TEMP);return ok;
 }
 static unsigned ni_bin(unsigned score){return score>=95u?3u:score>=90u?2u:score>=80u?1u:0u;}
 static struct NiReliability ni_destination_reliability(unsigned score){

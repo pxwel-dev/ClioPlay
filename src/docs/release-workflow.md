@@ -7,6 +7,14 @@ use, development, a contribution or an official release. It complements the
 [build guide](../BUILDING.md), which explains compiler requirements, optional
 navigation tools and feature-specific tests.
 
+## Preserving driving history across releases
+
+Keep the first-boot history check in every release. Users can skip v5.0.3.
+The H503 format, `clio843/hist503.ok` and `archive/v502/` identify a permanent
+data transition. Never rename them during a version bump or ship a prebuilt
+marker. A zero-file marker protects the first drives on a clean card.
+Keep the desktop migration utility in the release ZIP for late upgrades.
+
 ## Quick start: rebuild without maps
 
 From the repository root (the folder containing `src/`), with the desired

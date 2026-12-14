@@ -174,7 +174,7 @@ static int pe_active_snapshot_detail(u32 now,u32*out,struct PePoint*detail){
  *out=selected.ds;if(detail)*detail=selected;return 1;
 }
 static void prediction_engine_service(u32 now){
- a6_privacy_service(now);
+ if(!history_locked)a6_privacy_service(now);
  if(!ni_history_enabled()){pe_invalidate();return;}
  if(!pe_eligible(now)){pe_invalidate();return;}
  /* Debug is an explicit opt-in. Turning it off stops comparator work even

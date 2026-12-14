@@ -816,6 +816,22 @@
       "Trajets : ",
       "Trayectos: "
     ],
+    "History paused": [
+      "Historique suspendu",
+      "Historial en pausa"
+    ],
+    "Delete archive too?": [
+      "Effacer aussi l’archive ?",
+      "¿Borrar también el archivo?"
+    ],
+    "Erase pre-update drives": [
+      "Effacer les anciens trajets",
+      "Borrar viajes anteriores"
+    ],
+    "Cannot delete archive": [
+      "Échec de la suppression",
+      "No se pudo borrar"
+    ],
     "History cleared": [
       "Historique effacé",
       "Historial borrado"

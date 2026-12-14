@@ -401,7 +401,7 @@ static void menu_key(int code,u32 now){
     notice_fail(ui_tr("Appearance changed. Reopen to edit."));
    }else{appearance_commit_local(&appearance_draft);menu_back(now);}
    break;
-  case SET_OK_CLEAR:confirm_kind=2;menu_push(P_CONFIRM,1,now);break;
+  case SET_OK_CLEAR:if(history_locked){notice_fail(ui_tr("History paused"));break;}confirm_kind=2;menu_push(P_CONFIRM,1,now);break;
   case SET_OK_CLOCK:case SET_OK_TIME:case SET_OK_CONTRAST:case SET_OK_SLEEP:case SET_OK_DATE:
    setting_adjust(K_ENTER,now);break;
   case SET_OK_TOGGLE:case SET_OK_NEXT:case SET_OK_INCREASE:
@@ -489,7 +489,21 @@ static void menu_key(int code,u32 now){
  }
  if(sheet_page==P_CONFIRM){
   if(confirm_kind==8){if(sheet_focus==0)appearance_slot_delete(appearance_slot);menu_back(now);return;}
-  if(confirm_kind==2){if(sheet_focus==0){mob_clear();traffic_invalidate();traffic_learning_reset();notice_success(ui_tr("History cleared"));}menu_back(now);return;}
+  if(confirm_kind==9){
+   if(sheet_focus==0){
+    if(history_delete_archive())notice_success(ui_tr("History cleared"));
+    else notice_fail(ui_tr("Cannot delete archive"));
+   }
+   menu_back(now);return;
+  }
+  if(confirm_kind==2){
+   if(sheet_focus==0&&!history_locked){
+    mob_clear();traffic_invalidate();traffic_learning_reset();
+    if(history_has_archive()){confirm_kind=9;menu_change(P_CONFIRM,1,now);return;}
+    notice_success(ui_tr("History cleared"));
+   }
+   menu_back(now);return;
+  }
   if(confirm_kind==7){
    if(menu_stop_current()){
     if(sheet_focus==0){
@@ -538,7 +552,7 @@ static void menu_tile(int x,int y,int w,int h,int chosen,int opacity){
  hud_ink_alpha=old;
 }
 static void text_value(int x,int y,int w,const char*s,int opacity){hud_ink_alpha=opacity;box_text(x,y,w,15,0,s,C_MUTED);}
-static const char*menu_title(int p){return p==P_HOME?"Menu":p==P_SETTINGS?"Settings":p==P_PLACES?"Trip":p==P_NEARBY?"Nearby":p==P_NEARBY_LIST?(nearby_category==0?"Fuel":nearby_category==1?"Parking":"Hospital"):p==P_PLACE?"Saved place":p==P_NAME?"Rename":p==P_COORD?"Coordinates":p==P_REVIEW?"Review":p==P_LANG?(language_keyboard?"Keyboard language":"Language"):p==P_CONFIRM?(confirm_kind==8?"Delete saved theme?":confirm_kind==7?"Add usual stop?":confirm_kind==6?"Route to usual parking?":confirm_kind==5?"Add to favourites?":confirm_kind==4?"Start suggested trip?":confirm_kind==2?"Clear driving history?":"Confirm"):p==P_PHONE_ACTIONS?"Device":p==P_PAIR?"Pair new phone":p==P_SOURCE?(source_action==DEST_PICK_ADD_STOP?"Add stop":source_action==DEST_PICK_CHANGE_DEST?"Change destination":"Choose source"):"Bluetooth";}
+static const char*menu_title(int p){return p==P_HOME?"Menu":p==P_SETTINGS?"Settings":p==P_PLACES?"Trip":p==P_NEARBY?"Nearby":p==P_NEARBY_LIST?(nearby_category==0?"Fuel":nearby_category==1?"Parking":"Hospital"):p==P_PLACE?"Saved place":p==P_NAME?"Rename":p==P_COORD?"Coordinates":p==P_REVIEW?"Review":p==P_LANG?(language_keyboard?"Keyboard language":"Language"):p==P_CONFIRM?(confirm_kind==9?"Delete archive too?":confirm_kind==8?"Delete saved theme?":confirm_kind==7?"Add usual stop?":confirm_kind==6?"Route to usual parking?":confirm_kind==5?"Add to favourites?":confirm_kind==4?"Start suggested trip?":confirm_kind==2?"Clear driving history?":"Confirm"):p==P_PHONE_ACTIONS?"Device":p==P_PAIR?"Pair new phone":p==P_SOURCE?(source_action==DEST_PICK_ADD_STOP?"Add stop":source_action==DEST_PICK_CHANGE_DEST?"Change destination":"Choose source"):"Bluetooth";}
 /* Scroll by screen pixels so a one-pixel resize cannot move the list
  * by a whole row. The viewport clips rows as they enter or leave it. */
 struct MenuRows {int first,end,offset,top,height,previous_top,previous_bottom;};
@@ -906,6 +920,7 @@ static void menu_contents(int p,int selected,struct HudBox b,int opacity,u32 now
   else if(confirm_kind==6)copystr(detail,sizeof(detail),menu_parking_current()?(confirm_parking_name[0]?place_display_name(confirm_parking_name):ui_tr("Usual parking available")):ui_tr("Suggestion unavailable"));
   else if(confirm_kind==5)copystr(detail,sizeof(detail),ui_tr("You come here often"));
   else if(confirm_kind==4)copystr(detail,sizeof(detail),menu_suggestion_current()?place_display_name(confirm_suggestion.name):ui_tr("Suggestion unavailable"));
+  else if(confirm_kind==9)copystr(detail,sizeof(detail),ui_tr("Erase pre-update drives"));
   else if(confirm_kind==2)copystr(detail,sizeof(detail),ui_tr("Delete learned journeys and traffic"));
   else detail[0]=0;
   int detail_y=b.y+29;

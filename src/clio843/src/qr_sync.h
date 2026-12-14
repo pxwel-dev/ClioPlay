@@ -420,6 +420,20 @@ static int qr_sync_build(void){
   (void)qr_append_tlv(0x0e,ni,8);}
 
  static u8 sec[640];
+ /* Aggregate-only learning coverage. Reserve space before variable lists.
+  * Flags: exact union, reserved, storage fault. */
+ if(ni_history_enabled()&&!a6_purge_pending){
+  const struct A6Progress*p=&a6_slot.progress;
+  int exact=a6_runtime.ready&&!a6_store_fault&&!p->legacy&&p->complete;
+  if(exact||a6_store_fault){
+   sec[0]=1;sec[1]=(u8)(exact|(a6_store_fault?4:0));
+   a6_put(sec+2,exact?a6_runtime.model.nodes[0].count:0);
+   a6_put(sec+6,exact?p->complete:0);
+   a6_put(sec+10,exact?p->damaged:0);a6_put(sec+14,exact?p->unfinished:0);
+   for(int i=0;i<4;i++)a6_put(sec+18+4*i,exact?p->groups[i]:0);
+   (void)qr_append_tlv(0x10,sec,34);
+  }
+ }
  /* Forecast inventory and route samples have priority over optional history. */
  if(!pref.weather_off){u8 inv[12];forecast_inventory_summary(inv,snapshot_now);(void)qr_append_tlv(0x0d,inv,12);}
  /* Optional weather-only current-leg public regions. Existing QR insights

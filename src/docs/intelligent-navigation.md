@@ -127,6 +127,12 @@ Turn on **Habitual weather** in **Link → Settings → Car → Weather** and ta
 
 ## Reading Driving Insights in Link
 
+When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat archives existing driving logs and models once in `clio843/archive/v502/`. You can skip v5.0.3. Cards with no history skip the archive, and later updates leave new and restored journeys in place. With **Learn driving history** enabled, new drives start a fresh model. Your favourites, saved trips, pairing and settings stay in place.
+
+To bring older journeys back, shut down fully, back up the card and run `python3 migrate_legacy_driving_history.py` from the extracted release folder on a computer. Select the SD card, choose **History** or **Full**, then **Preview** and **Apply**. Choose **Car → Sync from Car** in Link to refresh Driving Insights.
+
+The coverage line compares drives with usable road timings against complete sessions processed. The drive total can differ because the journey list and GPS log have separate retention limits. Incomplete drives and damaged records are reported separately. A drive counts once per road group even if you used several roads in that group. It can contribute to several groups, so their counts can add up to more than the drive total. The confidence bar fills at 32 contributing drives per group.
+
 Use **Car → Sync from Car** to update **Driving Insights**. Everything on the **Car** tab reflects cumulative, long-term driving history: total distance, drive count, time driven, longest drive, weekly and time-of-day rhythm charts, learned driving pace per road type, summary badges, frequent places and repeat slowdown hotspots. Tap any road type under **Learned driving pace** to view its normalised confidence progress and the weather condition that impacts your pace most on that road type — comparing Rain / reduced visibility, Adverse conditions and per-road-class Cold (`≤3°C`) from the vehicle ambient sensor (or showing a quiet learning indicator while Adaptive weather is still gathering drives). The combined chronological drive list lives in **Places → Recent**.
 
 ## Other learned assistance
@@ -186,27 +192,38 @@ checksums and atomic saves.
 
 | File in `clio843/` | Purpose |
 | --- | --- |
-| `history.dat`, `history.prev.dat` | Current and previous raw GPS history with session markers. |
+| `history.dat`, `histprev.dat` | Current and previous raw GPS history with session markers. |
 | `mobility.dat`, `mobility.tmp` | Bounded aggregate destination and road model (MOB1). |
-| `mobility-places.dat`, `mobility-places.tmp` | Frequent-place invitation record. |
-| `mobility-ml.dat`, `mobility-ml.tmp` | Companion learning model (MML1). |
-| `mobility-intel.dat`, `mobility-intel.tmp` | Confidence and contextual branch evidence (MNI1). |
-| `a6.dat`, `a6.bak`, `a6.rev` | Unified historical learner and revocation marker. |
+| `mobfav.dat`, `mobfav.tmp` | Frequent-place invitation record. |
+| `mobml.dat`, `mobml.tmp` | Companion learning model (MML1). |
+| `mobni.dat`, `mobni.tmp` | Confidence and contextual branch evidence (MNI1). |
+| `a6.dat`, `a6.bak`, `a6.tmp`, `a6.rev` | Unified historical learner and revocation marker. |
 | `a7.dat`, `a7.bak`, `a7.rev` | Explicit weather-conditioned learner and revocation marker. |
 | `wx2.dat`, `wx2.tmp`, `wx2.clk`, `wxc.tmp`, `wxh.rev` | Forecast cache, verified clock reference, temporary writes and habitual revocation marker. |
 
 Raw records are 28 bytes, approximately 101 kB per recorded hour. The log
 rotates at the next session after about 32 MiB, with an absolute 64 MiB cap per
 file (at most two files). Model and working buffers have fixed capacities.
-Software-only updates retain the history. The new general A6 model is shared across compatible maps; geometry fingerprints remain relevant to legacy graph-dependent road profiles; raw traces can be replayed offline
-against rebuilt maps. A failed or corrupt aggregate is not automatically replayed
-on the head unit.
+The first confirmed boot of v5.0.3 or later marks the card as upgraded, even if it has no history.
+Treat the archive as private location data. The device checks file sizes and
+boundary fingerprints during the move. A saved plan lets it resume after
+interruption. If **History paused** appears, check free space and restart.
+If a desktop import was interrupted, use **Resume** on the computer.
+Keep `hist503.ok` and `histimp.dat` in place. They prevent repeated archiving
+and imports. **Clear driving history** clears current learning and offers
+a separate choice to delete the archive.
+
+New road observations and their drive counts are saved together in alternating
+checksummed snapshots. **Full** recovery estimates road pace from archived GPS
+and current maps. Incomplete sessions, unmatched segments and invalid records
+cannot provide reliable timings. Old weather learning, live traffic evidence
+and trip receipts are not reconstructed. See the [migration steps](updating.md#driving-history-after-upgrading).
 
 From `src/`, use the local tools to inspect or rebuild history. These commands
 operate on private card data; keep the card backup and output private.
 
 ```sh
-python3 tools/inspect_history.py /path/to/card/clio843/history.prev.dat /path/to/card/clio843/history.dat
+python3 tools/inspect_history.py /path/to/card/clio843/histprev.dat /path/to/card/clio843/history.dat
 python3 tools/replay_history.py --card /path/to/card --dry-run
 python3 tools/replay_history.py --card /path/to/card --verify
 ```

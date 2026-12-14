@@ -5,7 +5,7 @@ Reads checksummed ClioPlay raw driving logs (history.prev.dat, history.dat),
 denoises journey endpoints with pure-Python DBSCAN spatial clustering, snaps
 1 Hz traces onto a single CPR2 v5 route.cpr or a multi-region atlas bundle to
 compute map-independent traffic_key fingerprints, and writes atomic FNV-1a
-checksummed mobility.dat (MOB1) and mobility-ml.dat (MML1) models.
+checksummed mobility.dat (MOB1) and mobml.dat (MML1) models.
 
 Privacy: operates strictly locally with Python stdlib only and never prints
 raw GPS coordinates or timestamps.
@@ -507,7 +507,7 @@ def pick_pack(packs: Sequence[CprPack], lat: int, lon: int) -> Optional[CprPack]
 
 
 def read_existing_ml_ui(path: Path) -> Optional[bytes]:
-    """Read and validate an existing mobility-ml.dat so UI prefs/POI affinity/parking can be preserved."""
+    """Read and validate an existing mobml.dat so UI prefs/POI affinity/parking can be preserved."""
     if not path.is_file():
         return None
     raw = path.read_bytes()
@@ -946,7 +946,7 @@ def replay(
         assert off == MOB_MODEL_SIZE
         mob_bytes = bytes(mob_buf) + struct.pack('<I', fnv1a(mob_buf))
 
-        # 5. Serialize MML1 (mobility-ml.dat), preserving existing UI prefs/POI affinity/parking if present.
+        # 5. Serialize MML1 (mobml.dat), preserving existing UI prefs/POI affinity/parking if present.
         ml_buf = bytearray(MOB_ML_SIZE)
         struct.pack_into('<IIIIiiii', ml_buf, 0,
                          MOB_ML_MAGIC, MOB_ML_VER, serial, last_arrival,
@@ -1029,7 +1029,7 @@ def atomic_write(target: Path, data: bytes) -> None:
 def verify_written(out_dir: Path) -> None:
     for name, expected_size, expected_magic in (
         ('mobility.dat', MOB_MODEL_SIZE, MOB_MAGIC),
-        ('mobility-ml.dat', MOB_ML_SIZE, MOB_ML_MAGIC),
+        ('mobml.dat', MOB_ML_SIZE, MOB_ML_MAGIC),
     ):
         p = out_dir / name
         raw = p.read_bytes()
@@ -1048,7 +1048,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument('--card', type=Path, help='Mounted ClioPlay SD card root (contains clio843/)')
     parser.add_argument('--history', type=Path, nargs='*', help='Raw history files in chronological order')
     parser.add_argument('--maps', type=Path, help='CPR2 v5 route.cpr file, single-pack dir, or atlas bundle dir')
-    parser.add_argument('--out-dir', type=Path, help='Output directory for mobility.dat and mobility-ml.dat')
+    parser.add_argument('--out-dir', type=Path, help='Output directory for mobility.dat and mobml.dat')
     parser.add_argument('--dry-run', action='store_true', help='Analyse and report aggregate stats without writing')
     parser.add_argument('--verify', action='store_true', help='Re-read written models and verify checksums')
     args = parser.parse_args(argv)
@@ -1060,7 +1060,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.card is not None:
         clio = args.card / 'clio843'
         if not args.history:
-            for nm in ('history.prev.dat', 'history.dat'):
+            previous = 'histprev.dat' if (clio / 'histprev.dat').is_file() else 'history.prev.dat'
+            for nm in (previous, 'history.dat'):
                 if (clio / nm).is_file():
                     history_paths.append(clio / nm)
         if maps_path is None and (clio / 'maps').exists():
@@ -1073,14 +1074,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not history_paths:
         parser.error('Provide --card or at least one --history file')
 
-    existing_ml = (out_dir / 'mobility-ml.dat') if out_dir is not None else None
+    existing_ml = (out_dir / 'mobml.dat') if out_dir is not None else None
+    if existing_ml is not None and not existing_ml.exists():
+        existing_ml = out_dir / "mobility-ml.dat"
     mob_bytes, ml_bytes, stats = replay(history_paths, maps_path, existing_ml_path=existing_ml)
 
     if not args.dry_run:
         if out_dir is None:
             parser.error('Provide --out-dir or --card when not using --dry-run')
         atomic_write(out_dir / 'mobility.dat', mob_bytes)
-        atomic_write(out_dir / 'mobility-ml.dat', ml_bytes)
+        atomic_write(out_dir / 'mobml.dat', ml_bytes)
         if args.verify:
             verify_written(out_dir)
 

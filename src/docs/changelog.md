@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 5.0.3 - Fresh learning and optional history migration
+
+- Archive legacy driving data once after either update path. Start fresh or use `migrate_legacy_driving_history.py` from the release ZIP to merge journeys and optionally estimate road pace from GPS and the installed maps.
+- Use short SD filenames for the companion model and rotated log. Recover complete pending model writes after a restart.
+- Sync unique drive counts, coverage and skipped records to Link. No raw GPS samples are added to sync.
+
 ## Version 5.0.2 - Instant forecast recovery and Bluetooth updater fixes
 
 - Saved forecasts now appear immediately on cold boot and Fast wake using the hardware RTC and the last saved GPS location, then transition seamlessly to live GPS as soon as a fix locks. Forecasts older than 24 hours show **Forecast expired** from the first frame instead of waiting for GPS or showing stale weather.

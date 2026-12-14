@@ -4,12 +4,13 @@ import json
 
 SOURCE_ROOTS = ('clio843/src', 'navigation-builder', 'tools', 'tests', 'repository',
                 'fonts', 'locales', 'third_party')
-EXCLUDED_PARTS = {'.git', '.venv', '.cache', '.build', '__pycache__', 'node_modules'}
+EXCLUDED_PARTS = {'.git', '.venv', '.cache', '.build', '__pycache__', 'node_modules', 'histwork', 'v502'}
 EXCLUDED_NAMES = {
+    'lasttrip.dat', 'histimp.dat', 'histmove.lck', 'histwr.tmp', 'hist503.tmp', 'hist503.new', 'hist503.ok', 'oldprev.dat', 'oldml.dat', 'oldni.dat', 'oldfav.dat', 'oldml.tmp', 'oldni.tmp', 'oldfav.tmp',
     '.DS_Store', '**/.idea/', 'build_qadj', 'build_uk.command',
     'bond.dat', 'faves.dat', 'recent.dat', 'trip.dat',
     'audlast.dat', 'ui_translations 2.h', 'history.dat',
-    'history.prev.dat', 'mobility.dat', 'mobility.tmp',
+    'history.prev.dat', 'histprev.dat', 'mobni.dat', 'mobni.tmp', 'mobfav.dat', 'mobfav.tmp', 'mobml.dat', 'mobml.tmp', 'mobility.dat', 'mobility.tmp',
     'mobility-places.dat', 'mobility-places.tmp',
     'mobility-ml.dat', 'mobility-ml.tmp', 'mobility-intel.dat', 'mobility-intel.tmp',
     'a6.dat', 'a6.bak', 'a6.tmp', 'a6.rev', 'a7.dat', 'a7.bak', 'a7.rev', 'wxh.rev', 'wx2.dat', 'wx2.tmp', 'wx2.clk', 'wxc.tmp',
@@ -82,8 +83,31 @@ def gitignore():
 **/trip.dat
 **/audlast.dat
 **/gpslast.dat
+**/archive/v502/
+**/histwork/
+**/lasttrip.dat
+**/histimp.dat
+**/histmove.lck
+**/histwr.tmp
+**/hist503.tmp
+**/hist503.new
+**/hist503.ok
+**/oldprev.dat
+**/oldml.dat
+**/oldni.dat
+**/oldfav.dat
+**/oldml.tmp
+**/oldni.tmp
+**/oldfav.tmp
 **/history.dat
 **/history.prev.dat
+**/histprev.dat
+**/mobni.dat
+**/mobni.tmp
+**/mobfav.dat
+**/mobfav.tmp
+**/mobml.dat
+**/mobml.tmp
 **/mobility.dat
 **/mobility.tmp
 **/mobility-places.dat

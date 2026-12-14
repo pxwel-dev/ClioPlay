@@ -166,7 +166,8 @@ def verify_tree(folder, retained_previews=None):
                 raise ValueError('Unsafe publication path: '+name)
     paths = [folder / name for name in managed] if managed else [p for p in folder.rglob('*') if p.is_file()]
     vendor_hashes = {digest for _, digest in VENDOR.values()}
-    forbidden = {'history.dat', 'history.prev.dat', 'mobility.dat', 'mobility.tmp', 'mobility-places.dat', 'mobility-places.tmp', 'mobility-ml.dat', 'mobility-ml.tmp', 'mobility-intel.dat', 'mobility-intel.tmp', 'gpslast.dat', 'bond.dat', 'recent.dat', 'trip.dat', 'faves.dat', 'audlast.dat',
+    forbidden = {'lasttrip.dat', 'histimp.dat', 'histmove.lck', 'histwr.tmp', 'hist503.tmp', 'hist503.new', 'hist503.ok', 'oldprev.dat', 'oldml.dat', 'oldni.dat', 'oldfav.dat', 'oldml.tmp', 'oldni.tmp', 'oldfav.tmp',
+                 'history.dat', 'history.prev.dat', 'histprev.dat', 'mobni.dat', 'mobni.tmp', 'mobfav.dat', 'mobfav.tmp', 'mobml.dat', 'mobml.tmp', 'mobility.dat', 'mobility.tmp', 'mobility-places.dat', 'mobility-places.tmp', 'mobility-ml.dat', 'mobility-ml.tmp', 'mobility-intel.dat', 'mobility-intel.tmp', 'gpslast.dat', 'bond.dat', 'recent.dat', 'trip.dat', 'faves.dat', 'audlast.dat',
                  'a6.dat', 'a6.bak', 'a6.tmp', 'a6.rev', 'a7.dat', 'a7.bak', 'a7.rev', 'wxh.rev', 'wx2.dat', 'wx2.tmp', 'wx2.clk', 'wxc.tmp',
                  'ttsystem', 'PNDNavigator', 'vehicledaemon'}
     for path in paths:
@@ -174,7 +175,7 @@ def verify_tree(folder, retained_previews=None):
         for part in path.relative_to(folder).parts:
             cursor=cursor/part
             if cursor.is_symlink():raise ValueError('Redirected publication path: '+str(cursor))
-        if path.is_symlink() or path.name in forbidden or path.suffix in ('.cab', '.pbf', '.rgb565', '.log'):
+        if path.is_symlink() or set(path.relative_to(folder).parts) & {"histwork","v502"} or path.name in forbidden or path.suffix in ('.cab', '.pbf', '.rgb565', '.log'):
             raise ValueError('Unexpected publication file: ' + str(path))
         if path.stat().st_size >= 100 * 1024 * 1024:
             raise ValueError('File exceeds normal GitHub file limit: ' + str(path))

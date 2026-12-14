@@ -81,8 +81,9 @@ class UpdateTest(unittest.TestCase):
         self.addCleanup(sync_patch.stop)
         for name in (
             'prefs.ini', 'bond.dat', 'faves.dat', 'recent.dat', 'trip.dat',
-            'audlast.dat', 'gpslast.dat', 'history.dat', 'history.prev.dat',
+            'audlast.dat', 'gpslast.dat', 'history.dat', 'history.prev.dat', 'histprev.dat', 'mobni.dat', 'mobni.tmp', 'mobfav.dat', 'mobfav.tmp', 'mobml.dat', 'mobml.tmp',
             'mobility.dat', 'mobility.tmp', 'mobility-ml.dat', 'mobility-ml.tmp', 'card-runtime.json', 'cswmap.ini',
+            'hist503.ok', 'histimp.dat', 'archive/v502/history.dat', 'archive/v502/mobility.dat',
             'maps/build.json', 'maps/region/route.cpr', 'user-file.txt'
         ):
             file = self.card/'clio843'/name

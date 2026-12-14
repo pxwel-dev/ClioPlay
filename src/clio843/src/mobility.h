@@ -16,18 +16,20 @@ static void g8_runtime_reset(void);
 #define MOB_UNKNOWN 0xffffffffu
 #ifdef HOST_TEST
 #define MOB_HISTORY CLIO_HOST_ROOT "history.dat"
-#define MOB_PREV CLIO_HOST_ROOT "history.prev.dat"
+#define MOB_PREV CLIO_HOST_ROOT "histprev.dat"
 #define MOB_MODEL CLIO_HOST_ROOT "mobility.dat"
 #define MOB_TEMP CLIO_HOST_ROOT "mobility.tmp"
-#define MOB_FAVE_FILE CLIO_HOST_ROOT "mobility-places.dat"
-#define MOB_FAVE_TEMP CLIO_HOST_ROOT "mobility-places.tmp"
+#define MOB_FAVE_FILE_OLD CLIO_HOST_ROOT "mobility-places.dat"
+#define MOB_FAVE_FILE CLIO_HOST_ROOT "mobfav.dat"
+#define MOB_FAVE_TEMP CLIO_HOST_ROOT "mobfav.tmp"
 #else
 #define MOB_HISTORY "./clio843/history.dat"
-#define MOB_PREV "./clio843/history.prev.dat"
+#define MOB_PREV "./clio843/histprev.dat"
 #define MOB_MODEL "./clio843/mobility.dat"
 #define MOB_TEMP "./clio843/mobility.tmp"
-#define MOB_FAVE_FILE "./clio843/mobility-places.dat"
-#define MOB_FAVE_TEMP "./clio843/mobility-places.tmp"
+#define MOB_FAVE_FILE_OLD "./clio843/mobility-places.dat"
+#define MOB_FAVE_FILE "./clio843/mobfav.dat"
+#define MOB_FAVE_TEMP "./clio843/mobfav.tmp"
 #endif
 struct MobPoint {s32 lat,lon;};
 static u32 ml_chain_factor(struct MobPoint origin,struct MobPoint dest,u32 epoch);
@@ -119,8 +121,8 @@ static unsigned mob_hour_diff(u32 a,u32 b){
  unsigned x=(a%86400u)/60u,y=(b%86400u)/60u,d=x>y?x-y:y-x;return d>720u?1440u-d:d;
 }
 static void mob_model_reset(void){memzero(&mob,sizeof(mob));mob.magic=0x31424f4du;}
-static void mob_load(void){
- mob_model_reset();long fd=s_open(MOB_MODEL,O_RDONLY_,0);if(fd<0)return;
+static void mob_read_model(const char*path){
+ mob_model_reset();long fd=s_open(path,O_RDONLY_,0);if(fd<0)return;
  u32 check=0;int ok=mob_read_all((int)fd,&mob,sizeof(mob))&&mob_read_all((int)fd,&check,4);
  u8 extra;ok=ok&&s_read((int)fd,&extra,1)==0;s_close((int)fd);
  if(!ok||mob.magic!=0x31424f4du||mob.n>MOB_JOURNEYS||mob.head>=MOB_JOURNEYS||(mob.n<MOB_JOURNEYS&&mob.head!=mob.n)||check!=mob_hash(2166136261u,&mob,sizeof(mob))){mob_model_reset();return;}
@@ -131,9 +133,26 @@ static void mob_load(void){
  }
  for(unsigned i=0;i<MOB_TRAFFIC;i++){struct MobRoad*r=&mob.road[i];if(r->key&&(!r->count||r->bucket>=84||!r->mean_ds||r->mean_ds>36000u||r->stamp>mob.serial)){mob_model_reset();return;}}
 }
+/* A power cut can leave a complete, synced temporary model just before
+ * rename. Verify the entire candidate and compare serials before adoption. */
+static void mob_load(void){
+ mob_read_model(MOB_MODEL);
+ if(!state_marker(MOB_TEMP))return;
+ u32 serial=mob.serial;
+ mob_read_model(MOB_TEMP);
+ if(mob.serial>serial){
+  if(s_rename(MOB_TEMP,MOB_MODEL)==0)s_sync();
+ }else mob_read_model(MOB_MODEL);
+}
 static int mob_save(void){
- u32 check=mob_hash(2166136261u,&mob,sizeof(mob));long fd=s_open(MOB_TEMP,O_WRONLY_|O_CREAT_|O_TRUNC_,0666);if(fd<0)return 0;
- int ok=mob_write_all((int)fd,&mob,sizeof(mob))&&mob_write_all((int)fd,&check,4);s_close((int)fd);if(ok){s_sync();ok=s_rename(MOB_TEMP,MOB_MODEL)>=0;}if(!ok)s_unlink(MOB_TEMP);return ok;
+ u32 check=mob_hash(2166136261u,&mob,sizeof(mob));
+ long fd=s_open(MOB_TEMP,O_WRONLY_|O_CREAT_|O_TRUNC_,0666);
+ if(fd<0)return 0;
+ int ok=mob_write_all((int)fd,&mob,sizeof(mob))&&mob_write_all((int)fd,&check,4)&&state_fsync((int)fd)==0;
+ if(s_close((int)fd))ok=0;
+ if(!ok){s_unlink(MOB_TEMP);return 0;}
+ if(s_rename(MOB_TEMP,MOB_MODEL)<0)return 0;
+ s_sync();return 1;
 }
 /* Separate checksummed prompt dispositions: no change to the learned model
  * format. Mark only when a stationary startup review is actually opened. */
@@ -185,6 +204,11 @@ static void mob_raw_record(u32 kind,u32 epoch,u32 now,struct MobPoint p,int spee
  struct MobRecord*r=&mob_raw[mob_raw_n++];r->kind=kind;r->epoch=epoch;r->elapsed=now-mob_begin_ms;r->lat=p.lat;r->lon=p.lon;r->mph10=(u16)speed;r->heading=(u16)heading;r->check=mob_hash(2166136261u,r,sizeof(*r)-4);
  if(mob_raw_n==30)mob_raw_flush();
 }
+#ifdef HOST_TEST
+#define MOB_OLD_PREV CLIO_HOST_ROOT "history.prev.dat"
+#else
+#define MOB_OLD_PREV "./clio843/history.prev.dat"
+#endif
 static void mob_raw_open(void){
  mob_raw_close();long fd=s_open(MOB_HISTORY,O_RDWR_|O_CREAT_,0666);if(fd<0)return;
  long n=s_lseek((int)fd,0,SEEK_END_);
@@ -192,7 +216,7 @@ static void mob_raw_open(void){
   * shift record boundaries: overwrite it at the last complete position. */
  if(n<0){s_close((int)fd);return;}
  if((unsigned long)n>=MOB_RAW_LIMIT/2u){
-  s_close((int)fd);s_unlink(MOB_PREV);if(s_rename(MOB_HISTORY,MOB_PREV)<0)return;
+  s_close((int)fd);if(s_rename(MOB_HISTORY,MOB_PREV)<0)return;
   fd=s_open(MOB_HISTORY,O_WRONLY_|O_CREAT_|O_TRUNC_,0666);if(fd<0)return;n=0;
  }
  n-=n%(long)sizeof(struct MobRecord);
@@ -201,18 +225,21 @@ static void mob_raw_open(void){
 }
 #include "nav_learning.h"
 static void mob_session_begin(u32 now,int have,s32 lat,s32 lon){
+ if(history_locked)return;
+ if(a6_store_fault){a6_runtime_clear();a6_store_fault=0;}
  g8_runtime_reset();a6_runtime_abort();ld_reset();ni_learning_session();
  mob_raw_close();memzero(&mob_live,sizeof(mob_live));mob_live.depart=MOB_UNKNOWN;
  mob_stage_n=0;mob_begin_ms=now;mob_depart_ms=mob_motion_ms=mob_last_ms=0;
  mob_motion_epoch=mob_last_epoch=MOB_UNKNOWN;mob_motion_n=0;
  mob_started=mob_have_sample=mob_suggest_valid=0;mob_origin_valid=have&&mob_point_ok((struct MobPoint){lat,lon});mob_origin_confirmed=0;mob_declined_n=0;mob_session_generation++;
  mob_live.origin=(struct MobPoint){lat,lon};mob_recording=1;mob_predict_ms=0;
- mob_seen_generation=mob_rmc_generation;mob_raw_open();
+ mob_seen_generation=mob_rmc_generation;
+ mob_raw_open();
  mob_raw_record(MOB_BEGIN,MOB_UNKNOWN,now,mob_live.origin,0,0);
  ml_session_reset();
 }
-static void mob_stop_recording(void){g8_runtime_reset();a6_runtime_abort();if(!pref.learn_history){predictive_receipt_clear();a6_runtime_revoke();}else if(!ni_history_enabled())a6_runtime_clear();ld_reset();mob_raw_close();mob_recording=mob_started=mob_origin_valid=mob_suggest_valid=0;mob_stage_n=0;}
-static void mob_clear(void){(void)forecast_habitual_revoke();predictive_receipt_clear();a6_runtime_revoke();ni_learning_clear();mob_stop_recording();mob_declined_n=0;mob_model_reset();s_unlink(MOB_HISTORY);s_unlink(MOB_PREV);s_unlink(MOB_MODEL);s_unlink(MOB_TEMP);mob_fave_reset();s_unlink(MOB_FAVE_FILE);s_unlink(MOB_FAVE_TEMP);ml_clear();}
+static void mob_stop_recording(void){g8_runtime_reset();a6_runtime_abort();if(!history_locked&&!pref.learn_history){predictive_receipt_clear();a6_runtime_revoke();}else if(!ni_history_enabled())a6_runtime_clear();ld_reset();mob_raw_close();mob_recording=mob_started=mob_origin_valid=mob_suggest_valid=0;mob_stage_n=0;}
+static void mob_clear(void){if(history_locked)return;s_unlink(STATE_DIR "/histimp.dat");(void)forecast_habitual_revoke();predictive_receipt_clear();a6_runtime_revoke();ni_learning_clear();mob_stop_recording();mob_declined_n=0;mob_model_reset();s_unlink(MOB_HISTORY);s_unlink(MOB_PREV);s_unlink(MOB_OLD_PREV);s_unlink(MOB_MODEL);s_unlink(MOB_TEMP);mob_fave_reset();s_unlink(MOB_FAVE_FILE);s_unlink(MOB_FAVE_FILE_OLD);s_unlink(MOB_FAVE_TEMP);ml_clear();}
 /* Called exactly once per RMC sentence, even if its position is invalid.
  * A valid RMC time may arrive before satellite position lock. */
 static void mob_rmc(u32 now,u32 epoch,int fix,s32 lat,s32 lon,int speed,int heading){
@@ -326,7 +353,7 @@ static int mob_finish(u32 now){
  if(!ok)ld_inc(LD_session_ineligible);
  if(ok){
   mob_raw_record(MOB_END,mob_last_epoch,now,mob_live.dest,0,0);
-  if(!mob_raw_flush()){ld_inc(LD_raw_flush_failed);ok=0;}
+  if(!mob_raw_flush()||state_fsync(mob_raw_fd)!=0){ld_inc(LD_raw_flush_failed);ok=0;}
  }
  if(ok){
   mob.serial++;mob_live.serial=mob.serial;mob.journey[mob.head]=mob_live;

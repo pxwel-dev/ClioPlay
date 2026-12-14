@@ -486,7 +486,8 @@ static struct Prefs pref={50,0,0,1,0,THEME_AUTO,0,1,1,0,CLIO_DAY_START,CLIO_NIGH
 #include "date_offset.h"
 #define NI_PREF_SCHEMA 1
 static int ni_pref_schema=NI_PREF_SCHEMA,ni_notice_pending=0,ni_notice_startup_arm=0;
-static int ni_history_enabled(void){return pref.learn_history&&!ni_notice_pending;}
+static int history_locked;
+static int ni_history_enabled(void){return !history_locked&&pref.learn_history&&!ni_notice_pending;}
 static void ni_pref_defaults(void){pref.learn_history=pref.destination_predictions=pref.diversions=1;pref.nav_autonomy=2;pref.nav_auto_dest=pref.nav_auto_traffic=pref.nav_auto_usual=1;}
 static int ni_notice_acknowledged(void){return !ni_notice_pending;}
 static int pref_keyboard_language=-1;
@@ -5159,6 +5160,7 @@ static int ml_resolve_stop_name(struct MobPoint stop,char*out,unsigned cap){
 }
 static void frequent_startup_service(u32 now,int fresh);
 static void ni_service(u32 now,int fresh);
+#include "history_archive.h"
 static void mobility_service(u32 now){
  /* Shutdown already ended the drive. Keep history.dat closed until the
   * countdown is cancelled or navigation resumes. */
@@ -6336,7 +6338,21 @@ static void runtime_model_services(u32 now){
 
 #ifndef HOST_TEST
 #include "update/screen.h"
+static void history_first_boot(void){
+ history_locked=!history_archive_start();
+ if(history_locked){
+  notice_fail(ui_tr("History paused"));
+  debug_log(STATE_LOG,"HISTORY ARCHIVE INCOMPLETE OR DESKTOP MIGRATION PENDING");
+  return;
+ }
+ ts_load();mob_load();ni_learning_load();mob_fave_load();ml_load();
+ if(ni_history_enabled()){
+  mob_session_begin(s_now_ms(),lastfix_valid,lastfix_lat,lastfix_lon);
+  frequent_arm_startup();
+ }
+}
 static void run(void){
+  history_locked=1;
   int boot=update_marker(UPDATE_BOOT);
   if(boot)s_exit(update_apply(boot)?0:1);
   s_unlink(UPDATE_ARM);s_unlink(UPDATE_REQUEST);
@@ -6373,18 +6389,11 @@ static void run(void){
   bt_name_cache_load();
   s_unlink(BT_CMD_PATH);s_unlink(BT_NAV_PATH);
   bt_write_small(BT_ACTIVE_PATH,"0\n");bt_active_written=0;
-  ts_load();
   nrecents=read_places(RECENT_PATH,recents,RECENT_MAX);
   nfaves=read_places(FAVES_PATH,faves,FAVE_MAX);
   render_runtime_step(s_now_ms(),1);
-  mob_load();
-  ni_learning_load();
-  mob_fave_load();
-  ml_load();
-  if(ni_history_enabled()){
-   mob_session_begin(s_now_ms(),lastfix_valid,lastfix_lat,lastfix_lon);
-   frequent_arm_startup();
-  }
+  /* A failed Bluetooth trial must leave the previous runtime's data intact. */
+  if(!update_marker(UPDATE_TRIAL))history_first_boot();
   open_inputs();
   startup_timing_mark("INPUT_LOOP_READY",s_now_ms());
   control_log("CONSOLE READER",0,csw.fd);
@@ -6420,7 +6429,7 @@ static void run(void){
     // A candidate must survive initialisation and run both UI and Bluetooth.
     if(model_due&&tick>=150&&tick<=600&&tick%50==0&&update_marker("/tmp/clupd.trial")&&
        update_marker("/tmp/clupd.audio")&&update_marker("/tmp/clupd.trial")==update_marker(UPDATE_TRIAL)){
-      if(s_rename(UPDATE_TRIAL,UPDATE_ACTIVE)==0){s_sync();s_unlink("/tmp/clupd.trial");}
+      if(s_rename(UPDATE_TRIAL,UPDATE_ACTIVE)==0){s_sync();s_unlink("/tmp/clupd.trial");history_first_boot();}
     }
     if(model_due){
       next_model=frame_after(next_model,now,FRAME_MODEL_MS);

@@ -133,7 +133,7 @@ class ReplayHistoryTest(unittest.TestCase):
             self.assertIn('journeys: 8', out)
             self.assertIn('corrupt_records: 1', out)
             self.assertIn('preserved_ui_profile: 1', out)
-            replayed=(t / 'mobility-ml.dat').read_bytes()
+            replayed=(t / 'mobml.dat').read_bytes()
             self.assertEqual(replayed[tail_off:tail_off+6], old_ml[tail_off:tail_off+6])
             self.assertEqual(replayed[tail_off+6:tail_off+10], bytes(4))
             for secret in ('5496980', '5497620', '5498600', '-161000'):

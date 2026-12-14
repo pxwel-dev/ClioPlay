@@ -4,12 +4,30 @@
 If your card predates the Bluetooth updater, install the compatible software
 from a computer first. Keep a private backup of the card.
 
+Use Bluetooth from a standard v5.0.2 installation with the updated launcher. Use the desktop SD updater for older installations. Leave your history files in place. See [driving history after upgrading](#driving-history-after-upgrading).
+
 ## Desktop SD-card update
 
 Use the software-only updater if ClioPlay is already installed on your SD card
 and you want the latest version while retaining your existing navigation maps,
 settings and personal data. You do **not** need to rebuild maps, download an
 OSM extract, download Navcore again, compile anything or regenerate previews.
+
+### Driving history after upgrading
+
+When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat archives existing driving logs and models once in `clio843/archive/v502/`. You can skip v5.0.3. Cards with no history skip the archive, and later updates leave new and restored journeys in place. With **Learn driving history** enabled, new drives start a fresh model. Your favourites, saved trips, pairing and settings stay in place. The transfer itself leaves history in place. Bluetooth waits for the trial boot to succeed. Keep `clio843/hist503.ok` on the card even after deleting the archive. If this marker is missing but `histimp.dat` remains, learning pauses to protect restored drives. Restore the marker from a backup of the same card.
+
+To bring older journeys back, shut down fully, back up the card and run `python3 migrate_legacy_driving_history.py` from the extracted release folder on a computer. Select the SD card, choose **History** or **Full**, then **Preview** and **Apply**. Choose **Car → Sync from Car** in Link to refresh Driving Insights. On Windows use `py migrate_legacy_driving_history.py`. Keep the entire extracted folder together. The utility works offline.
+
+- **Keep** leaves the archive available. You can also skip the utility.
+- **History** merges saved journeys, removes exact duplicates and rebuilds destination patterns, journey chains and stops. Current journeys have priority in the 512-entry list.
+- **Full** adds estimated road pace from complete GPS sessions and the routing maps installed on the card. Run it after History if you want to add pace later. It skips incomplete sessions and does not import old confidence counters or weather learning.
+- **Resume** finishes an interrupted write. Keep the SD card connected until it completes. Eject safely before restarting Carminat.
+- **Delete** permanently removes archived records after confirmation. Current journeys stay in place. On Carminat, **Clear driving history** clears current learning first and offers a separate archive deletion prompt.
+
+Without a graphical desktop, preview with `python3 migrate_legacy_driving_history.py --card /path/to/card --mode history --dry-run`. Replace `--dry-run` with `--yes` to apply. Deletion also requires `--confirm-delete`. The archive contains private GPS data. Keep backups private.
+
+### Preparing the desktop update
 
 For a new card, missing firmware, damaged installations or a new map format,
 use the [fresh installation instructions](../README.md) instead.
@@ -95,12 +113,12 @@ The original software files are copied into a dated
 - `clio843/maps/` and map build manifests.
 - `clio843/prefs.ini` and any custom console configuration.
 - `bond.dat`, `faves.dat`, `recent.dat`, `trip.dat`, `lasttrip.dat`, `audlast.dat` and `gpslast.dat`.
-- `history.dat`, `history.prev.dat`, `mobility.dat`, `mobility-places.dat`, `mobility-ml.dat`, `mobility-intel.dat` and other learned data.
+- `history.dat`, `histprev.dat`, `mobml.dat`, `a6.dat`, `a6.bak`, `history.prev.dat`, `mobility.dat`, `mobfav.dat`, `mobility-ml.dat`, `mobni.dat` and other learned data.
 - Navcore firmware, other files and folders on the SD card.
 
 **Intelligent Navigation in v5.0:** the first boot from legacy preferences
 migrates learning, suggestions and automatic guidance to enabled defaults.
-Your existing history and unrelated settings remain intact. ClioPlay waits
+Unrelated settings remain intact. Earlier history moves to the archive. ClioPlay waits
 for a stationary GPS-confirmed opportunity to show a one-time notice; history
 recording and history-dependent assistance wait for acknowledgement. Press
 **Continue** to dismiss the notice permanently, and visit **Settings →
@@ -137,8 +155,7 @@ On upgrade from earlier single-brightness builds, the previous brightness
 preference initially supplies both Day and Night; adjust Day brightness, Night
 brightness and contrast explicitly in **Settings → Display** or **ClioPlay Link
 → Settings → Car → Display**. Contrast starts at 0% unless a previous
-calibration exists. Other driving-history data and existing theme slots are
-retained.
+calibration exists. Existing theme slots are retained.
 [Personalisation and phone sync](personalisation.md)
 
 When replacing navigation packs, use the [fresh install guide](../README.md#set-up-a-card).
@@ -190,7 +207,7 @@ publication refresh when the local rebuilt artifacts are current.
 
 With a compatible SD installation, you can update ClioPlay from the **Car**
 tab in Link while the card stays in the Carminat. Maps, favourites, settings,
-pairings and driving history stay in place. Allow at least 7 MiB free on
+pairings and driving history stay in place during transfer. The first confirmed boot of v5.0.3 or later archives pre-v5.0.3 driving data once. Allow at least 7 MiB free on
 the card and keep a full backup. The first installation of the Bluetooth
 updater requires a desktop SD-card update.
 

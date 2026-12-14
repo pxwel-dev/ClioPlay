@@ -99,6 +99,8 @@ class PublicationTest(unittest.TestCase):
                          'src/clio843/wx2.clk', 'src/clio843/wxc.tmp',
                          'src/build/fixture/private.txt', 'src/clio843/prefs.ini',
                          'src/clio843/mobility-places.dat', 'src/clio843/mobility-places.tmp',
+                         'src/clio843/mobni.dat', 'src/clio843/mobni.tmp', 'src/clio843/mobfav.dat', 'src/clio843/mobfav.tmp',
+                         'src/clio843/mobml.dat', 'src/clio843/mobml.tmp', 'src/clio843/histprev.dat',
                          'src/clio843/mobility-ml.dat', 'src/clio843/mobility-ml.tmp',
                          'src/clio843/a6.dat', 'src/clio843/a6.bak', 'src/clio843/a6.tmp', 'src/clio843/a6.rev', 'src/clio843/a7.dat', 'src/clio843/a7.bak', 'src/clio843/a7.rev',
                          '.env', 'src/navigation-builder/.cache/token'):
