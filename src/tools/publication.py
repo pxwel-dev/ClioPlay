@@ -6,7 +6,7 @@ SOURCE_ROOTS = ('clio843/src', 'navigation-builder', 'tools', 'tests', 'reposito
                 'fonts', 'locales', 'third_party')
 EXCLUDED_PARTS = {'.git', '.venv', '.cache', '.build', '__pycache__', 'node_modules'}
 EXCLUDED_NAMES = {
-    '.DS_Store', 'build_qadj', 'build_uk.command',
+    '.DS_Store', '**/.idea/', 'build_qadj', 'build_uk.command',
     'bond.dat', 'faves.dat', 'recent.dat', 'trip.dat',
     'audlast.dat', 'ui_translations 2.h', 'history.dat',
     'history.prev.dat', 'mobility.dat', 'mobility.tmp',
@@ -65,6 +65,7 @@ def gitignore():
 *.cab
 *.osm.pbf
 **/.DS_Store
+**/.idea/
 **/__pycache__/
 *.pyc
 **/.venv/
