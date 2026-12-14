@@ -101,7 +101,14 @@ int main(void){
  /* A live CD event enables native integration even before a volume value exists. */
  assert(!car.volume[0]);set_band("CD");rebuild_source();bt_source_service();prepare();
  assert(streq(c->tag,"BT")&&bt_controls_available());gate(1);
- /* BACK never toggles BT CTRL on either remote or console; SOFT-LEFT (K_ESC) owns it. */
+ /* Follow the physical top cards in both layouts on remote and console. */
+ pref.top_swap=1;pref.gps_hud=0;
+ key_handle(K_ESC);assert(pref.gps_hud&&!bt_control_mode);
+ key_handle(K_SR);assert(pref.gps_hud&&bt_control_mode);
+ key_handle(K_ESC);assert(!pref.gps_hud&&bt_control_mode);
+ key_handle(K_SR);assert(!pref.gps_hud&&!bt_control_mode);
+ pref.top_swap=0;
+ /* BACK never toggles BT CTRL. */
  key_handle(K_BACK);prepare();assert(!bt_control_mode&&!(c->flags&HUD_KEYS));
  key_handle(BT_TOGGLE_KEY);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS)&&(c->flags&HUD_PLAYBACK));
  key_handle(K_BACK);prepare();assert(bt_control_mode&&(c->flags&HUD_KEYS));

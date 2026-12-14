@@ -70,7 +70,22 @@ not an additional built-in preset.
 The editor protects text contrast on both glass surfaces. Selection uses the
 chosen fill and text colours without an inset side marker. Choose a selection
 box colour that stands apart from the glass so focused items are easy to find.
-**Top pill order** and **Bottom pill order** remain in Personalisation.
+
+## Top pill order and soft keys
+
+On the driving map, each soft key controls the top HUD pill on its side.
+Choose **Settings → Personalisation → Top pill order** on the Carminat.
+In Link, use **Settings → Car → Personalisation → Swap top pills** and
+then **Sync to Car**.
+
+| Top pill order | Left soft key | Right soft key |
+| --- | --- | --- |
+| Status left (default) | BT CTRL | Weather / GPS |
+| Clock left (swapped) | Weather / GPS | BT CTRL |
+
+This applies to the remote and the physical console. Swapping the bottom
+pills has no effect on the keys. In Explore, left still zooms out and
+right zooms in. Keyboard and menu controls stay the same.
 
 ## Save multiple themes on the Carminat
 

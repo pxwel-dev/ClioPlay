@@ -152,7 +152,7 @@ static void query_clock_tests(void){
  pref.units=2;hud_clock_prepare(base);assert(streq(hud_tween[HC_CLOCK].target.detail,"~19°F"));
  car.tempok=1;car.temp=7;hud_clock_prepare(base);assert(streq(hud_tween[HC_CLOCK].target.detail,"44°F"));assert(car.temp==7&&car.tempok);car.tempok=0;pref.units=1;
  forecast_local.value[0]=0;
- forecast_local.stale|=1;hud_clock_prepare(base);assert(!hud_tween[HC_CLOCK].target.detail[0]);assert(forecast_ambient_temperature_at(base,&dc)==WX_TEMP_NONE);forecast_local.stale&=~1u;
+ forecast_local.stale|=1;hud_clock_prepare(base);assert(streq(hud_tween[HC_CLOCK].target.detail,"~0°C"));assert(!wxq_ui_field(&forecast_local,0));forecast_local.stale&=~1u;
  pref.weather_off=1;assert(forecast_ambient_temperature_at(base,&dc)==WX_TEMP_NONE);car.tempok=1;assert(forecast_ambient_temperature_at(base,&dc)==WX_TEMP_SENSOR);car.tempok=0;pref.weather_off=0;
  route_status=R_READY;route_head=0;route_n=2;route_lat[0]=route_lat[1]=0;route_lon[0]=0;route_lon[1]=100;route_seg_cost[1]=10;struct WxrSummary exposure;assert(forecast_route_summary_at(base,16,&exposure)&&exposure.total_ds==10&&exposure.samples==10);route_n=0;route_status=R_IDLE;
  forecast_query_service_at(base+3000);assert(!forecast_local_valid); /* stale GPS */
@@ -177,6 +177,49 @@ static void route_shadow_tests(void){
  raw_fix(ms+60000,UTC+60,7168);assert(forecast_route_state_service_at(ms+60000,16));assert(forecast_route_state.attempt_ms==ms+30000);raw_fix(ms+90000,UTC+90,7168);assert(forecast_route_state_service_at(ms+90000,16));assert(forecast_route_state.attempt_ms==ms+90000);
  assert(!forecast_route_state_service_at(ms+93000,16));raw_fix(ms+105000,UTC+105,7168);assert(forecast_route_state_service_at(ms+105000,32));forecast_reset_clock();assert(!forecast_route_state.valid);
  route_status=R_IDLE;route_n=0;forecast_live.count=0;forecast_store_ready=0;forecast_reset_session();puts("Route shadow: 16/32 budget, bounded refresh, head/revision change, stale GPS, reset and monotonic wrap PASS");
+}
+static void resume_tests(void){
+ pref.weather_off=0;hw_bluetooth_enabled=1;gps.lat=10;gps.lon=0;car.tempok=0;
+ assert(command('x',0,0,0));
+ raw_fix(s_now_ms(),UTC,7168);assert(command('T',UTC,0,0));
+ // A complete 24-hour profile, with data even after the six-hour alert cutoff.
+ h2_snapshot(1,UTC,1);
+ u8 values[80]={0};values[32]=31;for(int i=0;i<6;i++)values[i]=120;
+ assert(h2_pack(input.records[0],wire+16,values,80));
+ u32 n=wfc3_encode(&input,wire,sizeof(wire));
+ stage_h2(32,n);assert(command('e',32,0,0));
+ assert(state_marker(WX_CLOCK_PATH));
+ live_info_clear_stale();assert(forecast_load());
+ u32 t=s_now_ms();
+ forecast_query_service_at(t);
+ assert(forecast_panel_snapshot(t)->state==WX_PANEL_GPS);
+ raw_fix(t,UTC+28800,7168);forecast_query_service_at(t);
+ assert(!forecast_local_valid);
+ raw_fix(t+1000,UTC+28801,7168);forecast_query_service_at(t+1000);
+ assert(forecast_local_valid&&forecast_readonly&&forecast_trust_utc==UTC);
+ assert(forecast_panel_snapshot(t+1000)->state==WX_PANEL_OK&&forecast_panel.slot[5].valid);
+ assert(forecast_local.stale&&!wxq_ui_field(&forecast_local,0));
+ assert(!forecast_dispatch('b',42,n,0,t+1000));
+ assert(forecast_checkpoint(t+1000));
+ // Fast wake must not count a pre-sleep sample or accept a clock rollback.
+ live_info_clear_stale();assert(!forecast_clock.valid);
+ raw_fix(t+2000,UTC+10,7168);forecast_query_service_at(t+2000);
+ raw_fix(t+3000,UTC+11,7168);forecast_query_service_at(t+3000);
+ assert(!forecast_clock.valid);
+ live_info_clear_stale();
+ raw_fix(t+4000,UTC+82800,7168);forecast_query_service_at(t+4000);
+ raw_fix(t+5000,UTC+82801,7168);forecast_query_service_at(t+5000);
+ assert(forecast_local_valid&&forecast_panel_snapshot(t+5000)->state==WX_PANEL_OK&&!forecast_panel.slot[0].valid);
+ assert(forecast_load());
+ raw_fix(t+6000,UTC+86401,7168);forecast_query_service_at(t+6000);
+ raw_fix(t+7000,UTC+86402,7168);forecast_query_service_at(t+7000);
+ assert(!forecast_clock.valid&&forecast_panel_snapshot(t+7000)->state==WX_PANEL_EXPIRED);
+ pref.date_offset_days=0;assert(forecast_load()&&!forecast_resume.origin);
+ pref.date_offset_days=7168;
+ FILE*f=fopen(WX_CLOCK_PATH,"r+b");assert(f);fputc('X',f);fclose(f);
+ assert(forecast_load()&&!forecast_resume.origin&&forecast_live.count==1);
+ assert(command('x',0,0,0)&&!state_marker(WX_CLOCK_PATH));
+ puts("Forecast restore: cold start, Fast wake, GPS acquisition, age, rollback, checksum and clear PASS");
 }
 int main(void){
  route_shadow_tests();query_clock_tests();region_tests();hw_bluetooth_enabled=1;weather_preference_tests();auto_date_tests();s_unlink(WX_CACHE_PATH);s_unlink(WX_CACHE_TMP);assert(forecast_load());assert(!command('P',2,0,0));assert(!command('P',1,0,0));assert(!command('b',1,108,0));assert(!command('T',UTC,0,0));
@@ -219,5 +262,5 @@ int main(void){
  /* Discontinuity and stale clock fail closed, then explicit durable clear. */
  pref.date_offset_days=0;assert(!command('b',7,108,0));assert(command('x',0,0,0));assert(forecast_live.count==0);assert(forecast_load());assert(forecast_live.count==0);assert(!lw_valid(s_now_ms()));
  /* Corrupt on-disk snapshot is not interpreted as confirmed empty. */
- f=fopen(WX_CACHE_PATH,"wb");assert(f);fputs("bad",f);fclose(f);assert(!forecast_load());assert(!command('i',0,16,0));assert(command('x',0,0,0));assert(forecast_load());assert(forecast_live.count==0);h2_runtime_tests();habitual_runtime_tests();s_unlink(WX_CACHE_PATH);s_unlink(BT_NAV_PATH);s_unlink(BT_NAV_ACK_PATH);puts("Live H2 mailbox, GPS clock, durable file, merge, failures, inventory, reset and clear PASS");return 0;
+ f=fopen(WX_CACHE_PATH,"wb");assert(f);fputs("bad",f);fclose(f);assert(!forecast_load());assert(!command('i',0,16,0));assert(command('x',0,0,0));assert(forecast_load());assert(forecast_live.count==0);h2_runtime_tests();habitual_runtime_tests();resume_tests();s_unlink(WX_CACHE_PATH);s_unlink(BT_NAV_PATH);s_unlink(BT_NAV_ACK_PATH);puts("Live H2 mailbox, GPS clock, durable file, merge, failures, inventory, reset and clear PASS");return 0;
 }

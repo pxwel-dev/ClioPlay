@@ -89,8 +89,8 @@ preparation, use [BUILDING.md](BUILDING.md).
 - **Driving display:** the full-screen map shows speed, upcoming turns, time,
   available outside temperature (or forecast `~°C` fallback), weather icon and
   rim tint, and temporary audio/navigation notices. During active guidance, a
-  slim persistent **ETA+** (or **ETA**) pill stays visible in the top-left
-  status slot and yields automatically whenever BT CTRL, volume, weather alerts,
+  slim persistent **ETA+** (or **ETA**) pill stays visible in the
+  status slot (left by default) and yields automatically whenever BT CTRL, volume, weather alerts,
   invitations or notices appear. The road name appears briefly on entering a
   named road, sharing its pill with camera warnings. A **Then …** pill shows a
   follow-up manoeuvre within 250 m of the next one. Active and upcoming stops
@@ -193,7 +193,7 @@ ClioPlay Link sync. ClioPlay enables Bluetooth features based on
 
 | Console control | Action |
 | --- | --- |
-| Top-left / top-right soft buttons | Same as remote soft-left / soft-right: toggle **BT CTRL** (left) and the **Weather / GPS** panel (right, GPS only when `hw_bluetooth=0`) on the driving map; zoom in Explore; delete/space on the keyboard. |
+| Top-left / top-right soft buttons | Follow the top HUD pills on the driving map. The status side opens **BT CTRL** and the clock side opens **Weather / GPS**. In Explore they control zoom. On the keyboard they delete or insert a space. |
 | BACK | Go back, cancel or undo an intelligent action, or exit Explore and menus. |
 | MENU | Open or close Settings. |
 | MAP | Open the MAP hub or route preview, or return to driving. |
@@ -249,13 +249,29 @@ options and dock buttons. The knob or Up/Down moves through rows in open lists. 
 
 ### Driving, map browsing and BT CTRL
 
+On the driving map, each soft key controls the top HUD pill on its side.
+Choose **Settings → Personalisation → Top pill order** on the Carminat.
+In Link, use **Settings → Car → Personalisation → Swap top pills** and
+then **Sync to Car**.
+
+| Top pill order | Left soft key | Right soft key |
+| --- | --- | --- |
+| Status left (default) | BT CTRL | Weather / GPS |
+| Clock left (swapped) | Weather / GPS | BT CTRL |
+
+This applies to the remote and the physical console. Swapping the bottom
+pills has no effect on the keys. In Explore, left still zooms out and
+right zooms in. Keyboard and menu controls stay the same.
+
+The table below shows the default layout.
+
 | Button | Driving map | Map browsing (Explore) | BT CTRL on the driving map |
 | --- | --- | --- | --- |
 | **MAP** | Open the MAP hub (or route preview while navigating). | Return to driving from Explore or a preview. | Open the MAP hub. |
 | **MENU** | Open Settings. | Fold open drawers and open Settings over the current map. | Open Settings. |
 | **BACK** | Cancel or undo an intelligent action when its hint is visible. | Exit Explore or point confirmation. | Cancel or undo an intelligent action when its hint is visible. |
 | **Centre / OK** | Review a timed invitation when **OK to review** is visible. | Open the route or add-stop prompt for the point under the crosshair. | Review a timed invitation when **OK to review** is visible; otherwise play or pause. |
-| **Up** | Switch **Weather ↔ GPS** while the right-hand panel is open (Bluetooth-equipped units). | Pan up. | Switch **Weather ↔ GPS** while the right-hand panel is open. |
+| **Up** | Switch **Weather ↔ GPS** while the Weather / GPS panel is open (Bluetooth-equipped units). | Pan up. | Switch **Weather ↔ GPS** while the Weather / GPS panel is open. |
 | **Down** | Cycle the open panel's size (**Full → Medium → Compact**), saved independently for Weather and GPS. | Pan down. | Cycle the open panel's size (**Full → Medium → Compact**). |
 | **Left / Right** | — | Pan left or right. | Previous or next track. |
 | **Left soft key** | Toggle **BT CTRL** on or off. | Zoom out. | Close **BT CTRL**. |
@@ -263,7 +279,7 @@ options and dock buttons. The knob or Up/Down moves through rows in open lists. 
 
 Open **Explore** from **MAP → Explore**. Speed-based automatic zoom runs on the driving map; inside Explore, use the soft keys or console knob to zoom.
 
-BT CTRL persists as `btctrl` in `prefs.ini` and toggles with the **Left soft key**. It steps aside during Settings, MAP, Explore, modals, QR sync and FM/AUX audio, then resumes when Bluetooth playback is active on the driving map. Press **OK** to review timed invitations and **BACK** to cancel or undo automatic actions when their hint is shown; passive route alternatives need no button input.
+BT CTRL persists as `btctrl` in `prefs.ini` and toggles with the soft key on the status side. It steps aside during Settings, MAP, Explore, modals, QR sync and FM/AUX audio, then resumes when Bluetooth playback is active on the driving map. Press **OK** to review timed invitations and **BACK** to cancel or undo automatic actions when their hint is shown; passive route alternatives need no button input.
 
 Explore shows one entry notice and returns smoothly to speed-based driving zoom when you exit.
 
@@ -333,6 +349,7 @@ these features.
 - Start software transfers in **Link → Car**. The phone menu on the Carminat
   handles pairing, connection and removal. **Back** cancels a transfer before
   installation. Keep the ignition on until the car confirms it has saved the update.
+- During **Sync from Car**, keep the camera pointed at the screen. Each scan requests the next missing QR frame. Link verifies the full sequence before saving.
 - From ClioPlay Link, start **Sync from car** to show the optical QR in driving
   mode or MAP. Open sheets and drawers fold away before the code appears.
   A powered-off session with enough driving to record a trip opens **Trip
@@ -344,12 +361,10 @@ On desktop, `python3 tools/favourites_tool.py` inspects, exports and imports
 
 ### GPS and Weather panel
 
-Press the **Right soft key** on the driving map to open or close the expandable
-top-right panel. On Bluetooth-equipped units, press **Up** while open to switch
+Press the soft key on the same side as the clock to open or close the panel. This is the **Right soft key** by default and the **Left soft key** with **Clock left**. On Bluetooth-equipped units, press **Up** while open to switch
 between **Weather** and **GPS**, and press **Down** to cycle the active panel's
 size (**Full → Medium → Compact**). On units without Bluetooth hardware
-(`hw_bluetooth=0`), weather features and the Weather panel are hidden; **Right
-soft key** toggles the **GPS** panel directly and **Down** cycles its three
+(`hw_bluetooth=0`), weather features and the Weather panel are hidden. The clock-side soft key toggles the **GPS** panel directly and **Down** cycles its three
 sizes. ClioPlay saves the panel state (`gpshud`), last view (`rightpane`), and
 each panel's chosen size independently (`wxsize` and `gpssize`) in `prefs.ini`.
 All three sizes fit cleanly above lane guidance and secondary manoeuvres.
@@ -360,6 +375,13 @@ All three sizes fit cleanly above lane guidance and secondary manoeuvres.
 | Medium | 88 px | Clock, weather icon & temp, precipitation / wind / visibility telemetry strip, and `+1h / +2h / +3h` forecast row | Clock, temperature when available, compass, heading, accuracy and satellites |
 | Compact | 50 px | Clock, weather icon & temp, and precipitation / wind / visibility telemetry strip | Clock, temperature when available, mini compass, heading, accuracy and satellites |
 | Collapsed | 27 px | Clock with seconds, temperature, weather icon and weather rim tint when active | Clock with seconds and temperature when available |
+
+After installing v5.0.1, sync a forecast once from Link with a GPS fix.
+After a cold start or Fast wake, **Acquiring GPS** appears while the car
+checks the time. With fresh GPS readings, the panel resumes the remaining
+forecast for your location without a phone connection. Time parked counts
+towards the original 24-hour window. Later hours disappear as the forecast
+runs out. Alerts and driving predictions still require fresher data.
 
 If cached weather has expired, has not been synced yet, or Adaptive weather is
 turned off, the Weather panel displays a clear reminder (`Forecast expired` /
@@ -373,7 +395,7 @@ fallback.
 
 ### Intelligent Navigation 2.0
 
-ClioPlay 5.0.0 unifies offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
+ClioPlay 5.0.1 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
 
 Manage forecasts in **Link → Settings → Car → Weather**. The Carminat keeps its forecast display and local Intelligent Navigation settings.
 
@@ -440,7 +462,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Display | Theme | Cycle Day, Night and Auto. | |
 | Display | Auto schedule / Headlight night | Choose Solar or Custom and enable instant Night when the headlights are on. | |
 | Display | Day starts / Night starts | Adjust the highlighted hour or minute. | Switch between editing hours and minutes. |
-| Personalisation | Top pill order | Toggle Status left / Clock left (status and time/temperature swap sides). | |
+| Personalisation | Top pill order | Choose Status left or Clock left. The driving-map soft keys follow the top pills. | |
 | Personalisation | Bottom pill order | Toggle Speed left / Direction left. | |
 | Personalisation | Appearance profile | Switch presets or return to your last Custom palette. | Cycle presets. |
 | Personalisation | Edit colours | | Preview and adjust the Day or Night palette while parked. |

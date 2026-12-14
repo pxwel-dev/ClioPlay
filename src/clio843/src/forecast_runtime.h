@@ -27,9 +27,8 @@ static int forecast_weather_disabled(void){return pref.weather_off||!hw_bluetoot
 static int forecast_habitual_allowed(void){return hw_bluetooth_enabled&&forecast_store_ready&&pref.habitual_weather&&pref.habitual_epoch>0&&!habitual_blocked&&!pref.weather_off&&ni_history_enabled();}
 static int forecast_habitual_revoke(void);
 static u32 forecast_reset_generation;
-/* Continuous-session trust: fresh GPS may maintain, but never establish, UTC.
- * No persisted trusted clock. A gap over ten minutes or 24 hours since the
- * independent reference requires a new corroborated phone timestamp. */
+/* The independent Link time reference expires after 24 hours, including
+ * time spent off. Each live clock lease still needs frequent GPS renewal. */
 #define WX_TRUST_MAX_MS 86400000u
 #define WX_RENEW_MS 300000u
 static u32 forecast_trust_utc,forecast_trust_ms;
@@ -49,7 +48,7 @@ static void forecast_invalidate_route(void);
 static void forecast_invalidate_local(void);
 /* Cached local + 6-slot (+1h..+6h) lookahead + route/dest weather snapshot for
  * the top-right Weather Panel (sampled on the 15s forecast tick, never in draw). */
-enum {WX_PANEL_OFF=0,WX_PANEL_EMPTY=1,WX_PANEL_EXPIRED=2,WX_PANEL_OK=3};
+enum {WX_PANEL_OFF=0,WX_PANEL_EMPTY=1,WX_PANEL_EXPIRED=2,WX_PANEL_OK=3,WX_PANEL_GPS=4};
 struct ForecastPanelSlot {u8 valid,cond,has_temp;s16 temp_dc;};
 struct ForecastPanelSnapshot {
  u8 state,cond,has_temp,temp_from_sensor,has_wind,wind_is_gust,has_vis,has_pop,pop_pct;
@@ -106,7 +105,8 @@ static int forecast_monotonic_ms(u32*out){
 #endif
  return 1;
 }
-static void forecast_reset_session(void){habitual_grant=0;forecast_reset_clock();wx_transfer_reset(&forecast_rx);forecast_reset_generation=mob_rmc_generation;forecast_date_ref=0;}
+#include "forecast_resume.h"
+static void forecast_reset_session(void){forecast_resume.origin=0;forecast_readonly=0;habitual_grant=0;forecast_reset_clock();wx_transfer_reset(&forecast_rx);forecast_reset_generation=mob_rmc_generation;forecast_date_ref=0;}
 static int forecast_publish(void);
 static int forecast_load(void){
  forecast_habit_receipt_clear();forecast_reset_session();habitual_grant=0;habitual_blocked=state_marker(WXH_REVOKE);habitual_purge_pending=habitual_blocked;forecast_store_ready=0;forecast_live.count=0;
@@ -123,7 +123,8 @@ static int forecast_load(void){
   forecast_candidate.count=0;int ok=forecast_publish();wx_transfer_reset(&forecast_rx);return ok;
  }
  if(!wfc3_load(forecast_rx.bytes,(u32)n,&forecast_live))return 0;
- wx_transfer_reset(&forecast_rx);forecast_store_ready=1;
+ forecast_cache_crc=wfc_get32(forecast_rx.bytes+12);
+ wx_transfer_reset(&forecast_rx);forecast_store_ready=1;forecast_resume_load();
  if(!pref.habitual_weather||!pref.habitual_epoch||pref.weather_off||!pref.learn_history||habitual_blocked){for(u32 i=0;i<forecast_live.count;i++)if(forecast_live.records[i][24]==2){habitual_purge_pending=habitual_blocked=1;break;}}
  return 1;
 }
@@ -139,6 +140,8 @@ static int forecast_publish(void){
  pr_wx_generation++;
  forecast_store_ready=0;forecast_live.count=0;forecast_invalidate_local();forecast_invalidate_route();return 0;}
  pr_wx_generation++;
+ forecast_cache_crc=wfc_get32(forecast_rx.bytes+12);
+ if(!forecast_candidate.count){forecast_resume.origin=0;s_unlink(WX_CLOCK_PATH);s_unlink(WX_CLOCK_TMP);}
  forecast_live=forecast_candidate;forecast_store_ready=1;forecast_invalidate_local();forecast_invalidate_route();forecast_route_state.attempted=0;memzero(forecast_arr_cache,sizeof(forecast_arr_cache));return 1;
 }
 /* Independent opt-out; no clock or GPS required. Marker precedes deletion,
@@ -202,12 +205,14 @@ static int forecast_clock_bind(u32 phone_utc,u32 ms){
   if(!wfc_clock_bind(&forecast_clock,raw,days,phone_utc,ms,1,1))return 0;
  }
  pr_wx_generation++;pr_wx_entry.valid=0;
+ forecast_resume.origin=0;forecast_readonly=0;
  forecast_trust_utc=forecast_clock.utc;forecast_trust_ms=ms;forecast_invalidate_local();forecast_invalidate_route();
  if(days!=pref.date_offset_days){
   pref.date_offset_days=days;wx_transfer_reset(&forecast_rx);
   clock_next_ms=0;clock_valid=0;solar_cache.valid=0;
   clock_service();refresh_theme();prefs_mark_dirty();render_background_dirty=1;
  }
+ if(forecast_live.count)forecast_checkpoint(ms);
  return 1;
 }
 static void forecast_date_service_at(u32 ms){
@@ -293,6 +298,7 @@ static unsigned pr_forecast_stratum_bin(u32 now,u32 first,u32 last,const struct 
  return pr_weather_bin(rain,vis);
 }
 static void forecast_query_service_at(u32 ms){
+ forecast_resume_at(ms);
  if(forecast_weather_disabled()||!forecast_clock_current(ms)||!forecast_store_ready||!forecast_live.count||!gps.fix||!mob_rmc_fix||ms-mob_rmc_ms>2500u||mob_rmc_generation==forecast_reset_generation){forecast_invalidate_local();return;}
  if(forecast_local_sampled&&ms-forecast_local_ms<15000u)return;
  forecast_local_ms=ms;forecast_local_sampled=1;forecast_local_valid=forecast_query_at(ms,0,gps.lat,gps.lon,&forecast_local);forecast_panel_dirty=1;
@@ -305,12 +311,17 @@ static int forecast_local_condition_at(u32 ms){
  if(!forecast_local_current(ms)||!wxq_ui_field(&forecast_local,6)||forecast_local.spread[6]||forecast_local.value[6]<0||forecast_local.value[6]>7)return -1;
  return (int)forecast_local.value[6];
 }
+/* Older H2 samples remain displayable inside their original 24-hour
+ * horizon. Keep the six-hour freshness gate for alerts and learning. */
+static int forecast_display_field(const struct WxqResult*q,unsigned j){
+ return j<7&&(q->valid&(1u<<j))&&q->support_q8[j]>=64u;
+}
 /* Display condition uses the exact nearest valid H2 anchor even across a weather
  * front (wxq_aggregate never blends categorical field 6), keeping Clock Header,
  * Weather Panel hero, and rim tint 100% consistent without falling back to
  * destination-anchored legacy CLP3:W. */
 static int forecast_local_display_condition_at(u32 ms){
- if(!forecast_local_current(ms)||!wxq_ui_field(&forecast_local,6)||forecast_local.value[6]<0||forecast_local.value[6]>7)return -1;
+ if(!forecast_local_current(ms)||!forecast_display_field(&forecast_local,6)||forecast_local.value[6]<0||forecast_local.value[6]>7)return -1;
  return (int)forecast_local.value[6];
 }
 /* Source-tagged ambient readout for native/Link presentation. A forecast
@@ -319,7 +330,7 @@ static int forecast_local_display_condition_at(u32 ms){
 static int forecast_ambient_temperature_at(u32 ms,int*out_dc){
  if(!out_dc)return WX_TEMP_NONE;
  if(car.tempok&&car_temp_valid(car.temp)){*out_dc=car.temp*10;return WX_TEMP_SENSOR;}
- if(!forecast_local_current(ms)||!wxq_ui_field(&forecast_local,0))return WX_TEMP_NONE;
+ if(!forecast_local_current(ms)||!forecast_display_field(&forecast_local,0))return WX_TEMP_NONE;
  if(forecast_local.value[0]< -600||forecast_local.value[0]>850)return WX_TEMP_NONE;
  *out_dc=forecast_local.value[0];return WX_TEMP_FORECAST;
 }
@@ -456,24 +467,24 @@ static void forecast_panel_refresh_at(u32 ms){
     if(cond>=0)next.cond=(u8)cond;
     if(tsrc!=WX_TEMP_NONE){next.has_temp=1;next.temp_dc=(s16)dc;next.temp_from_sensor=(tsrc==WX_TEMP_SENSOR);}
     int wind=-1,gust=-1;
-    if(wxq_ui_field(&forecast_local,1)&&forecast_local.value[1]>=0&&forecast_local.value[1]<=400)wind=forecast_local.value[1];
-    if(wxq_ui_field(&forecast_local,2)&&forecast_local.value[2]>=0&&forecast_local.value[2]<=400)gust=forecast_local.value[2];
+    if(forecast_display_field(&forecast_local,1)&&forecast_local.value[1]>=0&&forecast_local.value[1]<=400)wind=forecast_local.value[1];
+    if(forecast_display_field(&forecast_local,2)&&forecast_local.value[2]>=0&&forecast_local.value[2]<=400)gust=forecast_local.value[2];
     if(gust>=40&&(wind<0||gust>=wind+12)){next.has_wind=1;next.wind_kmh=(u16)gust;next.wind_is_gust=1;}
     else if(wind>=0){next.has_wind=1;next.wind_kmh=(u16)wind;next.wind_is_gust=0;}
-    if(wxq_ui_field(&forecast_local,3)&&forecast_local.value[3]>=0&&forecast_local.value[3]<=655350){next.has_vis=1;next.vis_10m=(u16)(forecast_local.value[3]/10);}
-    if(wxq_ui_field(&forecast_local,5)&&forecast_local.value[5]>=0&&forecast_local.value[5]<=100){next.has_pop=1;next.pop_pct=(u8)forecast_local.value[5];}
+    if(forecast_display_field(&forecast_local,3)&&forecast_local.value[3]>=0&&forecast_local.value[3]<=655350){next.has_vis=1;next.vis_10m=(u16)(forecast_local.value[3]/10);}
+    if(forecast_display_field(&forecast_local,5)&&forecast_local.value[5]>=0&&forecast_local.value[5]<=100){next.has_pop=1;next.pop_pct=(u8)forecast_local.value[5];}
     static const u32 ahead_s[6]={3600u,7200u,10800u,14400u,18000u,21600u};
     for(int i=0;i<6;i++){
      struct WxqResult q={0};
      if(!forecast_query_at(ms,ahead_s[i],gps.lat,gps.lon,&q))continue;
-     int sc=(wxq_ui_field(&q,6)&&q.value[6]>=0&&q.value[6]<=7)?(int)q.value[6]:-1;
+     int sc=(forecast_display_field(&q,6)&&q.value[6]>=0&&q.value[6]<=7)?(int)q.value[6]:-1;
      /* Refine coarse 3-hour condition knots with exact hourly rain/fog/hazard knots. */
      u32 ak=wxr_adverse_sample(&q);
      if(ak!=WXR_NONE&&ak!=WXR_WIND){
       u8 hc=wxr_kind_to_cond(ak);
       if(sc<0||sc<=1)sc=(int)hc;
      }
-     int st=(wxq_ui_field(&q,0)&&q.value[0]>=-600&&q.value[0]<=850);
+     int st=(forecast_display_field(&q,0)&&q.value[0]>=-600&&q.value[0]<=850);
      if(sc>=0||st){
       next.slot[i].valid=1;
       next.slot[i].cond=sc>=0?(u8)sc:255;
@@ -515,7 +526,7 @@ static void forecast_panel_refresh_at(u32 ms){
     else if(next.outlook_kind)next.cond=wxr_kind_to_cond(next.outlook_kind);
     if(next.has_dest&&next.dest_has_temp){next.has_temp=1;next.temp_dc=next.dest_temp_dc;}
    }else if(forecast_live.count>0){
-    next.state=WX_PANEL_EXPIRED;
+    next.state=forecast_resume.origin?WX_PANEL_GPS:WX_PANEL_EXPIRED;
    }else{
     next.state=WX_PANEL_EMPTY;
    }
@@ -670,6 +681,7 @@ static int forecast_dispatch(char sub,u32 a,u32 c,const char*text,u32 ms){
   return n==c&&n&&wfc_get32(forecast_rx.bytes+12)==a;
  }
  if(sub!='b'&&sub!='r'&&sub!='u'&&sub!='d'&&sub!='e')return 0;
+ if(forecast_readonly||forecast_resume.origin)return 0;
  if(!forecast_clock_current(ms)){forecast_reset_session();return 0;}
  if(sub=='b'||sub=='r'||sub=='u'){
   int replace=sub=='u'?2:sub=='r';
@@ -688,6 +700,7 @@ static int forecast_dispatch(char sub,u32 a,u32 c,const char*text,u32 ms){
    if(has_h){habitual_grant=0;forecast_habit_receipt_clear();} /* one committed transfer per positive grant */
    int ok=h2_prepare(&forecast_rx,a,ms,&forecast_clock,habits,forecast_replace,&forecast_live,&forecast_candidate)==WXB_OK;
    if(ok&&(forecast_live.count!=forecast_candidate.count||!wfc_equal((const u8*)forecast_live.records,(const u8*)forecast_candidate.records,forecast_live.count*WX_RECORD)))ok=forecast_publish();
+   if(ok&&forecast_live.count)ok=forecast_checkpoint(ms);
    if(ok&&has_h){forecast_habit_commit_batch=a;forecast_habit_commit_crc=submitted_crc;forecast_habit_commit_epoch=(u32)pref.habitual_epoch;}
    wx_transfer_reset(&forecast_rx);return ok;
  }

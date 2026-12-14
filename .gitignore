@@ -40,6 +40,8 @@
 **/wxh.rev
 **/wx2.dat
 **/wx2.tmp
+**/wx2.clk
+**/wx2.ctmp
 **/cswmap.ini
 /csw
 /vstat

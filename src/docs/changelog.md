@@ -1,5 +1,12 @@
 # Changelog
 
+## Version 5.0.1 - Forecast recovery, HUD controls and faster QR sync
+
+- After a cold start or Fast wake, fresh GPS readings restore the remaining local forecast. Sync once after upgrading. Restarting never extends the original 24-hour window.
+- The remote and console soft keys now follow **Top pill order** on the driving map. With **Clock left**, left opens Weather / GPS and right opens BT CTRL. Explore zoom and keyboard controls stay fixed.
+- **Sync from Car** requests each missing QR frame immediately in the updated Link app. The Carminat checks for requests more frequently during scans.
+- Compatible with existing maps and settings. Use Link on an eligible v5.0.0 installation or the desktop SD updater.
+
 ## Version 5.0.0 - Intelligent Navigation 2.0 and Adaptive Weather
 
 ### Bluetooth software updates

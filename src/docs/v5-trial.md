@@ -1,4 +1,10 @@
-# ClioPlay 5.0.0 — vehicle verification checklist
+# ClioPlay 5.0.1 — vehicle verification checklist
+
+## Patch checks
+
+- Sync a forecast with GPS, disconnect the phone and test a cold start and Fast wake. Wait for GPS and compare the remaining hours with the original forecast. Check again after six hours and after expiry.
+- Test Status left and Clock left on the remote and console, with BT CTRL available and unavailable. Confirm Explore zoom and keyboard actions stay fixed.
+- Scan a multi-frame sync, obscure the camera midway, then resume. Confirm all frames arrive, the checksum passes and music resumes only after completion.
 
 Keep a full private SD-card backup and a known-good prior runtime before applying a software-only update. From `src`, run `python3 tools/verify_ci.py --host-only -j 10` and `python3 tools/rebuild_arm.py`. Complete normal updater checks before using the car. In Link run `node --test tests/*.test.mjs`, serve the updated files and verify that the service worker has loaded the new assets.
 

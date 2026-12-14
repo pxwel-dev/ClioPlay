@@ -401,9 +401,9 @@ static void wx_format_vis(char*b,unsigned cap,u16 vis_10m){
  }
 }
 static void wx_hud_draw_blank(struct HudBox b,u8 state,int compact){
- const char*title=state==WX_PANEL_OFF?ui_tr("Weather is off"):
+ const char*title=state==WX_PANEL_GPS?ui_tr("Acquiring GPS"):state==WX_PANEL_OFF?ui_tr("Weather is off"):
   state==WX_PANEL_EXPIRED?ui_tr("Forecast expired"):ui_tr("No forecast synced");
- const char*sub=state==WX_PANEL_OFF?ui_tr("Enable in ClioPlay Link"):ui_tr("Sync from Link to update");
+ const char*sub=state==WX_PANEL_GPS?"":state==WX_PANEL_OFF?ui_tr("Enable in ClioPlay Link"):ui_tr("Sync from Link to update");
  u16 tcol=state==WX_PANEL_EXPIRED?C_WARN:(state==WX_PANEL_OFF?C_MUTED:C_WHITE);
  if(compact){
   box_text(b.x+8,b.y+28,b.w-16,20,0,title,tcol);

@@ -4,7 +4,7 @@
 unified Remote/Console controls, persistent slim ETA+, and the expandable
 Weather / GPS panel.
 
-The captures show the current Trips Preview controls. Press **OK** on
+The v5.0.1 release retains the v5.0.0 captures with the default pill layout. The captures show the current Trips Preview controls. Press **OK** on
 a route choice to apply it, or press **MAP** or **BACK** to drive on the
 preselected route after starting a trip. The phone demo combines a live v5.0
 browser capture of ClioPlay Link with native Carminat frames. The provenance
@@ -70,7 +70,7 @@ open a clip below to see it at full size.
 | [HUD layout and colour editor](v216-hud-settings.gif) | Follow the settings steps for swapping the top and bottom pills and keeping a custom colour. |
 | [QR sync in Explore and driving](v300-qr-sync-and-connect.gif) | Request a sync while browsing or driving. The open prompt or expanded GPS panel folds away so the QR fits. |
 | [Next manoeuvre](v223-secondary-manoeuvre.gif) | The **Then** panel expands for a roundabout and shrinks for an ordinary turn. |
-| [Expandable Weather and GPS panel](v225-gps-panel.gif) | Press the **Right soft key** to open the top-right panel, **Up** to switch between **Weather** and **GPS**, and **Down** to cycle **Full (126 px)**, **Medium (88 px)** and **Compact (50 px)** sizes independently per widget — fitting cleanly above lane guidance. |
+| [Expandable Weather and GPS panel](v225-gps-panel.gif) | Press the soft key beside the clock (right in this demo, left with **Clock left**) to open the panel, **Up** to switch between **Weather** and **GPS**, and **Down** to cycle **Full (126 px)**, **Medium (88 px)** and **Compact (50 px)** sizes independently per widget — fitting cleanly above lane guidance. |
 | [Speeding warning](speed-warning.gif) | The speed indicator pulses above a confirmed 30 mph limit. |
 | [Map browsing](map-browsing.gif) | Pan and zoom around Manchester. |
 | [Song and radio updates](metadata-updates.gif) | See track title changes and FM tuning. |

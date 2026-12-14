@@ -567,7 +567,7 @@ static void nav_publish_ex(const struct NavPacket*p,const char*name){
    else{nav_weather_active=0;nav_weather_until=0;}
   }else{nav_weather_active=0;nav_weather_until=0;}
   if(p->action=='Q'&&p->sub!='D'){
-   /* Keep AVRCP metadata polling snappy (200 ms) while scanning QR frames and
+   /* Keep AVRCP metadata polling snappy (100 ms) while scanning QR frames and
     * defer Smart Music Resume until Q:D so Spotify/Apple Music cannot steal
     * MediaSession away from ClioPlay Link mid-scan. */
    nav_qr_active=1;nav_qr_until=now+35000u;nav_resume_music=0;
@@ -1256,7 +1256,7 @@ static void serve(void){
     if(nav_qr_active&&(s32)(now-nav_qr_until)>=0){nav_qr_active=0;nav_qr_until=0;}
     if(meta_connected&&avrcp_state==2){
       if(audio_periodic(&status_poll,now,1000u))avrcp_get_status();
-      if(audio_periodic(&metadata_poll,now,(updating||(wake_pending&&now-wake_at<8000u)||nav_qr_active||nav_weather_active||(nav_fenced&&(s32)(now-nav_fence_until)<0))?200u:3000u))avrcp_get_meta();
+      if(audio_periodic(&metadata_poll,now,nav_qr_active?100u:(updating||(wake_pending&&now-wake_at<8000u)||nav_weather_active||(nav_fenced&&(s32)(now-nav_fence_until)<0))?200u:3000u))avrcp_get_meta();
     }else{status_poll.initialized=metadata_poll.initialized=0;}
     if(meta_dirty)meta_write();
     device_list_service();

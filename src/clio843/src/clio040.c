@@ -5847,17 +5847,16 @@ if(screen==SCR_MAP){
     return;
   }
   /* Unified driving-map controls (identical on remote and physical console):
-   *   SOFT-LEFT (K_ESC)  -> Toggle BT CTRL (top-left pane)
-   *   SOFT-RIGHT (K_SR)  -> Toggle Right Pane (top-right: Weather / GPS)
+   *   Soft keys follow the status and clock pills, including swapped layouts.
    *   UP (K_UP)          -> Switch Weather <-> GPS while Right Pane is open
    *   DOWN (K_DOWN)      -> Cycle active widget size (Full -> Medium -> Compact) & persist per widget
    *   LEFT / RIGHT       -> Previous / Next track while BT CTRL is open
    *   OK (K_ENTER)       -> Play / Pause while BT CTRL is open (invitations handled upstream) */
-  if(code==K_ESC){
+  if(code==(pref.top_swap?K_SR:K_ESC)){
     if(bt_control_mode||bt_controls_available()){hud_inv_disarm();bt_ctrl_toggle();}
     return;
   }
-  if(code==K_SR){gps_hud_toggle();return;}
+  if(code==(pref.top_swap?K_ESC:K_SR)){gps_hud_toggle();return;}
   if(code==K_UP){
     if(pref.gps_hud&&hw_bluetooth_enabled){pref.right_pane=!pref.right_pane;prefs_mark_dirty();render_background_dirty=1;}
     return;
@@ -6244,7 +6243,10 @@ static void power_clear_onoff(void){long fd=s_open(POWER_PATH,O_RDWR_,0);if(fd<0
 static int power_requested(void){if(!power_onoff_peek())return 0;power_clear_onoff();return 1;}
 /* Discard session weather and pending phone data on shutdown or standby. */
 static void live_info_clear_stale(void){
+ u32 ms;
+ if(forecast_monotonic_ms(&ms))forecast_checkpoint(ms);
  forecast_reset_session();
+ forecast_resume_load();
  lw_reset();
  hud_events[HUD_EVENT_WEATHER].left=0;
  phone_destination_clear();

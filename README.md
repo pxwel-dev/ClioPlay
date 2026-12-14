@@ -4,23 +4,25 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## New in v5.0.0
+## New in v5.0.1
 
-**Intelligent Navigation 2.0** learns your usual routes and driving pace to personalise **ETA+**. You can now check the next six hours of weather on the map and start software updates from your phone.
+Weather forecasts now survive shutdown and Fast wake. The driving-map soft keys follow the top HUD pills when you swap them, and Link requests the next QR code immediately after each scan.
 
 | Weather and GPS on the driving map | Update the Carminat from ClioPlay Link |
 | --- | --- |
 | ![The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance](src/docs/demo/v225-gps-panel.gif) | ![Link starts a Bluetooth transfer and the Carminat verifies the update before asking for confirmation](src/docs/demo/v500-bluetooth-update.gif) |
-| Press the **Right soft key** to open the panel. **Up** switches between Weather and GPS. **Down** changes the size. [Panel controls](src/README.md#gps-and-weather-panel) | While parked, tap **Car → Update over Bluetooth** in Link. Check the verified version and press **OK** on the car. [Setup and recovery](#update-from-your-phone) |
+| Press the soft key on the **clock side** to open the panel. **Up** switches between Weather and GPS. **Down** changes the size. [Panel controls](src/README.md#gps-and-weather-panel) | While parked, tap **Car → Update over Bluetooth** in Link. Check the verified version and press **OK** on the car. [Setup and recovery](#update-from-your-phone) |
+
+Sync a forecast once after upgrading. After a restart, wait for GPS to restore the remaining hours of the original 24-hour forecast. [Weather and GPS guide](src/README.md#gps-and-weather-panel)
 
 *Weather and phone updates require Bluetooth. The update demo uses a simulated, accelerated transfer and an example version.*
 
 <details>
-<summary>More changes in v5.0.0</summary>
+<summary>More features in v5.0</summary>
 
 - **Personalised ETA+**: learns road-class and duration patterns across journeys (with GPS dropout recovery and live current-journey adaptation) and applies weather-conditioned pace adjustments when supported.
-- **Adaptive & Habitual Weather**: displays current weather, forecast temperature fallback (`~°C`) when no vehicle sensor is present, an expandable top-right **Weather Panel** focused on your vehicle's location across three saved sizes — **Compact (`50 px`)** with precipitation, wind and visibility, **Medium (`88 px`)** adding `+1h / +2h / +3h`, and **Full (`126 px`)** adding `+4h / +5h / +6h` — all fitting cleanly above lane guidance, subtle clock-pill weather rim tints, proactive on-road weather alerts, and Trips destination arrival weather (shown in the top destination pill when it differs meaningfully from current weather, and per stop in the Trip drawer) — managed in **ClioPlay Link → Settings → Car → Weather**. On units without Bluetooth hardware (`hw_bluetooth=0`), Bluetooth and weather features are hidden so the head unit stays clean and self-contained.
-- **Unified Remote & Console Controls**: identical driving-map controls across the Bluetooth remote and physical Renault console — **Left Soft** toggles **BT CTRL**, **Right Soft** toggles the expandable **Weather / GPS** panel (**Up** switches Weather ↔ GPS, **Down** cycles Full / Medium / Compact and saves each widget's size independently), a slim persistent **ETA+** pill remains visible while navigating, and **OK** reviews timed navigation invitations.
+- **Adaptive & Habitual Weather**: displays current weather, forecast temperature fallback (`~°C`) when no vehicle sensor is present, an expandable **Weather Panel** on the clock side focused on your vehicle's location across three saved sizes — **Compact (`50 px`)** with precipitation, wind and visibility, **Medium (`88 px`)** adding `+1h / +2h / +3h`, and **Full (`126 px`)** adding `+4h / +5h / +6h` — all fitting cleanly above lane guidance, subtle clock-pill weather rim tints, proactive on-road weather alerts, and Trips destination arrival weather (shown in the top destination pill when it differs meaningfully from current weather, and per stop in the Trip drawer) — managed in **ClioPlay Link → Settings → Car → Weather**. On units without Bluetooth hardware (`hw_bluetooth=0`), Bluetooth and weather features are hidden so the head unit stays clean and self-contained.
+- **Unified Remote & Console Controls**: identical driving-map controls across the Bluetooth remote and physical Renault console — the status-side key toggles **BT CTRL**, the clock-side key toggles the expandable **Weather / GPS** panel (**Up** switches Weather ↔ GPS, **Down** cycles Full / Medium / Compact and saves each widget's size independently), a slim persistent **ETA+** pill remains visible while navigating, and **OK** reviews timed navigation invitations.
 - **Reliable three-option route preview**: **MAP** and **Trips** consistently offer three distinct legal route alternatives across both single-region and cross-region journeys, with a clean Trip drawer showing distance, **ETA+**, and itinerary stops.
 - **Unified Link sync**: full Carminat preferences (including Day/Night brightness & contrast, all four camera alert modes, Clock offset, Fast wake, Sleep timeout, and all seven **Intelligent Navigation** settings) sync bidirectionally between Carminat and ClioPlay Link, Driving Insights presents clean per-road cards with confidence and weather impact on tap, **Places → Recent** merges recent routes and completed drives into one seamless list, and the Navigate **Sync to Car** button remains available after sending for easy resends.
 
@@ -122,7 +124,7 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
-Download the single **ClioPlay-5.0.0.zip** from the official release, verify its
+Download the single **ClioPlay-5.0.1.zip** from the official release, verify its
 SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.
@@ -154,12 +156,26 @@ backs up replaced files and leaves formatting to you. [Full installation guide](
 
 ## Use your remote or console
 
+On the driving map, each soft key controls the top HUD pill on its side.
+Choose **Settings → Personalisation → Top pill order** on the Carminat.
+In Link, use **Settings → Car → Personalisation → Swap top pills** and
+then **Sync to Car**.
+
+| Top pill order | Left soft key | Right soft key |
+| --- | --- | --- |
+| Status left (default) | BT CTRL | Weather / GPS |
+| Clock left (swapped) | Weather / GPS | BT CTRL |
+
+This applies to the remote and the physical console. Swapping the bottom
+pills has no effect on the keys. In Explore, left still zooms out and
+right zooms in. Keyboard and menu controls stay the same.
+
 ClioPlay uses identical driving-map controls on both the Bluetooth remote and physical Renault consoles:
 
 - **MAP** opens the map hub (or route preview while navigating) and returns to driving. Open **MAP → Explore** to browse the map and pick a destination with **OK**.
 - **MENU** opens Settings. **Settings → Bluetooth → Pair new phone** is available on Bluetooth-equipped units.
-- **Left soft key** toggles **BT CTRL** (use **Left / Right** or the console knob to skip tracks and **OK** to play or pause).
-- **Right soft key** toggles the expandable top-right **Weather / GPS** panel (**GPS** only when `hw_bluetooth=0`); while open, **Up** switches between **Weather** and **GPS** and **Down** cycles the active panel's size (**Full → Medium → Compact**), saving each widget's size independently.
+- The **status-side soft key** (left by default) toggles **BT CTRL** (use **Left / Right** or the console knob to skip tracks and **OK** to play or pause).
+- The **clock-side soft key** (right by default) toggles the expandable **Weather / GPS** panel (**GPS** only when `hw_bluetooth=0`); while open, **Up** switches between **Weather** and **GPS** and **Down** cycles the active panel's size (**Full → Medium → Compact**), saving each widget's size independently.
 - **OK** reviews a timed navigation invitation; **BACK** cancels or undoes active actions. [Remote and console controls](src/README.md#remote-and-console-controls)
 
 ## Status and development
