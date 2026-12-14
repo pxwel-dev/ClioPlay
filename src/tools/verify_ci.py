@@ -44,6 +44,7 @@ def main():
     'test_clean_install.py',
     'test_merge_extracts.py',
     'test_update_card.py',
+    'test_bluetooth_update.py',
     'test_bundle_layout.py',
     'test_atlas_pipeline.py',
     'test_desktop_installer.py',

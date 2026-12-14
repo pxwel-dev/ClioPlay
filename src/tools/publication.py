@@ -42,7 +42,7 @@ def source_files(root, reports):
                 files['src/' + relative.as_posix()] = path
     names = ('README.md', 'VERSION', 'BUILDING.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
              '.gitignore', 'Install.command', 'install.py', 'bootstrap-SHA256.json',
-             'docs/source-status.md', 'docs/camera-support.md', 'docs/repository-readme.md',
+             'docs/predictive-intelligence.md', 'docs/v5-trial.md', 'docs/source-status.md', 'docs/camera-support.md', 'docs/repository-readme.md',
              'docs/changelog.md', 'docs/personalisation.md', 'docs/updating.md', 'docs/intelligent-navigation.md', 'docs/release-workflow.md', 'docs/desktop-distribution.md', 'docs/scenic-iii-hardware.md', 'card-template/cswmap.example.ini', 'legacy-binaries/clioaux-init',
              'legacy-binaries/manifest.json', 'clio843/font.bin',
              'card-template/ttn', 'card-template/clio843/btstart.sh', 'card-template/clio843/prefs.ini',
@@ -55,7 +55,7 @@ def source_files(root, reports):
         report = reports[name]
         files['src/build-reports/' + report.name] = report
     demo = root/'docs/demo'
-    for name in ('README.md', 'manifest.json', *PREVIEW_GIFS):
+    for name in ('README.md', 'manifest.json', 'update-demo.json', 'v500-bluetooth-update.gif', *PREVIEW_GIFS):
         files['src/docs/demo/'+name] = demo/name
     return files
 

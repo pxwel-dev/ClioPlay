@@ -12,6 +12,7 @@ ClioPlay 5.0.0 brings **Intelligent Navigation 2.0** and **Adaptive Weather** to
 - **Adaptive & Habitual Weather**: displays current weather, forecast temperature fallback (`~°C`) when no vehicle sensor is present, an expandable top-right **Weather Panel** focused on your vehicle's location across three saved sizes — **Compact (`50 px`)** with precipitation, wind and visibility, **Medium (`88 px`)** adding `+1h / +2h / +3h`, and **Full (`126 px`)** adding `+4h / +5h / +6h` — all fitting cleanly above lane guidance, subtle clock-pill weather rim tints, proactive on-road weather alerts, and Trips destination arrival weather (shown in the top destination pill when it differs meaningfully from current weather, and per stop in the Trip drawer) — managed in **ClioPlay Link → Settings → Car → Weather**. On units without Bluetooth hardware (`hw_bluetooth=0`), Bluetooth and weather features are hidden so the head unit stays clean and self-contained.
 - **Unified Remote & Console Controls**: identical driving-map controls across the Bluetooth remote and physical Renault console — **Left Soft** toggles **BT CTRL**, **Right Soft** toggles the expandable **Weather / GPS** panel (**Up** switches Weather ↔ GPS, **Down** cycles Full / Medium / Compact and saves each widget's size independently), a slim persistent **ETA+** pill remains visible while navigating, and **OK** reviews timed navigation invitations.
 - **Reliable three-option route preview**: **MAP** and **Trips** consistently offer three distinct legal route alternatives across both single-region and cross-region journeys, with a clean Trip drawer showing distance, **ETA+**, and itinerary stops.
+- **Bluetooth software updates** let you start a signed update from Link and confirm installation on the Carminat. [Watch the walkthrough](#update-from-your-phone)
 - **Unified Link sync**: full Carminat preferences (including Day/Night brightness & contrast, all four camera alert modes, Clock offset, Fast wake, Sleep timeout, and all seven **Intelligent Navigation** settings) sync bidirectionally between Carminat and ClioPlay Link, Driving Insights presents clean per-road cards with confidence and weather impact on tap, **Places → Recent** merges recent routes and completed drives into one seamless list, and the Navigate **Sync to Car** button remains available after sending for easy resends.
 
 Choose how much control ClioPlay has over your navigation through three progressively autonomous modes:
@@ -89,6 +90,17 @@ without a vertical side marker. [Display calibration](src/docs/personalisation.m
 
 Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The car's controls still handle volume. At the end of a drive, **Trip Summary** can show distance, time and speed. Scan its QR code with Link to keep a trip receipt on your phone. Turn on **Fast wake** in **Settings → System** to suspend the head unit at ignition-off for faster restarts. At the **Sleep timeout** (up to 7 days), the unit powers down fully if the ignition is still off. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
 
+## Update from your phone
+
+With the Bluetooth updater installed, park and use **Car → Sync from Car** in Link.
+When a compatible release is available, choose **Update over Bluetooth → Start transfer**.
+The Carminat opens the update screen automatically. After verification, check
+the version and press **OK** on the car. Wait for the saved message before restarting.
+
+![ClioPlay Link starts a Bluetooth update and the Carminat verifies and saves it](src/docs/demo/v500-bluetooth-update.gif)
+
+*Simulated, accelerated transfer with an example version.* [Setup, transfer and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
+
 ## Compatibility
 
 ClioPlay is built for the **non-live Carminat TomTom**. The main setup uses a non-Bluetooth radio with a CD player and either the Clio III remote or a physical console such as those in the Scénic III and Mégane III. The remote and console can be used together. Outside temperature is shown when the car supplies a compatible reading. [Console and temperature setup](src/README.md#physical-console-and-temperature-sources)
@@ -104,7 +116,7 @@ SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.
 
-**Already using ClioPlay?** Choose Software-only update to keep compatible maps,
+**Upgrading an older card or updating from a computer?** Choose Software-only update to keep compatible maps,
 settings, saved places, Bluetooth pairings and driving history. Only Python 3.11+
 and card discovery are needed; no map toolchain. [Update guide](src/docs/updating.md)
 

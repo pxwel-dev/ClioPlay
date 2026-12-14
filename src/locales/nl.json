@@ -462,5 +462,14 @@
   "No forecast synced": "Geen weer ontvangen",
   "Weather is off": "Weer is uit",
   "Sync from Link to update": "Synchroniseer met Link",
-  "Enable in ClioPlay Link": "Schakel in ClioPlay Link in"
+  "Enable in ClioPlay Link": "Schakel in ClioPlay Link in",
+  "Software update": "Software-update",
+  "Waiting for Bluetooth": "Wachten op Bluetooth",
+  "Receiving software": "Software ontvangen",
+  "Verifying software": "Software controleren",
+  "Saving software": "Software opslaan",
+  "Saved. Restart the car": "Opgeslagen. Start de auto opnieuw",
+  "Update stopped": "Update gestopt",
+  "OK to install / Back to cancel": "OK installeert / Terug annuleert",
+  "Stay parked. Keep ignition on": "Blijf staan met contact aan"
 }

@@ -17,6 +17,16 @@ pill and Trips preview wherever applicable (hidden automatically in the
 `hw_bluetooth=0` clip). Raw captures show the rendered colours, not the physical
 LCD or its contrast correction.
 
+## Update from Link
+
+![Start an update in Link and confirm installation on the Carminat](v500-bluetooth-update.gif)
+
+The walkthrough combines the portrait Link interface, a parked frame from
+`trips-empty-layout.gif` and the native update screen. Tap indicators show
+the two phone actions. Transfer timing, Bluetooth replies and the example
+v5.0.1 package are simulated. The recording never installs software.
+[Update guide](../updating.md#bluetooth-runtime-updates-from-link) · [Capture details](update-demo.json)
+
 ## Intelligent Navigation 2.0
 
 | Preview | What it shows |

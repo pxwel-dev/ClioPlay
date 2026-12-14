@@ -2,6 +2,15 @@
 
 ## Version 5.0.0 - Intelligent Navigation 2.0 and Adaptive Weather
 
+### Bluetooth software updates
+
+- Added signed runtime updates from **ClioPlay Link → Car**. A paired phone can
+  open the full-screen receiver while the car is stationary with a fresh GPS fix.
+- Link selects a matching patch or the full runtime, tests the audio connection
+  and retries missing packets. The Carminat verifies the update before asking
+  for **OK** and keeps the previous runtime for recovery on a failed trial boot.
+- Install the Bluetooth updater by SD first. [Walkthrough and recovery](updating.md#bluetooth-runtime-updates-from-link)
+
 ### Intelligent Navigation 2.0 and ETA+
 
 - Added unified hierarchical road-class and nominal-duration learning (`A6`) with

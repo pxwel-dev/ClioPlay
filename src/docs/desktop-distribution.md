@@ -57,6 +57,10 @@ Open Anyway control for that file, or run `/bin/bash ./Install.sh` in Terminal.
 Do not disable Gatekeeper or recursively remove quarantine from unrelated files.
 Provider-installed tools are subject to their own security policies.
 
+For subsequent compatible software releases, a card provisioned with the
+Bluetooth updater can also accept [signed updates from Link](updating.md#bluetooth-runtime-updates-from-link).
+Use the desktop installer to provision older cards and change maps or signing keys.
+
 Choose an action before dependency installation. The guided software updater
 requires Python and `psutil` only. The direct `python3 install.py --update PATH`
 command needs only Python. For map builds, the launcher checks the tools,

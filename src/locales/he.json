@@ -462,5 +462,14 @@
   "No forecast synced": "אין תחזית מסונכרנת",
   "Weather is off": "מזג האוויר כבוי",
   "Sync from Link to update": "סנכרן מ-Link לעדכון",
-  "Enable in ClioPlay Link": "הפעל ב-ClioPlay Link"
+  "Enable in ClioPlay Link": "הפעל ב-ClioPlay Link",
+  "Software update": "עדכון תוכנה",
+  "Waiting for Bluetooth": "ממתין לבלוטות׳",
+  "Receiving software": "קבלת תוכנה",
+  "Verifying software": "אימות תוכנה",
+  "Saving software": "שמירת תוכנה",
+  "Saved. Restart the car": "נשמר. יש להפעיל את הרכב מחדש",
+  "Update stopped": "העדכון נעצר",
+  "OK to install / Back to cancel": "אישור להתקנה / חזרה לביטול",
+  "Stay parked. Keep ignition on": "הישארו בחניה עם הצתה פועלת"
 }

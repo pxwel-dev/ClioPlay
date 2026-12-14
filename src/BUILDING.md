@@ -1,5 +1,9 @@
 # Building ClioPlay
 
+For signed Bluetooth runtime packages, see [signing and host tests](docs/updating.md#maintainer-procedure)
+and [vehicle validation](docs/v5-trial.md#bluetooth-runtime-update). The ARM
+build and local preview generator need no signing key.
+
 For Windows installation of the included programs, use [WINDOWS.md](../WINDOWS.md)
 and the root `Install.cmd` launcher. ARM compilation and the commands below
 use Linux/WSL or macOS.

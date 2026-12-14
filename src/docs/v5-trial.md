@@ -13,3 +13,21 @@ For feedback record firmware/Link revision, reproducible steps, expected/observe
 ## Weather recovery trial
 
 While parked, use the matching v5 Link and both rebuilt native executables. Enable Adaptive weather and online services in Link. With valid GPS, start a calculated route, scan **Sync from Car** for its regions, and tap **Sync to Car**. If Link asks to replace existing route forecasts, approve only if you intend to replace them. Check the map’s journey display after the route sampler has run. The emulator exposes clock trust, usable forecast counts, rain coverage and age for more detailed checks. For habitual forecasts use one ordinary **Sync to Car** with the Link switch enabled. If any stage fails, report the final status and a sanitised Bluetooth log. Ordinary navigation must work with weather unavailable.
+
+## Bluetooth runtime update
+
+Use a spare SD card with the OTA-capable launcher and a matching test key.
+Follow [the update procedure](updating.md#bluetooth-runtime-updates-from-link).
+Start from the map with no Bluetooth menu open. Verify that missing GPS,
+replayed metadata and a pending installation cannot open the update screen.
+Check that Back cancels and the screen stays closed while Link still has
+the old metadata. Retry from Link and verify that the screen opens again.
+Verify that the connected phone menu offers Disconnect and Forget only.
+Try a patch, manually select a full package, and try a mismatched base.
+Confirm Link prompts for another start after downloading the fallback.
+Check a complete transfer from iOS and Android separately. Record elapsed time,
+packet gaps, audio routing and watchdog behaviour. Interrupt a transfer, resume
+from Link, and confirm progress advances without replaying completed groups.
+Cancel at the signed version prompt and confirm the original software boots.
+After a successful install verify a cold boot, then another cold boot and
+QR sync. Check the original SD runtime still starts with the overlay removed.

@@ -403,6 +403,8 @@ int main(void){
  menu_push(P_PHONE_ACTIONS, 0, now + 600u);
  struct HudBox ab = menu_box(P_PHONE_ACTIONS);
  assert(ab.w == 384 && ab.h == 166);
+ assert(menu_count(P_PHONE_ACTIONS)==2);
+ assert((reassembled[3]&240u)==(MAP_ANTIALIAS?208u:240u));
  if(dump_dir && dump_dir[0]){
   char path[256];
   menu_settle(now + 1000u);

@@ -1875,6 +1875,42 @@
     "Enable in ClioPlay Link": [
       "Activer dans ClioPlay Link",
       "Activar en ClioPlay Link"
+    ],
+    "Software update": [
+      "Mise à jour",
+      "Actualizar software"
+    ],
+    "Waiting for Bluetooth": [
+      "Attente du Bluetooth",
+      "Esperando Bluetooth"
+    ],
+    "Receiving software": [
+      "Réception en cours",
+      "Recibiendo software"
+    ],
+    "Verifying software": [
+      "Vérification en cours",
+      "Verificando software"
+    ],
+    "Saving software": [
+      "Enregistrement en cours",
+      "Guardando software"
+    ],
+    "Saved. Restart the car": [
+      "Enregistré. Redémarrez le véhicule",
+      "Guardado. Reinicia el coche"
+    ],
+    "Update stopped": [
+      "Mise à jour arrêtée",
+      "Actualización detenida"
+    ],
+    "OK to install / Back to cancel": [
+      "OK pour installer / Retour pour annuler",
+      "OK para instalar / Atrás para cancelar"
+    ],
+    "Stay parked. Keep ignition on": [
+      "Restez garé. Gardez le contact",
+      "No circules. Mantén el contacto"
     ]
   },
   "language_names": {

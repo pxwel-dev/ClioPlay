@@ -209,6 +209,16 @@ preview run is not a substitute for the complete published set. If compatible
 maps are unavailable, continue local development but leave the affected
 publication pending; do not manually change provenance hashes.
 
+### Record the Bluetooth update walkthrough
+
+From `src/`, use Python with Pillow, Playwright and its Chromium browser,
+plus a host C compiler. Run `python3 tools/render_update_demo.py ../../ClioPlay-Send`
+with the path to the Link checkout. It renders both copies of the GIF and
+records the inputs in `docs/demo/update-demo.json`, separately from the map
+preview manifest. Regenerate it after changing either update interface or
+replacing the parked map clip. Review both panels, including the final OK
+prompt. The synthetic release stays in memory.
+
 ## 5. Optional: prepare a release publication
 
 For an intentional change to `card-template/clio843/prefs.ini`, review the
@@ -272,6 +282,15 @@ hardware testing separately.
 The table assumes unaffected artifacts were already current. Always repeat any
 stage whose recorded inputs have changed. For local-only development, run
 relevant host checks and skip publication.
+
+### Prepare an optional signed Bluetooth release
+
+Use the [signing and packaging procedure](updating.md#maintainer-procedure)
+only for compatible runtime changes. Keep signing keys and the per-version
+archive outside both repositories. Match the version, variant and hashes
+in Link's release metadata, then run the [parked vehicle checks](v5-trial.md#bluetooth-runtime-update)
+for both full and delta packages before offering an update. A desktop ZIP
+alone does not enable the Link button.
 
 ## 6. Optional: review, commit and push
 

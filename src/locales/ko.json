@@ -462,5 +462,14 @@
   "No forecast synced": "동기화된 예보 없음",
   "Weather is off": "날씨 꺼짐",
   "Sync from Link to update": "Link에서 동기화하세요",
-  "Enable in ClioPlay Link": "ClioPlay Link에서 켜세요"
+  "Enable in ClioPlay Link": "ClioPlay Link에서 켜세요",
+  "Software update": "소프트웨어 업데이트",
+  "Waiting for Bluetooth": "블루투스 대기 중",
+  "Receiving software": "소프트웨어 수신 중",
+  "Verifying software": "소프트웨어 확인 중",
+  "Saving software": "소프트웨어 저장 중",
+  "Saved. Restart the car": "저장 완료. 차량을 다시 시작하세요",
+  "Update stopped": "업데이트 중지됨",
+  "OK to install / Back to cancel": "OK 설치 / 뒤로 취소",
+  "Stay parked. Keep ignition on": "주차 상태에서 시동을 끄지 마세요"
 }

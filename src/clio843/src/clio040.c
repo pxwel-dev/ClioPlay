@@ -5702,6 +5702,11 @@ static void settings_key(int row,int code){
 #include "menu_layout.h"
 #include "qr_encode.h"
 #include "qr_sync.h"
+enum UpdateState {
+ UPD_CANCEL=-1,UPD_OFF,UPD_ARM,UPD_READY,UPD_RECEIVING,UPD_VERIFY,
+ UPD_SAVED,UPD_FAILED,UPD_CONFIRM,UPD_INSTALL,UPD_WAIT
+};
+static enum UpdateState update_state;
 #include "menu_sheet.h"
 #include "route_preview.h"
 #include "trip_summary.h"
@@ -5715,14 +5720,14 @@ static void settings_key(int row,int code){
 static u32 ni_notice_still_at,ni_notice_last_fix,ni_notice_seen,ni_notice_deferred_at;
 static int ni_notice_still,ni_notice_deferred,ni_notice_presented;
 static struct MobPoint ni_notice_still_point;
-static int ni_notice_stationary(u32 now){return gps.fix&&mob_rmc_fix&&mob_rmc_generation&&now-mob_rmc_ms<=2500u&&mob_rmc_speed<=10&&gps.mph10<=10;}
+static int gps_stationary_now(u32 now){return gps.fix&&mob_rmc_fix&&mob_rmc_generation&&now-mob_rmc_ms<=2500u&&mob_rmc_speed<=10&&gps.mph10<=10;}
 static void ni_notice_defer(u32 now){
  if(modal==MOD_INTELLIGENCE_NOTICE){modal=MOD_NONE;render_background_dirty=1;}
  ni_notice_still=0;ni_notice_presented=0;ni_notice_deferred=1;ni_notice_deferred_at=now;
 }
 static void ni_notice_service(u32 now){
  if(!ni_notice_pending){ni_notice_still=ni_notice_deferred=0;return;}
- if(!ni_notice_stationary(now)){
+ if(!gps_stationary_now(now)){
   if(modal==MOD_INTELLIGENCE_NOTICE)ni_notice_defer(now);
   ni_notice_still=0;return;
  }
@@ -5742,7 +5747,7 @@ static void ni_notice_note_presented(u32 at){
 }
 static int ni_notice_key(int code,u32 now){
  if(modal!=MOD_INTELLIGENCE_NOTICE)return 0;
- if(!ni_notice_stationary(now)){ni_notice_defer(now);return 1;}
+ if(!gps_stationary_now(now)){ni_notice_defer(now);return 1;}
  if(code==K_BACK||code==K_MAP||code==K_ESC){ni_notice_defer(now);return 1;}
  if(code==K_LEFT||code==K_RIGHT||code==K_UP||code==K_DOWN||code==K_ROTCW||code==K_ROTCCW)return 1;
  if(code!=K_ENTER||!ni_notice_presented)return 1;
@@ -5886,6 +5891,13 @@ static int control_key(int code){
  return 0;
 }
 static void key_handle(int code){
+#ifndef HOST_TEST
+ if(update_state){
+  if(code==K_BACK)update_state=UPD_CANCEL;
+  else if(code==K_ENTER&&update_state==UPD_CONFIRM)update_state=UPD_INSTALL;
+  return;
+ }
+#endif
  if(startup_timing.active&&!startup_timing.input_used){
   startup_timing.input_used=1;
   startup_timing_mark("FIRST_INPUT",s_now_ms());
@@ -6307,7 +6319,11 @@ static void runtime_model_services(u32 now){
 }
 
 #ifndef HOST_TEST
+#include "update/screen.h"
 static void run(void){
+  int boot=update_marker(UPDATE_BOOT);
+  if(boot)s_exit(update_apply(boot)?0:1);
+  s_unlink(UPDATE_ARM);s_unlink(UPDATE_REQUEST);
   u32 started=s_now_ms();
   startup_timing_begin(started,0);
   boot_fade_load();
@@ -6369,15 +6385,26 @@ static void run(void){
     u32 now=s_now_ms();int model_due=frame_due(now,next_model);
     int power_edge=0;
     if(ts_mode!=TS_SHUTDOWN&&power_requested()){
+      if(update_state)update_end(UPD_OFF);
       power_edge=1;
       boot_fade_cancel();debug_log(STATE_LOG,"POWER REQUEST");
       shutdown_flush_all(now);
       if(!pref.trip_summary||!ts_begin_shutdown(now)){
-        if(sleep_enter_and_resume(wdfd)){next_model=s_now_ms();next_input=next_model;continue;}
+        if(!update_marker(UPDATE_PENDING)&&sleep_enter_and_resume(wdfd)){next_model=s_now_ms();next_input=next_model;continue;}
         shutdown_finish(wdfd);return;
       }
     }
     if(frame_due(now,next_input)){poll_csw();poll_keys();next_input=frame_after(next_input,now,33u);}
+    if(!update_state&&model_due&&tick%5==0)update_listen();
+    if(update_state==UPD_CANCEL)update_end(UPD_OFF);
+    if(update_state){
+      poll_gps(now);update_step(now,wdfd);s_nanosleep(0,30000000);continue;
+    }
+    // A candidate must survive initialisation and run both UI and Bluetooth.
+    if(model_due&&tick>=150&&tick<=600&&tick%50==0&&update_marker("/tmp/clupd.trial")&&
+       update_marker("/tmp/clupd.audio")&&update_marker("/tmp/clupd.trial")==update_marker(UPDATE_TRIAL)){
+      if(s_rename(UPDATE_TRIAL,UPDATE_ACTIVE)==0){s_sync();s_unlink("/tmp/clupd.trial");}
+    }
     if(model_due){
       next_model=frame_after(next_model,now,FRAME_MODEL_MS);
       sleep_poll_resume_services();
@@ -6394,7 +6421,7 @@ static void run(void){
         int onoff_now=power_edge;
         if(ts_mode==TS_SHUTDOWN&&!onoff_now){onoff_now=power_onoff_peek();if(onoff_now)power_clear_onoff();}
         if(ts_service(s_now_ms(),onoff_now)){
-          if(sleep_enter_and_resume(wdfd)){next_model=s_now_ms();next_input=next_model;continue;}
+          if(!update_marker(UPDATE_PENDING)&&sleep_enter_and_resume(wdfd)){next_model=s_now_ms();next_input=next_model;continue;}
           shutdown_finish(wdfd);return;
         }
       }

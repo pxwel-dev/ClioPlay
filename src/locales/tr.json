@@ -462,5 +462,14 @@
   "No forecast synced": "Tahmin yok",
   "Weather is off": "Hava durumu kapalı",
   "Sync from Link to update": "Link ile güncelleyin",
-  "Enable in ClioPlay Link": "ClioPlay Link'te açın"
+  "Enable in ClioPlay Link": "ClioPlay Link'te açın",
+  "Software update": "Yazılım güncelleme",
+  "Waiting for Bluetooth": "Bluetooth bekleniyor",
+  "Receiving software": "Yazılım alınıyor",
+  "Verifying software": "Yazılım doğrulanıyor",
+  "Saving software": "Yazılım kaydediliyor",
+  "Saved. Restart the car": "Kaydedildi. Aracı yeniden çalıştırın",
+  "Update stopped": "Güncelleme durduruldu",
+  "OK to install / Back to cancel": "OK yükler / Geri iptal eder",
+  "Stay parked. Keep ignition on": "Parkta kalın. Kontağı kapatmayın"
 }

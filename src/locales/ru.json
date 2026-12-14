@@ -462,5 +462,14 @@
   "No forecast synced": "Нет прогноза",
   "Weather is off": "Погода выключена",
   "Sync from Link to update": "Синхронизируйте в Link",
-  "Enable in ClioPlay Link": "Включите в ClioPlay Link"
+  "Enable in ClioPlay Link": "Включите в ClioPlay Link",
+  "Software update": "Обновление",
+  "Waiting for Bluetooth": "Ожидание Bluetooth",
+  "Receiving software": "Получение обновления",
+  "Verifying software": "Проверка обновления",
+  "Saving software": "Сохранение обновления",
+  "Saved. Restart the car": "Сохранено. Перезапустите авто",
+  "Update stopped": "Обновление остановлено",
+  "OK to install / Back to cancel": "OK установить / Назад отменить",
+  "Stay parked. Keep ignition on": "Не двигайтесь. Не выключайте зажигание"
 }

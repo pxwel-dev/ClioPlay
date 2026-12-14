@@ -387,7 +387,7 @@ static int qr_sync_build(void){
  s16 la0 = 0, la1 = 0, lo0 = 0, lo1 = 0;
  qr_map_bbox(&la0, &la1, &lo0, &lo1);
  u8 flags = (u8)((mapok ? 1u : 0u) | (display_imperial() ? 2u : 0u) |
-                 (ni_history_enabled() ? 4u : 0u) | (clock_valid ? 8u : 0u));
+                 (ni_history_enabled() ? 4u : 0u) | (clock_valid ? 8u : 0u) | 16u | 64u | 128u | (MAP_ANTIALIAS ? 0u : 32u));
  u8 packed_prefs[12];
  clio_prefs_pack(packed_prefs);
 

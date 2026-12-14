@@ -3,7 +3,7 @@
 ClioPlay uses offline OpenStreetMap data on the non-live Carminat TomTom.
 **MAP** opens route and trip controls, and **MENU** opens Settings.
 The optional ClioPlay Link app sends trips, syncs saved places and settings,
-and supplies weather over Bluetooth.
+supplies weather and sends signed software updates over Bluetooth.
 
 Existing Global maps can be reused. Rebuild the maps if you want route
 avoidance metadata or the optional `guidance.cpg` file for highway signs and
@@ -12,7 +12,12 @@ lane guidance. Check the changelog for version-specific compatibility.
 
 ## Set up a card
 
-Already installed? Use the [software-only update guide](docs/updating.md) to update without rebuilding maps or downloading firmware. The steps below are for a fresh installation.
+Already have the Bluetooth updater? While parked with a GPS fix, choose
+**Car → Sync from Car** in Link. For an eligible release, select **Update over
+Bluetooth → Start transfer**. The Carminat opens the update screen automatically.
+Check the verified version and press **OK** on the car. [Bluetooth walkthrough](docs/updating.md#bluetooth-runtime-updates-from-link)
+
+For an older card or desktop installation, use the [software-only update guide](docs/updating.md) to update without rebuilding maps or downloading firmware. The steps below are for a fresh installation.
 
 Current prebuilt programs are included in this source/publication folder.
 To change and rebuild the runtime, follow [BUILDING.md](BUILDING.md).
@@ -325,6 +330,9 @@ these features.
 - **MENU** opens **Settings**. Open **Bluetooth** and select **Pair new phone**
   to pair. The Connect QR opens ClioPlay Link. Use the saved-phone list to
   connect, disconnect or forget a device.
+- Start software transfers in **Link → Car**. The phone menu on the Carminat
+  handles pairing, connection and removal. **Back** cancels a transfer before
+  installation. Keep the ignition on until the car confirms it has saved the update.
 - From ClioPlay Link, start **Sync from car** to show the optical QR in driving
   mode or MAP. Open sheets and drawers fold away before the code appears.
   A powered-off session with enough driving to record a trip opens **Trip
