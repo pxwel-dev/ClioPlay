@@ -1,5 +1,12 @@
 # Changelog
 
+## Version 5.1.3 - Stable widget headers, call status and update confirmation
+
+- Keep weather, temperature and the clock divider steady when a menu collapses an open widget.
+- Show **In call** and the live timer on one line alongside ETA, BT CTRL and other notices. The digits update without fading.
+- Remove the version footer from Settings and reduce the height of the panel.
+- Show the saved version on the update screen and confirm the running version after a successful Bluetooth trial boot. Link distinguishes a sent package from a confirmed installation. Use **Sync from Car** after a cold start.
+
 ## Version 5.1.2 - Phone audio, local forecasts and theme colours
 
 - **Phone only** requests a one-way audio handoff while keeping call controls available during and after the call. Some phones may still require manual audio selection.

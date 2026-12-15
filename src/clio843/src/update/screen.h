@@ -25,7 +25,8 @@ static void update_draw(void){
   "Update stopped";
  char detail[64]="";
  int percent=update_size?100*update_count/update_size:0;
- if(update_size){
+ if(update_state==UPD_SAVED)copystr(detail,sizeof(detail),update_label);
+ else if(update_size){
   append_int(detail,sizeof(detail),percent);
   appendstr(detail,sizeof(detail),"%    ");
   append_int(detail,sizeof(detail),update_count);

@@ -1,30 +1,30 @@
 {
   "machine": "ARM7TDMI / ARMv4T",
   "abi": "ELF32 EABI5 soft-float; Linux OABI syscalls",
-  "entry": "0xb0d24",
-  "bytes": 1832276,
-  "sha256": "c6ec17ecf02ec01f128d12d945e1233c4a8b52dc892d9587bab4b557624c6a90",
+  "entry": "0xb0d0c",
+  "bytes": 1833128,
+  "sha256": "db88669d12a10db9eb9d69b8786d633a8181e7ff842b44bbcc7e417b94fbdec2",
   "sections": {
     ".text": {
-      "address": "0xb0ac4",
-      "bytes": 988908
+      "address": "0xb0aac",
+      "bytes": 988984
     },
     ".rodata": {
       "address": "0x10108",
-      "bytes": 592314
+      "bytes": 592290
     },
     ".data": {
-      "address": "0x1b21b0",
+      "address": "0x1b21e8",
       "bytes": 1752
     },
     ".bss": {
-      "address": "0x1b2890",
-      "bytes": 13078448
+      "address": "0x1b28c0",
+      "bytes": 13078464
     }
   },
-  "version": "5.1.2",
+  "version": "5.1.3",
   "source": "clio843/src/clio040.c",
-  "source_tree_sha256": "f6e336a11784f39186de280ca6ccd46f4149857982cd3c731fb541610b8338d1",
+  "source_tree_sha256": "7cd661db2d20d290b19ead084e9883c92835bc5c2aa04f4f868d848a7fc99952",
   "inputs": {
     "clio843/src/a6_estimator.h": "6615e98ec58b76422ee3653f65865e6710085e5f19499c4b46ffb541df3d459e",
     "clio843/src/a6_revoke.h": "031d4b4ade4360208ea6c379c0b45c24e77ec1c4363d62d62b13ee55f9ac2994",
@@ -40,7 +40,7 @@
     "clio843/src/audio_chime.h": "05059a11671957e575fd6d623a66eccbc130237980145a539f55e34d95d41fc8",
     "clio843/src/audio_playback.h": "25e0f01cd52eb89d447c5ecdf34f57bebeef36135c2912eaa3d49ec1ee7f13e1",
     "clio843/src/audio_schedule.h": "bf37e189f7a0f372567287380820a357878fc1aaf519f85309224cd0d5ae85a6",
-    "clio843/src/boot_art.h": "367249c4bf35acfa7ce5092dce4a906c566d5e9e818d1bbd3d65c35ba128dbeb",
+    "clio843/src/boot_art.h": "ec100928f4769626a8d84c473e39002c316760ada849f7315495cfecdfc4c9f2",
     "clio843/src/boot_handoff.h": "085fda60af400019c684dd5ea9d12e799442cfc9b5e54456caf8d2415f66e23b",
     "clio843/src/boot_theme.h": "9fb627cdc3384a088a1ba09c699b6e8d42df19a421e09b004dbb5d400442d03a",
     "clio843/src/boot_transition.h": "e112fe6ab04e556e8da557de3aa0eea4516433550f7b74b052d20be236e5b8b3",
@@ -51,7 +51,7 @@
     "clio843/src/calls.h": "56ef46c2c0f0a9e9b283c3253767645ddb73585da09e1bd5ca2ff0d2d64bca47",
     "clio843/src/camera_icons.h": "19a560ac05e8e769659da5d7ba3c138ca600bf057c21664e9da31a03d9f5ac2c",
     "clio843/src/candidate_prediction.h": "866e158d5567be431c505f0846047b828eb0ce30cf01a42084a2e3fc8e2721e5",
-    "clio843/src/clio040.c": "6897ec37b200ab77b9ead22551431ac83db330dcb9dd03214af12203ea00aa35",
+    "clio843/src/clio040.c": "a342ae657e96d54ef5ed6f71be1cd07b1ede40b1e60d37a0123ff05593dde0e4",
     "clio843/src/clioa2dp.c": "4fb8b3e8af8e1b93bdb35de326b2c9138dac96168e4850c730d0dc3b3822e4b5",
     "clio843/src/cliospl.c": "a03c0a5c5bd21e3a7be45daf263b6537891db59080ac82e49bcc125ded6f7743",
     "clio843/src/coordinates.h": "5c8b9a7295dfb3018cf890eab88ea2c745e9e219bbc8f9e5bbf4b1037d4a8560",
@@ -83,9 +83,9 @@
     "clio843/src/global_regions.h": "00772a81c56fefdcf466ce0594c05a9d62983861a6f81be872fb7e474956d647",
     "clio843/src/global_text.cc": "73854a95df3d921095c8c7743d8300f24780d0ab81ac344dcf7dbbd4f866a84b",
     "clio843/src/global_text.h": "89c8005897176aba3417565a40317625b95460ab223b3ae7c20bf12e39deaad4",
-    "clio843/src/gps_panel.h": "3af2d001e743493d370a9f880372a64a988795c4baeeb6ec5d35f1a7baee7f4d",
+    "clio843/src/gps_panel.h": "417cede7b587307a622fb40c434185f1559a564514027d0fab7f5f9073da669f",
     "clio843/src/history_archive.h": "aa5ad9cd5bbeb5e34b8519c5020e3f0e389a00708eb79c96efe7528db3a80dbc",
-    "clio843/src/hud.h": "bdc4c880cdec4966f85cc983596848520c20e4a90064578e90133d6c14cb9b3d",
+    "clio843/src/hud.h": "77e713360e9e4d843c22b38db9ee3b28bfbb2576155cff379ec0ea0fe3a4a083",
     "clio843/src/hud_glass.h": "f884f8fffdb3752b85172b1dcc48814a2e9e0a42424c9b4615b9d209a4ed5926",
     "clio843/src/hud_invitation_runtime.h": "fc64914dbc0c7bdf712723013e7151506acbe6ccb1997d581045b91bbccdc7a6",
     "clio843/src/hud_playback.h": "a2757e57a552bf1e03a30b7b62b60bf2ade02cf62ddf565531d2eb753f86f881",
@@ -107,7 +107,7 @@
     "clio843/src/map_thin_coverage.h": "d4632a1dd789176be35ded06a21b84d272d69910532f31e05dc03fbfc092e5fb",
     "clio843/src/menu_keyboard.h": "394310c060e073c651cbc61a64c69d5ba61cfd4072e43277f70c40b8344e77f9",
     "clio843/src/menu_layout.h": "a89481cc2e649e210fd48078fec22a9dbd68fed826f09c6bb626ab08a7fc2fc8",
-    "clio843/src/menu_sheet.h": "8e8a95b9f5918aa81833365fdf3eea271f24a85ebc1d8e754067191fe3989cc5",
+    "clio843/src/menu_sheet.h": "4d96bd087132c1ca87cb538dad85775bb35f939c58e708e4a9b1dde978cf0bc2",
     "clio843/src/mobility.h": "e2dd1d85f47e6b2ccc6878170bcd28e516b337ebbb57b27f1f6ca2355abbf1cf",
     "clio843/src/mobility_ml.h": "3804da899a9e14c453e51aab1bd9f444a6dc7cd27ff55b2ed03a7880de0e5e99",
     "clio843/src/native_intelligence_ui.h": "95ee415e5a7135dd09be86a1915d90d3391162a5412ef7c2ff742b5606033e53",
@@ -134,7 +134,7 @@
     "clio843/src/predictive_weather_sample.h": "5bfb3c778fa1d3fa443dc5b11381e608dacd60b5af6d6a03d2d638a3c30c2d3b",
     "clio843/src/qr_encode.h": "978a2d4bd23c9059d8814e201226e8433700dd4586196b8269fb6fae78aa3841",
     "clio843/src/qr_sync.h": "c03e8a64032e6002ff03e142ac0102aa308e2793fcccf5c87b7612f100f6bf0a",
-    "clio843/src/release_version.h": "68c759e6400b05ebbcb91c9a0f92d0587b6cf901a41fb7208364f40b63e2c764",
+    "clio843/src/release_version.h": "0daec68608e79d32b5fe7a1e2c2e9f7b2f440fb055e35201f982619e155a3e35",
     "clio843/src/road_layout.h": "a80fe8f1a22c65331ef0b2ded1473b080145a938f7cabbd655ce0f5f1c016935",
     "clio843/src/route_prediction.h": "3650632472e9edeee854dce7413f40caca84a2f765c5be0380bc6c0c7f74b23f",
     "clio843/src/route_preview.h": "3bc92dcfc117769aab3053cfbcd24a8540aae42cace03631615b045203749101",
@@ -162,7 +162,7 @@
     "clio843/src/update/puff.h": "969b7be2a930db0cdcb19b0e5b29ae6741f5a8f663b6dba6d647e12ec60cfa8e",
     "clio843/src/update/receive.h": "b9152fbd78f27c5b2029c08ea405baec3de9f65b5c3fc14cce25179606069cf2",
     "clio843/src/update/request.h": "330623514b200fdc5b0aa2c44783b830370cd22cdc74b738fcc164b987e4c5d9",
-    "clio843/src/update/screen.h": "39f74852cc839756667387e5acfb96cb407c05781dcc9adf3b05de21e0e6af69",
+    "clio843/src/update/screen.h": "13a46e49cc594ba4be50823ffcd2c2be3b6818b96c718a4be9607090c1487c42",
     "clio843/src/update/subband.h": "b50b2073fa9949954e831dd2828963e66ef0e2e0aa06a89ca9986f795f9a44e0",
     "clio843/src/update/subband_filters.h": "4bdcc83d3a5d5a794be0d5ccaa54fdfa30b0964aa59d298d8f8ea010f59ed891",
     "clio843/src/update/verify.h": "a4afa756e4459d93a37818ac0d029195c8e0ec0ac2766958deb219024b45a985",
@@ -1131,7 +1131,7 @@
     "clio843/src/vstatd.c": "a359d214853cdd511fb79e905fafc52f5413b635bb3288b268d04c15724a666f",
     "clio843/src/weather_icons.h": "a92708ec8d9cf1fb8cdd403969f290bb2dde5ea3aeccdb8c46632bc0038c0fc4",
     "tools/build_ui.py": "6dbd256ac2094a6b49ea2b63024a696040e7369048c3f1ae88652c9385db64f1",
-    "VERSION": "0c9a9d43610d66f4cc3f42da08cae044483de25894a9daf9dc6a76ff75ca9327",
+    "VERSION": "d915c3cfb280a9fa1bb4cb35ef822c1fdb7a4b759943ab1279a64ff500a1e894",
     "tools/release_version.py": "60af5fa9cfbd5fac724ae4f97d2b360517e37c365a966e5cbe789eb437e5871f",
     "tools/text_engine.py": "27a244e41899759de3ba647490d7e8d1971b2bf003a9ae608bbc3fb748910360",
     "tools/build_translations.py": "f0970483186937bbbc3b86f4bab877a2a6fe244830e99ee9ac82c2f58858e6f0",

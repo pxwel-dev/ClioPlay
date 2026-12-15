@@ -79,8 +79,41 @@ static void status_below_controls(void){
  assert(streq(busy.detail,"Non-media action")&&((busy.ink>>2)&3)==HUD_ERROR);
  hud_status_reset();
 }
+static void active_call_status(void){
+ baseline();hud_status_reset();hw_bluetooth_enabled=1;
+ handset.state=CALL_ACTIVE;call_seconds=59;prepare();
+ memzero(hud_events,sizeof(hud_events));hud_event_visible=-1;
+ hud_capture_ms+=400;struct HudCard*c=prepare();
+ assert(c->kind==HUD_JOURNEY&&(c->flags&HUD_CALL_LINE)&&c->box.h==27+HUD_CALL_HEIGHT);
+ u32 at=hud_tween[HC_STATUS].content_at;
+ call_seconds=60;hud_capture_ms+=1000;prepare();
+ assert(hud_tween[HC_STATUS].content_at==at);
+ bt_source_service();metadata("Live track",12);bt_control_mode=1;
+ hud_connection.kind=hud_navigation.kind=hud_bt_feedback.kind=HUD_NONE;
+ notice_success("Stop added");prepare();
+ assert((c->flags&HUD_KEYS)&&(c->flags&HUD_CALL_LINE)&&strstr(c->detail,"ETA"));
+ assert(streq(c->feedback,"Stop added"));
+ assert(hud_status_layout.to[HUD_STATUS_TITLE]==5+HUD_CALL_HEIGHT);
+ bt_control_mode=0;trip.active=0;route_status=hud_observed_route=R_IDLE;
+ hud_capture_ms+=10000;prepare();memzero(hud_events,sizeof(hud_events));prepare();
+ assert(c->kind==HUD_CALL&&c->box.h==27&&!c->detail[0]);
+ /* Opening a menu keeps the call pill anchored in the status corner, never centred. */
+ for(int swap=0;swap<=1;swap++){
+  pref.top_swap=swap;
+  menu_open(P_SETTINGS,0,hud_capture_ms);
+  hud_prepare(5,hud_capture_ms,1);menu_prepare(hud_capture_ms);
+  hud_capture_ms+=400;hud_prepare(5,hud_capture_ms,1);menu_prepare(hud_capture_ms);
+  struct HudBox b=hud_status_pose(hud_capture_ms);
+  assert(b.a==256&&b.y==8&&b.x==(swap?W-8-b.w:8));
+  assert(sheet_to_box.y>=b.y+b.h+8);
+  menu_close(hud_capture_ms);screen=SCR_MAP;
+ }
+ pref.top_swap=0;
+ handset.state=CALL_IDLE;prepare();assert(!c->box.a);
+ hud_status_reset();
+}
 int main(void){
- status_below_controls();
+ active_call_status();status_below_controls();
  const struct {const char*source;int phone,selected,enabled;const char*tag;} cases[]={
   {"CD",0,1,1,"BT"},{"CD",1,1,1,"BT"},{"AUX",0,0,0,"AUX"},{"AUX",1,0,0,"AUX"},
   {"FM",1,0,0,"FM"},{"MW",1,0,0,"MW"},{"LW",1,0,0,"LW"},{"--",0,1,1,"BT"},{"--",1,1,1,"BT"},

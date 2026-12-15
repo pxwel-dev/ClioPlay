@@ -1,4 +1,10 @@
-# ClioPlay 5.1.2 — vehicle verification checklist
+# ClioPlay 5.1.3 — vehicle verification checklist
+
+## Checks for v5.1.3
+
+- Open Settings from every Weather and GPS size and from Phone. Try both clock positions. Check that the divider, weather icon and temperature stay level and the last Settings row fits.
+- During a call, check the minute rollover with the widget closed, with an active route and with BT CTRL open. Trigger a volume change and an action notice. Verify that hanging up removes the call line while ETA remains.
+- Transfer an update while parked. Verify that Link shows the version sent, then confirm on the car. After a cold start, wait for the version notice and scan **Sync from Car**. Also test a cancelled install and confirm the scan still reports the original version.
 
 ## Checks for v5.1.2
 

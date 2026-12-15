@@ -936,7 +936,7 @@ static void poll_gps(u32 now){
 
 /* One current transient per domain; repeated knob events replace the value
  * without replaying the entrance animation. Millisecond subtraction wraps. */
-enum {HUD_NONE,HUD_SOURCE,HUD_VOLUME,HUD_JOURNEY,HUD_FAILURE,HUD_MEDIA,HUD_CALC,HUD_NOTICE,HUD_CONNECTION,HUD_BT_FEEDBACK,HUD_SYSTEM,HUD_TRACK,HUD_EXPLORE,HUD_TRAFFIC,HUD_SLOWDOWN,HUD_CONGESTION};
+enum {HUD_NONE,HUD_SOURCE,HUD_VOLUME,HUD_JOURNEY,HUD_FAILURE,HUD_MEDIA,HUD_CALC,HUD_NOTICE,HUD_CONNECTION,HUD_BT_FEEDBACK,HUD_SYSTEM,HUD_TRACK,HUD_EXPLORE,HUD_TRAFFIC,HUD_SLOWDOWN,HUD_CONGESTION,HUD_CALL};
 #ifdef HOST_TEST
 static int hud_capture_clock;
 static u32 hud_capture_ms;
@@ -6452,7 +6452,7 @@ static void run(void){
     // A candidate must survive initialisation and run both UI and Bluetooth.
     if(model_due&&tick>=150&&tick<=600&&tick%50==0&&update_marker("/tmp/clupd.trial")&&
        update_marker("/tmp/clupd.audio")&&update_marker("/tmp/clupd.trial")==update_marker(UPDATE_TRIAL)){
-      if(s_rename(UPDATE_TRIAL,UPDATE_ACTIVE)==0){s_sync();s_unlink("/tmp/clupd.trial");history_first_boot();}
+      if(s_rename(UPDATE_TRIAL,UPDATE_ACTIVE)==0){s_sync();s_unlink("/tmp/clupd.trial");history_first_boot();notice_success("ClioPlay " CLIOPLAY_VERSION);}
     }
     if(model_due){
       next_model=frame_after(next_model,now,FRAME_MODEL_MS);

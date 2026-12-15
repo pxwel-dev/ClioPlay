@@ -537,7 +537,7 @@ static void wx_hud_draw_tray(struct HudBox b,const struct ForecastPanelSnapshot*
 }
 
 /* Render the unified expandable Clock + Right Pane (Weather / Live GPS). */
-static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t,int shift){
+static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t){
  int ink_a=hud_ink_alpha;
  int full_a=(16*b.a+128)>>8;
  if(full_a<=0)return;
@@ -546,7 +546,7 @@ static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct Hud
  int has_temp=c->flags!=2&&c->detail[0]!=0,has_clock=local_clock_minutes()>=0;
  const char*time_text=t->target.title[0]?t->target.title:c->title;
  if(target_mode<=GPS_HUD_MIN){
-  hud_draw_clock_header(b,c,time_text,shift,target_mode==GPS_HUD_MIN);
+  hud_draw_clock_header(b,&t->target,time_text,target_mode==GPS_HUD_MIN);
  }else if(b.w<120){
   hud_ink_alpha=full_a;
   compact_center(b.x+b.w/2,b.y+4,b.w-10,3,time_text,has_clock?C_WHITE:C_MUTED);

@@ -1,5 +1,5 @@
 {
-  "sha256": "726f62e14cd4095e7ffdcff9313101a4b5cfaa6f61107d0650c6a39233cfeb0b",
+  "sha256": "f6a3b4011e8710b95207531635e9af67344b46af53bf9f776b5999f8bc9c43e5",
   "frames": 45,
   "duration_ms": 14930,
   "reserved_pointer_colours": [
@@ -30,18 +30,18 @@
     390,
     844
   ],
-  "native_rgb565_sha256": "ec9812c4ded6a90dc6dbdcff286d40a67b2369ef3171c36cf195dcb6857c6e7c",
+  "native_rgb565_sha256": "79168f7bbc453bcf75de9459b63c0c0de67f1bc8c71eb0af77b5f242fce39396",
   "inputs": {
-    "clio843/src/update/screen.h": "39f74852cc839756667387e5acfb96cb407c05781dcc9adf3b05de21e0e6af69",
+    "clio843/src/update/screen.h": "13a46e49cc594ba4be50823ffcd2c2be3b6818b96c718a4be9607090c1487c42",
     "docs/demo/trips-empty-layout.gif": "95fd448763ca1ce2f4110af3c638fe50886258e6baf8b18e4945b50007421a40",
     "tools/render_update_demo.py": "78885564efb87a680d19dd0f49f27bbfa8bc4e734baac1d47f0a983742253650",
     "clio843/font.bin": "f45a6b3a6d6c539e0e83556a49049bb2ee4df7a04f17f9a43dfee3a3e8760ea1"
   },
   "link": {
-    "app.js": "88f18c9d9b12af125c41fda3a692a0f391ff465294ca1887a1b5769430b5536c",
-    "index.html": "78fb85e0ea5e22b4f780d9bf4776811c0339d70bbd9834cf6bf8420a56420e9f",
+    "app.js": "dbcc7482a2f6548923c5b992f16da28dc46190192d972045f025a6b548b8e61d",
+    "index.html": "f1b740673ecc7728fa70544496f50abf8f181057164a46fe59aed4d7361b1a1f",
     "styles.css": "6d986de34c53ed714028075ee6bd8bd5b69a56226dc5d121acfb5fb7772fc117",
-    "software-update.js": "335fc220847cc5f87eca8883bd5e56efd0921c7e8900cf22597378c65770f9c3",
+    "software-update.js": "462d3b2dc0a18591f052d6ff370698979f311041efe81236663cb0ee3d941636",
     "update-modem.js": "9385499d1daeeb32b32b4918cc48dfc4040d61780f9cc424fde71361546c2b75"
   },
   "browser_frames": {
@@ -77,7 +77,7 @@
     "phonecar.png": "22c9daf03f1b932e6e59afe3bf97de5f4177a91b7e59fbb71e15a407d4bfde7a",
     "phoneopen.png": "16d97ea2a9a7708201bc3b78a17724c5f4cb8a27bbb634433409e20f5a59e9ce",
     "phoneprobe.png": "f6d65221107b4bda3109c00ecec63318121e83e6df7d7e86437afcfd4bef5569",
-    "phonesent.png": "09ef0611bf595b0fc6f10dd6318b3b53ae9fabb7a7b2b0359abba1a90fc9c982",
+    "phonesent.png": "a8a424ea8f593a723e0c63bb0af2f567c18a8c83975211cd53492ae100a2db87",
     "phonestart.png": "49daf628b8b68a431a81079e43f227f914aab5201c178a1e58cf2c5a51c81a9f"
   }
 }

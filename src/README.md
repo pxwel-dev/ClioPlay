@@ -405,7 +405,7 @@ When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat
 
 To bring older journeys back, shut down fully, back up the card and run `python3 migrate_legacy_driving_history.py` from the extracted release folder on a computer. Select the SD card, choose **History** or **Full**, then **Preview** and **Apply**. Choose **Car → Sync from Car** in Link to refresh Driving Insights.
 
-ClioPlay 5.1.2 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
+ClioPlay 5.1.3 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
 
 Manage forecasts in **Link → Settings → Car → Weather**. The Carminat keeps its forecast display and local Intelligent Navigation settings.
 
@@ -505,7 +505,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | System | Debug log | Toggle on or off. | Toggle. |
 | System | GPS date offset | Adjust individual days. | Apply or clear the +7,168-day rollover offset. |
 
-The release version is shown at the bottom of Settings.
+To check the running version, use **Sync from Car** in Link after a cold start.
 
 In **Personalisation**, choose one of ten built-in appearances or open **HUD Colours** while parked. Just below it, [Map colours](docs/personalisation.md#map-colours) lets you keep the original map, match your theme or customise nine colours for Day and Night.
 The sample clock and **Trip** underline show the selected Day or Night palette

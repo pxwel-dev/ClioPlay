@@ -36,6 +36,21 @@ static u16 boot_colour(struct BootColour c,int x,int y){
  unsigned d=boot_bayer((unsigned)x,(unsigned)y);int r=(c.r*8+(int)d)>>6,g=(c.g*16+(int)d)>>6,b=(c.b*8+(int)d)>>6;
  if(r>31)r=31;if(g>63)g=63;if(b>31)b=31;return (u16)((r<<11)|(g<<5)|b);
 }
+/* The splash precedes runtime selection. Only a plain SD boot has a
+ * known version at this point. Never infer trial success from a file. */
+#ifdef HOST_TEST
+#define SPL_CARD CLIO_HOST_ROOT "clio843/"
+#else
+#define SPL_CARD "./clio843/"
+#endif
+static int spl_sd_boot(void){
+ static const char*markers[]={SPL_CARD "ota.cur",SPL_CARD "ota.nxt",SPL_CARD "ota.try"};
+ for(unsigned i=0;i<3;i++){
+  long fd=s_open(markers[i],0,0);
+  if(fd>=0){s_close(fd);return 0;}
+ }
+ return 1;
+}
 static void spl_render(int night){
  for(int y=0;y<H;y++)for(int x=0;x<W;x++)fb[y*W+x]=boot_colour(boot_backdrop(x,y,night),x,y);
  /* Align the visible wordmark, excluding the font's side bearings. */
@@ -45,6 +60,6 @@ static void spl_render(int night){
  int group_y=(H-(SPL_ICON_SIZE+22+bottom_ink-top_ink))/2;
  spl_icon((W-SPL_ICON_SIZE)/2,group_y);
  label((W-(right_ink-left_ink))/2-left_ink,group_y+SPL_ICON_SIZE+22-top_ink,6,title,night?rgb(244,249,253):rgb(24,44,59),0);
- centered(W/2,244,0,CLIOPLAY_VERSION,night?rgb(134,157,177):rgb(91,118,136));
+ if(spl_sd_boot())centered(W/2,244,0,CLIOPLAY_VERSION,night?rgb(134,157,177):rgb(91,118,136));
 }
 #endif

@@ -105,7 +105,7 @@ static struct HudBox menu_box_at_top(int p,int top){
   h=phone_height(p,bottom-top);
  }
  if(p==P_PHONE){w=372;h=210;}
- if(p==P_SETTINGS){int rows=SETTINGS_GROUP_COUNT+settings_first_group(),pitch=settings_has_bt()?18:22;w=372;h=29+rows*pitch+14;}
+ if(p==P_SETTINGS){int rows=SETTINGS_GROUP_COUNT+settings_first_group(),pitch=settings_has_bt()?18:22;w=372;h=38+rows*pitch;}
  int group=settings_group(p);if(group>=0){w=372;h=38+settings_groups[group].count*(p==P_SET_COLOURS?25:26);}
  if(p==P_NAME){w=456;h=220;}
  if(p==P_COORD){w=432;h=220;}
@@ -291,13 +291,6 @@ static const char*settings_lr_hint(int row){
  default:return ui_tr("Adjust");
  }
 }
-/* Settings root shows only the ClioPlay version; subpages omit control hints. */
-static void settings_footer_text(int page,int selected,char out[193]){
- (void)selected;
- out[0]=0;
- if(page==P_SETTINGS){copystr(out,193,"ClioPlay " CLIOPLAY_VERSION);}
-}
-
 static void setting_adjust(int code,u32 now){
  (void)now;int row=settings_row(sheet_page,sheet_focus);if(sheet_page==P_SET_MAP){mp_adjust(row,code);return;}if(row==DATE_OFFSET_ROW){date_offset_adjust(code);return;}if(row>=NI_SET_MODE&&row<=NI_SET_USUAL){ni_settings_adjust(row,code);return;}if(display_calibration_row(row)){display_calibration_adjust(row,code);return;}if(row==AP_SLOT){appearance_slot_move(code);return;}if(row>=0&&row<SETTING_COUNT)settings_key(row,code);
 }
@@ -810,7 +803,7 @@ static void settings_content(int page,struct HudBox b,int selected,int opacity,u
  title_draw(b,group<0?"Settings":settings_groups[group].title);
  int editing=page==P_SET_COLOURS,map_edit=page==P_SET_MAP,preview=(editing||map_edit)&&b.h>=SETTINGS_PREVIEW_MIN_H;
  int pitch=group<0?(settings_has_bt()?18:22):map_edit?20:editing?25:26;
- struct MenuRows rows=menu_rows(b.y+29,b.h-(preview?(map_edit?85:68):group<0?42:38),pitch,count,selected);
+ struct MenuRows rows=menu_rows(b.y+29,b.h-(preview?(map_edit?85:68):38),pitch,count,selected);
  for(int focus=rows.first;focus<rows.end;focus++){
   int y=rows.top+focus*pitch-rows.offset,active=focus==selected;
   int alpha=menu_row_opacity(rows,y,pitch,opacity);
@@ -880,12 +873,7 @@ static void settings_content(int page,struct HudBox b,int selected,int opacity,u
  menu_rows_end(rows,b.x+b.w-6,pitch,count,opacity);
  if(preview&&map_edit)mp_preview(b,opacity);
  else if(preview)menu_appearance_sample(b,&appearance_draft,appearance_edit_mode,opacity);
- char hint[193];settings_footer_text(page,selected,hint);
- if(hint[0]){
-  hud_ink_alpha=(opacity*3+2)/4;
-  box_text(b.x+12,b.y+b.h-14,b.w-24,10,CP_VERSION_FACE,hint,C_MUTED);
-  hud_ink_alpha=opacity;
- }
+
 }
 #include "phone_menu_draw.h"
 static void phone_content(struct HudBox b,int selected,int opacity){

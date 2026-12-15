@@ -4,7 +4,7 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## New in v5.1.2
+## New in v5.1.3
 
 | Phone controls · opt-in beta | HUD and map colours |
 | --- | --- |
@@ -12,6 +12,8 @@
 | Turn on **Settings → Phone → Calls (beta)** to dial favourites, answer or decline calls and stay on the map. Use your phone for call audio. [Phone setup](src/docs/personalisation.md#phone-settings-beta) | **Map colours** follows your HUD theme by default. Choose **Original** for the previous map or edit nine colours for Day and Night in the car or Link. [Customise your theme](src/docs/personalisation.md#map-colours) |
 
 *The Phone demo uses simulated calls and contacts. Calls and contact sharing are separate options, both off by default. Some phones need you to select the handset or speaker manually.*
+
+**Updated in v5.1.3** — The call timer stays visible alongside ETA and Bluetooth controls. The weather header stays level when you open a menu. [Check the running version after a Bluetooth update](src/docs/updating.md#bluetooth-runtime-updates-from-link).
 
 **Updated in v5.1.2** — Phone only keeps the widget available. Link can sync a local hourly forecast with no destination. POI icons, widgets and the speed limit inset follow your HUD colours.
 
@@ -137,7 +139,7 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
-Download the single **ClioPlay-5.1.2.zip** from the official release, verify its
+Download the single **ClioPlay-5.1.3.zip** from the official release, verify its
 SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.

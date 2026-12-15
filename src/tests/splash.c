@@ -44,6 +44,12 @@ int main(int argc,char**argv){
  assert(argc==2);
  icon_checks(0);icon_checks(1);
  run_case(0,1793984400L,"1",0,1);snapshot(argv[1],"splash-day");
+ unsigned plain=check();
+ const char*markers[]={SPL_CARD "ota.cur",SPL_CARD "ota.nxt",SPL_CARD "ota.try"};
+ for(int i=0;i<3;i++){
+  put(markers[i],"A");spl_render(0);assert(check()!=plain);
+  unlink(markers[i]);spl_render(0);assert(check()==plain);
+ }
  run_case(1,1793966400L,"0",1,1);snapshot(argv[1],"splash-night");
  // Daily times are local, using the saved UTC +01:00 offset at boot.
  run_case(2,1793923200L+5*3600+59*60,"0",1,1);

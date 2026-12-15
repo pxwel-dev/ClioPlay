@@ -194,6 +194,23 @@ static void bluetooth(void){
  key_handle(K_BACK);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
 }
 static void nmea_line(const char*s){char b[128];snprintf(b,sizeof(b),"%s",s);parse_nmea(b);}
+static void clock_fold(void){
+ reset();load_font();apply_palette(1);
+ for(int left=0;left<=1;left++)for(int mode=GPS_HUD_COMPACT;mode<=GPS_HUD_FULL;mode++){
+  struct HudTween t={0};t.target.value=GPS_HUD_MIN;
+  t.target.kind=4;copystr(t.target.title,193,"12:35:07");copystr(t.target.detail,112,"18°C");
+  t.previous=t.target;t.previous.value=mode;t.content_at=1000;
+  t.from=hud_box(left?8:W-178,8,170,mode==GPS_HUD_COMPACT?50:mode==GPS_HUD_MEDIUM?88:126);
+  t.target.box=hud_box(left?8:W-172,8,164,27);t.position_at=1000;
+  for(int dt=0;dt<320;dt+=10){
+   int a,offset;const struct HudCard*card=hud_ink_card(&t,1000+dt,&a,&offset);
+   struct HudBox b=hud_pose(&t,1000+dt);
+   fill(0,0,W,36,0);hud_ink_alpha=a;gps_hud_draw(b,card,&t);
+   int x=left?b.x+91:b.x+b.w-93;
+   for(int y=12;y<=29;y++)assert(!!fb[y*W+x]==(y>=15&&y<27));
+  }
+ }
+}
 static void gps_panel(void){
  reset();assert(screen==SCR_MAP);
  memset(&gps,0,sizeof(gps));gps.hour=12;gps.min=35;track_course=-1;
@@ -250,15 +267,6 @@ static void gps_panel(void){
   hud_capture_ms=23000;key_handle(K_SR);assert(!pref.gps_hud&&gps_hud_mode()==GPS_HUD_OFF);
   hud_capture_ms=23500;key_handle(K_UP);assert(!pref.gps_hud&&pref.right_pane==0&&!rp_active&&!freecam);
   pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
- }
- /* Settings root shows only the ClioPlay version; Settings subpages show no control hints. */
- {
-  char fb_txt[193];
-  settings_footer_text(P_SETTINGS,0,fb_txt);assert(strstr(fb_txt,CLIOPLAY_VERSION)!=NULL);
-  settings_footer_text(P_SET_DISPLAY,0,fb_txt);assert(fb_txt[0]==0);
-  settings_footer_text(P_SET_NAV,0,fb_txt);assert(fb_txt[0]==0);
-  settings_footer_text(P_SET_HISTORY,0,fb_txt);assert(fb_txt[0]==0);
-  settings_footer_text(P_SET_SYSTEM,0,fb_txt);assert(fb_txt[0]==0);
  }
  /* Existing OK priorities (OK-to-review invitation, BT CTRL, Explore) always win. */
  reset();pref.gps_hud=0;gps.fix=track_valid=1;gps.lat=track_lat=5497800;gps.lon=track_lon=-161700;
@@ -599,18 +607,15 @@ static void settings_categories(void){
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==4+bt_off);
  key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
 }
-/* Settings root shows only the ClioPlay version; subpages omit control hints
- * while keeping every OK action working through the production key path. */
 static void settings_controls(void){
  reset();load_font();gps.mph10=0;
  struct Prefs old=pref;
- char hint[193];
- settings_footer_text(P_SETTINGS,0,hint);assert(streq(hint,"ClioPlay " CLIOPLAY_VERSION));
+ struct HudBox root=menu_box_at_top(P_SETTINGS,40);
+ assert(root.h==38+menu_count(P_SETTINGS)*(settings_has_bt()?18:22));
  for(int p=P_SET_DISPLAY;p<=P_SET_MAP;p++)for(int i=0;i<menu_count(p);i++){
   int row=settings_row(p,i);
   assert(row>=0);
   assert(settings_ok_action(row)!=SET_OK_NONE||row==DISPLAY_DAY_BRIGHT||row==DISPLAY_NIGHT_BRIGHT);
-  settings_footer_text(p,i,hint);assert(!hint[0]);
  }
  pref.theme=THEME_DAY;menu_open_setting(1,hud_now_ms());key_handle(K_ENTER);assert(pref.theme==THEME_NIGHT);
  pref.units=0;menu_open_setting(2,hud_now_ms());key_handle(K_ENTER);assert(pref.units==1);
@@ -620,13 +625,12 @@ static void settings_controls(void){
  pref.bottom_swap=0;menu_open_setting(11,hud_now_ms());key_handle(K_ENTER);assert(pref.bottom_swap==1);
  pref.sleep_timeout=15;menu_open_setting(25,hud_now_ms());key_handle(K_ENTER);assert(pref.sleep_timeout==60);
  pref.date_offset_days=0;menu_open_setting(DATE_OFFSET_ROW,hud_now_ms());
- settings_footer_text(sheet_page,sheet_focus,hint);assert(!hint[0]);
  key_handle(K_ENTER);assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS);
  char value[96];assert(streq(date_offset_value(value),"+1024 weeks"));
  key_handle(K_ENTER);assert(!pref.date_offset_days);
- pref.auto_solar=1;menu_open_setting(8,hud_now_ms());settings_footer_text(sheet_page,sheet_focus,hint);assert(!hint[0]);
+ pref.auto_solar=1;menu_open_setting(8,hud_now_ms());
  key_handle(K_ENTER);assert(pref.auto_solar==1);
- pref.auto_solar=0;settings_footer_text(sheet_page,sheet_focus,hint);assert(!hint[0]);
+ pref.auto_solar=0;
  theme_time_part=0;key_handle(K_ENTER);assert(theme_time_part==1);
  pref=old;clock_next_ms=0;clock_valid=0;solar_cache.valid=0;refresh_theme();
  key_handle(K_MAP);
@@ -757,4 +761,4 @@ static void input_wrap(void){
  }
  pref_keyboard_language=-1;
 }
-int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();gps_panel();bounds();confirmation_typography();settings_categories();settings_controls();appearance_editor();appearance_preview_line();puts("Menu sheets: three source tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds and appearance preview colours passed.");}
+int main(void){input_wrap();tabs();saved_places();nearby_pois_workflow();itinerary();manual_preview_rollback();long_itinerary();itinerary_connector_bounds();bluetooth();clock_fold();gps_panel();bounds();confirmation_typography();settings_categories();settings_controls();appearance_editor();appearance_preview_line();puts("Menu sheets: three source tabs/remembered selections, nearby POIs, compact scrolling places, naming/real coordinates, reviewed stops, ten-target persistence and unsupported-format rejection, reorder/remove/cancel, connector bounds, pinned pairing, address-stable phone actions, GPS panel accuracy/heading/toggle, theme/HUD bounds and appearance preview colours passed.");}

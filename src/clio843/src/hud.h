@@ -4,7 +4,7 @@ enum {HUD_BOTTOM_MARGIN=8,HUD_SIDE_W=128,HUD_TURN_X=W-HUD_BOTTOM_MARGIN-HUD_SIDE
  HUD_TURN_NEXT_H=24,HUD_TURN_NEXT_RBT_H=43,HUD_TURN_NEXT_GAP=4,
  HUD_BOTTOM_GAP=4,HUD_ROAD_PAD=12,HUD_CAMERA_PAD=9,HUD_CAMERA_ICON_W=14,HUD_CAMERA_GAP=6,HUD_CAMERA_DIST_GAP=8};
 
-enum {HUD_KEYS=1, HUD_PROGRESS=2, HUD_PROGRESS_FILL=4, HUD_PLAYBACK=8, HUD_WEATHER_ICON=16, HUD_ROAD_SIGNBOARD=16, HUD_PASSIVE_NOTICE=32, HUD_INV_STACKED=64};
+enum {HUD_KEYS=1, HUD_PROGRESS=2, HUD_PROGRESS_FILL=4, HUD_PLAYBACK=8, HUD_WEATHER_ICON=16, HUD_ROAD_SIGNBOARD=16, HUD_PASSIVE_NOTICE=32, HUD_INV_STACKED=64, HUD_CALL_LINE=128};
 #include "hud_glass.h"
 #include "hud_turn_masks.h"
 #include "hud_status.h"
@@ -16,7 +16,7 @@ enum {HUD_CLOCK_Y=8,HUD_CLOCK_SECONDS_W=24,GPS_HUD_W=170,GPS_HUD_MIN_H=27,
 static int gps_hud_mode(void);
 static int gps_hud_effective_pane(void){return hw_bluetooth_enabled?(call_show?2:pref.right_pane):1;}
 static void gps_time_text(char*b,unsigned cap);
-static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t,int shift);
+static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t);
 
 static int hud_kind,hud_observed_route=R_IDLE;
 static int hud_status_map=-1,hud_status_page=-1;
@@ -166,9 +166,14 @@ static int hud_status_row_top(const int layout[HUD_STATUS_LAYOUT_COUNT],int id){
  }
  return y;
 }
+enum {HUD_CALL_HEIGHT=18};
+static int hud_call_extra(const struct HudCard*c){
+ return (c->flags&HUD_CALL_LINE)&&c->kind!=HUD_CALL?HUD_CALL_HEIGHT:0;
+}
 static void hud_prepare_status_layout(const struct HudCard*c,u32 now,int was_visible){
  if(!c->box.a)return;
- const int to[]={5,25+((c->flags&HUD_INV_STACKED)&&c->kind==HUD_TRAFFIC?14:0),c->detail[0]?16:0,
+ const int extra=hud_call_extra(c);
+ const int to[]={5+extra,25+extra+((c->flags&HUD_INV_STACKED)&&c->kind==HUD_TRAFFIC?14:0),c->detail[0]?16:0,
   c->connection[0]?14:0,c->feedback[0]?14:0,c->flags&HUD_KEYS?17:0,
   c->traffic_title[0]?15+((c->flags&HUD_INV_STACKED)?14:0):0,c->traffic_detail[0]?14:0};
  int changed=0;
@@ -427,6 +432,8 @@ static void hud_prepare(int z,u32 now,int map){
   else if(route_status==R_IDLE&&(hud_navigation.kind==HUD_JOURNEY||hud_navigation.kind==HUD_FAILURE))hud_navigation.kind=HUD_NONE;
  }
  int media=map&&screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&bt_control_mode&&bt_controls_available();
+ int active_call=hw_bluetooth_enabled&&handset.state==CALL_ACTIVE;
+ int journey=map&&screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&route_status==R_READY&&trip.active&&!trip.paused;
  int nav=hud_navigation.kind;
  int urgent=route_status==R_CALC?HUD_CALC:(nav==HUD_FAILURE?HUD_FAILURE:HUD_NONE);
  if(media){
@@ -449,7 +456,7 @@ static void hud_prepare(int z,u32 now,int map){
   else if(media)copystr(c.detail,sizeof(c.detail),hud_track());
  }else if(media){
   c.kind=HUD_MEDIA;copystr(c.title,sizeof(c.title),hud_track());
-  struct HudCard n={0};hud_nav_text(&n,z,nav,1);
+  struct HudCard n={0};hud_nav_text(&n,z,!nav&&active_call&&journey?HUD_JOURNEY:nav,1);
   if(n.title[0]){
    if(n.tag[0]){copystr(c.detail,sizeof(c.detail),n.tag);appendstr(c.detail,sizeof(c.detail),"  ");}
    appendstr(c.detail,sizeof(c.detail),n.title);
@@ -487,9 +494,8 @@ static void hud_prepare(int z,u32 now,int map){
  }
  hud_status_observe(map,now);
  hud_status_compose(&c,now);
- if(hw_bluetooth_enabled&&map&&!c.kind&&handset.state>=CALL_RING&&(!call_show||gps_hud_mode()!=GPS_HUD_FULL)){
+ if(hw_bluetooth_enabled&&!active_call&&map&&!c.kind&&handset.state>=CALL_RING&&(!call_show||gps_hud_mode()!=GPS_HUD_FULL)){
   c.kind=HUD_SYSTEM;copystr(c.title,sizeof(c.title),call_label());
-  if(handset.state==CALL_ACTIVE)call_time(c.detail);
  }
  if(map&&screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&!trip_stage.active&&phone_undo_active(now)){
   const char*title=ui_tr("Route replaced");
@@ -525,8 +531,14 @@ static void hud_prepare(int z,u32 now,int map){
  if(!c.favourite_serial||hud_favourite_invited!=c.favourite_serial)hud_favourite_invited=0;
  if(!c.tag[0]&&!c.title[0]&&!c.badge[0]&&!c.flags)c.kind=HUD_NONE;
  /* Persistent slim ETA/ETA+ pill during active navigation when top-left is free. */
- if(!c.kind&&map&&screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&route_status==R_READY&&trip.active&&!trip.paused){
+ if(!c.kind&&journey){
   c.kind=HUD_JOURNEY;hud_nav_text(&c,z,HUD_JOURNEY,1);
+ }
+ /* Compose the persistent call after ETA and transient notices. Keep elapsed
+  * seconds out of the tween so each tick only repaints the live digits. */
+ if(active_call){
+  c.flags|=HUD_CALL_LINE;
+  if(!c.kind)c.kind=HUD_CALL;
  }
  if(map&&rp_active){
   hud_suggestion_invited=hud_parking_invited=hud_stop_invited=hud_favourite_invited=0;
@@ -535,13 +547,17 @@ static void hud_prepare(int z,u32 now,int map){
  hud_kind=c.kind;
  if(c.kind){
   int has_inv=hud_inv_timed_card(&c);
-  int y=8,h=27+(c.detail[0]?16:0)+(c.connection[0]?14:0)+(c.feedback[0]?14:0)+
+  int y=8,h=27+hud_call_extra(&c)+(c.detail[0]?16:0)+(c.connection[0]?14:0)+(c.feedback[0]?14:0)+
    (c.flags&HUD_KEYS?17:0)+(c.flags&HUD_PROGRESS?7:0)+
    (c.traffic_title[0]?15:0)+(c.traffic_detail[0]?14:0);
   int w=20+width(c.title,c.kind==HUD_TRAFFIC&&has_inv?0:1)+(c.tag[0]?width(c.tag,0)+12:0)+(c.badge[0]?width(c.badge,0)+18:0)+((c.flags&HUD_WEATHER_ICON)?19:0);
   int detail_w=width(c.detail,0)+20;
   int connection_w=width(c.connection,0)+20,feedback_w=width(c.feedback,0)+20;
   int minw=c.flags&HUD_KEYS?282:c.flags&HUD_PROGRESS?174:c.kind==HUD_VOLUME?128:62;
+  if(c.flags&HUD_CALL_LINE){
+   int cw=width(ui_tr("In call"),0)+width("888:88",0)+32;
+   if(w<cw)w=cw;
+  }
   if(w<detail_w)w=detail_w;if(w<minw)w=minw;
   if(w<connection_w)w=connection_w;if(w<feedback_w)w=feedback_w;
   int tw=width(c.traffic_title,0)+20;if(w<tw)w=tw;tw=width(c.traffic_detail,0)+20;if(c.traffic_serial&&ni_offer_view_current())tw+=HUD_DIVERSION_GAP+hud_passive_distance_width();if(w<tw)w=tw;
@@ -844,6 +860,20 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
  for(int i=0;i<HUD_STATUS_LAYOUT_COUNT;i++)layout[i]=hud_status_offset(i,q);
  int full=(16*b.a+128)>>8,fade=hud_status_ink(full,phase);
  int x=b.x,y=b.y,w=b.w,bottom=y+b.h,badge=c->badge[0]?width(c->badge,0)+17:0,tx=x+10;
+ if((c->flags&HUD_CALL_LINE)&&handset.state==CALL_ACTIVE){
+  char duration[16];call_time(duration);
+  const char*label=ui_tr("In call");
+  int timer=width(duration,0),tw=width(label,0),room=w-32-timer;
+  if(tw>room)tw=room;
+  if(tw>0){
+   int start=x+10,cy=y+7;
+   hud_ink_alpha=((old->flags^next->flags)&HUD_CALL_LINE)?fade:full;
+   compact_fit(start,cy,tw,0,label,C_CYAN);
+   hud_rect_ink(start+tw+5,cy+1,1,11,C_BORDER);
+   compact_fit(start+tw+12,cy,timer,0,duration,C_WHITE);
+  }
+  if(c->kind==HUD_CALL)return;
+ }
  int title_y=y+layout[HUD_STATUS_TITLE],small_y=title_y+2;
  int end=x+w-9-badge;
  hud_ink_alpha=streq(old->tag,next->tag)&&streq(old->title,next->title)&&((old->ink^next->ink)&3)==0?full:fade;
@@ -1116,8 +1146,10 @@ static struct HudClockLayout hud_clock_header_layout(struct HudBox b,int with_se
  };
 }
 static void hud_draw_clock_header(struct HudBox b,const struct HudCard*c,
- const char*time_text,int shift,int seconds){
- int y=b.y+shift;
+ const char*time_text,int seconds){
+ /* Seconds, weather and the divider share a fixed baseline as the body folds. */
+ int y=b.y;
+ hud_ink_alpha=(16*b.a+128)>>8;
  if(!c->title[0]){
   if(c->kind&&b.w>=60){lw_draw_icon(b.x+7,y+6,(u8)(c->kind-1u),hud_ink_alpha);compact_center(b.x+(b.w+18)/2,y+5,b.w-28,1,c->detail,C_WHITE);}
   else compact_center(b.x+b.w/2,y+5,b.w-12,1,c->detail,C_WHITE);
@@ -1181,8 +1213,8 @@ static void hud_draw_card(int id,u32 now){
  switch(id){
  case HC_STATUS:hud_draw_status(b,c,now);break;
  case HC_CLOCK:{
-  if(t->target.value>GPS_HUD_MIN||b.h>GPS_HUD_MIN_H)gps_hud_draw(b,c,t,shift);
-  else hud_draw_clock_header(b,c,t->target.title[0]?t->target.title:c->title,shift,t->target.value==GPS_HUD_MIN);
+  if(t->target.value>GPS_HUD_MIN||b.h>GPS_HUD_MIN_H)gps_hud_draw(b,c,t);
+  else hud_draw_clock_header(b,&t->target,t->target.title,t->target.value==GPS_HUD_MIN);
   break;
  }
  case HC_SPEED:hud_draw_speed(b,c);break;
