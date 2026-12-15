@@ -16,7 +16,7 @@ EXCLUDED_NAMES = {
     'a6.dat', 'a6.bak', 'a6.tmp', 'a6.rev', 'a7.dat', 'a7.bak', 'a7.rev', 'wxh.rev', 'wx2.dat', 'wx2.tmp', 'wx2.clk', 'wxc.tmp',
     'gpslast.dat', 'prepare_minimal_release.py'
 }
-PREVIEW_GIFS = ('personalisation.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
+PREVIEW_GIFS = ('personalisation.gif', 'phone-beta.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
                 'speed-warning.gif', 'map-browsing.gif', 'roundabout-eta.gif', 'status-notifications.gif', 'metadata-updates.gif', 'coordinate-route.gif', 'map-point-route.gif',
                 'v216-hud-settings.gif', 'v216-bluetooth-hidden.gif', 'trips-empty-layout.gif',
                 'v220-destination-prediction.gif', 'v220-frequent-place.gif',
@@ -34,7 +34,7 @@ def source_files(root, reports):
     for directory in SOURCE_ROOTS:
         for path in sorted((root / directory).rglob('*')):
             relative = path.relative_to(root)
-            if (set(relative.parts) & EXCLUDED_PARTS or path.name in EXCLUDED_NAMES
+            if (set(relative.parts) & EXCLUDED_PARTS or path.name in EXCLUDED_NAMES or path.name.lower() in ("phone.txt", "phone.tmp")
                     or path.suffix in ('.pyc', '.pbf', '.cab', '.log', '.o', '.a', '.rgb565')):
                 continue
             if path.is_symlink():
@@ -140,6 +140,8 @@ def gitignore():
 /src/docs/next-release/*
 !/src/docs/next-release/hardware-trial.md
 /src/clio843/prefs.ini
+**/[Pp][Hh][Oo][Nn][Ee].[Tt][Xx][Tt]
+**/[Pp][Hh][Oo][Nn][Ee].[Tt][Mm][Pp]
 /src/clio843/routing-status.txt
 # Proprietary outputs, even if imported into a runtime tree locally
 **/ttsystem

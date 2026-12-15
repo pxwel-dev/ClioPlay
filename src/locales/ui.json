@@ -1508,10 +1508,6 @@
       "Réinitialiser",
       "Restablecer"
     ],
-    "Edit colours": [
-      "Modifier les couleurs",
-      "Editar colores"
-    ],
     "Reset this palette": [
       "Réinitialiser cette palette",
       "Restablecer esta paleta"
@@ -1927,6 +1923,182 @@
     "Stay parked. Keep ignition on": [
       "Restez garé. Gardez le contact",
       "No circules. Mantén el contacto"
+    ],
+    "Calls (beta)": [
+      "Appels (bêta)",
+      "Llamadas (beta)"
+    ],
+    "Connecting": [
+      "Connexion",
+      "Conectando"
+    ],
+    "Phone only": [
+      "Téléphone seul",
+      "Solo teléfono"
+    ],
+    "Calls unavailable": [
+      "Appels indisponibles",
+      "Sin llamadas"
+    ],
+    "Incoming call": [
+      "Appel entrant",
+      "Llamada entrante"
+    ],
+    "Calling": [
+      "Appel en cours",
+      "Llamando"
+    ],
+    "In call": [
+      "En ligne",
+      "En llamada"
+    ],
+    "Use phone": [
+      "Utiliser le téléphone",
+      "Usar teléfono"
+    ],
+    "Call failed": [
+      "Échec de l’appel",
+      "Error de llamada"
+    ],
+    "Answer": [
+      "Répondre",
+      "Contestar"
+    ],
+    "Decline": [
+      "Refuser",
+      "Rechazar"
+    ],
+    "End call": [
+      "Raccrocher",
+      "Colgar"
+    ],
+    "OK: Actions": [
+      "OK : Actions",
+      "OK: Acciones"
+    ],
+    "Contacts": [
+      "Contacts",
+      "Contactos"
+    ],
+    "Recent calls": [
+      "Appels récents",
+      "Llamadas recientes"
+    ],
+    "Call": [
+      "Appeler",
+      "Llamar"
+    ],
+    "Auto-sync contacts": [
+      "Synchro auto des contacts",
+      "Sincronizar contactos automáticamente"
+    ],
+    "Refresh contacts": [
+      "Actualiser les contacts",
+      "Actualizar contactos"
+    ],
+    "Syncing": [
+      "Synchronisation",
+      "Sincronizando"
+    ],
+    "Allow contacts on phone": [
+      "Autoriser sur le téléphone",
+      "Autorizar en el móvil"
+    ],
+    "Sync failed": [
+      "Échec de synchro",
+      "Error de sincronización"
+    ],
+    "Save failed": [
+      "Échec de sauvegarde",
+      "Error al guardar"
+    ],
+    "Limit reached": [
+      "Limite atteinte",
+      "Límite alcanzado"
+    ],
+    "Left / Right to reorder": [
+      "Gauche / Droite pour déplacer",
+      "Izquierda / Derecha para mover"
+    ],
+    "Settings > Phone": [
+      "Réglages > Téléphone",
+      "Ajustes > Teléfono"
+    ],
+    "Missed": [
+      "Manqué",
+      "Perdida"
+    ],
+    "Received": [
+      "Reçu",
+      "Recibida"
+    ],
+    "Dialled": [
+      "Émis",
+      "Realizada"
+    ],
+    "Map colours": [
+      "Couleurs de carte",
+      "Colores del mapa"
+    ],
+    "Palette": [
+      "Palette",
+      "Paleta"
+    ],
+    "Colour": [
+      "Couleur",
+      "Color"
+    ],
+    "Map background": [
+      "Fond de carte",
+      "Fondo del mapa"
+    ],
+    "Minor roads": [
+      "Routes secondaires",
+      "Vías secundarias"
+    ],
+    "Major roads": [
+      "Routes principales",
+      "Vías principales"
+    ],
+    "Motorways": [
+      "Autoroutes",
+      "Autopistas"
+    ],
+    "Road outlines": [
+      "Bords de route",
+      "Bordes de vías"
+    ],
+    "Water": [
+      "Eau",
+      "Agua"
+    ],
+    "Green spaces": [
+      "Espaces verts",
+      "Zonas verdes"
+    ],
+    "Navigation route": [
+      "Itinéraire",
+      "Ruta de navegación"
+    ],
+    "Vehicle marker": [
+      "Repère véhicule",
+      "Marca de vehículo"
+    ],
+    "Match theme": [
+      "Selon le thème",
+      "Según el tema"
+    ],
+    "Original": [
+      "Origine",
+      "Original"
+    ],
+    "Low map contrast": [
+      "Contraste carte faible",
+      "Poco contraste en mapa"
+    ],
+    "HUD Colours": [
+      "Couleurs du HUD",
+      "Colores del HUD"
     ]
   },
   "language_names": {

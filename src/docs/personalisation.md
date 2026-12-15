@@ -3,8 +3,30 @@
 Open **Settings → Personalisation** on the Carminat to choose an appearance,
 edit Day and Night colours, change HUD pill order or manage saved themes.
 Link has the corresponding controls under **Settings → Car → Personalisation**.
-Map palettes, route geometry, warning colours and motorway sign text remain
-independent of appearance profiles.
+Route geometry, warning colours and motorway sign text stay the same.
+
+## Map colours
+
+Open **Map colours** directly below **HUD Colours**. Choose one of three modes.
+
+- **Match theme** follows the active appearance. Each built-in theme has its own
+  Day and Night map. Factory default keeps the original map.
+- **Original** keeps the factory map with any HUD.
+- **Custom** lets you choose the background, minor roads, major roads,
+  motorways, road outlines, water, green spaces, navigation route and vehicle marker.
+
+While parked, choose Day or Night, select a colour and adjust Red, Green and
+Blue with Left / Right. The miniature map previews your changes. Choose
+**Keep colours** to apply both palettes or **Back** to discard the draft.
+**Reset this palette** copies the matching theme into the selected period only.
+Switching modes keeps your last custom pair. Loading a saved theme restores
+its own map settings.
+
+In Link, select Day or Night above the preview, open **Map colours** and
+choose **Custom** to edit the swatches. Both editors check background brightness
+and contrast. If a colour fails, adjust it or reset that palette before saving.
+Choose **Save on phone** then **Sync to Car**. Use Carminat v5.1.0 or later
+for map overrides.
 
 ## Calibrate the display
 
@@ -58,9 +80,9 @@ box, selected text, accent, selection line and border. The original presets
 are unchanged. **Custom** is the shortcut to your most recently edited palette,
 not an additional built-in preset.
 
-## Edit colours on the Carminat
+## HUD Colours on the Carminat
 
-1. While parked, open **Edit colours** and choose **Day** or **Night**.
+1. While parked, open **HUD Colours** and choose **Day** or **Night**.
 2. Choose a colour role, then adjust red, green or blue with **Left / Right**.
    The preview uses the RGB565 colours the Carminat can display.
 3. Choose **Keep colours** to apply the changes, or press **BACK** to discard
@@ -80,8 +102,8 @@ then **Sync to Car**.
 
 | Top pill order | Left soft key | Right soft key |
 | --- | --- | --- |
-| Status left (default) | BT CTRL | Weather / GPS |
-| Clock left (swapped) | Weather / GPS | BT CTRL |
+| Status left (default) | BT CTRL | Weather / GPS / optional Phone |
+| Clock left (swapped) | Weather / GPS / optional Phone | BT CTRL |
 
 This applies to the remote and the physical console. Swapping the bottom
 pills has no effect on the keys. In Explore, left still zooms out and
@@ -94,7 +116,7 @@ While parked, select or edit the appearance you want to keep, then open
 
 1. Highlight **Saved theme** and use **Left / Right** to select one of eight
    numbered slots. The value indicates whether the slot is saved or empty.
-2. Select **Save palette** to copy the active non-factory appearance into an
+2. Select **Save palette** to copy the active appearance with HUD or map changes into an
    empty slot. It stores both Day and Night colours together.
 3. Select **Load theme** to activate the palette in the selected slot.
 4. To remove a snapshot, select **Delete** and confirm. This does not change
@@ -108,12 +130,12 @@ Custom shortcut remains available.
 
 ## Edit and save themes in ClioPlay Link
 
-In **Settings → Car → Personalisation**, choose a preset or open **Edit colours**.
+In **Settings → Car → Personalisation**, choose a preset or open **HUD Colours**.
 Preview **Driving** and **Route preview** in both Day and Night. Link identifies
 colour pairs that need more contrast. Its driving preview also shows the
 selected HUD pill order.
 
-Open **Saved themes** to give the currently previewed non-factory palette a
+Open **Saved themes** to give the previewed HUD or map palette a
 name and choose **Save as new theme**. You can save up to eight themes, each
 with its own unique name and both Day and Night palettes. Tap a saved theme to
 preview it, or use **Rename** or **Delete** to organise the collection. Saving
@@ -140,10 +162,10 @@ libraries.
 
 ## Compatibility
 
-The standard settings packet `CLP3:P` is unchanged. `CLP3:A` carries the
+The standard settings packet `CLP3:P` is unchanged. With Match theme and no stored custom map, `CLP3:A` carries the
 42-byte active appearance profile as 84 hexadecimal characters: schema byte,
 enabled byte, little-endian 32-bit revision and nine little-endian RGB565
-colours for each of Day and Night. The same active profile is included in
+colours for each of Day and Night. Older profiles use Match theme. Map overrides use schema 2 (79 bytes) with a mode byte (bit 7 indicates a stored custom pair) and 18 little-endian RGB565 values in Day then Night order. The same active profile is included in
 optional CS1 QR field `0x06`. Older clients can ignore that field. Link sends
 appearance only after receiving a valid profile from the car.
 
@@ -152,3 +174,29 @@ Carminat validates the active palette and revision before writing it to
 the active revision. Link marks the active profile applied when the car
 confirms the write; retrying the same profile can safely return the same
 acknowledgement. No new map data is needed for Personalisation.
+
+## Phone settings (beta)
+
+Calls and automatic contact sync are both off by default. On Bluetooth-equipped units, open **Settings → Phone** directly below **Bluetooth**. Units with `hw_bluetooth=0` hide both sections and the Phone widget. The menus resize to fit whole rows and stay centred between the HUD pills.
+
+1. While parked, connect your paired music phone. Enable **Auto-sync contacts** and grant contact sharing on the phone if prompted. ClioPlay remembers one approved Bluetooth address and fetches a fresh phonebook each time that phone reconnects. Selecting another phone for automatic sync replaces that permission. Calls can stay off.
+2. Use **Refresh contacts** after editing your phonebook or changing sharing permissions. If sync fails, check the phone's Bluetooth permissions and try again. Your phone must accept Bluetooth Phone Book Access Profile (PBAP) requests over RFCOMM.
+3. Open **Contacts**. Up, Down and the dial scroll one number at a time. Left and Right jump five entries. Choose a number and press **OK → Add to favourites**. A contact with two numbers can appear twice. ClioPlay accepts up to 1,024 numbers from a maximum of 2,048 cards, with up to eight numbers per card.
+4. **Recent calls** requests up to 40 combined call log entries when opened. Missed, received and dialled calls show the type and time if the phone provides them. Select an entry to save its number or call it.
+5. **Favourites** lists the numbers available in the widget. Select a row and press **Left / Right** to move it. Choose **OK → Remove favourite** to remove the shortcut. Changes are saved immediately.
+
+The synced contacts and call log are temporary. Disconnecting or switching phones clears them. Disabling sync also forgets the automatic sync permission. Selected favourites are shared across phones and stay on the SD card until removed. Remove them before sharing the card. The contact list and recent calls both require contact sharing. Calls additionally require the separate **Calls (beta)** switch.
+
+## Phone widget (beta)
+
+While parked, connect your usual paired music phone. Turn on **Settings → Phone → Calls (beta)**. This is a global setting for the connected phone. Keep it off if another hands-free system handles calls. It requires working Bluetooth and a phone that accepts a Hands-Free Profile control connection.
+
+Open the clock-side pill and press **Up** to cycle through Weather, GPS and Phone. The soft keys follow the clock and BT CTRL even when swapped. The phone panel stays full size. Guidance and menus take priority.
+
+- For manual favourites without contact sync, create a plain UTF-8 file named `clio843/phone.txt` on the SD card. Use one number and name per line, for example `+442079460123|Office`. Use 5–15 digits with an optional leading +, no spaces or punctuation, and short names (55 UTF-8 bytes maximum). The first 20 valid entries in a file up to 2 KiB are shown in order. Restart or toggle Calls off and on to reload. Anyone using the card can read and dial these numbers. The editor refuses to overwrite a malformed or oversized file.
+- **Down** or the dial scrolls. **OK immediately calls** the selected favourite. If BT CTRL is open, Phone takes priority for OK. Close Phone to return to music controls.
+- On an incoming call the panel opens on the map. **Answer** is above **Decline**. Press Down to change selection, then OK. An exact number match shows the favourite name first, then the synced contact name. Use the phone for additional or held calls.
+- Continue the conversation on your handset. ClioPlay has no voice audio path. If audio is silent, select iPhone, handset or speaker on the phone. Automatic routing depends on your phone. **OK → Phone only** disconnects the call controls without sending a hang-up command. Reconnect Bluetooth or toggle Calls off and on to restore controls.
+- During a call, OK opens actions. Choose **End call** to hang up. Back exits actions. Closing the widget leaves the call running. The timer measures observed call time. Signal and battery appear when reported.
+
+Calls are an opt-in beta. Test with a consenting caller while parked before relying on it. Switch Calls off if your phone routes calls incorrectly.

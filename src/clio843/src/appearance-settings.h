@@ -43,6 +43,7 @@ static void appearance_settings_key(int row,int code){
    profile=appearance_custom;
    profile.revision=appearance.revision;
   }else ap_preset(&profile,index);
+  profile.map=appearance.map;
   appearance_commit_local(&profile);
   return;
  }
@@ -59,7 +60,7 @@ static void appearance_settings_key(int row,int code){
 
 static void appearance_slot_value(char b[96],int i){
  b[0]=0;append_int(b,96,i+1);appendstr(b,96," / 8 - ");
- appendstr(b,96,ui_tr(appearance_library.slot[i].enabled?"Saved":"Empty"));
+ appendstr(b,96,ui_tr(ap_present(&appearance_library.slot[i])?"Saved":"Empty"));
 }
 static void appearance_slot_move(int code){
  if(code==K_LEFT||code==K_RIGHT)
@@ -67,8 +68,8 @@ static void appearance_slot_move(int code){
 }
 static void appearance_slot_save(void){
  if(gps.mph10>=50){notice_fail(ui_tr("Park to edit colours"));return;}
- if(!appearance.enabled){notice_fail(ui_tr("Choose a custom palette first"));return;}
- if(appearance_library.slot[appearance_slot].enabled){notice_fail(ui_tr("Choose an empty slot"));return;}
+ if(!ap_present(&appearance)){notice_fail(ui_tr("Choose a custom palette first"));return;}
+ if(ap_present(&appearance_library.slot[appearance_slot])){notice_fail(ui_tr("Choose an empty slot"));return;}
  struct Appearance before=appearance_library.slot[appearance_slot];
  if(!ap_library_save(&appearance_library,appearance_slot,&appearance)){notice_fail(ui_tr("Could not save theme"));return;}
  save_prefs();

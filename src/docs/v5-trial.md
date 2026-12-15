@@ -1,6 +1,13 @@
-# ClioPlay 5.0.2 — vehicle verification checklist
+# ClioPlay 5.1.0 — vehicle verification checklist
 
-## Patch checks
+## Map and phone checks
+
+- Upgrade a card with an existing appearance. Check Match theme in Day and Night, then Original. Edit a custom map in Link and verify the route, vehicle, road outlines and labels on the LCD. Save a theme, restart and sync it back to Link.
+- Confirm Phone is hidden without Bluetooth. On a fresh installation check Calls (beta) and Auto-sync contacts are off. Confirm music and navigation still work with both disabled.
+- While parked with a consenting caller, test iOS and Android. Grant and revoke contact sharing, refresh recent calls, save and reorder favourites, then disconnect and check the temporary contact list clears.
+- Test dialling, Answer, Decline, closing and reopening the widget during a call, End call and Phone only. Confirm audio in both directions on the handset or speaker. Record any manual routing needed. Verify that music controls return after the call.
+
+## Regression checks
 
 - Sync a forecast with GPS, disconnect the phone and test a cold start and Fast wake. Confirm remaining forecasts appear immediately at the last saved location before GPS locks, transition cleanly once GPS locks, and show **Forecast expired** immediately after 24 hours.
 - Test Status left and Clock left on the remote and console, with BT CTRL available and unavailable. Confirm Explore zoom and keyboard actions stay fixed.
@@ -22,7 +29,9 @@ While parked, use the matching v5 Link and both rebuilt native executables. Enab
 
 ## Bluetooth runtime update
 
-Use a spare SD card with the OTA-capable launcher and a matching test key.
+Use a spare SD card with the matching launcher and signing key. Test the
+standard v5.0.2 and v5.0.3 starting versions separately. Check legacy history
+archives once on v5.0.2 and existing v5.0.3 history stays active.
 Follow [the update procedure](updating.md#bluetooth-runtime-updates-from-link).
 Start from the map with no Bluetooth menu open. Verify that missing GPS,
 replayed metadata and a pending installation cannot open the update screen.

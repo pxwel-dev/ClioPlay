@@ -14,7 +14,7 @@ enum {GPS_HUD_OFF,GPS_HUD_MIN,GPS_HUD_COMPACT,GPS_HUD_MEDIUM,GPS_HUD_FULL};
 enum {HUD_CLOCK_Y=8,HUD_CLOCK_SECONDS_W=24,GPS_HUD_W=170,GPS_HUD_MIN_H=27,
  GPS_HUD_COMPACT_H=50,GPS_HUD_MEDIUM_H=88,GPS_HUD_FULL_H=126};
 static int gps_hud_mode(void);
-static int gps_hud_effective_pane(void){return hw_bluetooth_enabled?pref.right_pane:1;}
+static int gps_hud_effective_pane(void){return hw_bluetooth_enabled?(call_show?2:pref.right_pane):1;}
 static void gps_time_text(char*b,unsigned cap);
 static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t,int shift);
 
@@ -189,10 +189,10 @@ static void keyboard_surface(int x,int y,int w,int h,int selected){
 }
 static void hud_clock_prepare(u32 now){
  struct HudCard c={0};
- if(pref.gps_hud)lg_hud_refresh();
+ if(pref.gps_hud||call_show)lg_hud_refresh();
  int mode=gps_hud_mode();
  c.value=mode;
- c.flags=gps_hud_effective_pane()?1:0;
+ c.flags=gps_hud_effective_pane();
  int minute=local_clock_minutes();
  if(mode>GPS_HUD_MIN||(mode==GPS_HUD_MIN&&minute>=0)){
   gps_time_text(c.title,sizeof(c.title));
@@ -219,6 +219,7 @@ static void hud_clock_prepare(u32 now){
  int cond=forecast_local_display_condition_at(now);
  if(cond<0&&lw_valid(now))cond=lw_cond();
  if(cond>=0){c.kind=(u8)(cond+1);if(!c.detail[0])copystr(c.detail,sizeof(c.detail),"--");}
+ if(c.flags==2&&mode==GPS_HUD_FULL){c.kind=0;c.detail[0]=0;}
  if(mode>GPS_HUD_MIN){
   const int heights[]={0,GPS_HUD_MIN_H,GPS_HUD_COMPACT_H,GPS_HUD_MEDIUM_H,GPS_HUD_FULL_H};
   c.box=hud_box(pref.top_swap?8:W-8-GPS_HUD_W,HUD_CLOCK_Y,GPS_HUD_W,heights[mode]);
@@ -486,6 +487,10 @@ static void hud_prepare(int z,u32 now,int map){
  }
  hud_status_observe(map,now);
  hud_status_compose(&c,now);
+ if(hw_bluetooth_enabled&&map&&!c.kind&&handset.state>=CALL_RING&&(!call_show||gps_hud_mode()!=GPS_HUD_FULL)){
+  c.kind=HUD_SYSTEM;copystr(c.title,sizeof(c.title),call_label());
+  if(handset.state==CALL_ACTIVE)call_time(c.detail);
+ }
  if(map&&screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&!trip_stage.active&&phone_undo_active(now)){
   const char*title=ui_tr("Route replaced");
   const char*hint=ui_tr(phone_undo_can_add?"OK: Add stop / BACK: Undo":"BACK: Undo");

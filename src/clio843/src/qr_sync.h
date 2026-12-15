@@ -459,7 +459,7 @@ static int qr_sync_build(void){
   (void)qr_append_tlv(0x07,sec,p);
  }
  /* Appearance is a bounded optional section, ahead of variable-size data. */
- appearance_init();ap_pack(&appearance,sec);(void)qr_append_tlv(0x06,sec,AP_BYTES);
+ appearance_init();int ap_size=ap_pack(&appearance,sec);(void)qr_append_tlv(0x06,sec,ap_size);
 
  /* Section 0x01: Favourites (up to 25). */
  if(nfaves > 0){

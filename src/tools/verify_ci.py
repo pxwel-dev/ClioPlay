@@ -87,6 +87,7 @@ def main():
     'a6-shadow',
     'a6-route-pause',
     'history-recovery',
+    'phone-widget',
     'predictive-shadow',
     'intelligence-validation',
     'route-intelligence',

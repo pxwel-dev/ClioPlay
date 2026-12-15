@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 5.1.0 - Map colours and Phone controls
+
+- Choose Match theme, Original or Custom in Map colours, directly below HUD Colours. Preview nine colours for Day and Night on Carminat or in Link. Saved themes and appearance sync include the map settings.
+- **Phone controls are an opt-in beta.** Open Settings → Phone → Calls (beta) on Bluetooth-equipped units to dial favourites, answer, decline and end calls. Enable contact sharing separately for contacts and recent calls. Voice audio uses the phone. You may need to select the handset or speaker manually.
+- Existing appearances now match the map automatically. Choose Personalisation → Map colours → Original to keep the previous map.
+- Standard v5.0.2 and v5.0.3 installations can use Link's signed Bluetooth update. Sync from Car first. Use the desktop ZIP for earlier versions and other variants. Upgrading from v5.0.2 archives legacy journeys once. The ZIP includes the optional migration tool.
+- Centre menu selections and reduce the size of the version label in Settings.
+
 ## Version 5.0.3 - Fresh learning and optional history migration
 
 - Archive legacy driving data once after either update path. Start fresh or use `migrate_legacy_driving_history.py` from the release ZIP to merge journeys and optionally estimate road pace from GPS and the installed maps.

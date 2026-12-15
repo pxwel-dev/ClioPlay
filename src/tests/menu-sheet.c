@@ -183,8 +183,8 @@ static void bluetooth(void){
  key_handle(K_DOWN);key_handle(K_DOWN);assert(sheet_focus==2);
  key_handle(K_SR);assert(sheet_page==P_PHONE&&sheet_focus==2);
  {FILE*none=fopen(BT_CMD_PATH,"r");assert(!none);}
- key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_ENTER);assert(sheet_page==P_PAIR);key_handle(K_BACK);assert(sheet_page==P_PHONE&&sheet_focus==0);
- key_handle(K_UP);assert(sheet_focus==2);
+ key_handle(K_DOWN);assert(sheet_focus==3);key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_ENTER);assert(sheet_page==P_PAIR);key_handle(K_BACK);assert(sheet_page==P_PHONE&&sheet_focus==0);
+ key_handle(K_UP);assert(sheet_focus==3);key_handle(K_ENTER);assert(pref.calls);key_handle(K_ENTER);assert(!pref.calls);key_handle(K_UP);assert(sheet_focus==2);
  key_handle(K_ENTER);assert(sheet_page==P_PHONE_ACTIONS);
  struct BtDeviceUi temp=btdev[0];btdev[0]=btdev[1];btdev[1]=temp;menu_sync(hud_now_ms());assert(menu_phone_index()==0);
  key_handle(K_ENTER);assert(sheet_page==P_PHONE);
@@ -331,9 +331,9 @@ static void gps_panel(void){
  pref.gps_hud=1;save_prefs();pref.gps_hud=0;load_prefs();assert(pref.gps_hud==1);
  pref.gps_hud=0;save_prefs();pref.gps_hud=1;load_prefs();assert(pref.gps_hud==0);
  hud_capture_clock=0;
- /* MENU opens Settings directly with Bluetooth at row 0 (6 rows total, zero scrolling!). */
+ /* MENU opens Settings directly with Bluetooth at row 0 and Phone at row 1. */
  reset();menu_close(hud_now_ms());key_handle(K_MENU);
- assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==SETTINGS_GROUP_COUNT+1);
+ assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==SETTINGS_GROUP_COUNT+2);
  key_handle(K_ENTER);assert(sheet_page==P_PHONE);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
  key_handle(K_MENU);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
@@ -482,7 +482,7 @@ static void confirmation_typography(void){
 /* Traverse every category (plus Bluetooth at row 0) with the real remote/console handler. */
 static void settings_categories(void){
  reset();menu_close(hud_now_ms());key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
- int bt_off=settings_has_bt();
+ int bt_off=settings_first_group();
  if(bt_off){
   choose(0);assert(sheet_page==P_PHONE&&screen==SCR_BT);
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
@@ -571,6 +571,12 @@ static void settings_categories(void){
     clock_next_ms=0;
     clock_valid=0;
     solar_cache.valid=0;
+   }else if(id==MAP_OPEN){
+    struct Appearance previous=appearance;
+    key_handle(K_ENTER);assert(sheet_page==P_SET_MAP&&sheet_focus==0);
+    key_handle(K_LEFT);assert(appearance_draft.map.mode==MP_CUSTOM);
+    key_handle(K_DOWN);int m=appearance_edit_mode;key_handle(K_ENTER);assert(appearance_edit_mode!=m);
+    key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row&&ap_equal(&appearance,&previous));
    }else if(id==AP_SAVED_THEMES){
     key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&sheet_focus==0);
     key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row);
@@ -600,7 +606,7 @@ static void settings_controls(void){
  struct Prefs old=pref;
  char hint[193];
  settings_footer_text(P_SETTINGS,0,hint);assert(streq(hint,"ClioPlay " CLIOPLAY_VERSION));
- for(int p=P_SET_DISPLAY;p<=P_SET_THEMES;p++)for(int i=0;i<menu_count(p);i++){
+ for(int p=P_SET_DISPLAY;p<=P_SET_MAP;p++)for(int i=0;i<menu_count(p);i++){
   int row=settings_row(p,i);
   assert(row>=0);
   assert(settings_ok_action(row)!=SET_OK_NONE||row==DISPLAY_DAY_BRIGHT||row==DISPLAY_NIGHT_BRIGHT);
@@ -647,7 +653,7 @@ static void appearance_editor(void){
  key_handle(K_ENTER); /* Keep colours */
  assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM&&appearance_custom.enabled);
  struct Appearance saved=appearance_custom;
- key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_RIGHT);
+ choose(0);
  assert(appearance_preset_index()==AP_FACTORY);
  save_prefs();load_prefs();
  assert(appearance_preset_index()==AP_FACTORY&&ap_equal(&appearance_custom,&saved));
@@ -662,20 +668,28 @@ static void appearance_editor(void){
 
  /* Saved slots remain independent across save/load and preset switching. */
  ap_library_reset(&appearance_library);appearance_slot=0;
- menu_open(P_SET_HUD,0,hud_now_ms());choose(4);
+ assert(settings_row(P_SET_HUD,3)==AP_EDIT_COLOURS&&settings_row(P_SET_HUD,4)==MAP_OPEN&&settings_row(P_SET_HUD,5)==AP_SAVED_THEMES);
+ menu_open(P_SET_HUD,0,hud_now_ms());choose(5);
  assert(sheet_page==P_SET_THEMES);choose(1);
  assert(appearance_library.slot[0].enabled&&ap_equal(&appearance_library.slot[0],&saved));
  key_handle(K_BACK);choose(0); /* cycles to the factory palette */
  key_handle(K_RIGHT); /* Glacier */
- choose(4);key_handle(K_RIGHT);choose(1);
+ choose(5);key_handle(K_RIGHT);choose(1);
  assert(appearance_library.slot[1].enabled);
  save_prefs();load_prefs();assert(appearance_library.slot[0].enabled&&appearance_library.slot[1].enabled);
- key_handle(K_BACK);choose(4);choose(2);
+ key_handle(K_BACK);choose(5);choose(2);
  assert(ap_equal(&appearance,&saved));
  choose(3);assert(sheet_page==P_CONFIRM&&confirm_kind==8);key_handle(K_ENTER);
  assert(appearance_library.slot[0].enabled); /* default No */
  choose(3);key_handle(K_LEFT);key_handle(K_ENTER);
  assert(!appearance_library.slot[0].enabled&&appearance_library.slot[1].enabled);
+ key_handle(K_MAP);
+ menu_open(P_SET_HUD,4,hud_now_ms());key_handle(K_ENTER);
+ key_handle(K_LEFT);assert(appearance_draft.map.saved);choose(7);
+ assert(sheet_page==P_SET_HUD&&appearance.map.mode==MP_CUSTOM);
+ struct Appearance custom_map=appearance;
+ save_prefs();ap_reset(&appearance);load_prefs();assert(ap_equal(&custom_map,&appearance));
+ apply_palette(1);assert(C_MAP_BG==appearance.map.color[1][MP_LAND]);
  key_handle(K_MAP);
  /* Low-contrast stored choices remain valid and render a plain selection fill. */
  appearance.color[0][AP_FOCUS]=appearance.color[0][AP_MENU];

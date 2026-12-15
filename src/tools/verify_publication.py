@@ -126,7 +126,7 @@ def verify_previews(source, readme, retained=None):
             dimensions += ((936, 530), (936, 760), (936, 510))
         if (sha(path) != report['sha256'] or header[:6] != b'GIF89a'
                 or struct.unpack('<HH', header[6:]) not in dimensions
-                or report['frames'] < 2 or not 0 < report['duration_ms'] <= 15000):
+                or report['frames'] < 2 or not 0 < report['duration_ms'] <= (30000 if name == 'phone-beta.gif' else 15000)):
             raise ValueError('Invalid or changed preview: ' + name)
     return {name: {'duration_ms': report['duration_ms'], 'frames': report['frames']}
             for name, report in previews.items()}
@@ -167,7 +167,7 @@ def verify_tree(folder, retained_previews=None):
     paths = [folder / name for name in managed] if managed else [p for p in folder.rglob('*') if p.is_file()]
     vendor_hashes = {digest for _, digest in VENDOR.values()}
     forbidden = {'lasttrip.dat', 'histimp.dat', 'histmove.lck', 'histwr.tmp', 'hist503.tmp', 'hist503.new', 'hist503.ok', 'oldprev.dat', 'oldml.dat', 'oldni.dat', 'oldfav.dat', 'oldml.tmp', 'oldni.tmp', 'oldfav.tmp',
-                 'history.dat', 'history.prev.dat', 'histprev.dat', 'mobni.dat', 'mobni.tmp', 'mobfav.dat', 'mobfav.tmp', 'mobml.dat', 'mobml.tmp', 'mobility.dat', 'mobility.tmp', 'mobility-places.dat', 'mobility-places.tmp', 'mobility-ml.dat', 'mobility-ml.tmp', 'mobility-intel.dat', 'mobility-intel.tmp', 'gpslast.dat', 'bond.dat', 'recent.dat', 'trip.dat', 'faves.dat', 'audlast.dat',
+                 'phone.txt', 'phone.tmp', 'history.dat', 'history.prev.dat', 'histprev.dat', 'mobni.dat', 'mobni.tmp', 'mobfav.dat', 'mobfav.tmp', 'mobml.dat', 'mobml.tmp', 'mobility.dat', 'mobility.tmp', 'mobility-places.dat', 'mobility-places.tmp', 'mobility-ml.dat', 'mobility-ml.tmp', 'mobility-intel.dat', 'mobility-intel.tmp', 'gpslast.dat', 'bond.dat', 'recent.dat', 'trip.dat', 'faves.dat', 'audlast.dat',
                  'a6.dat', 'a6.bak', 'a6.tmp', 'a6.rev', 'a7.dat', 'a7.bak', 'a7.rev', 'wxh.rev', 'wx2.dat', 'wx2.tmp', 'wx2.clk', 'wxc.tmp',
                  'ttsystem', 'PNDNavigator', 'vehicledaemon'}
     for path in paths:

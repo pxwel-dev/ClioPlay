@@ -25,7 +25,7 @@ static void box_text(int x,int y,int w,int h,int face,const char*s,u16 colour){
 }
 static int title_face=2;
 static void title_draw(struct HudBox b,const char*s){box_text(b.x+14,b.y+4,b.w-28,22,title_face,ui_tr(s),C_WHITE);}
-/* A small union-sampled chevron, shared by disclosure and adjustment hints. */
+/* A small union-sampled chevron, for adjustment and keyboard paging controls. */
 static void menu_chevron(int cx,int cy,int direction,u16 colour){
  static u8 coverage[13][9];static int ready;
  if(!ready){
@@ -44,7 +44,7 @@ struct RowPair {
  char name[193],value[193];struct Ink ni,vi;
 };
 static struct RowPair pair_layout_inset(struct HudBox b,int face,const char*name,const char*value,int adjust,int inset){
- struct RowPair p;memzero(&p,sizeof(p));int has=value&&*value&&!streq(value,">"),room=b.w-2*inset,gap=has?16:0;
+ struct RowPair p;memzero(&p,sizeof(p));int has=value&&*value,room=b.w-2*inset,gap=has?16:0;
  p.adjust=has&&adjust;int brackets=p.adjust?28:0;
  if(has){fitted_text(p.value,value,face,room/2-brackets);p.vi=*ink_bounds(p.value,face);p.vw=p.vi.w;}
  fitted_text(p.name,name,face,room-p.vw-gap-brackets);p.ni=*ink_bounds(p.name,face);p.nw=p.ni.w;
@@ -72,7 +72,6 @@ static void pair_draw(const struct RowPair*p,int y,int h,int face,u16 colour,u16
 static int pair_text(struct HudBox b,int y,int h,int face,const char*name,const char*value,u16 colour,u16 secondary){
  struct RowPair p=pair_layout(b,face,name,value,0);pair_draw(&p,y,h,face,colour,secondary,1,1);return pair_centre_y(&p,y,h,face);
 }
-static void disclosure(struct HudBox b,int cy,u16 colour){menu_chevron(b.x+b.w-23,cy,1,colour);}
 
 /* Canonical base letters for the existing Latin, Greek and Cyrillic keycaps.
  * Generated with Unicode canonical decomposition; the typed code point stays

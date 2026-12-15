@@ -3,16 +3,26 @@
 #define CLIO_APPEARANCE_H
 #define AP_ROLES 9
 #define AP_BYTES 42
-#define AP_HEX (AP_BYTES*2)
+#define AP_EXT_BYTES 79
+#define AP_HEX (AP_EXT_BYTES*2)
+enum {MP_MATCH,MP_ORIGINAL,MP_CUSTOM};
+enum {MP_LAND,MP_MINOR,MP_MAJOR,MP_MOTORWAY,MP_OUTLINE,MP_WATER,MP_GREEN,MP_ROUTE,MP_CAR,MP_ROLES};
+struct MapPalette {u8 mode,saved;u16 color[2][MP_ROLES];};
 enum {AP_HUD,AP_MENU,AP_TEXT,AP_MUTED,AP_FOCUS,AP_FOCUS_TEXT,AP_ACCENT,AP_LINE,AP_BORDER};
-struct Appearance {u32 revision;u8 enabled;u16 color[2][AP_ROLES];};
+struct Appearance {u32 revision;u8 enabled;u16 color[2][AP_ROLES];struct MapPalette map;};
 #define AP_RGB(r,g,b) ((u16)(((r)>>3)<<11|((g)>>2)<<5|((b)>>3)))
 static const u16 ap_defaults[2][AP_ROLES]={
  {AP_RGB(248,252,255),AP_RGB(248,252,255),AP_RGB(8,20,30),AP_RGB(28,44,58),AP_RGB(170,200,230),AP_RGB(8,20,30),AP_RGB(14,48,88),AP_RGB(128,14,68),AP_RGB(96,112,128)},
  {AP_RGB(8,16,24),AP_RGB(8,16,24),AP_RGB(255,255,255),AP_RGB(224,232,240),AP_RGB(24,58,84),AP_RGB(255,255,255),AP_RGB(140,220,255),AP_RGB(255,155,210),AP_RGB(125,152,184)}
 };
-static void ap_reset(struct Appearance*p){p->revision=0;p->enabled=0;for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++)p->color[m][r]=ap_defaults[m][r];}
-static int ap_equal(const struct Appearance*a,const struct Appearance*b){if(a->enabled!=b->enabled)return 0;for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++)if(a->color[m][r]!=b->color[m][r])return 0;return 1;}
+static void ap_reset(struct Appearance*p){p->map=(struct MapPalette){0};p->revision=0;p->enabled=0;for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++)p->color[m][r]=ap_defaults[m][r];}
+static int ap_ui_equal(const struct Appearance*a,const struct Appearance*b){if(a->enabled!=b->enabled)return 0;for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++)if(a->color[m][r]!=b->color[m][r])return 0;return 1;}
+static int ap_present(const struct Appearance*p){return p->enabled||p->map.mode||p->map.saved;}
+static int ap_equal(const struct Appearance*a,const struct Appearance*b){
+ if(!ap_ui_equal(a,b)||a->map.mode!=b->map.mode||a->map.saved!=b->map.saved)return 0;
+ if(a->map.saved)for(int m=0;m<2;m++)for(int i=0;i<MP_ROLES;i++)if(a->map.color[m][i]!=b->map.color[m][i])return 0;
+ return 1;
+}
 static unsigned ap_chan(u16 c,int k){unsigned v=k==0?(c>>11)&31u:k==1?(c>>5)&63u:c&31u;return k==1?(v<<2)|(v>>4):(v<<3)|(v>>2);}
 static u16 ap_mix(u16 a,u16 b,unsigned q){unsigned r=(ap_chan(a,0)*q+ap_chan(b,0)*(16-q)+8)>>4,g=(ap_chan(a,1)*q+ap_chan(b,1)*(16-q)+8)>>4,bl=(ap_chan(a,2)*q+ap_chan(b,2)*(16-q)+8)>>4;return AP_RGB(r,g,bl);}
 /* sRGB relative luminance, scaled by 10000. */
@@ -36,8 +46,15 @@ static const u16 ap_linear[256]={
 };
 static unsigned ap_lum(u16 c){return (2126u*ap_linear[ap_chan(c,0)]+7152u*ap_linear[ap_chan(c,1)]+722u*ap_linear[ap_chan(c,2)]+5000u)/10000u;}
 static int ap_contrast(u16 a,u16 b,unsigned ratio10){unsigned x=ap_lum(a)+500,y=ap_lum(b)+500;return (x>y?x:y)*10u >= (x>y?y:x)*ratio10;}
+static int mp_valid(const u16*c,int night){
+ unsigned light=ap_lum(c[MP_LAND]);
+ return (night?light<=1200:light>=5800)&&ap_contrast(c[MP_ROUTE],c[MP_LAND],30)
+  &&ap_contrast(c[MP_CAR],c[MP_LAND],15)&&ap_contrast(c[MP_MINOR],c[MP_OUTLINE],12)
+  &&ap_contrast(c[MP_MOTORWAY],c[MP_LAND],14);
+}
 static int ap_valid(const struct Appearance*p){
- if(p->enabled>1)return 0;
+ if(p->enabled>1||p->map.mode>MP_CUSTOM||p->map.saved>1||(p->map.mode==MP_CUSTOM&&!p->map.saved))return 0;
+ if(p->map.saved)for(int m=0;m<2;m++)if(!mp_valid(p->map.color[m],m))return 0;
  for(int m=0;m<2;m++){
   const u16*c=p->color[m];
   /* Preserve factory warning contrast polarity on day/night UI surfaces. */
@@ -50,11 +67,51 @@ static int ap_valid(const struct Appearance*p){
  }
  return 1;
 }
-static void ap_pack(const struct Appearance*p,u8 out[AP_BYTES]){out[0]=1;out[1]=p->enabled;for(int i=0;i<4;i++)out[2+i]=(u8)(p->revision>>(8*i));int n=6;for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++){u16 c=p->color[m][r];out[n++]=(u8)c;out[n++]=(u8)(c>>8);}}
-static int ap_unpack(struct Appearance*out,const u8*in,int n){if(n!=AP_BYTES||in[0]!=1||in[1]>1)return 0;struct Appearance p;p.enabled=in[1];p.revision=0;for(int i=0;i<4;i++)p.revision|=(u32)in[2+i]<<(8*i);int at=6;for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++){p.color[m][r]=(u16)(in[at]|((u16)in[at+1]<<8));at+=2;}if(!ap_valid(&p))return 0;*out=p;return 1;}
+static int ap_pack(const struct Appearance*p,u8*out){
+ int extended=p->map.mode||p->map.saved;
+ out[0]=extended?2:1;out[1]=p->enabled;
+ for(int i=0;i<4;i++)out[2+i]=(u8)(p->revision>>(8*i));
+ int n=6;
+ for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++){
+  u16 c=p->color[m][r];out[n++]=(u8)c;out[n++]=(u8)(c>>8);
+ }
+ if(extended){
+  out[n++]=p->map.mode|(p->map.saved?128:0);
+  for(int m=0;m<2;m++)for(int r=0;r<MP_ROLES;r++){
+   u16 c=p->map.saved?p->map.color[m][r]:0;
+   out[n++]=(u8)c;out[n++]=(u8)(c>>8);
+  }
+ }
+ return n;
+}
+static int ap_unpack(struct Appearance*out,const u8*in,int n){
+ if(!((n==AP_BYTES&&in[0]==1)||(n==AP_EXT_BYTES&&in[0]==2))||in[1]>1)return 0;
+ struct Appearance p={0};p.enabled=in[1];
+ for(int i=0;i<4;i++)p.revision|=(u32)in[2+i]<<(8*i);
+ int at=6;
+ for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++){p.color[m][r]=(u16)(in[at]|((u16)in[at+1]<<8));at+=2;}
+ if(n==AP_EXT_BYTES){
+  p.map.mode=in[at]&127;p.map.saved=in[at++]>>7;
+  for(int m=0;m<2;m++)for(int r=0;r<MP_ROLES;r++){
+   p.map.color[m][r]=(u16)(in[at]|((u16)in[at+1]<<8));at+=2;
+   if(!p.map.saved&&p.map.color[m][r])return 0;
+  }
+ }
+ if(!ap_valid(&p))return 0;*out=p;return 1;
+}
 static int ap_nibble(char c){return c>='0'&&c<='9'?c-'0':c>='A'&&c<='F'?c-'A'+10:c>='a'&&c<='f'?c-'a'+10:-1;}
-static int ap_from_hex(struct Appearance*p,const char*s){u8 raw[AP_BYTES];for(int i=0;i<AP_BYTES;i++){if(!s[0]||!s[1])return 0;int h=ap_nibble(s[0]),l=ap_nibble(s[1]);if(h<0||l<0)return 0;raw[i]=(u8)((h<<4)|l);s+=2;}return !*s&&ap_unpack(p,raw,AP_BYTES);}
-static void ap_to_hex(const struct Appearance*p,char out[AP_HEX+1]){static const char h[]="0123456789ABCDEF";u8 raw[AP_BYTES];ap_pack(p,raw);for(int i=0;i<AP_BYTES;i++){out[2*i]=h[raw[i]>>4];out[2*i+1]=h[raw[i]&15];}out[AP_HEX]=0;}
+static int ap_from_hex(struct Appearance*p,const char*s){
+ u8 raw[AP_EXT_BYTES];int n=0;
+ while(*s&&n<AP_EXT_BYTES){
+  int h=ap_nibble(s[0]),l=ap_nibble(s[1]);if(h<0||l<0)return 0;
+  raw[n++]=(u8)((h<<4)|l);s+=2;
+ }
+ return !*s&&ap_unpack(p,raw,n);
+}
+static void ap_to_hex(const struct Appearance*p,char out[AP_HEX+1]){
+ static const char h[]="0123456789ABCDEF";u8 raw[AP_EXT_BYTES];int n=ap_pack(p,raw);
+ for(int i=0;i<n;i++){out[2*i]=h[raw[i]>>4];out[2*i+1]=h[raw[i]&15];}out[n*2]=0;
+}
 static int ap_accept(struct Appearance*current,const struct Appearance*incoming){if(!ap_valid(incoming))return 0;if(ap_equal(current,incoming))return incoming->revision==current->revision||(incoming->revision!=0xffffffffu&&incoming->revision+1==current->revision);if(incoming->revision!=current->revision||current->revision==0xffffffffu)return 0;u32 next=current->revision+1;*current=*incoming;current->revision=next;return 1;}
 /* Only the interface glass and interactive colours belong to the presets.
  * Map lines, warning ink and country signage remain in their own palettes. */
@@ -102,9 +159,47 @@ static int ap_match_preset(const struct Appearance *profile){
  struct Appearance sample={0};
  for(int i=0;i<AP_CUSTOM;i++){
   ap_preset(&sample,i);
-  if(ap_equal(profile,&sample))return i;
+  if(ap_ui_equal(profile,&sample))return i;
  }
  return AP_CUSTOM;
+}
+static const u16 mp_presets[AP_CUSTOM][2][MP_ROLES]={
+ {{0xd71c,0xefbf,0x6556,0x4c78,0xbe5a,0xa6bc,0x9e55,0xe150,0xeb83},
+  {0x08a3,0x2a2b,0x43f2,0x4c57,0x0042,0x1a4c,0x2b4a,0xfb36,0xf4e8}},
+ {{0xd73d,0xefdf,0x7577,0x43f8,0xa5f9,0x965d,0xb6d9,0xb0ed,0xe342},
+  {0x08c4,0x2a4b,0x4475,0x54fb,0x0063,0x11aa,0x19c7,0xfc37,0xfd6a}},
+ {{0xf719,0xffbc,0xd52d,0xb3a6,0xc571,0x9e3a,0xc6b4,0x9928,0x12d0},
+  {0x20a1,0x5205,0xa3c8,0xdcc8,0x1040,0x19c8,0x31c4,0xfe0d,0x8f7f}},
+ {{0xe6fd,0xffbf,0xac98,0x8336,0xbd7a,0xae3c,0xb6b9,0x912a,0xdb02},
+  {0x1864,0x49cb,0x8375,0xac7c,0x0822,0x218a,0x21e7,0xfd7a,0x777b}},
+ {{0xdf1c,0xf7be,0x9d35,0x6bb0,0xb5f8,0xae3b,0xbe98,0x3a6e,0xdb02},
+  {0x10c3,0x3a2a,0x6bb0,0x9537,0x0041,0x1988,0x21c6,0xf7bf,0xfcc8}},
+ {{0xeefb,0xff9d,0xc430,0x9a0a,0xc534,0x9e19,0xbe95,0x8886,0x128e},
+  {0x2062,0x5187,0x9a2a,0xbacd,0x1001,0x1988,0x29e6,0xfcf5,0xfeac}},
+ {{0xdf5b,0xf7de,0x8593,0x446d,0xa5f4,0x963b,0xa673,0x12a6,0xd2a4},
+  {0x08e2,0x2a67,0x54ae,0x75d0,0x0081,0x11c9,0x19e4,0xbfd1,0xfd4a}},
+ {{0xd73c,0xefdf,0x75b6,0x23f1,0x9df7,0x8e3b,0xae96,0x02ab,0xd343},
+  {0x00e4,0x2249,0x3c72,0x45b7,0x0062,0x11aa,0x11e6,0x77bc,0xfd2b}},
+ {{0xe75a,0xffdd,0xadcf,0x7c68,0xb5d2,0xa619,0xbeb2,0x4ac1,0xa1cb},
+  {0x10e2,0x3a45,0x84c8,0xa64a,0x0040,0x1988,0x21e4,0xdfeb,0xfcae}},
+ {{0xdf3e,0xf7bf,0x74ba,0x32d6,0xa5da,0x9e5d,0xb6b7,0xb200,0x116f},
+  {0x08a6,0x29ed,0x4376,0x647c,0x0063,0x118a,0x19e7,0xfd68,0x877f}}
+};
+static void mp_resolve(const struct Appearance*p,int m,u16*out){
+ int preset=p->map.mode==MP_ORIGINAL?AP_FACTORY:ap_match_preset(p);
+ const u16*base=mp_presets[preset==AP_CUSTOM?AP_FACTORY:preset][m];
+ for(int i=0;i<MP_ROLES;i++)out[i]=p->map.mode==MP_CUSTOM?p->map.color[m][i]:base[i];
+ if(p->map.mode==MP_MATCH&&preset==AP_CUSTOM){
+  for(int i=0;i<=MP_GREEN;i++){
+   u16 tint=p->color[m][i==MP_LAND?AP_HUD:AP_ACCENT];
+   out[i]=ap_mix(base[i],tint,i==MP_LAND?7:i==MP_MAJOR||i==MP_MOTORWAY?11:14);
+  }
+  if(!mp_valid(out,m))for(int i=0;i<MP_ROLES;i++)out[i]=base[i];
+ }
+}
+static void mp_start_custom(struct Appearance*p){
+ if(!p->map.saved){for(int m=0;m<2;m++)mp_resolve(p,m,p->map.color[m]);p->map.saved=1;}
+ p->map.mode=MP_CUSTOM;
 }
 /* Saved palettes are snapshots, never active revision tokens. */
 #define AP_LIBRARY_MAX 8
@@ -113,15 +208,15 @@ static void ap_library_reset(struct AppearanceLibrary *lib){
  for(int i=0;i<AP_LIBRARY_MAX;i++)ap_reset(&lib->slot[i]);
 }
 static int ap_library_save(struct AppearanceLibrary *lib,int i,const struct Appearance *profile){
- if(i<0||i>=AP_LIBRARY_MAX||lib->slot[i].enabled||!profile->enabled||!ap_valid(profile))return 0;
+ if(i<0||i>=AP_LIBRARY_MAX||ap_present(&lib->slot[i])||!ap_present(profile)||!ap_valid(profile))return 0;
  lib->slot[i]=*profile;lib->slot[i].revision=0;return 1;
 }
 static int ap_library_load(const struct AppearanceLibrary *lib,int i,u32 revision,struct Appearance *out){
- if(i<0||i>=AP_LIBRARY_MAX||!lib->slot[i].enabled||!ap_valid(&lib->slot[i]))return 0;
+ if(i<0||i>=AP_LIBRARY_MAX||!ap_present(&lib->slot[i])||!ap_valid(&lib->slot[i]))return 0;
  *out=lib->slot[i];out->revision=revision;return 1;
 }
 static int ap_library_delete(struct AppearanceLibrary *lib,int i){
- if(i<0||i>=AP_LIBRARY_MAX||!lib->slot[i].enabled)return 0;
+ if(i<0||i>=AP_LIBRARY_MAX||!ap_present(&lib->slot[i]))return 0;
  ap_reset(&lib->slot[i]);return 1;
 }
 #endif

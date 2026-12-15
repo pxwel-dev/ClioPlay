@@ -80,7 +80,7 @@ class UpdateTest(unittest.TestCase):
         sync_patch.start()
         self.addCleanup(sync_patch.stop)
         for name in (
-            'prefs.ini', 'bond.dat', 'faves.dat', 'recent.dat', 'trip.dat',
+            'prefs.ini', 'bond.dat', 'phone.txt', 'faves.dat', 'recent.dat', 'trip.dat',
             'audlast.dat', 'gpslast.dat', 'history.dat', 'history.prev.dat', 'histprev.dat', 'mobni.dat', 'mobni.tmp', 'mobfav.dat', 'mobfav.tmp', 'mobml.dat', 'mobml.tmp',
             'mobility.dat', 'mobility.tmp', 'mobility-ml.dat', 'mobility-ml.tmp', 'card-runtime.json', 'cswmap.ini',
             'hist503.ok', 'histimp.dat', 'archive/v502/history.dat', 'archive/v502/mobility.dat',

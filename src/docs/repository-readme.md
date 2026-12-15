@@ -6,6 +6,17 @@
 
 ## New in v@@VERSION@@
 
+| Phone controls · opt-in beta | HUD and map colours |
+| --- | --- |
+| ![Enable Phone, sync contacts, browse recent calls, save a favourite, dial, answer and switch to Phone only](src/docs/demo/phone-beta.gif) | ![Change the HUD accent, customise the map route colour, save the theme and compare routes](src/docs/demo/personalisation.gif) |
+| Turn on **Settings → Phone → Calls (beta)** to dial favourites, answer or decline calls and stay on the map. Use your phone for call audio. [Phone setup](src/docs/personalisation.md#phone-settings-beta) | **Map colours** follows your HUD theme by default. Choose **Original** for the previous map or edit nine colours for Day and Night in the car or Link. [Customise your theme](src/docs/personalisation.md#map-colours) |
+
+*The Phone demo uses simulated calls and contacts. Calls and contact sharing are separate options, both off by default. Some phones need you to select the handset or speaker manually.*
+
+## Other recent additions
+
+### Driving history on upgrade
+
 When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat archives existing driving logs and models once in `clio843/archive/v502/`. You can skip v5.0.3. Cards with no history skip the archive, and later updates leave new and restored journeys in place. With **Learn driving history** enabled, new drives start a fresh model. Your favourites, saved trips, pairing and settings stay in place.
 
 Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in the extracted ZIP to [restore journeys and optionally rebuild road pace](src/docs/updating.md#driving-history-after-upgrading). Link counts a drive once per road group.
@@ -13,9 +24,9 @@ Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in th
 | Weather and GPS on the driving map | Update the Carminat from ClioPlay Link |
 | --- | --- |
 | ![The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance](src/docs/demo/v225-gps-panel.gif) | ![Link starts a Bluetooth transfer and the Carminat verifies the update before asking for confirmation](src/docs/demo/v500-bluetooth-update.gif) |
-| Press the soft key on the **clock side** to open the panel. **Up** switches between Weather and GPS. **Down** changes the size. [Panel controls](src/README.md#gps-and-weather-panel) | While parked, tap **Car → Update over Bluetooth** in Link. Check the verified version and press **OK** on the car. [Setup and recovery](#update-from-your-phone) |
+| Press the soft key on the **clock side** to open the panel. **Up** cycles Weather, GPS and Phone when enabled. **Down** resizes Weather and GPS. [Panel controls](src/README.md#gps-and-weather-panel) | While parked, tap **Car → Update over Bluetooth** in Link. Check the verified version and press **OK** on the car. [Setup and recovery](#update-from-your-phone) |
 
-Use Bluetooth from a standard v5.0.2 installation with the updated launcher. Use the desktop SD updater for older installations.
+Standard v5.0.2 and v5.0.3 installations can update to v5.1.0 over Bluetooth. Link offers changes only when the installed files match, with a full download available. For older versions or the no-antialiasing build, use the desktop SD updater.
 
 *Weather and phone updates require Bluetooth. The update demo uses a simulated, accelerated transfer and an example version.*
 
@@ -56,11 +67,11 @@ The clips use simulated GPS and controlled history on real UK maps; the countdow
 
 ## Interface and driving previews
 
-See the custom palettes, motorway guidance, phone sync and route comparison on real UK maps. [More previews and capture notes](src/docs/demo/README.md)
+See motorway guidance, phone sync and route comparison on real UK maps. [More previews and capture notes](src/docs/demo/README.md)
 
-| Personalise the dashboard | Motorway signs and lane guidance |
+| Slowdown and ice warnings | Motorway signs and lane guidance |
 | --- | --- |
-| ![Explore six new presets, edit Night colours, save two themes and reload a custom palette](src/docs/demo/personalisation.gif) | ![Motorway signs and lane arrows around Manchester in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
+| ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) | ![Motorway signs and lane arrows around Manchester in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
 
 | Send a trip from your phone and sync to phone | Compare routes and manage stops |
 | --- | --- |
@@ -73,10 +84,6 @@ See the custom palettes, motorway guidance, phone sync and route comparison on r
 | Speed limits and camera alerts | Save a trip summary to your phone |
 | --- | --- |
 | ![Speed limit, camera and average-speed warnings in London](src/docs/demo/v227-camera-alerts.gif) | ![The shutdown countdown pauses while the phone scans the trip summary](src/docs/demo/v400-trip-summary.gif) |
-
-| Slowdown and ice warnings | Status and weather |
-| --- | --- |
-| ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) | ![The status bar shows GPS, Bluetooth, ice risk and route calculation](src/docs/demo/status-notifications.gif) |
 
 ## What you can do with ClioPlay
 
@@ -94,7 +101,7 @@ Historical traffic, familiar places and ETA adjustments work offline from your o
 
 ### Make it yours
 
-Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. **Edit colours** shows the palette you are editing on the clock and the underline beneath **Trip**. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
+Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. **HUD Colours** shows the palette you are editing on the clock and the underline beneath **Trip**. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
 
 **Settings → Display** saves Day and Night brightness and contrast separately.
 Adjust either mode directly; software shadow correction helps distinguish dark

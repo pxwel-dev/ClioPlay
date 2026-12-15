@@ -1,16 +1,20 @@
 # ClioPlay UI previews
 
-**v5.0.0:** Regenerated native captures reflecting Intelligent Navigation 2.0,
-unified Remote/Console controls, persistent slim ETA+, and the expandable
-Weather / GPS panel.
+## New in v5.1.0
 
-The v5.0.2 release retains the v5.0.0 captures with the default pill layout. The captures show the current Trips Preview controls. Press **OK** on
-a route choice to apply it, or press **MAP** or **BACK** to drive on the
-preselected route after starting a trip. The phone demo combines a live v5.0
-browser capture of ClioPlay Link with native Carminat frames. The provenance
-manifest records the inputs used for each GIF. The Personalisation clip
-demonstrates the expanded preset collection, Night appearance, colour
-editing and two saved themes. See the [Personalisation guide](../personalisation.md).
+| [Phone controls · opt-in beta](phone-beta.gif) | [HUD and map colours](personalisation.gif) |
+| --- | --- |
+| ![Contacts, favourites, recent calls and call controls](phone-beta.gif) | ![Night theme, custom route colour and saved theme](personalisation.gif) |
+
+The Phone walkthrough uses fictional contacts, simulated call states and the
+native key handlers. It checks dial, end, answer and Phone only requests.
+Calls are off by default. The phone handles voice audio.
+The Personalisation clip edits both palettes, saves the combined theme
+and opens three calculated routes. See the [setup guide](../personalisation.md).
+
+The remaining clips are retained from earlier releases. The Link demo
+combines a browser capture with native Carminat frames. The preview
+manifest lists the source frames for each clip.
 
 All native GIFs use a fixed Night theme and display live weather in the clock
 pill and Trips preview wherever applicable (hidden automatically in the
@@ -45,7 +49,6 @@ open a clip below to see it at full size.
 
 | Preview | What it shows |
 | --- | --- |
-| [Personalise the dashboard](personalisation.gif) | Explore Graphite, Apex, Viridian, Petrol, Voltage and Rally. Edit a Night accent, save two independent palettes, and reload one for Trips Preview. |
 | [Motorway signs and lane guidance](v400-navigation-lanes.gif) | Follow the M602 around Manchester in Night mode. Signs and lane arrows guide you through exits. Camera warnings take over the road-name area when needed. |
 | [Send a trip from your phone](v300-clioplay-link.gif) | Pair with the Connect QR, send a multi-stop trip, then use **Car → Sync from Car** to bring saved places and driving history back to the phone. |
 | [Compare routes and manage stops](v400-route-preview.gif) | Open **MAP** on a three-stop trip in Manchester, compare routes, open the itinerary and try **Avoid motorways**. |

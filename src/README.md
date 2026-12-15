@@ -104,7 +104,7 @@ preparation, use [BUILDING.md](BUILDING.md).
   visible. In Bluetooth control mode, Left and Right skip tracks, and OK toggles
   playback.
 - **Bluetooth and weather:** units without Bluetooth hardware (`hw_bluetooth=0`)
-  hide the Bluetooth menu, phone audio, phone destinations, the Weather panel and
+  hide Bluetooth and Phone settings, the Phone widget, phone audio, phone destinations, the Weather panel and
   all weather features. Equipped units retain phone connectivity and destination
   reception when another audio source suspends decoding. Track, playback and Link
   updates use AVRCP notifications when supported, with polling fallback. Playback
@@ -263,7 +263,11 @@ This applies to the remote and the physical console. Swapping the bottom
 pills has no effect on the keys. In Explore, left still zooms out and
 right zooms in. Keyboard and menu controls stay the same.
 
-The table below shows the default layout.
+**Settings → Phone** sits below Bluetooth. While parked, turn on **Auto-sync contacts** for your paired phone. Open **Contacts** or **Recent calls** and choose **Add to favourites**. Use **Favourites** to reorder or remove shortcuts. Only selected favourites persist on the card.
+
+Calls are off by default. Enable **Calls (beta)** to add Phone to the clock-side panel. **Up** cycles Weather, GPS and Phone. On Phone, **Down** scrolls and **OK** calls the selected favourite or operates the highlighted call action. Call audio stays on the handset if your phone supports that routing. [Phone setup and limitations](docs/personalisation.md#phone-settings-beta)
+
+The table below shows the default layout with Calls off.
 
 | Button | Driving map | Map browsing (Explore) | BT CTRL on the driving map |
 | --- | --- | --- | --- |
@@ -401,7 +405,7 @@ When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat
 
 To bring older journeys back, shut down fully, back up the card and run `python3 migrate_legacy_driving_history.py` from the extracted release folder on a computer. Select the SD card, choose **History** or **Full**, then **Preview** and **Apply**. Choose **Car → Sync from Car** in Link to refresh Driving Insights.
 
-ClioPlay 5.0.3 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
+ClioPlay 5.1.0 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
 
 Manage forecasts in **Link → Settings → Car → Weather**. The Carminat keeps its forecast display and local Intelligent Navigation settings.
 
@@ -471,7 +475,8 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Personalisation | Top pill order | Choose Status left or Clock left. The driving-map soft keys follow the top pills. | |
 | Personalisation | Bottom pill order | Toggle Speed left / Direction left. | |
 | Personalisation | Appearance profile | Switch presets or return to your last Custom palette. | Cycle presets. |
-| Personalisation | Edit colours | | Preview and adjust the Day or Night palette while parked. |
+| Personalisation | HUD Colours | | Preview and adjust the Day or Night palette while parked. |
+| Personalisation | Map colours | Match theme | Use the matching map, Original or a Custom Day and Night pair. |
 | Personalisation | Saved themes | Choose one of eight numbered slots. | Open the collection; Save palette, Load theme or Delete while parked. |
 | Navigation | Units | Cycle Auto, Metric and Imperial. | |
 | Navigation | Avoid motorways / tolls / ferries | Toggle avoidance. The MAP Options drawer exposes the same preferences. | |
@@ -496,7 +501,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 
 The release version is shown at the bottom of Settings.
 
-In **Personalisation**, choose one of ten built-in appearances or open **Edit colours** while parked.
+In **Personalisation**, choose one of ten built-in appearances or open **HUD Colours** while parked. Just below it, [Map colours](docs/personalisation.md#map-colours) lets you keep the original map, match your theme or customise nine colours for Day and Night.
 The sample clock and **Trip** underline show the selected Day or Night palette
 as you adjust it.
 Choose **Keep colours** to apply your edits. Open **Saved themes** to store up

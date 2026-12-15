@@ -354,7 +354,7 @@ static void apply_palette(int night){
   }
   for(int i=0;i<6;i++){road_colours[i]=road_palette[next][i];road_casing_colours[i]=road_casing_palette[next][i];}
   C_ROAD=road_colours[0];C_MAP_BG=map_canvas[next];
-  appearance_apply_roles();
+  appearance_apply_roles();map_apply_palette();
   if(changed)write_theme_state_raw(theme_resolved);
 }
 
@@ -479,7 +479,7 @@ static int fb_flush(void){long fd=s_open(FB_PATH,O_WRONLY_|O_CREAT_,0666);if(fd<
 #include "power_sleep.h"
 
 enum { THEME_DAY=0, THEME_NIGHT=1, THEME_AUTO=2 };
-struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,trip_summary,lane_guidance,fast_wake,sleep_timeout,bt_ctrl,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual,date_offset_days,weather_off,habitual_weather,habitual_epoch,right_pane,wx_hud_size,gps_hud_size;};
+struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,trip_summary,lane_guidance,fast_wake,sleep_timeout,bt_ctrl,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual,date_offset_days,weather_off,habitual_weather,habitual_epoch,right_pane,wx_hud_size,gps_hud_size,calls;};
 static struct Prefs pref={50,0,0,1,0,THEME_AUTO,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,1,1,1,0,1,1,1,0,0,0,1,1,0,SLEEP_TIMEOUT_DEFAULT_M,0,2,1,1,1,0,0,0,0,0,4,4};
 /* Independent migration marker; do not repurpose the packed Link settings.
  * The notice gates recording and history-derived assistance until acknowledged. */
@@ -494,6 +494,7 @@ static int pref_keyboard_language=-1;
 /* The TomTom hardware export is authoritative when present; unknown hardware
  * keeps Bluetooth visible when the hardware export is unavailable. */
 static int hw_bluetooth_enabled=1;
+static char book_peer[18];
 #ifdef HOST_TEST
 #define CLIO_HW_EXPORT_PATH CLIO_HOST_ROOT "proc/barcelona/export_hw_var"
 #else
@@ -508,10 +509,11 @@ static void hardware_load_bluetooth(void){
   char sep=*end;*end=0;char*p=line;
   while(*p==' '||*p=='\t')p++;
   if(starts(p,"export ")){p+=7;while(*p==' '||*p=='\t')p++;}
-  if(starts(p,"hw_bluetooth=")){
-   p+=13;while(*p==' '||*p=='\t'||*p=='\"'||*p=='\'')p++;
+  if(starts(p,"hw_bluetooth")){
+   p+=12;while(*p==32||*p==9)p++;
+   if(*p=='='){p++;while(*p==' '||*p=='\t'||*p=='\"'||*p=='\'')p++;
    if(*p=='0')hw_bluetooth_enabled=0;
-   else if(*p=='1')hw_bluetooth_enabled=1;
+   else if(*p=='1')hw_bluetooth_enabled=1;}
   }
   if(!sep)break;line=end+1;while(*line=='\r'||*line=='\n')line++;
  }
@@ -533,6 +535,7 @@ static void save_prefs(void);
 static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq)return;*eq++=0;
  /* Legacy head-unit consent cannot opt a phone in. Keep the epoch so an
   * old scan is invalid when Link enables this again. */
+ if(streq(ln,"bookpeer")){if(slen(eq)==17)copystr(book_peer,18,eq);return;}
  if(streq(ln,"habitualweatherlink")){pref.habitual_weather=streq(eq,"1");return;}
  if(streq(ln,"habitualepoch")){int v=atoi0(eq);pref.habitual_epoch=v>0?v:0;return;}
  if(streq(ln,"weatheroff")){pref.weather_off=streq(eq,"1");return;}
@@ -547,7 +550,7 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  if(streq(ln,"appearancecatalog")){appearance_catalog_seen=streq(eq,"1");return;}
  if(starts(ln,"appearanceslot")&&ln[14]>='1'&&ln[14]<='8'&&!ln[15]){
   struct Appearance p;
-  if(ap_from_hex(&p,eq)&&p.enabled){p.revision=0;appearance_library.slot[ln[14]-'1']=p;}
+  if(ap_from_hex(&p,eq)&&ap_present(&p)){p.revision=0;appearance_library.slot[ln[14]-'1']=p;}
   return;
  }
  if(streq(ln,"appearance")||streq(ln,"appearancecustom")){
@@ -565,6 +568,7 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"learnhistory"))pref.learn_history=v?1:0;
  else if(streq(ln,"destpredictions"))pref.destination_predictions=v?1:0;
  else if(streq(ln,"diversions"))pref.diversions=v?1:0;
+ else if(streq(ln,"phonecalls"))pref.calls=v==1;
  else if(streq(ln,"gpshud"))pref.gps_hud=v?1:0;
  else if(streq(ln,"rightpane"))pref.right_pane=v?1:0;
  else if(streq(ln,"wxsize"))pref.wx_hud_size=(v>=2&&v<=4)?v:4;
@@ -583,10 +587,10 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"tripsummary"))pref.trip_summary=v?1:0;
  else if(streq(ln,"laneguidance"))pref.lane_guidance=v?1:0;
  else if(streq(ln,"fastwake"))pref.fast_wake=v?1:0;}
-static void load_prefs(void){pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;pref.right_pane=0;pref.wx_hud_size=4;pref.gps_hud_size=4;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[4096],ln[128];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
+static void load_prefs(void){book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;pref.right_pane=0;pref.wx_hud_size=4;pref.gps_hud_size=4;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[4096],ln[192];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
  for(int m=0;m<2;m++)if(display_brightness[m]<0)display_brightness[m]=pref.bright;
  pref.bright=display_brightness[theme_resolved?1:0];
- if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}if(appearance.enabled&&appearance_preset_index()==AP_CUSTOM&&!appearance_custom.enabled)appearance_custom=appearance;if(!appearance_catalog_seen&&appearance_custom.enabled&&!appearance_library.slot[0].enabled)
+ if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}if(appearance.enabled&&appearance_preset_index()==AP_CUSTOM&&!appearance_custom.enabled)appearance_custom=appearance;if(!appearance_catalog_seen&&appearance_custom.enabled&&!ap_present(&appearance_library.slot[0]))
   (void)ap_library_save(&appearance_library,0,&appearance_custom);
  /* Legacy opt-in settings could not distinguish untouched defaults from
   * explicit opt-outs. Apply the new defaults once, but do not collect or
@@ -614,6 +618,8 @@ static void save_prefs(void){char b[4096];b[0]=0;appendstr(b,sizeof(b),"version=
  appendstr(b,sizeof(b),"\nlearnhistory=");append_int(b,sizeof(b),pref.learn_history);
  appendstr(b,sizeof(b),"\ndestpredictions=");append_int(b,sizeof(b),pref.destination_predictions);
  appendstr(b,sizeof(b),"\ndiversions=");append_int(b,sizeof(b),pref.diversions);
+ if(book_peer[0]){appendstr(b,sizeof(b),"\nbookpeer=");appendstr(b,sizeof(b),book_peer);}
+ appendstr(b,sizeof(b),"\nphonecalls=");append_int(b,sizeof(b),pref.calls);
  appendstr(b,sizeof(b),"\ngpshud=");append_int(b,sizeof(b),pref.gps_hud);
  appendstr(b,sizeof(b),"\nrightpane=");append_int(b,sizeof(b),pref.right_pane);
  appendstr(b,sizeof(b),"\nwxsize=");append_int(b,sizeof(b),(pref.wx_hud_size>=2&&pref.wx_hud_size<=4)?pref.wx_hud_size:4);
@@ -640,7 +646,7 @@ static void save_prefs(void){char b[4096];b[0]=0;appendstr(b,sizeof(b),"version=
   appendstr(b,sizeof(b),"\nappearancecustom=");appendstr(b,sizeof(b),themehex);
  }
  appendstr(b,sizeof(b),"\nappearancecatalog=1");
- for(int i=0;i<AP_LIBRARY_MAX;i++)if(appearance_library.slot[i].enabled){
+ for(int i=0;i<AP_LIBRARY_MAX;i++)if(ap_present(&appearance_library.slot[i])){
   ap_to_hex(&appearance_library.slot[i],themehex);
   appendstr(b,sizeof(b),"\nappearanceslot");append_int(b,sizeof(b),i+1);
   appendstr(b,sizeof(b),"=");appendstr(b,sizeof(b),themehex);
@@ -4535,7 +4541,7 @@ struct PhoneDestination {
  u16 seq;
  s32 lat,lon,b;
  u32 a,c;
- char hex[85];
+ char hex[AP_HEX+1];
  char name[161];
 };
 static struct PhoneDestination phone_dest;static int phone_seq_seen_valid=0;static u16 phone_seq_seen=0;
@@ -4571,6 +4577,7 @@ static u32 ni_favourite_serial;
 static struct MobPoint ni_favourite_point;
 #include "trip_plan.h"
 #include "route_prediction.h"
+#include "call_ui.h"
 #include "hud.h"
 static int crop_label_hits_hud(int x0,int y0,int x1,int y1){
   static const u8 cards[]={HC_CLOCK,HC_SPEED,HC_ROAD,HC_TURN,HC_TURN_NEXT};
@@ -4865,7 +4872,7 @@ static void poll_phone_destination(void){
  long n=s_read((int)fd,b,sizeof(b)-1);s_close((int)fd);if(n<=0)return;b[n]=0;
  int have_seq=0,have_action=0,have_lat=0,have_lon=0;
  int seqi=0;u8 ver=2;char action=0,sub=0;s32 lat=0,lon=0,bv=0;u32 av=0,cv=0;
- char hex[85]="",name[161];copystr(name,sizeof(name),"PHONE DESTINATION");
+ char hex[AP_HEX+1]="",name[161];copystr(name,sizeof(name),"PHONE DESTINATION");
  char*ln=b;
  for(long i=0;i<=n;i++){
   if(b[i]=='\r'||b[i]=='\n'||b[i]==0){
@@ -5506,6 +5513,7 @@ static int theme_time_part;
 static const char* setting_names[]={"Brightness","Theme","Units","Auto zoom","Camera alerts","Clock","Debug log","Language","Day starts","Night starts","Top pill order","Bottom pill order","Learn driving history","Destination suggestions","Intelligent diversions","Clear driving history","Navigation chimes","Auto schedule","Headlight night","Avoid motorways","Avoid tolls","Avoid ferries","Trip summary","Lane guidance","Fast wake","Sleep timeout","Appearance profile","Edit palette","Colour role","Red","Green","Blue"};
 static const char* units_value(void){return pref.units==1?ui_tr("Metric"):pref.units==2?ui_tr("Imperial"):ui_tr("Auto");}
 #include "appearance-settings.h"
+#include "map_editor.h"
 
 /* Four explicit local calibration settings. The original ordinary ID 0 is
  * retained as the historical row identifier; the sheet owns selection. */
@@ -5714,7 +5722,9 @@ static enum UpdateState update_state;
 #include "trip_summary.h"
 #include "live_weather.h"
 #include "lane_guidance.h"
+static void call_draw(struct HudBox b);
 #include "gps_panel.h"
+#include "call_widget.h"
 #include "nav_actions.h"
 
 /* A stationary RMC observation window, independent of mobility recording.
@@ -5865,7 +5875,12 @@ if(screen==SCR_MAP){
   }
   if(code==(pref.top_swap?K_ESC:K_SR)){gps_hud_toggle();return;}
   if(code==K_UP){
-    if(pref.gps_hud&&hw_bluetooth_enabled){pref.right_pane=!pref.right_pane;prefs_mark_dirty();render_background_dirty=1;}
+    if((pref.gps_hud||call_show)&&hw_bluetooth_enabled){
+      call_auto=call_actions=call_row=call_hidden=0;
+      if(call_show){call_show=0;pref.gps_hud=1;pref.right_pane=0;}
+      else if(pref.calls&&pref.right_pane){call_show=1;call_guard=hud_now_ms();}
+      else pref.right_pane=!pref.right_pane;
+      prefs_mark_dirty();render_background_dirty=1;}
     return;
   }
   if(code==K_DOWN){
@@ -5942,6 +5957,7 @@ static void key_handle(int code){
  if(modal==MOD_NONE&&(code==K_MENU||screen!=SCR_MAP)){
   keydiag(code);if(code==K_MENU&&screen==SCR_MAP){menu_open(P_SETTINGS,0,hud_now_ms());}else menu_dispatch(code,hud_now_ms());return;
  }
+ if(screen==SCR_MAP&&modal==MOD_NONE&&!freecam&&!rp_active&&call_key(code,hud_now_ms()))return;
  if(screen==SCR_MAP&&modal==MOD_NONE&&!freecam&&phone_undo_active(hud_now_ms())){
   if(code==K_BACK){
    trip=phone_undo_trip;phone_undo_clear();
@@ -6363,7 +6379,7 @@ static void run(void){
   vehicle_init();
   memzero(&gps,sizeof(gps));gps.hour=-1;gps.min=0;
   memzero(&car,sizeof(car));memzero(&af,sizeof(af));memzero(&roadctx,sizeof(roadctx));
-  load_prefs();
+  hardware_load_bluetooth();load_prefs();call_configure();directory_request(0,started);
   load_last_fix();
   (void)forecast_load();
   seed_boot_theme();
@@ -6384,7 +6400,6 @@ static void run(void){
   startup_load_navigation();
 
   if(!pref.debug)remove_stale_logs();
-  hardware_load_bluetooth();
   forecast_query_service();
   bt_name_cache_load();
   s_unlink(BT_CMD_PATH);s_unlink(BT_NAV_PATH);
@@ -6441,7 +6456,7 @@ static void run(void){
         vehicle_can.user_off_edge=0;
         if(!ts_active&&!ts_standby_shown&&pref.trip_summary&&ts_live_meaningful()){shutdown_flush_all(now);(void)ts_open(TS_STANDBY,now);}
       }
-      if((tick%5)==0)bt_poll_status();
+      if((tick%5)==0){bt_poll_status();call_poll(now);directory_poll(now);}
       runtime_route_context(tick);
       if(ts_active){
         int onoff_now=power_edge;

@@ -1,0 +1,103 @@
+/* Match the clock divider's 8 px inset. All selectable rows share the
+ * menu tile, and use the same bounds for both fill and glyph centring. */
+enum {CALL_INSET=8,CALL_BOTTOM=GPS_HUD_FULL_H-CALL_INSET};
+static void call_text(int x,int y,int w,int h,int face,const char*text,u16 colour){
+ while(face&&(width(text,face)>w||ink_bounds(text,face)->h>h-2))face--;
+ box_text(x,y,w,h,face,text,colour);
+}
+static void call_item(struct HudBox b,int index,int count,const char*name,int selected){
+ int h=count==3?22:26,gap=count==3?3:4;
+ int top=CALL_BOTTOM-count*h-(count-1)*gap;
+ if(count==1)top=(46+CALL_BOTTOM-h)/2;
+ int x=b.x+CALL_INSET,y=b.y+top+index*(h+gap),w=b.w-2*CALL_INSET;
+ menu_tile(x,y,w,h,selected,hud_ink_alpha);
+ call_text(x+5,y,w-10,h,1,name,selected?C_ACTIVE_TEXT:C_WHITE);
+}
+static void call_meters(struct HudBox b){
+ /* Two 22 px columns, each centred vertically on the elapsed time. */
+ int x=b.x+14,y=b.y+77;
+ if(handset.signal>=0&&handset.signal<=5)for(int i=0;i<5;i++){
+  int height=4+2*i;
+  hud_rect_ink(x+1+i*4,y+6-height,3,height,i<handset.signal?C_CYAN:C_BORDER);
+ }
+ if(handset.battery>=0&&handset.battery<=5){
+  x=b.x+b.w-14-22;
+  round_rect(x,y-5,20,10,2,C_BORDER,15);
+  hud_rect_ink(x+20,y-2,2,4,C_BORDER);
+  for(int i=0;i<handset.battery;i++)hud_rect_ink(x+3+i*3,y-3,2,6,C_CYAN);
+ }
+}
+static void call_draw(struct HudBox b){
+ if(b.h<GPS_HUD_FULL_H||b.w<GPS_HUD_W)return;
+ int state=handset.state,x=b.x+CALL_INSET,y=b.y,w=b.w-2*CALL_INSET;
+ const char*label=handset.failed?ui_tr("Call failed"):handset.busy?"...":call_label();
+ if(state<CALL_IDLE){
+  call_text(x,y+51,w,22,2,ui_tr("Calls (beta)"),C_WHITE);
+  call_text(x,y+77,w,18,1,label,C_MUTED);return;
+ }
+ if(state==CALL_IDLE){
+  int count=contact_count>3?3:contact_count;
+  int header=count==3?18:34;
+  call_text(x,y+28,w,header,0,label,C_CYAN);
+  if(!count){call_text(x,y+62,w,26,1,ui_tr("Settings > Phone"),C_MUTED);return;}
+  int first=contact_index>0?contact_index-1:0;
+  if(first+count>contact_count)first=contact_count-count;
+  for(int i=0;i<count;i++)call_item(b,i,count,contacts[first+i].name,first+i==contact_index);
+  if(contact_count>count){
+   int thumb=udiv32(72u*count,contact_count);
+   int offset=udiv32((72u-thumb)*first,contact_count-count);
+   int rail=ui_language_rtl()?b.x+3:b.x+b.w-5;
+   hud_rect_ink(rail,y+46,2,72,C_BORDER);
+   hud_rect_ink(rail,y+46+offset,2,thumb,C_CYAN);
+  }
+  return;
+ }
+ const char*who=phone_lookup(handset.number);
+ int rows=call_actions&&state!=CALL_MULTI?3:2;
+ call_text(x,y+28,w,call_actions&&rows==2?34:18,1,who,C_WHITE);
+ if(call_actions){
+  call_item(b,0,rows,ui_tr("Back"),call_row==0);
+  call_item(b,1,rows,ui_tr("Phone only"),call_row==1);
+  if(rows==3)call_item(b,2,rows,ui_tr("End call"),call_row==2);
+  return;
+ }
+ call_text(x,y+46,w,16,0,label,C_CYAN);
+ if(state==CALL_RING){
+  call_item(b,0,2,ui_tr("Answer"),!call_row);
+  call_item(b,1,2,ui_tr("Decline"),call_row);return;
+ }
+ char duration[16]="...";
+ if(state==CALL_ACTIVE)call_time(duration);
+ call_text(x+31,y+62,w-62,30,3,duration,C_WHITE);
+ call_meters(b);
+ menu_tile(x,y+94,w,24,0,hud_ink_alpha);
+ call_text(x+5,y+94,w-10,24,1,ui_tr("OK: Actions"),C_MUTED);
+}
+static int call_key(int code,u32 now){
+ if(!hw_bluetooth_enabled||!call_show)return 0;
+ if(code==K_BACK){
+  if(call_actions)call_actions=call_row=0;
+  else gps_hud_toggle();
+  call_serial++;return 1;
+ }
+ if(code!=K_DOWN&&code!=K_ROTCW&&code!=K_ROTCCW&&code!=K_ENTER)return 0;
+ if(gps_hud_mode()!=GPS_HUD_FULL)return 1;
+ int state=handset.state;
+ if(code!=K_ENTER){
+  int count=state==CALL_RING?2:call_actions?(state==CALL_MULTI?2:3):state==CALL_IDLE?contact_count:0;
+  int*row=state==CALL_IDLE?&contact_index:&call_row;
+  if(count){*row+=code==K_ROTCCW?-1:1;if(*row<0)*row=count-1;if(*row>=count)*row=0;call_serial++;}
+  return 1;
+ }
+ if(now-call_guard<400||handset.busy||(call_pending&&now-call_pending<1800)||now-handset.stamp>2200)return 1;
+ struct CallRequest r={now,handset.token,0,{0}};
+ if(state==CALL_IDLE&&contact_count){
+  r.action=CALL_START;copystr(r.number,sizeof(r.number),contacts[contact_index].number);
+ }else if(state==CALL_RING)r.action=call_row?CALL_END:CALL_ANSWER;
+ else if(state>=CALL_DIAL){
+  if(!call_actions||!call_row){call_actions=!call_actions;call_row=0;call_serial++;return 1;}
+  r.action=call_row==1?CALL_RELEASE:CALL_END;
+ }
+ if(r.action&&call_write(CALL_REQUEST ".new",CALL_REQUEST,&r,sizeof(r)))call_pending=now;
+ return 1;
+}

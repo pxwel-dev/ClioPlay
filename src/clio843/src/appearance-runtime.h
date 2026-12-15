@@ -29,3 +29,20 @@ static u16 map_label_primary(void){return theme_resolved?0xf7bf:0x1146;}
 static u16 map_label_muted(void){return theme_resolved?0x9d76:0x534e;}
 static u16 map_label_accent(void){return theme_resolved?0x64ff:0x039b;}
 static int appearance_preset_index(void){return ap_match_preset(&appearance);}
+
+/* Resolve once when applying a profile. The six existing coverage planes,
+ * zoom thresholds, route alternatives and warning colours stay independent. */
+static void map_apply_palette(void){
+ int m=theme_resolved;
+ if(appearance.map.mode==MP_ORIGINAL||(!appearance.enabled&&appearance.map.mode==MP_MATCH))return;
+ u16 v[MP_ROLES];mp_resolve(&appearance,m,v);
+ C_MAP_BG=v[MP_LAND];C_WATER=v[MP_WATER];C_GREEN=v[MP_GREEN];
+ C_CAR=v[MP_CAR];C_ROUTE=v[MP_ROUTE];
+ C_ROUTE_CASING=ap_lum(C_ROUTE)>3000?AP_RGB(22,24,35):AP_RGB(255,250,241);
+ for(int i=0;i<6;i++){
+  road_colours[i]=i==5?v[MP_MOTORWAY]:i==4?v[MP_MAJOR]:
+   ap_mix(v[MP_MINOR],m?v[MP_MAJOR]:65535,16-i*3);
+  road_casing_colours[i]=i<4?v[MP_OUTLINE]:ap_mix(v[MP_OUTLINE],road_colours[i],12);
+ }
+ C_ROAD=road_colours[0];
+}

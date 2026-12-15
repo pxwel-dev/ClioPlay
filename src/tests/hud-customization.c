@@ -48,6 +48,7 @@ static void test_hardware(void){
  pref.cameras=3;char b[96];assert(streq(setting_value(4,b),ui_tr("Visual")));
  pref.cameras=2;assert(streq(setting_value(4,b),ui_tr("Visual")));
  settings_key(4,K_RIGHT);assert(pref.cameras<2);
+ hardware_file(" export hw_bluetooth = 0\n");hw_bluetooth_enabled=1;hardware_load_bluetooth();assert(!hw_bluetooth_enabled);
  hardware_file("  export hw_bluetooth='1'\n");
  hardware_load_bluetooth();assert(hw_bluetooth_enabled);
  /* With Bluetooth hardware enabled, Weather <-> GPS switching and live weather icons are available. */
@@ -60,7 +61,7 @@ static void test_hardware(void){
  key_handle(K_DOWN);assert(pref.gps_hud&&pref.gps_hud_size==GPS_HUD_MEDIUM&&pref.wx_hud_size==GPS_HUD_FULL);
  key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==0&&gps_hud_mode()==GPS_HUD_FULL);
  key_handle(K_SR);assert(!pref.gps_hud);lw_reset();
- menu_open(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==SETTINGS_GROUP_COUNT+1);
+ menu_open(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==SETTINGS_GROUP_COUNT+2);
  key_handle(K_ENTER);assert(sheet_page==P_PHONE);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
 }

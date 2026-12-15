@@ -77,6 +77,8 @@
 /src/docs/next-release/*
 !/src/docs/next-release/hardware-trial.md
 /src/clio843/prefs.ini
+**/[Pp][Hh][Oo][Nn][Ee].[Tt][Xx][Tt]
+**/[Pp][Hh][Oo][Nn][Ee].[Tt][Mm][Pp]
 /src/clio843/routing-status.txt
 # Proprietary outputs, even if imported into a runtime tree locally
 **/ttsystem

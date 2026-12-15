@@ -349,7 +349,7 @@ struct NavPacket {
  u16 seq;
  s32 lat,lon,b;
  u32 a,c;
- char hex[85];
+ char hex[159];
 };
 static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
  if(!t||!out)return 0;memzero(out,sizeof(*out));
@@ -400,7 +400,7 @@ static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
  }
  if(act=='P'||act=='A'){
   int len=(int)(fe[2]-fs[2]);
-  int ok_len=act=='P'?(len==24||len==26||len==38):(len==84);
+  int ok_len=act=='P'?(len==24||len==26||len==38):(len==84||len==158);
   if(nf!=5||!ok_len)return 0;
   for(int i=0;i<len;i++){
    int h=hexval0(fs[2][i]);if(h<0)return 0;
@@ -1027,6 +1027,7 @@ static void nav_note_real_playback(int playing,u32 now){
  if(playing){real_media_was_playing=1;real_media_playing_at=now;nav_resume_music=0;}
  else if(!nav_ack_pending&&(!nav_last_activity_ms||(s32)(now-nav_last_activity_ms)>2500)){real_media_was_playing=0;}
 }
+static int hf_call_busy;
 static void nav_ack_service(u32 now){
  if(nav_ack_pending){
   if((s32)(now-nav_ack_deadline)>=0){
@@ -1064,7 +1065,7 @@ static void nav_ack_service(u32 now){
   }
  }
  if(nav_weather_active&&(s32)(now-nav_weather_until)>=0){nav_weather_active=0;nav_weather_until=0;}
- if(nav_resume_music&&!nav_weather_active&&!nav_ack_pending&&(!nav_fenced||((s32)(now-nav_fence_until)>=0&&(!av_started||!alert_last_media||now-alert_last_media>1500u)))&&avrcp_state==2&&(s32)(now-nav_last_activity_ms)>=900){
+ if(!hf_call_busy&&nav_resume_music&&!nav_weather_active&&!nav_ack_pending&&(!nav_fenced||((s32)(now-nav_fence_until)>=0&&(!av_started||!alert_last_media||now-alert_last_media>1500u)))&&avrcp_state==2&&(s32)(now-nav_last_activity_ms)>=900){
   if(!av_started||!meta_playing){
    avrcp_passthrough(0x44);
    bt_log_append("NAV SMART MUSIC RESUME\n");
@@ -1161,7 +1162,9 @@ static void auto_boot_service(u32 tick){
 }
 static void session_close(int keep_status){snd_close();avrcp_close();avrcp_delay_ticks=-1;reconnect_profile_ticks=-1;reconnect_wait_ticks=-1;if(mediafd>=0)s_close(mediafd);if(sigfd>=0)s_close(sigfd);mediafd=sigfd=-1;av_reset_stream();live_peer_valid=0;meta_connected=0;meta_playing=0;nav_ack_pending=0;nav_fenced=nav_replay_armed=nav_legacy_replays=nav_marker_seen=0;nav_fence_until=0;nav_resume_music=0;real_media_was_playing=0;nav_qr_active=0;nav_qr_until=0;nav_weather_active=0;nav_weather_until=0;if(saved_peer_valid)meta_device_set_addr(saved_peer);else meta_device_addr[0]=meta_device[0]=0;meta_dirty=1;if(!keep_status)status_set("BT WAIT PHONE");}
 static int shutdown_requested(void){return auto_path_exists(SHUTDOWN_PATH);}
+#include "call_transport.h"
 static void audio_shutdown_cleanup(void){
+ pb_clear();hf_close();s_unlink(CALL_STATUS);s_unlink(CALL_REQUEST);
  session_close(1);
  if(avr_sdpfd>=0){s_close(avr_sdpfd);avr_sdpfd=-1;}
  if(ctrllistenfd>=0){s_close(ctrllistenfd);ctrllistenfd=-1;}
@@ -1237,6 +1240,8 @@ static void serve(void){
     avrcp_delay_ticks=audio_countdown(avrcp_delay_ticks,steps);
     if(hci_pair_ticks>0){hci_pair_ticks=audio_countdown(hci_pair_ticks,steps);if(hci_pair_ticks==0&&hci_pair_armed){hci_pair_armed=0;hci_log("HCI PAIR/RECONNECT WINDOW EXPIRED",0,-1);pairing_policy_finish();}}
     process_command();
+    call_service(now);pb_service(now);
+    hf_call_busy=hf.status.state>=CALL_RING||hf.status.busy;
     auto_boot_service(tick);
     if(reconnect_profile_ticks==0&&!manual_block&&saved_peer_valid&&!meta_connected){avrcp_open(tick);if(avrcp_state==2){reconnect_profile_ticks=-1;}else if(avrcp_state==1){reconnect_profile_ticks=-1;hci_log("AVRCP RECONNECT PROFILE PENDING",saved_peer,-1);}else reconnect_profile_ticks=20;}
     if(reconnect_wait_ticks==0&&!meta_connected){

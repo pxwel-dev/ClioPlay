@@ -128,7 +128,7 @@ POPUPS_LAYOUT_SAMPLES = sorted({at+step for at,_ in POPUPS_LAYOUT_EVENTS for ste
 V216_COORDINATES_EVENTS = ((0, 'clear_trip();key_handle(K_MAP);'), (800, 'key_handle(K_LEFT);key_handle(K_ENTER);assert(rp_drawer==RP_DRAWER_MORE);key_handle(K_ENTER);assert(sheet_page==P_COORD);'), (1400, 'coordinates.focus=4;key_handle(K_ENTER);'), (1650, 'coordinates.focus=2;key_handle(K_ENTER);'), (1900, 'coordinates.focus=COORD_DOT;key_handle(K_ENTER);'), (2150, 'coordinates.focus=3;key_handle(K_ENTER);'), (2400, 'coordinates.focus=6;key_handle(K_ENTER);'), (3000, 'key_handle(K_SR);assert(coordinates.step==COORD_LON);'), (3600, 'coordinates.focus=COORD_SIGN;key_handle(K_ENTER);'), (3800, 'coordinates.focus=1;key_handle(K_ENTER);'), (4000, 'coordinates.focus=COORD_DOT;key_handle(K_ENTER);'), (4200, 'coordinates.focus=1;key_handle(K_ENTER);'), (4600, 'key_handle(K_ESC);assert(streq(coordinates.value[1],"-2."));'), (5100, 'coordinates.focus=COORD_NEXT;key_handle(K_ENTER);assert(coordinates.error&&coordinates.step==COORD_LON);'), (6500, 'coordinates.focus=1;key_handle(K_ENTER);'), (7100, 'key_handle(K_SR);assert(coordinates.step==COORD_LAT);'), (7900, 'coordinates.focus=COORD_NEXT;key_handle(K_ENTER);assert(sheet_page==P_NAME);'), (9600, 'pk_focus=PK_SAVE;key_handle(K_ENTER);assert(sheet_page==P_REVIEW);'))
 V216_COORDINATES_SAMPLES = sorted({at+step for at,_ in V216_COORDINATES_EVENTS for step in TWEEN_STEPS} | {11100})
 V216_HUD_SETTINGS_EVENTS = (
-    (0, 'gps.mph10=0;ap_reset(&appearance_custom);ap_preset(&appearance,0);apply_palette(theme_resolved);menu_open(P_SETTINGS,1+settings_has_bt(),hud_now_ms());'),
+    (0, 'gps.mph10=0;ap_reset(&appearance_custom);ap_preset(&appearance,0);apply_palette(theme_resolved);menu_open(P_SETTINGS,1+settings_first_group(),hud_now_ms());'),
     (700, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&settings_row(sheet_page,sheet_focus)==26);'),
     (1450, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_GLACIER);'),
     (2550, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_AMBER);'),
@@ -143,31 +143,69 @@ V216_HUD_SETTINGS_EVENTS = (
 )
 V216_HUD_SETTINGS_SAMPLES = sorted({at+step for at,_ in V216_HUD_SETTINGS_EVENTS for step in TWEEN_STEPS} | {9900})
 PERSONALISATION_EVENTS = (
-    (700, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'),
-    (1200, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_GRAPHITE);'),
-    (1900, 'assert(theme_resolved==1&&appearance_preset_index()==AP_GRAPHITE);'),
-    (2700, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_APEX);'),
-    (3500, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_VIRIDIAN);'),
-    (4300, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_PETROL);'),
-    (5100, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_VOLTAGE);'),
-    (5900, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_RALLY);'),
-    (6600, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==1);'),
-    (7200, 'assert(appearance_edit_mode==1&&theme_resolved==1);'),
-    (7800, 'key_handle(K_DOWN);for(int i=0;i<AP_ACCENT;i++)key_handle(K_RIGHT);key_handle(K_DOWN);assert(appearance_edit_role==AP_ACCENT&&appearance_edit_mode==1&&settings_row(sheet_page,sheet_focus)==29);for(int i=0;i<5;i++)key_handle(K_LEFT);assert(ap_valid(&appearance_draft)&&!ap_equal(&appearance_draft,&appearance));'),
-    (8500, 'key_handle(K_UP);key_handle(K_UP);key_handle(K_UP);assert(settings_row(sheet_page,sheet_focus)==AP_KEEP_COLOURS);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM);'),
-    (9200, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_SAVED_THEMES);key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&appearance_slot==0);'),
-    (9800, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_SLOT_SAVE);key_handle(K_ENTER);assert(prefs_last_write_ok&&appearance_library.slot[0].enabled&&ap_equal(&appearance_library.slot[0],&appearance));'),
-    (10700, 'key_handle(K_BACK);for(int i=0;i<4;i++)key_handle(K_UP);assert(settings_row(sheet_page,sheet_focus)==26);for(int i=0;i<5;i++)key_handle(K_RIGHT);assert(appearance_preset_index()==AP_GRAPHITE);'),
-    (11400, 'for(int i=0;i<4;i++)key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES);key_handle(K_RIGHT);assert(appearance_slot==1&&!appearance_library.slot[1].enabled);key_handle(K_DOWN);key_handle(K_ENTER);assert(prefs_last_write_ok&&appearance_library.slot[1].enabled&&ap_equal(&appearance_library.slot[1],&appearance)&&!ap_equal(&appearance_library.slot[0],&appearance_library.slot[1]));'),
-    (12200, 'key_handle(K_UP);key_handle(K_LEFT);assert(appearance_slot==0);key_handle(K_DOWN);key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==AP_SLOT_LOAD);key_handle(K_ENTER);assert(ap_equal(&appearance_library.slot[0],&appearance)&&appearance_library.slot[1].enabled&&appearance_preset_index()==AP_CUSTOM);'),
-    (13100, 'key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);if(route_status==R_READY)hud_pulse_at(&hud_navigation,HUD_JOURNEY,hud_now_ms(),4200);'),
-    (13800, 'preview_v400_open_route_preview();assert(rp_count>=3&&appearance_preset_index()==AP_CUSTOM);'),
+    (500, 'key_handle(K_MENU);for(int i=0;i<1+settings_first_group();i++)key_handle(K_DOWN);'),
+    (1050, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD);'),
+    (1800, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_APEX);'),
+    (2600, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_VIRIDIAN);'),
+    (3400, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_PETROL);'),
+    (4200, 'for(int i=0;i<3;i++)key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS);'),
+    (5000, 'key_handle(K_DOWN);for(int i=0;i<AP_ACCENT;i++)key_handle(K_RIGHT);key_handle(K_DOWN);'),
+    (5700, 'for(int i=0;i<6;i++)key_handle(K_LEFT);assert(!ap_equal(&appearance_draft,&appearance));'),
+    (6400, 'for(int i=0;i<3;i++)key_handle(K_UP);key_handle(K_ENTER);assert(appearance_preset_index()==AP_CUSTOM);key_handle(K_DOWN);'),
+    (7150, 'key_handle(K_ENTER);assert(sheet_page==P_SET_MAP&&appearance_edit_mode==1);'),
+    (7950, 'key_handle(K_RIGHT);assert(appearance_draft.map.mode==MP_ORIGINAL);'),
+    (8600, 'key_handle(K_RIGHT);assert(appearance_draft.map.mode==MP_CUSTOM);'),
+    (9300, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_LEFT);key_handle(K_LEFT);assert(appearance_edit_role==MP_ROUTE);'),
+    (10000, 'key_handle(K_DOWN);key_handle(K_DOWN);for(int i=0;i<25;i++)key_handle(K_RIGHT);'),
+    (10750, 'for(int i=0;i<3;i++)key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==MAP_KEEP);'),
+    (11400, 'key_handle(K_ENTER);assert(appearance.map.mode==MP_CUSTOM&&C_ROUTE==appearance.map.color[1][MP_ROUTE]);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES);'),
+    (12150, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(prefs_last_write_ok&&ap_equal(&appearance_library.slot[0],&appearance));'),
+    (13000, 'key_handle(K_MAP);assert(sheet_page==P_CLOSED);'),
+    (13800, 'preview_v400_open_route_preview();assert(rp_count>=3);'),
 )
-PERSONALISATION_SAMPLES = sorted({0, 14550, 14800} |
+PERSONALISATION_SAMPLES = sorted({0,14550,14800} |
     {at+step for at,_ in PERSONALISATION_EVENTS for step in TWEEN_STEPS} |
     {13800+step for step in EXPLORE_SAMPLES})
 
-V216_BLUETOOTH_HIDDEN_EVENTS = ((0, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==6);'), (2200, 'hw_bluetooth_enabled=0;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==5);'), (4400, 'key_handle(K_ENTER);assert(sheet_page==P_SET_DISPLAY);'), (6600, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'), (7500, 'hw_bluetooth_enabled=1;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==6);'), (8500, 'key_handle(K_ENTER);assert(sheet_page==P_PHONE);'))
+# Feed synthetic phone responses only. All selections and requests use the real key handlers.
+PHONE_BETA_EVENTS = (
+    (500, 'key_handle(K_MENU);key_handle(K_DOWN);'),
+    (1200, 'key_handle(K_ENTER);assert(sheet_page==P_TELEPHONE&&!pref.calls);'),
+    (2150, 'key_handle(K_ENTER);assert(pref.calls);demo_handset(CALL_IDLE,0,0);'),
+    (2900, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(directory_enabled());'),
+    (3700, 'demo_directory();'),
+    (4450, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_CALL_LOG);demo_recents();'),
+    (5850, 'key_handle(K_BACK);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_DIRECTORY);'),
+    (6750, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_PHONE_ENTRY);'),
+    (7950, 'key_handle(K_ENTER);assert(contact_count==3);'),
+    (8650, 'key_handle(K_BACK);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SPEED_DIAL);'),
+    (9600, 'key_handle(K_RIGHT);assert(sheet_focus==1);'),
+    (10500, 'key_handle(K_MAP);demo_handset(CALL_IDLE,0,0);key_handle(K_SR);'),
+    (11200, 'key_handle(K_UP);'),
+    (11800, 'key_handle(K_UP);assert(call_show);'),
+    (12800, 'key_handle(K_DOWN);assert(contact_index==1);'),
+    (13700, 'demo_handset(CALL_IDLE,0,0);demo_request(CALL_START);demo_handset(CALL_DIAL,1,0);'),
+    (15000, 'demo_handset(CALL_ACTIVE,1,0);'),
+    (16000, 'demo_handset(CALL_ACTIVE,1,1);key_handle(K_SR);assert(!call_show);'),
+    (16900, 'key_handle(K_SR);assert(call_show);demo_handset(CALL_ACTIVE,1,2);'),
+    (17900, 'demo_handset(CALL_ACTIVE,1,3);key_handle(K_ENTER);assert(call_actions);'),
+    (18800, 'key_handle(K_DOWN);key_handle(K_DOWN);assert(call_row==2);'),
+    (19700, 'demo_request(CALL_END);demo_handset(CALL_IDLE,0,0);key_handle(K_SR);'),
+    (20800, 'demo_handset(CALL_RING,2,0);assert(call_auto);'),
+    (22100, 'key_handle(K_DOWN);assert(call_row==1);'),
+    (22900, 'key_handle(K_DOWN);demo_handset(CALL_RING,2,0);assert(!call_row);'),
+    (23700, 'demo_request(CALL_ANSWER);demo_handset(CALL_ACTIVE,2,0);'),
+    (24500, 'demo_handset(CALL_ACTIVE,2,1);key_handle(K_SR);'),
+    (25100, 'key_handle(K_SR);assert(call_show);'),
+    (25700, 'demo_handset(CALL_ACTIVE,2,2);key_handle(K_ENTER);key_handle(K_DOWN);assert(call_actions&&call_row==1);'),
+    (27000, 'demo_request(CALL_RELEASE);demo_handset(CALL_RELEASED,2,0);'),
+    (28500, 'key_handle(K_SR);'),
+)
+PHONE_BETA_EVENTS = tuple((at, f'gps.sec={at//1000};gps_gst_ms=s_now_ms();'+action)
+                          for at,action in PHONE_BETA_EVENTS)
+PHONE_BETA_SAMPLES = sorted({0,29200} | {at+step for at,_ in PHONE_BETA_EVENTS for step in TWEEN_STEPS})
+
+V216_BLUETOOTH_HIDDEN_EVENTS = ((0, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==7);'), (2200, 'hw_bluetooth_enabled=0;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==5);'), (4400, 'key_handle(K_ENTER);assert(sheet_page==P_SET_DISPLAY);'), (6600, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'), (7500, 'hw_bluetooth_enabled=1;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==7);'), (8500, 'key_handle(K_ENTER);assert(sheet_page==P_PHONE);'))
 V216_BLUETOOTH_HIDDEN_SAMPLES = sorted({at+step for at,_ in V216_BLUETOOTH_HIDDEN_EVENTS for step in TWEEN_STEPS} | {9500})
 # Keep Add stop enabled so the footer can show both wrap directions.
 ITINERARY_SETUP = 'for(int i=trip.count;i<TRIP_MAX_TARGETS-1;i++){char name[32];snprintf(name,sizeof(name),"Stop %d",i);assert(trip_itinerary_add(trip_itinerary()->count-1,name,5348000+i*100,-224200-i*100)>=0);}rp_open_itinerary(0,hud_now_ms());'
@@ -653,7 +691,7 @@ def modern_menus():
         add('Menu sheets',name,title,{'P_HOME':'menu_open(P_HOME,0,hud_now_ms());', 'P_PHONE':'key_handle(K_MENU);key_handle(K_ENTER);assert(sheet_page==P_PHONE);', 'P_SETTINGS':'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'}[page])
     key('Menu sheets','full-add-disabled','Full itinerary: add-stop limit','full_itinerary();rp_open_itinerary(TRIP_MAX_TARGETS,hud_now_ms());rp_trip_footer_focus=0;','key_handle(K_ENTER);','assert(trip_itinerary()->count==TRIP_MAX_TARGETS&&rp_drawer==RP_DRAWER_TRIP);')
     for group,title in enumerate(('Display','Personalisation','Navigation','Intelligent Navigation','System')):
-        key('Menu sheets',f'settings-category-{group}',title,f'menu_open(P_SETTINGS,{group}+settings_has_bt(),hud_now_ms());','key_handle(K_ENTER);',f'assert(sheet_page==P_SET_DISPLAY+{group});')
+        key('Menu sheets',f'settings-category-{group}',title,f'menu_open(P_SETTINGS,{group}+settings_first_group(),hud_now_ms());','key_handle(K_ENTER);',f'assert(sheet_page==P_SET_DISPLAY+{group});')
     for row,title in enumerate(('Brightness','Theme','Units','Auto zoom','Camera alerts','Clock','Debug log','Language','Day starts','Night starts','Top pill order','Bottom pill order','Learn driving history','Destination suggestions','Intelligent diversions','Clear driving history')):
         add('Menu sheets',f'settings-focus-{row}',title,f'menu_open_setting({row},hud_now_ms());')
     for row,label,scene,check in (
@@ -679,7 +717,7 @@ def modern_menus():
             (1500,'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_PHONE_ACTIONS);'),
             (2300,'key_handle(K_BACK);assert(sheet_page==P_PHONE);'),
             (3100,'key_handle(K_BACK);assert(sheet_page==P_SETTINGS);'),
-            (3800,'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_DISPLAY);'),
+            (3800,'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_DISPLAY);'),
             (4600,'key_handle(K_BACK);assert(sheet_page==P_SETTINGS);'),
             (5400,'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_HUD);'),
             (6200,'key_handle(K_BACK);assert(sheet_page==P_SETTINGS);'),
@@ -702,10 +740,12 @@ def modern_menus():
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_HUD_SETTINGS_EVENTS, V216_HUD_SETTINGS_SAMPLES)
     motion(
         'Personalisation', 'preview-personalisation',
-        'Six new presets, Night palette editing, a custom accent, and two saved themes',
+        'Theme matching, HUD and map editors, saving a theme and route preview',
         'preview_personalisation_seed();settle();',
         PERSONALISATION_EVENTS, PERSONALISATION_SAMPLES
     )
+    motion('Phone', 'preview-phone-beta', 'Opt-in phone controls and simulated calls',
+           'demo_phone_seed();settle();', PHONE_BETA_EVENTS, PHONE_BETA_SAMPLES)
     motion('Version 2.1.6', 'preview-v216-bluetooth-hidden', 'Simulated Bluetooth hardware flag hides UI entries',
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_BLUETOOTH_HIDDEN_EVENTS, V216_BLUETOOTH_HIDDEN_SAMPLES)
     motion('Version 2.1.8', 'preview-v216-itinerary', 'Scroll the itinerary and wrap between footer actions',
@@ -2652,6 +2692,41 @@ static void preview_personalisation_seed(void){
  vehicle_can.lights_valid=1;vehicle_can.lights_on=0;
  refresh_theme();apply_palette(theme_resolved);
  assert(theme_resolved==1&&appearance_preset_index()==AP_GRAPHITE);
+}
+static void demo_phone_seed(void){
+ gps.mph10=0;hw_bluetooth_enabled=1;pref.theme=THEME_NIGHT;pref.auto_solar=pref.auto_lights=0;
+ ap_preset(&appearance,AP_GLACIER);apply_palette(1);
+ pref.calls=pref.gps_hud=pref.right_pane=pref.top_swap=pref.bottom_swap=0;
+ btui.connected=1;copystr(btui.device_addr,18,"02:00:00:00:00:01");
+ book_peer[0]=0;directory_clear();
+ const char demo[]="+447700900101|Jamie\n+447700900102|Morgan\n";
+ assert(call_write(CALL_BOOK_TMP,CALL_BOOK,demo,sizeof(demo)-1));call_configure();
+}
+static void demo_directory(void){
+ const char*names[]={"Alex","Casey","Drew","Jamie","Morgan","Robin","Taylor"};
+ for(int i=0;i<7;i++){
+  struct Contact*c=&directory.row[i];copystr(c->name,56,names[i]);
+  copystr(c->number,24,"+447700900100");c->number[12]+=(int[]){0,3,4,1,2,5,6}[i];
+ }
+ directory.count=7;directory_status.state=PB_READY;
+}
+static void demo_recents(void){
+ for(int i=0;i<3;i++){
+  recent_calls[i]=directory.row[4-i];recent_calls[i].kind=i+1;
+  copystr(recent_calls[i].time,12,i==0?"12:28":i==1?"11:45":"09:15");
+ }
+ recent_count=3;directory_status.state=PB_READY;
+}
+static void demo_handset(int state,int who,u32 seconds){
+ u32 now=hud_now_ms();
+ struct CallStatus s={now,handset.token+(state!=handset.state),now-1000u*seconds,state,4,4,0,0,{0}};
+ if(state!=CALL_IDLE)copystr(s.number,24,contacts[who].number);
+ call_update(&s,now);
+}
+static void demo_request(int action){
+ struct CallRequest r; s_unlink(CALL_REQUEST);key_handle(K_ENTER);
+ assert(call_read(CALL_REQUEST,&r,sizeof(r))&&r.action==action);
+ if(action==CALL_START)assert(streq(r.number,contacts[1].number));
 }
 static void preview_v400_open_route_preview(void){
  key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_ROUTE&&screen==SCR_MAP&&rp_count>=3);

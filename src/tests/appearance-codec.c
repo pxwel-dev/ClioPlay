@@ -5,6 +5,14 @@ typedef uint8_t u8;typedef uint16_t u16;typedef uint32_t u32;
 #include "../clio843/src/appearance.h"
 int main(void){struct Appearance p,q,r;ap_reset(&p);assert(ap_valid(&p));
  for(int i=0;i<AP_CUSTOM;i++){ap_preset(&p,i);assert(ap_valid(&p));p.revision=0x12345678u;char hex[AP_HEX+1];ap_to_hex(&p,hex);assert(ap_from_hex(&q,hex)&&q.revision==p.revision&&ap_equal(&p,&q));puts(hex);}
+ for(int i=0;i<AP_CUSTOM;i++){
+  ap_preset(&p,i);mp_start_custom(&p);assert(ap_valid(&p)&&ap_present(&p));
+  u8 buf[AP_EXT_BYTES];assert(ap_pack(&p,buf)==AP_EXT_BYTES);
+  assert(ap_unpack(&q,buf,AP_EXT_BYTES)&&ap_equal(&q,&p)&&ap_match_preset(&q)==i);
+  assert(!ap_unpack(&q,buf,AP_BYTES));
+  buf[42]=3;assert(!ap_unpack(&q,buf,AP_EXT_BYTES));
+  q.map.color[1][MP_ROUTE]=q.map.color[1][MP_LAND];assert(!ap_valid(&q));
+ }
  struct AppearanceLibrary library;ap_library_reset(&library);
  ap_preset(&p,AP_GRAPHITE);p.revision=17;assert(ap_library_save(&library,0,&p));
  ap_preset(&p,AP_APEX);assert(ap_library_save(&library,1,&p));
