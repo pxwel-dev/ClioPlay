@@ -5730,7 +5730,7 @@ static enum UpdateState update_state;
 #include "trip_summary.h"
 #include "live_weather.h"
 #include "lane_guidance.h"
-static void call_draw(struct HudBox b);
+static void call_draw(struct HudBox b,int target_mode,int prev_mode,int body_a);
 #include "gps_panel.h"
 #include "call_widget.h"
 #include "nav_actions.h"
@@ -5883,9 +5883,10 @@ if(screen==SCR_MAP){
   }
   if(code==(pref.top_swap?K_ESC:K_SR)){gps_hud_toggle();return;}
   if(code==K_UP){
-    if((pref.gps_hud||call_show)&&hw_bluetooth_enabled){
-      call_auto=call_actions=call_row=call_hidden=0;
-      if(call_show){call_show=0;pref.gps_hud=1;pref.right_pane=0;}
+    if((pref.gps_hud||call_clock_pane())&&hw_bluetooth_enabled){
+      int from_call=call_clock_pane();
+      call_auto=call_actions=call_row=call_hidden=call_compact=0;
+      if(from_call){call_show=0;pref.gps_hud=1;pref.right_pane=0;}
       else if(pref.calls&&pref.right_pane){call_show=1;call_guard=hud_now_ms();}
       else pref.right_pane=!pref.right_pane;
       prefs_mark_dirty();render_background_dirty=1;}
@@ -6452,7 +6453,14 @@ static void run(void){
     // A candidate must survive initialisation and run both UI and Bluetooth.
     if(model_due&&tick>=150&&tick<=600&&tick%50==0&&update_marker("/tmp/clupd.trial")&&
        update_marker("/tmp/clupd.audio")&&update_marker("/tmp/clupd.trial")==update_marker(UPDATE_TRIAL)){
-      if(s_rename(UPDATE_TRIAL,UPDATE_ACTIVE)==0){s_sync();s_unlink("/tmp/clupd.trial");history_first_boot();notice_success("ClioPlay " CLIOPLAY_VERSION);}
+      if(s_rename(UPDATE_TRIAL,UPDATE_ACTIVE)==0){
+        s_sync();s_unlink("/tmp/clupd.trial");
+        update_watchdog=wdfd;update_sync_splash();
+        history_first_boot();notice_success("ClioPlay " CLIOPLAY_VERSION);
+      }
+    }
+    if(model_due&&tick==200&&update_marker(UPDATE_ACTIVE)){
+      update_watchdog=wdfd;update_sync_splash();
     }
     if(model_due){
       next_model=frame_after(next_model,now,FRAME_MODEL_MS);

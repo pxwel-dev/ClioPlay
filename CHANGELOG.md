@@ -1,5 +1,12 @@
 # Changelog
 
+## Version 5.1.4 - Compact under-clock call widget and Bluetooth splash refresh
+
+- Remove the duplicate **In call** status row whenever the Phone widget is already showing the active call.
+- Pressing **Down** on the main active-call Phone widget (outside **OK: Actions**) or closing the widget compacts it into a single-line **In call | 0:00** strip underneath the clock. Press **Down** or the clock-side soft key again to expand back to full size.
+- While Weather or GPS occupies the clock widget or a menu is open, **In call | 0:00** remains visible in the status corner without blinking.
+- After a Bluetooth trial boot promotes to active, ClioPlay now atomically updates the SD card's `cliospl` boot splash binary (verified by SHA-256) so older SD cards stop showing a stale version on subsequent cold starts.
+
 ## Version 5.1.3 - Stable widget headers, call status and update confirmation
 
 - Keep weather, temperature and the clock divider steady when a menu collapses an open widget.

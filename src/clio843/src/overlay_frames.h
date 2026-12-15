@@ -102,7 +102,7 @@ static u32 overlay_model(void){
    OVERLAY_HASH(coordinates);
   }
  }
- if(pref.gps_hud||call_show){
+ if(pref.gps_hud||call_clock_pane()){
   const int gps_state[]={gps.fix,local_clock_seconds(),gps.sats,gps.hdop10,gps.gst_dm,gps.alt_valid,gps.alt_dm,gps.lat,gps.lon,gps_accuracy_dm(),gps_panel_heading()};
   OVERLAY_HASH(gps_state);
  }

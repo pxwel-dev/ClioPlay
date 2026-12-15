@@ -1,4 +1,11 @@
-# ClioPlay 5.1.3 — vehicle verification checklist
+# ClioPlay 5.1.4 — vehicle verification checklist
+
+## Checks for v5.1.4
+
+- During an active call with the Phone widget open, verify no duplicate **In call** row appears in the status corner.
+- On the main active-call Phone screen (not inside **OK: Actions**), press **Down** and confirm the widget compacts into the **In call | 0:00** strip underneath the clock; press **Down** or the clock-side soft key again to expand back to full size. Open **OK: Actions** and confirm **Down** scrolls actions instead of compacting.
+- While compacted, verify **BT CTRL** playback controls work normally and switching to Weather/GPS or opening Settings moves **In call | 0:00** to the status corner cleanly.
+- After updating over Bluetooth from an older SD card (such as v5.1.1), wait for the first promoted cold boot and `ClioPlay 5.1.4` notice, then cold-start again and confirm the boot splash no longer shows the old SD version.
 
 ## Checks for v5.1.3
 

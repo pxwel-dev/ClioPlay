@@ -137,9 +137,18 @@ int main(void){
  s.state=CALL_RING;s.token++;call_update(&s,now-500);assert(call_show&&call_auto);
  key_handle(K_DOWN);key_handle(K_ENTER);assert(call_read(CALL_REQUEST,&r,sizeof(r))&&r.action==CALL_END);
  s.state=CALL_ACTIVE;s.token++;s.since=now-65000;call_update(&s,now-500);
- key_handle(K_ENTER);assert(call_actions);key_handle(K_BACK);assert(!call_actions);
- pref.top_swap=1;key_handle(K_ESC);assert(!call_show&&handset.state==CALL_ACTIVE);
- key_handle(K_ESC);assert(call_show);call_guard=now-500;key_handle(K_ENTER);key_handle(K_DOWN);key_handle(K_ENTER);
+ /* Down in the main active-call widget compacts under the clock; Down again expands. */
+ assert(gps_hud_mode()==GPS_HUD_FULL&&!call_compact);
+ key_handle(K_DOWN);assert(call_show&&call_compact&&gps_hud_mode()==GPS_HUD_COMPACT);
+ key_handle(K_DOWN);assert(call_show&&!call_compact&&gps_hud_mode()==GPS_HUD_FULL);
+ /* Inside OK: Actions, Down scrolls actions instead of compacting. */
+ call_guard=now-500;key_handle(K_ENTER);assert(call_actions);
+ key_handle(K_DOWN);assert(call_actions&&call_row==1&&!call_compact&&gps_hud_mode()==GPS_HUD_FULL);
+ key_handle(K_BACK);assert(!call_actions);
+ /* Closing the active-call widget keeps the compacted strip under the clock; soft key or Down re-expands. */
+ pref.top_swap=1;key_handle(K_ESC);assert(!call_show&&handset.state==CALL_ACTIVE&&gps_hud_mode()==GPS_HUD_COMPACT);
+ key_handle(K_ESC);assert(call_show&&!call_compact&&gps_hud_mode()==GPS_HUD_FULL);
+ call_guard=now-500;key_handle(K_ENTER);key_handle(K_DOWN);key_handle(K_ENTER);
  assert(call_read(CALL_REQUEST,&r,sizeof(r))&&r.action==CALL_RELEASE);
  assert(call_show&&!call_actions&&handset.state==CALL_ACTIVE);
  s.state=CALL_IDLE;s.token++;call_update(&s,now-500);

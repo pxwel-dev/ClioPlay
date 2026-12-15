@@ -10,6 +10,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 import text_engine
 import release_version
 
@@ -83,6 +84,40 @@ def require_active_intelligence(report):
         raise ValueError('Rebuild clio040 with the normal v5 intelligence configuration')
 
 
+def build_splash_payload(clang, linker):
+    """Compile cliospl and write its deflated ELF payload for Bluetooth splash sync."""
+    source = ROOT/'clio843/src/cliospl.c'
+    compile_flags = CFLAGS + ['-ffunction-sections', '-fdata-sections']
+    with tempfile.TemporaryDirectory(prefix='clioplay-spl-embed-') as tmp:
+        obj = Path(tmp)/'cliospl.o'
+        binary = Path(tmp)/'cliospl'
+        subprocess.run([clang, *compile_flags, '-c', str(source), '-o', str(obj)], check=True)
+        subprocess.run([linker, *LDFLAGS, '--gc-sections', str(obj), '-o', str(binary)], check=True)
+        report = inspect_elf(binary)
+        raw = binary.read_bytes()
+    digest = hashlib.sha256(raw).digest()
+    compressed = zlib.compress(raw, 9, wbits=-15)
+    def fmt_bytes(buf):
+        lines = []
+        for i in range(0, len(buf), 16):
+            lines.append(' ' + ','.join(f'0x{b:02x}' for b in buf[i:i+16]) + ',')
+        return '\n'.join(lines)
+    content = (
+        '/* Generated from cliospl by tools/build_ui.py. */\n'
+        f'#define UPDATE_SPLASH_RAW {len(raw)}u\n'
+        'static const u8 update_splash_sha256[32]={\n'
+        f'{fmt_bytes(digest)}\n'
+        '};\n'
+        'static const u8 update_splash_z[]={\n'
+        f'{fmt_bytes(compressed)}\n'
+        '};\n'
+    )
+    target = ROOT/'clio843/src/update/splash_payload.inc'
+    if not target.is_file() or target.read_text() != content:
+        target.write_text(content)
+    return report['sha256']
+
+
 def main():
     a=parse_build_args()
     release_version.generate()
@@ -110,6 +145,7 @@ def main():
     clang=find_tool(a.clang,'clang')
     linker=find_tool(a.linker,'ld.lld',('/opt/homebrew/opt/lld/bin/ld.lld',
                                       '/opt/homebrew/opt/llvm/bin/ld.lld'))
+    splash_sha256=build_splash_payload(clang,linker)
     out=a.out.expanduser().resolve();out.parent.mkdir(parents=True,exist_ok=True)
     # The iCloud conflict copy is unused; only ui_translations.h is included.
     inputs=sorted(p for p in (ROOT/'clio843/src').rglob('*') if p.is_file() and 'recovered' not in p.parts and '__pycache__' not in p.parts and p.name not in ('.DS_Store','ui_translations 2.h'))+[Path(__file__).resolve(),ROOT/'VERSION',ROOT/'tools/release_version.py',ROOT/'tools/text_engine.py',ROOT/'tools/build_translations.py',ROOT/'tools/build_splash_icon.py',ROOT/'tools/build_keyboard_data.py',ROOT/'tools/build_speed_defaults.py',ROOT/'tools/build_update_filters.py',ROOT/'tools/build_roundabout_icon.py',ROOT/'tools/build_poi_icons.py',ROOT/'tools/build_weather_icons.py',ROOT/'tools/build_vehicle_icon.py',ROOT/'tools/build_thin_coverage.py',ROOT/'navigation-builder/tools/global_speeds.py',ROOT/'navigation-builder/data/speed-contexts.json']+sorted((ROOT/'locales').rglob('*.json'))
@@ -128,6 +164,8 @@ def main():
                     extras.append(str(extra))
             subprocess.run([linker,*LDFLAGS,'--gc-sections',str(obj),*extras,'-o',str(binary)],check=True)
             report=inspect_elf(binary)
+            if destination.name=='cliospl' and report['sha256']!=splash_sha256:
+                raise RuntimeError('cliospl differed from embedded splash payload')
             if before!=hashlib.sha256(b''.join(str(p.relative_to(ROOT)).encode()+b'\0'+p.read_bytes() for p in inputs)).hexdigest():
                 raise RuntimeError('source changed during build')
             staged=destination.with_name(destination.name+'.new')

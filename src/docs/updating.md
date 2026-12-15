@@ -241,7 +241,7 @@ Availability and timing depend on the release, phone and car.
 
 Until a cold start, the previous software is still running. Fast wake can resume that session. Link shows the version sent until you scan again. A scan reports the running version, even if you cancelled the installation.
 
-After a successful Bluetooth trial boot, v5.1.3 shows a brief version notice. Older SD splash programs can still show the original card version before the car selects the Bluetooth software. A desktop update to v5.1.3 refreshes that splash program.
+After a successful Bluetooth trial boot, v5.1.3+ shows a brief version notice. From v5.1.4, promoting a Bluetooth update also atomically updates the SD card's `cliospl` boot splash program so older SD cards stop showing a stale card version on subsequent cold starts (you will only see the previous splash one final time on the first cold boot into v5.1.4).
 
 ### If the update stops
 
@@ -312,7 +312,7 @@ release.json for the same version. Merge both entries if distributing both
 variants (0 for standard and 1 for no map antialiasing). Only mark a release
 eligible when the SD launcher, fixed assets and map formats remain compatible.
 Set `bluetoothFrom` to the tested starting versions, for example
-`["5.0.2", "5.0.3", "5.1.0", "5.1.1", "5.1.2"]` for v5.1.3. Link also accepts a single version string.
+`["5.0.2", "5.0.3", "5.1.0", "5.1.1", "5.1.2", "5.1.3"]` for v5.1.4. Link also accepts a single version string.
 Verify both the full download and each delta with the corresponding base.
 Serve the bundle alongside Link over HTTPS. Reinstall by SD to change keys.
 Never publish a test key or an artificially bumped test version.

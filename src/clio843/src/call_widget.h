@@ -27,8 +27,28 @@ static void call_meters(struct HudBox b){
   for(int i=0;i<handset.battery;i++)hud_rect_ink(x+3+i*3,y-3,2,6,C_CYAN);
  }
 }
-static void call_draw(struct HudBox b){
- if(b.h<GPS_HUD_FULL_H||b.w<GPS_HUD_W)return;
+static void call_draw_compact(struct HudBox b){
+ char duration[16];call_time(duration);
+ const char*label=ui_tr("In call");
+ int timer=width(duration,0),tw=width(label,0),room=b.w-28-timer;
+ if(tw>room)tw=room;
+ if(tw<=0)return;
+ int start=b.x+(b.w-tw-12-timer)/2,cy=b.y+32;
+ compact_fit(start,cy,tw,0,label,C_CYAN);
+ hud_rect_ink(start+tw+5,cy+1,1,11,C_BORDER);
+ compact_fit(start+tw+12,cy,timer,0,duration,C_WHITE);
+}
+static void call_draw(struct HudBox b,int target_mode,int prev_mode,int body_a){
+ if(b.w<GPS_HUD_W)return;
+ if((target_mode==GPS_HUD_COMPACT||prev_mode==GPS_HUD_COMPACT)&&handset.state==CALL_ACTIVE&&b.h>=34&&b.h<68){
+  int strip_q=b.h<48?hud_ease((u32)(b.h-34),14):(b.h<=54?256:256-hud_ease((u32)(b.h-54),14));
+  hud_ink_alpha=(body_a*strip_q+128)>>8;
+  if(hud_ink_alpha)call_draw_compact(b);
+ }
+ if(b.h<92)return;
+ int full_q=b.h<GPS_HUD_FULL_H?hud_ease((u32)(b.h-92),GPS_HUD_FULL_H-92):256;
+ hud_ink_alpha=(body_a*full_q+128)>>8;
+ if(!hud_ink_alpha)return;
  int state=handset.state,x=b.x+CALL_INSET,y=b.y,w=b.w-2*CALL_INSET;
  const char*label=handset.failed?ui_tr("Call failed"):handset.busy?"...":call_label();
  if(state<CALL_IDLE){
@@ -74,7 +94,12 @@ static void call_draw(struct HudBox b){
  call_text(x+5,y+94,w-10,24,1,ui_tr("OK: Actions"),C_MUTED);
 }
 static int call_key(int code,u32 now){
- if(!hw_bluetooth_enabled||!call_show)return 0;
+ if(!hw_bluetooth_enabled||!call_clock_pane())return 0;
+ if(call_clock_compact()){
+  if(code==K_DOWN){call_show=1;call_compact=0;call_hidden=0;call_guard=now;call_serial++;render_background_dirty=1;return 1;}
+  return 0;
+ }
+ if(!call_show)return 0;
  if(code==K_BACK){
   if(call_actions)call_actions=call_row=0;
   else gps_hud_toggle();
@@ -83,6 +108,9 @@ static int call_key(int code,u32 now){
  if(code!=K_DOWN&&code!=K_ROTCW&&code!=K_ROTCCW&&code!=K_ENTER)return 0;
  if(gps_hud_mode()!=GPS_HUD_FULL)return 1;
  int state=handset.state;
+ if(code==K_DOWN&&state==CALL_ACTIVE&&!call_actions){
+  call_compact=1;call_serial++;render_background_dirty=1;return 1;
+ }
  if(code!=K_ENTER){
   int count=state==CALL_RING?2:call_actions?(state==CALL_MULTI?2:3):state==CALL_IDLE?contact_count:0;
   int*row=state==CALL_IDLE?&contact_index:&call_row;

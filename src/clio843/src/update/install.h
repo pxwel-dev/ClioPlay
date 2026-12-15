@@ -184,3 +184,44 @@ static int update_apply(int boot){
  s_munmap(buf,UPDATE_MAX+UPDATE_RAW+UPDATE_TABLE);
  return ok;
 }
+
+#include "splash_payload.inc"
+#define UPDATE_SPLASH_PATH "./clio843/cliospl"
+#define UPDATE_SPLASH_TEMP "./clio843/spl.tmp"
+static int update_file_matches(const char *path,u32 expected_len,const u8 expected_sha[32]){
+ int fd=s_open(path,O_RDONLY_,0);
+ if(fd<0)return 0;
+ struct A6Hash h;
+ a6_hash_init(&h);
+ u8 chunk[4096];
+ u32 total=0;
+ long n;
+ while((n=s_read(fd,chunk,sizeof(chunk)))>0){
+  total+=(u32)n;
+  if(total>expected_len){s_close(fd);return 0;}
+  a6_hash_update(&h,chunk,n);
+  update_feed();
+ }
+ s_close(fd);
+ if(n<0||total!=expected_len)return 0;
+ u8 digest[32];
+ a6_hash_final(&h,digest);
+ return !crypto_verify32(digest,expected_sha);
+}
+static int update_sync_splash(void){
+ if(power_onoff_peek())return 0;
+ if(update_file_matches(UPDATE_SPLASH_PATH,UPDATE_SPLASH_RAW,update_splash_sha256))return 1;
+ u8 *raw=s_mmap2(0,UPDATE_SPLASH_RAW,3,34,-1,0);
+ if(!raw)return 0;
+ int ok=update_inflate(update_splash_z,(u32)sizeof(update_splash_z),raw,UPDATE_SPLASH_RAW)&&
+        update_hash(raw,UPDATE_SPLASH_RAW,update_splash_sha256)&&
+        !power_onoff_peek()&&
+        update_write(UPDATE_SPLASH_TEMP,raw,UPDATE_SPLASH_RAW,1)&&
+        update_file_matches(UPDATE_SPLASH_TEMP,UPDATE_SPLASH_RAW,update_splash_sha256)&&
+        !power_onoff_peek()&&
+        s_rename(UPDATE_SPLASH_TEMP,UPDATE_SPLASH_PATH)==0;
+ s_munmap(raw,UPDATE_SPLASH_RAW);
+ if(!ok)s_unlink(UPDATE_SPLASH_TEMP);
+ s_sync();
+ return ok;
+}

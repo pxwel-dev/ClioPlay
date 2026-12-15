@@ -98,6 +98,6 @@ static void phone_menu_key(int code,int delta,u32 now){
  struct CallRequest r={now,handset.token,CALL_START,{0}};
  copystr(r.number,sizeof(r.number),phone_choice.number);
  if(!call_write(CALL_REQUEST ".new",CALL_REQUEST,&r,sizeof(r))){notice_fail(ui_tr("Call failed"));return;}
- call_pending=call_guard=now;call_show=1;call_auto=call_actions=call_row=0;
+ call_pending=call_guard=now;call_show=1;call_auto=call_actions=call_row=call_compact=0;
  menu_close(now);
 }

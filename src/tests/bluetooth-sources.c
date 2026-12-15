@@ -80,10 +80,19 @@ static void status_below_controls(void){
  hud_status_reset();
 }
 static void active_call_status(void){
- baseline();hud_status_reset();hw_bluetooth_enabled=1;
- handset.state=CALL_ACTIVE;call_seconds=59;prepare();
- memzero(hud_events,sizeof(hud_events));hud_event_visible=-1;
+ baseline();hud_status_reset();hw_bluetooth_enabled=1;pref.calls=1;
+ handset.state=CALL_ACTIVE;call_seconds=59;call_show=0;call_compact=0;pref.gps_hud=0;
+ prepare();memzero(hud_events,sizeof(hud_events));hud_event_visible=-1;
  hud_capture_ms+=400;struct HudCard*c=prepare();
+ /* On the driving map with no Weather/GPS widget, the active call lives as a
+  * compacted strip underneath the clock, with no duplicate in status. */
+ assert(gps_hud_mode()==GPS_HUD_COMPACT&&hud_tween[HC_CLOCK].target.flags==2&&hud_tween[HC_CLOCK].target.box.h==GPS_HUD_COMPACT_H);
+ assert(c->kind==HUD_JOURNEY&&!(c->flags&HUD_CALL_LINE)&&c->box.h==27);
+ /* Full Phone widget also suppresses any duplicate status call row. */
+ call_show=1;call_compact=0;prepare();
+ assert(gps_hud_mode()==GPS_HUD_FULL&&!(c->flags&HUD_CALL_LINE)&&c->box.h==27);
+ /* Switching the clock pane to Weather shows the persistent call in status. */
+ call_show=0;pref.gps_hud=1;pref.right_pane=0;prepare();
  assert(c->kind==HUD_JOURNEY&&(c->flags&HUD_CALL_LINE)&&c->box.h==27+HUD_CALL_HEIGHT);
  u32 at=hud_tween[HC_STATUS].content_at;
  call_seconds=60;hud_capture_ms+=1000;prepare();
@@ -97,19 +106,21 @@ static void active_call_status(void){
  bt_control_mode=0;trip.active=0;route_status=hud_observed_route=R_IDLE;
  hud_capture_ms+=10000;prepare();memzero(hud_events,sizeof(hud_events));prepare();
  assert(c->kind==HUD_CALL&&c->box.h==27&&!c->detail[0]);
- /* Opening a menu keeps the call pill anchored in the status corner, never centred. */
+ /* Opening a menu folds the clock widget and keeps In call anchored in the status corner. */
+ pref.gps_hud=0;call_show=0;
  for(int swap=0;swap<=1;swap++){
   pref.top_swap=swap;
   menu_open(P_SETTINGS,0,hud_capture_ms);
   hud_prepare(5,hud_capture_ms,1);menu_prepare(hud_capture_ms);
   hud_capture_ms+=400;hud_prepare(5,hud_capture_ms,1);menu_prepare(hud_capture_ms);
   struct HudBox b=hud_status_pose(hud_capture_ms);
+  assert(c->kind==HUD_CALL&&(c->flags&HUD_CALL_LINE));
   assert(b.a==256&&b.y==8&&b.x==(swap?W-8-b.w:8));
   assert(sheet_to_box.y>=b.y+b.h+8);
   menu_close(hud_capture_ms);screen=SCR_MAP;
  }
- pref.top_swap=0;
- handset.state=CALL_IDLE;prepare();assert(!c->box.a);
+ pref.top_swap=0;pref.gps_hud=0;call_show=0;call_compact=0;
+ handset.state=CALL_IDLE;prepare();assert(!c->box.a&&gps_hud_mode()==GPS_HUD_OFF);
  hud_status_reset();
 }
 int main(void){

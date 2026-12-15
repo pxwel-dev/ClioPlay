@@ -13,6 +13,8 @@
 
 *The Phone demo uses simulated calls and contacts. Calls and contact sharing are separate options, both off by default. Some phones need you to select the handset or speaker manually.*
 
+**Updated in v5.1.4** — During a call, press **Down** on the main Phone widget (outside **OK: Actions**) or close it to compact into an **In call** strip directly underneath the clock, with no duplicate status pill.
+
 **Updated in v5.1.3** — The call timer stays visible alongside ETA and Bluetooth controls. The weather header stays level when you open a menu. [Check the running version after a Bluetooth update](src/docs/updating.md#bluetooth-runtime-updates-from-link).
 
 **Updated in v5.1.2** — Phone only keeps the widget available. Link can sync a local hourly forecast with no destination. POI icons, widgets and the speed limit inset follow your HUD colours.

@@ -2,7 +2,10 @@
 static struct CallStatus handset;
 static struct Contact contacts[20];
 static int book_readonly;
-static int contact_count,contact_index,call_show,call_auto,call_actions,call_row,call_hidden;
+static int contact_count,contact_index,call_show,call_auto,call_actions,call_row,call_hidden,call_compact;
+static int call_active(void){return hw_bluetooth_enabled&&handset.state==CALL_ACTIVE;}
+static int call_clock_pane(void){return hw_bluetooth_enabled&&(call_show||(!pref.gps_hud&&handset.state==CALL_ACTIVE));}
+static int call_clock_compact(void){return call_active()&&((call_show&&call_compact)||(!call_show&&!pref.gps_hud));}
 static u32 call_serial,call_guard,call_seconds,call_pending;
 static void call_book_load(void){
  char data[2049];book_readonly=contact_count=contact_index=0;memzero(contacts,sizeof(contacts));
@@ -37,7 +40,7 @@ static void call_book_load(void){
 }
 #include "phonebook_ui.h"
 static void call_configure(void){
- call_show=call_auto=call_actions=call_row=call_hidden=contact_count=0;
+ call_show=call_auto=call_actions=call_row=call_hidden=call_compact=contact_count=0;
  call_pending=0;memzero(&handset,sizeof(handset));call_serial++;
  s_unlink(CALL_REQUEST);
  if(hw_bluetooth_enabled)call_book_load();
@@ -49,7 +52,7 @@ static void call_configure(void){
 static void call_update(struct CallStatus*s,u32 now){
  int state=s->state;
  if(state!=handset.state||s->token!=handset.token){
-  call_row=call_actions=0;call_guard=now;call_pending=0;
+  call_row=call_actions=call_compact=0;call_guard=now;call_pending=0;
   if(state==CALL_RING&&handset.state!=CALL_RING&&!call_show){call_show=call_auto=1;call_hidden=0;}
   if(state<CALL_RING&&call_auto)call_show=call_auto=0;
  }

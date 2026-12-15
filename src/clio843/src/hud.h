@@ -14,7 +14,7 @@ enum {GPS_HUD_OFF,GPS_HUD_MIN,GPS_HUD_COMPACT,GPS_HUD_MEDIUM,GPS_HUD_FULL};
 enum {HUD_CLOCK_Y=8,HUD_CLOCK_SECONDS_W=24,GPS_HUD_W=170,GPS_HUD_MIN_H=27,
  GPS_HUD_COMPACT_H=50,GPS_HUD_MEDIUM_H=88,GPS_HUD_FULL_H=126};
 static int gps_hud_mode(void);
-static int gps_hud_effective_pane(void){return hw_bluetooth_enabled?(call_show?2:pref.right_pane):1;}
+static int gps_hud_effective_pane(void){return hw_bluetooth_enabled?(call_clock_pane()?2:pref.right_pane):1;}
 static void gps_time_text(char*b,unsigned cap);
 static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct HudTween*t);
 
@@ -194,7 +194,7 @@ static void keyboard_surface(int x,int y,int w,int h,int selected){
 }
 static void hud_clock_prepare(u32 now){
  struct HudCard c={0};
- if(pref.gps_hud||call_show)lg_hud_refresh();
+ if(pref.gps_hud||call_clock_pane())lg_hud_refresh();
  int mode=gps_hud_mode();
  c.value=mode;
  c.flags=gps_hud_effective_pane();
@@ -432,7 +432,9 @@ static void hud_prepare(int z,u32 now,int map){
   else if(route_status==R_IDLE&&(hud_navigation.kind==HUD_JOURNEY||hud_navigation.kind==HUD_FAILURE))hud_navigation.kind=HUD_NONE;
  }
  int media=map&&screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&bt_control_mode&&bt_controls_available();
- int active_call=hw_bluetooth_enabled&&handset.state==CALL_ACTIVE;
+ int active_call=call_active();
+ int call_on_clock=active_call&&call_clock_pane()&&gps_hud_mode()>=GPS_HUD_COMPACT;
+ int status_call=active_call&&!call_on_clock;
  int journey=map&&screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&route_status==R_READY&&trip.active&&!trip.paused;
  int nav=hud_navigation.kind;
  int urgent=route_status==R_CALC?HUD_CALC:(nav==HUD_FAILURE?HUD_FAILURE:HUD_NONE);
@@ -456,7 +458,7 @@ static void hud_prepare(int z,u32 now,int map){
   else if(media)copystr(c.detail,sizeof(c.detail),hud_track());
  }else if(media){
   c.kind=HUD_MEDIA;copystr(c.title,sizeof(c.title),hud_track());
-  struct HudCard n={0};hud_nav_text(&n,z,!nav&&active_call&&journey?HUD_JOURNEY:nav,1);
+  struct HudCard n={0};hud_nav_text(&n,z,!nav&&status_call&&journey?HUD_JOURNEY:nav,1);
   if(n.title[0]){
    if(n.tag[0]){copystr(c.detail,sizeof(c.detail),n.tag);appendstr(c.detail,sizeof(c.detail),"  ");}
    appendstr(c.detail,sizeof(c.detail),n.title);
@@ -534,9 +536,9 @@ static void hud_prepare(int z,u32 now,int map){
  if(!c.kind&&journey){
   c.kind=HUD_JOURNEY;hud_nav_text(&c,z,HUD_JOURNEY,1);
  }
- /* Compose the persistent call after ETA and transient notices. Keep elapsed
-  * seconds out of the tween so each tick only repaints the live digits. */
- if(active_call){
+ /* Compose the persistent call in status only when the clock-side pill is not
+  * already showing it (full Phone widget or compact call strip underneath). */
+ if(status_call){
   c.flags|=HUD_CALL_LINE;
   if(!c.kind)c.kind=HUD_CALL;
  }

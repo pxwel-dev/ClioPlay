@@ -200,13 +200,19 @@ static void gps_heading_degrees(char*b,unsigned cap,int heading){
 }
 
 static int gps_hud_mode(void){
- if(!pref.gps_hud&&(!hw_bluetooth_enabled||!call_show))return GPS_HUD_OFF;
+ if(!pref.gps_hud&&!call_clock_pane())return GPS_HUD_OFF;
  if(freecam||rp_active||qr_pill_presenting())return GPS_HUD_MIN;
  if(screen!=SCR_MAP&&sheet_page!=P_CONFIRM)return GPS_HUD_MIN;
- if(hw_bluetooth_enabled&&call_show){
+ if(call_clock_pane()){
+  int compact=call_clock_compact();
   int lane=lg_hud_lane_y();
-  if(modal!=MOD_NONE||screen!=SCR_MAP||(lane&&pref.top_swap==pref.bottom_swap&&lane-LG_HUD_GAP-HUD_CLOCK_Y<GPS_HUD_FULL_H))return GPS_HUD_MIN;
-  return GPS_HUD_FULL;
+  if(modal!=MOD_NONE||screen!=SCR_MAP)return compact&&sheet_page==P_CONFIRM?GPS_HUD_COMPACT:GPS_HUD_MIN;
+  if(lane&&pref.top_swap==pref.bottom_swap){
+   int height=lane-LG_HUD_GAP-HUD_CLOCK_Y;
+   if(height<GPS_HUD_COMPACT_H)return GPS_HUD_MIN;
+   if(compact||height<GPS_HUD_FULL_H)return call_active()?GPS_HUD_COMPACT:GPS_HUD_MIN;
+  }
+  return compact?GPS_HUD_COMPACT:GPS_HUD_FULL;
  }
  int want=gps_hud_effective_pane()?pref.gps_hud_size:pref.wx_hud_size;
  if(want<GPS_HUD_COMPACT||want>GPS_HUD_FULL)want=GPS_HUD_FULL;
@@ -222,8 +228,9 @@ static int gps_hud_mode(void){
 }
 
 static void gps_hud_toggle(void){
- if(hw_bluetooth_enabled&&call_show){call_show=call_auto=call_actions=call_row=0;call_hidden=1;pref.gps_hud=0;}
- else if(hw_bluetooth_enabled&&!pref.gps_hud&&pref.calls&&(call_hidden||handset.state>=CALL_RING)){call_show=1;call_hidden=0;call_guard=hud_now_ms();}
+ if(hw_bluetooth_enabled&&call_show&&call_compact){call_compact=0;call_hidden=0;call_guard=hud_now_ms();}
+ else if(hw_bluetooth_enabled&&call_show){call_show=call_auto=call_actions=call_row=call_compact=0;call_hidden=1;pref.gps_hud=0;}
+ else if(hw_bluetooth_enabled&&!pref.gps_hud&&pref.calls&&(call_hidden||handset.state>=CALL_RING)){call_show=1;call_compact=0;call_hidden=0;call_guard=hud_now_ms();}
  else pref.gps_hud=!pref.gps_hud;
  prefs_mark_dirty();
  render_background_dirty=1;
@@ -543,7 +550,7 @@ static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct Hud
  if(full_a<=0)return;
  int body_a=(t->target.flags!=t->previous.flags)?ink_a:full_a;
  int target_mode=t->target.value,prev_mode=t->previous.value;
- int has_temp=c->flags!=2&&c->detail[0]!=0,has_clock=local_clock_minutes()>=0;
+ int has_temp=c->detail[0]!=0,has_clock=local_clock_minutes()>=0;
  const char*time_text=t->target.title[0]?t->target.title:c->title;
  if(target_mode<=GPS_HUD_MIN){
   hud_draw_clock_header(b,&t->target,time_text,target_mode==GPS_HUD_MIN);
@@ -575,7 +582,7 @@ static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct Hud
    }
   }
   hud_ink_alpha=full_a;
-  if(c->flags==2)box_text(layout.time_x-39,b.y,78,27,3,time_text,has_clock?C_WHITE:C_MUTED);
+  if(c->flags==2&&target_mode==GPS_HUD_FULL)box_text(layout.time_x-39,b.y,78,27,3,time_text,has_clock?C_WHITE:C_MUTED);
   else compact_center(layout.time_x,b.y+4,78,3,time_text,has_clock?C_WHITE:C_MUTED);
  }
  /* Horizontal hairline separator below header when expanded past 32 px. */
@@ -584,7 +591,7 @@ static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct Hud
  hud_ink_alpha=(full_a*sep_q+128)>>8;
  if(hud_ink_alpha)hud_rect_ink(b.x+8,b.y+27,b.w-16,1,C_BORDER);
 
- if(c->flags==2){hud_ink_alpha=body_a;call_draw(b);return;}
+ if(c->flags==2){call_draw(b,target_mode,prev_mode,body_a);return;}
  if(!c->flags){
   const struct ForecastPanelSnapshot*snap=forecast_panel_snapshot(hud_now_ms());
   if(snap->state!=WX_PANEL_OK){

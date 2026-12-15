@@ -112,6 +112,28 @@ class UpdateTest(unittest.TestCase):
         (self.card/'ota.b').write_bytes(self.bundle[:-1])
         self.assertEqual(boot(),self.files[0])
 
+    def test_splash_sync(self):
+        splash = self.card / 'cliospl'
+        splash.write_bytes(b'old-5.1.1-splash')
+        # Ignition-off aborts before touching the SD splash.
+        rc = subprocess.run(['./test', 'S'], cwd=self.work, env={'POWER_OFF': '1'}).returncode
+        self.assertEqual(rc, 1)
+        self.assertEqual(splash.read_bytes(), b'old-5.1.1-splash')
+        self.assertFalse((self.card / 'spl.tmp').exists())
+        # Normal promotion writes the embedded cliospl atomically and verifies SHA-256.
+        rc = subprocess.run(['./test', 'S'], cwd=self.work).returncode
+        self.assertEqual(rc, 0)
+        expected = (ROOT / 'clio843/cliospl').read_bytes()
+        self.assertEqual(splash.read_bytes(), expected)
+        self.assertFalse((self.card / 'spl.tmp').exists())
+        self.assertEqual(splash.stat().st_mode & 0o111, 0o111)
+        # Already up-to-date splash is a verified no-op without rewriting the file.
+        before = splash.stat()
+        rc = subprocess.run(['./test', 'S'], cwd=self.work).returncode
+        self.assertEqual(rc, 0)
+        after = splash.stat()
+        self.assertEqual((after.st_ino, after.st_mtime_ns), (before.st_ino, before.st_mtime_ns))
+
     def test_sd_markers_are_strict_8_3(self):
         import re
         for rel,pattern in (
