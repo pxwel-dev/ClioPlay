@@ -48,31 +48,49 @@ static int hf_channel(const u8*b,int n){
  }
  return 0;
 }
+/* D1. Static labels, anonymous phase codes and counters only. */
+static int profile_trace(const char*what,int value){
+ char b[104]={0};
+ append_str(b,sizeof b,"D3 ");append_uint(b,sizeof b,alert_now_ms());
+ append_char(b,sizeof b,' ');append_str(b,sizeof b,what);
+ append_char(b,sizeof b,' ');append_sint(b,sizeof b,value);
+ append_char(b,sizeof b,'\n');bt_log_append(b);return value;
+}
 static int profile_connect(int*fd,int channel,const u8*peer){
  if((*fd)>=0)s_close((*fd));
 
  int rc;
  if(!channel){
   (*fd)=bt_socket();
-  if((*fd)<0||s_fcntl((*fd),F_SETFL,O_NONBLOCK_)<0)return 0;
+  if((*fd)<0){profile_trace("socket failed",*fd);return 0;}
+  rc=s_fcntl(*fd,F_SETFL,O_NONBLOCK_);
+  if(rc<0){profile_trace("nonblock failed",rc);return 0;}
   rc=bt_connect_nb((*fd),1,peer);
  }else{
   /* Linux sockaddr_rc, RFCOMM_LM_AUTH | RFCOMM_LM_ENCRYPT. */
-  struct {u16 family;u8 addr[6],channel,pad;} a={AF_BLUETOOTH,{0},(u8)channel,0};
+  /* Carminat rfcomm_sock_connect requires addrlen >= 12. The channel
+   * remains at byte 8, followed by three explicit zero bytes. */
+  struct {u16 family;u8 addr[6],channel,pad[3];} a={AF_BLUETOOTH,{0},(u8)channel,{0}};
+  _Static_assert(sizeof(a)==12&&__builtin_offsetof(__typeof__(a),channel)==8,"RFCOMM address layout");
   memcopy(a.addr,peer,6);
   unsigned long sock[]={AF_BLUETOOTH,SOCK_STREAM,3};
   (*fd)=s_socketcall(SC_SOCKET,sock);
-  if((*fd)<0||s_fcntl((*fd),F_SETFL,O_NONBLOCK_)<0)return 0;
+  if((*fd)<0){profile_trace("socket failed",*fd);return 0;}
+  rc=s_fcntl(*fd,F_SETFL,O_NONBLOCK_);
+  if(rc<0){profile_trace("nonblock failed",rc);return 0;}
   int lm=6;unsigned long opt[]={(*fd),18,3,(unsigned long)&lm,sizeof(lm)};
-  if(s_socketcall(SC_SETSOCKOPT,opt)<0)return 0;
+  rc=s_socketcall(SC_SETSOCKOPT,opt);if(rc<0){profile_trace("RFCOMM security failed",rc);return 0;}
   unsigned long dest[]={(*fd),(unsigned long)&a,sizeof(a)};
   rc=s_socketcall(SC_CONNECT,dest);
  }
- return rc==0||rc==-115;
+ profile_trace(channel?"RFCOMM connect":"SDP connect",rc);
+ /* As in avrcp_open, old Carminat kernels can return EAGAIN
+  * for pending connections. Both callers poll and check SO_ERROR. */
+ return rc==0||rc==-115||rc==-114||rc==-11;
 }
 #include "pbap.h"
 static int hf_connect(int channel,u32 now){
- hf_phase=channel?HF_RF_CONNECT:HF_SDP_CONNECT;hf_started=now;
+ profile_trace("HFP channel (0=SDP)",channel);hf_phase=channel?HF_RF_CONNECT:HF_SDP_CONNECT;hf_started=now;
  return profile_connect(&hf_fd,channel,hf_peer);
 }
 static int hf_send(const void*buf,int len){
@@ -97,7 +115,7 @@ static int hf_step(u32 now){
  if(p.revents&POLLIN){
   u8 b[672];long n=s_read(hf_fd,b,sizeof(b));
   if(n<=0)return n==-11;
-  if(hf_phase==HF_SDP_READ){int ch=hf_channel(b,n);return ch&&hf_connect(ch,now);}
+  if(hf_phase==HF_SDP_READ){int ch=hf_channel(b,n);profile_trace("HFP discovery",ch);return ch&&hf_connect(ch,now);}
   if(!hf_feed(&hf,(const char*)b,n,now))return 0;
   if(n==sizeof(b))return 1;
  }
@@ -136,7 +154,7 @@ static void call_service(u32 now){
  int old=s->state,busy=s->busy,failed=s->failed;
  if(!old||(old==CALL_FAILED&&now-hf_retry>=30000)){
   hf_reset(CALL_CONNECT,now);
-  if(!bond_find(hf_peer,0,0)||!hf_connect(0,now))hf_reset(CALL_FAILED,now);
+  if(!profile_trace("HFP bond",bond_find(hf_peer,0,0))||!hf_connect(0,now))hf_reset(CALL_FAILED,now);
  }
  if(hf_fd>=0&&!hf_step(now)){
   bt_log_append(hf_phase<=HF_SDP_READ?"CALL SDP FAILED\n":hf_phase==HF_RF_CONNECT?"CALL RFCOMM FAILED\n":"CALL CONTROL LOST\n");

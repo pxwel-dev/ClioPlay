@@ -19,6 +19,9 @@ static struct {
  u8 last_overlay[H];
  u32 map_period,ui_period;
 } renderer;
+/* Parked maps ignore ordinary HUD dirtiness. Use the same invalidation
+ * as a day/night switch even when only the palette has changed. */
+static void invalidate_map_palette(void){renderer.theme=-1;}
 static struct {
  u32 at,presents,maps,rotations,late,max_late,max_present_ms,max_map_ms,route_ms;
  u32 fb_partial,fb_bytes,max_copy_ms,max_flush_ms,explore_prep_ms,overlay_frames,overlay_prep_ms,overlay_aborts;

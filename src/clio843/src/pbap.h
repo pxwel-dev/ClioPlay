@@ -99,12 +99,12 @@ static void pb_body(const u8*s,int len){
 }
 static int pb_send(const u8*b,int len){
  unsigned long a[]={pb_fd,(unsigned long)b,len,0x4000};
- return s_socketcall(9,a)==len;
+ int sent=s_socketcall(9,a);if(sent!=len)profile_trace("PBAP send failed",sent);return sent==len;
 }
 static int pb_get(int first){
  u8 q[128]={0x83,0,0};int n=3;
  if(pb.has_id){q[n++]=0xcb;memcopy(q+n,pb.id,4);n+=4;}
- if(first){
+ if(first){profile_trace("PBAP GET offset",pb.offset);
   const char*path=pb.history?"telecom/cch.vcf":"telecom/pb.vcf";
   const char type[]="x-bt/phonebook";
   q[n++]=1;q[n++]=0;q[n++]=5+2*slen(path);
@@ -122,21 +122,22 @@ static int pb_get(int first){
 }
 static int pb_response(u32 now){
  u8*b=pb.packet;int n=pb.used,connect=pb.phase==PB_CONNECT;
+ if(connect||b[0]!=0x90)profile_trace(connect?"PBAP OBEX connect response":"PBAP GET response",b[0]);
  if(b[0]==0xc1||b[0]==0xc3)return PB_DENIED;
- if(b[0]!=0xa0&&(connect||b[0]!=0x90))return PB_ERROR;
- int i=connect?7:3;if(i>n)return PB_ERROR;
+ if(b[0]!=0xa0&&(connect||b[0]!=0x90))return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
+ int i=connect?7:3;if(i>n)return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
  while(i<n){
   int tag=b[i],kind=tag>>6;
-  if(kind<2&&n-i<3)return PB_ERROR;
+  if(kind<2&&n-i<3)return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
   int len=kind==3?5:kind==2?2:be16(b+i+1);
-  if(len>n-i||(kind<2&&len<3))return PB_ERROR;
+  if(len>n-i||(kind<2&&len<3))return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
   if(tag==0xcb){memcopy(pb.id,b+i+1,4);pb.has_id=1;}
   if(!connect&&(tag==0x48||tag==0x49))pb_body(b+i+3,len-3);
   i+=len;
  }
  if(connect||b[0]==0x90)return pb_get(connect)?PB_BUSY:PB_ERROR;
  pb_flush();
- if(pb.inside)return PB_ERROR;
+ if(pb.inside)return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
  pb.offset+=pb.cards;
  if(!pb.history&&pb.cards>=PB_PAGE&&!pb.limit){
   if(pb.offset>=2048||pb.data.count==PB_MAX)pb.limit=1;
@@ -144,7 +145,7 @@ static int pb_response(u32 now){
  }
  pb.data.id=now?now:1;
  int size=sizeof(pb.data)-sizeof(struct Contact)*(PB_MAX-pb.data.count);
- if(!call_write(pb.history?PB_LOG ".new":PB_BOOK ".new",pb.history?PB_LOG:PB_BOOK,&pb.data,size))return PB_ERROR;
+ if(!call_write(pb.history?PB_LOG ".new":PB_BOOK ".new",pb.history?PB_LOG:PB_BOOK,&pb.data,size))return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
  if(pb.history)pb_status.log_id=pb.data.id;else pb_status.book_id=pb.data.id;
  return pb.limit?PB_LIMIT:PB_READY;
 }
@@ -152,26 +153,34 @@ static int pb_step(u32 now){
  static const u8 query[]={6,0,1,0,13,53,3,25,0x11,0x2f,255,255,53,3,9,0,4,0};
  static const u8 connect[]={0x80,0,26,0x10,0,0x10,0,0x46,0,19,
   0x79,0x61,0x35,0xf0,0xf0,0xc5,0x11,0xd8,0x09,0x66,0x08,0x00,0x20,0x0c,0x9a,0x66};
- if(now-pb.started>180000||now-pb.progress>45000||pb.bytes>4194304)return PB_ERROR;
+ if(now-pb.started>180000||now-pb.progress>45000||pb.bytes>4194304)return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
  int opening=pb.phase==PB_SDP_OPEN||pb.phase==PB_RF_OPEN;
  struct pollfd0 p={pb_fd,opening?POLLOUT:POLLIN,0};
- if(s_poll(&p,1,0)<0||(p.revents&POLLNVAL))return PB_ERROR;
+ int rc=s_poll(&p,1,0);
+ if(rc<0){profile_trace("PBAP poll failed",rc);return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);}
+ if(p.revents&(POLLERR|POLLHUP|POLLNVAL)){
+  profile_trace("PBAP poll flags",p.revents);
+  if(!(p.revents&p.events))profile_trace("PBAP socket error",bt_so_error(pb_fd));
+ }
+ if(p.revents&POLLNVAL)return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
  if(!(p.revents&p.events))return p.revents&(POLLERR|POLLHUP)?PB_ERROR:PB_BUSY;
  if(opening){
-  if(bt_so_error(pb_fd))return PB_ERROR;
+  if(profile_trace("PBAP socket status",bt_so_error(pb_fd)))return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
   if(pb.phase==PB_SDP_OPEN){pb.phase=PB_SDP_READ;return pb_send(query,sizeof(query))?PB_BUSY:PB_ERROR;}
   pb.phase=PB_CONNECT;return pb_send(connect,sizeof(connect))?PB_BUSY:PB_ERROR;
  }
  if(pb.phase==PB_SDP_READ){
   int n=s_read(pb_fd,pb.packet,sizeof(pb.packet));int ch=hf_channel(pb.packet,n);
-  if(!ch||!profile_connect(&pb_fd,ch,live_peer))return PB_ERROR;
+  profile_trace("PBAP SDP bytes",n);profile_trace("PBAP channel",ch);
+  if(n>=8&&!ch){profile_trace("PBAP SDP code",pb.packet[0]);profile_trace("PBAP SDP length/error",be16(pb.packet+5));}
+  if(!ch||!profile_connect(&pb_fd,ch,live_peer))return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
   pb.phase=PB_RF_OPEN;return PB_BUSY;
  }
  /* RFCOMM is a stream. Read exactly one frame, with a bounded service
   * budget so a large phonebook cannot starve the music decoder. */
  for(int k=0;k<6;k++){
   int len=pb.used<3?3:be16(pb.packet+1);
-  if(len<3||len>4096)return PB_ERROR;
+  if(len<3||len>4096)return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);
   if(pb.used==len){
    int result=pb_response(now);pb.used=0;
    if(result!=PB_BUSY)return result;
@@ -179,7 +188,7 @@ static int pb_step(u32 now){
   }
   int n=s_read(pb_fd,pb.packet+pb.used,len-pb.used);
   if(n==-11)return PB_BUSY;
-  if(n<=0)return PB_ERROR;
+  if(n<=0){profile_trace("PBAP stream read",n);return (profile_trace("PBAP failure line",__LINE__),PB_ERROR);}
   pb.progress=now;pb.bytes+=n;pb.used+=n;
   if(pb.used>=3&&pb.used==be16(pb.packet+1)){
    int result=pb_response(now);pb.used=0;
@@ -197,29 +206,42 @@ static void pb_clear(void){
  s_unlink(PB_BOOK);s_unlink(PB_LOG);s_unlink(PB_STATUS);
 }
 static void pb_service(u32 now){
- static int initialized;
+ static int initialized,last_gate=-1,last_phase=-1,last_write=-1;static u32 heartbeat;
  struct PbControl ctl;
- if(!live_peer_valid||!meta_connected||updating||manual_block||!call_read(PB_CONTROL,&ctl,sizeof(ctl))){
+ int gate=!live_peer_valid?1:!meta_connected?2:updating?3:manual_block?4:!call_read(PB_CONTROL,&ctl,sizeof(ctl))?5:0;
+ if(gate!=last_gate||now-heartbeat>=10000){
+  if(debug_enabled()){profile_trace("PBAP gate (0=ready)",gate);profile_trace("PBAP state",pb_status.state);profile_trace("HFP state",hf.status.state);}
+  last_gate=gate;heartbeat=now;
+ }
+ if(gate){
   if(!initialized||pb_status.peer[0])pb_clear();
   initialized=1;return;
  }
  char peer[18];addr_text(live_peer,peer);ctl.peer[17]=0;
  if(!streq(peer,pb_status.peer)){
   pb_clear();
-  if(!bond_find(live_peer,0,0))return;
+  if(!bond_find(live_peer,0,0)){if(last_phase!=-2)profile_trace("PBAP bond missing",0);last_phase=-2;return;}
   copystr(pb_status.peer,18,peer);
  }
  int allowed=streq(ctl.peer,peer)&&ctl.request;
  int old=pb_status.state;
+ if(!allowed&&last_phase!=-3){profile_trace("PBAP unapproved or no request",0);last_phase=-3;}
  if(!allowed&&pb_status.request){pb_clear();copystr(pb_status.peer,18,peer);}
  if(allowed&&(ctl.request!=pb_status.request||ctl.recent!=pb_status.recent)){
   pb_close();pb.history=ctl.recent!=0&&pb_status.request==ctl.request;
   if(pb.history){pb_status.log_id=0;s_unlink(PB_LOG);}
   pb_status.request=ctl.request;pb_status.recent=ctl.recent;
-  pb.started=pb.progress=now;pb.phase=PB_SDP_OPEN;
+  profile_trace(pb.history?"PBAP recent request":"PBAP contacts request",1);
+  last_phase=-1;pb.started=pb.progress=now;pb.phase=PB_SDP_OPEN;
   pb_status.state=profile_connect(&pb_fd,0,live_peer)?PB_BUSY:PB_ERROR;
  }
  if(pb_status.state==PB_BUSY)pb_status.state=pb_step(now);
+ if(allowed&&pb.phase&&pb.phase!=last_phase){last_phase=pb.phase;profile_trace("PBAP phase",pb.phase);}
+ if(pb.phase&&pb_status.state!=PB_BUSY){
+  profile_trace("PBAP elapsed ms",now-pb.started);profile_trace("PBAP received bytes",pb.bytes);
+  profile_trace("PBAP rows",pb.data.count);profile_trace("PBAP result",pb_status.state);
+  if(pb_fd<0)pb_close();
+ }
  if(pb_status.state!=PB_BUSY&&pb_fd>=0){
   if(pb.phase==PB_GET){
    u8 end[8]={0x81,0,pb.has_id?8:3,0xcb};
@@ -229,6 +251,7 @@ static void pb_service(u32 now){
   pb_close();
  }
  if(!pb_status.stamp||old!=pb_status.state||now-pb_status.stamp>=750){
-  pb_status.stamp=now;call_write(PB_STATUS ".new",PB_STATUS,&pb_status,sizeof(pb_status));
+  pb_status.stamp=now;int ok=call_write(PB_STATUS ".new",PB_STATUS,&pb_status,sizeof(pb_status));
+  if(ok!=last_write){profile_trace("PBAP status written",ok);last_write=ok;}
  }
 }

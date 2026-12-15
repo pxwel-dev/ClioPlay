@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 5.1.1 - Phone sync and parked map colour fixes
+
+- Fixed a Bluetooth connection failure that could leave contacts and recent calls showing **Sync failed** and call controls unavailable even when music worked. The receiver now waits for pending connections and uses the 12-byte RFCOMM address required by Carminat. An iPhone owner confirmed the fix in the car. Calls remain an opt-in beta with audio on the phone.
+- Fixed the parked map keeping its previous colours until Trips Preview opened. Applying an appearance now redraws the map even if Day or Night stays the same.
+- Standard v5.0.2, v5.0.3 and v5.1.0 installations can use Link's signed Bluetooth update. Sync from Car first. Use the desktop ZIP for earlier versions and other variants.
+
 ## Version 5.1.0 - Map colours and Phone controls
 
 - Choose Match theme, Original or Custom in Map colours, directly below HUD Colours. Preview nine colours for Day and Night on Carminat or in Link. Saved themes and appearance sync include the map settings.

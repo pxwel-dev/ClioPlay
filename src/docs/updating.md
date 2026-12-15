@@ -4,7 +4,7 @@
 If your card predates the Bluetooth updater, install the compatible software
 from a computer first. Keep a private backup of the card.
 
-Standard v5.0.2 and v5.0.3 installations can update to v5.1.0 over Bluetooth. Link offers changes only when the installed files match, with a full download available. For older versions or the no-antialiasing build, use the desktop SD updater. Leave your history files in place. See [driving history after upgrading](#driving-history-after-upgrading).
+Standard v5.0.2, v5.0.3 and v5.1.0 installations can update to v5.1.1 over Bluetooth. Link offers changes only when the installed files match, with a full download available. For older versions or the no-antialiasing build, use the desktop SD updater. Leave your history files in place. See [driving history after upgrading](#driving-history-after-upgrading).
 
 ## Desktop SD-card update
 
@@ -308,7 +308,7 @@ release.json for the same version. Merge both entries if distributing both
 variants (0 for standard and 1 for no map antialiasing). Only mark a release
 eligible when the SD launcher, fixed assets and map formats remain compatible.
 Set `bluetoothFrom` to the tested starting versions, for example
-`["5.0.2", "5.0.3"]` for v5.1.0. Link also accepts a single version string.
+`["5.0.2", "5.0.3", "5.1.0"]` for v5.1.1. Link also accepts a single version string.
 Verify both the full download and each delta with the corresponding base.
 Serve the bundle alongside Link over HTTPS. Reinstall by SD to change keys.
 Never publish a test key or an artificially bumped test version.

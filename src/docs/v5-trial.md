@@ -1,4 +1,11 @@
-# ClioPlay 5.1.0 — vehicle verification checklist
+# ClioPlay 5.1.1 — vehicle verification checklist
+
+## Phone sync and parked map checks in v5.1.1
+
+One iPhone user confirmed contact sync and call controls on the D3 diagnostic receiver included in v5.1.1. The v5.1.0 receiver stopped on pending connections. D2 discovered both services but passed a 10-byte address to a kernel requiring at least 12 bytes. D3 corrected the address length. This test does not establish Android compatibility or in-car voice audio.
+
+- Reconnect an approved phone after a cold boot. Verify automatic sync, a manual refresh and Recent calls. Repeat with Calls off. Confirm favourites survive both a reboot and loss of contact sharing.
+- While parked, keep Day selected and change between two different appearances with Match theme active. Check the map behind Settings and after closing it, without opening Trips Preview. Repeat in Night, with a saved theme and with Sync to Car. Verify Original keeps the factory colours.
 
 ## Map and phone checks
 
@@ -30,8 +37,8 @@ While parked, use the matching v5 Link and both rebuilt native executables. Enab
 ## Bluetooth runtime update
 
 Use a spare SD card with the matching launcher and signing key. Test the
-standard v5.0.2 and v5.0.3 starting versions separately. Check legacy history
-archives once on v5.0.2 and existing v5.0.3 history stays active.
+standard v5.0.2, v5.0.3 and v5.1.0 starting versions separately. Check legacy history
+archives once on v5.0.2 and existing v5.0.3/v5.1.0 history stays active.
 Follow [the update procedure](updating.md#bluetooth-runtime-updates-from-link).
 Start from the map with no Bluetooth menu open. Verify that missing GPS,
 replayed metadata and a pending installation cannot open the update screen.

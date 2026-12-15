@@ -34,7 +34,7 @@ static long s_open(const char*p,int flags,int mode){
  if(!strcmp(p,"/tmp/clalert"))return mock_alert?6:-2;
  if(!strcmp(p,"/tmp/clshutdown"))return mock_shutdown?7:-2;
  if(!strcmp(p,"/tmp/clnav_ack"))return mock_nav_ack[0]?12:-2;
- if(flags&64)return !strcmp(p,"/media/sdcard/clio843/bt.log")?11:!strcmp(p,"/tmp/clnav.tmp")?9:8;
+ if(flags&64)return !strcmp(p,"./clio843/bt.log")?11:!strcmp(p,"/tmp/clnav.tmp")?9:8;
  return -2;
 }
 static const unsigned char gateway[]={7,0,1,0,24,0,21,53,19,53,17,9,0,4,53,12,53,3,25,1,0,53,5,25,0,3,8,12,0};
@@ -60,7 +60,14 @@ static long s_write(int fd,const void*p,unsigned n){
  if(fd>=20&&fd<26){struct MockFile*f=&mock_files[fd-20];assert(n<sizeof(f->data));memcpy(f->data,p,n);f->data[n]=0;f->size=n;return n;}
  if(fd==30){assert(mock_avrcp_tx_n<32&&n<=sizeof(mock_avrcp_tx[0]));memcpy(mock_avrcp_tx[mock_avrcp_tx_n],p,n);mock_avrcp_tx_len[mock_avrcp_tx_n]=n;mock_avrcp_tx_n++;return n;}
  if(fd==9){unsigned size=n<sizeof(mock_nav)-1?n:sizeof(mock_nav)-1;memcpy(mock_nav,p,size);mock_nav[size]=0;}
- if(fd==11)mock_logs++;
+ if(fd==11){
+  mock_logs++;
+  if(n>=3&&!memcmp(p,"D3 ",3)){
+   assert(((const char*)p)[n-1]=='\n');
+   assert(!strstr(p,"Example")&&!strstr(p,"447700")&&!strstr(p,"0123456"));
+   fputs(p,stdout);
+  }
+ }
  return n;
 }
 static long s_close(int fd){if(fd==3){mock_closes++;mock_running=0;}return 0;}
@@ -78,10 +85,11 @@ static long s_ioctl(int fd,unsigned req,long arg){
  }
  return 0;
 }
-static long s_poll(void*p,unsigned n,int timeout){
+static int hold_socket;static long s_poll(void*p,unsigned n,int timeout){
  int fd;memcpy(&fd,p,sizeof(fd));
  if(n==1&&!timeout&&(fd==90||fd==91)){
   short events;memcpy(&events,(char*)p+4,2);
+  if(hold_socket)return 0;
   if(events==4||fd==90||hf_rx||pb_left){memcpy((char*)p+6,&events,2);return 1;}
  }
  return 0;
@@ -95,11 +103,15 @@ static long s_nanosleep(long s,long ns){(void)s;(void)ns;return 0;}
 struct timeval0{long tv_sec,tv_usec;};
 static long s_gettimeofday(void*p){long*t=p;t[0]=mock_now/1000;t[1]=(mock_now%1000)*1000L;return 0;}
 __attribute__((noreturn)) static void s_exit(int n){exit(n);}
-static int gateway_test;
+static int gateway_test,connect_result=-11;
 static long s_socketcall(int n,unsigned long*a){
  if(!gateway_test)return -97;
  if(n==1){assert(a[0]==31);return a[2]==3?91:90;}
- if(n==3){if(a[0]==91)assert(((unsigned char*)a[1])[8]==12);return -115;}
+ if(n==3){if(a[0]==91){
+   const unsigned char*rc=(const unsigned char*)a[1];
+   if(a[2]<12||rc[0]!=31||rc[1])return -22;
+   assert(a[2]==12&&rc[8]==12&&!rc[9]&&!rc[10]&&!rc[11]);
+  }return connect_result;}
  if(n==14){assert(a[1]==18&&a[2]==3&&*(int*)a[3]==6);return 0;}
  if(n==15)return 0;
  if(n==9){
@@ -476,7 +488,9 @@ static int mock_pb_reply(int code,const char*body,u32 now){
 }
 static void phonebook_checks(void){
  gateway_test=1;pb_close();pb.phase=PB_SDP_OPEN;pb.started=pb.progress=100;
- assert(profile_connect(&pb_fd,0,live_peer)&&pb_step(100)==PB_BUSY);
+ assert(profile_connect(&pb_fd,0,live_peer));
+ hold_socket=1;assert(pb_step(100)==PB_BUSY&&pb.phase==PB_SDP_OPEN);hold_socket=0;
+ assert(pb_step(101)==PB_BUSY);
  assert((u8)hf_tx[9]==0x2f&&pb_step(110)==PB_BUSY&&pb_step(120)==PB_BUSY);
  assert((u8)hf_tx[0]==0x80&&hf_tx[2]==26&&hf_tx[10]==0x79);
  const u8 reply[]={0xa0,0,12,0x10,0,0x10,0,0xcb,0,0,0,42};
@@ -499,4 +513,11 @@ static void phonebook_checks(void){
  assert(pb_step(50000)==PB_ERROR);
  pb_rx=0;pb_close();gateway_test=0;
 }
-int main(void){call_discovery_checks();phonebook_checks();bluetooth_identity_checks();avrcp_notify_checks();clp3_link_checks();rate_checks();source_checks();idle_checks();cue_checks();copy_checks();shutdown_checks();snd_close();puts("Playback: three rates, gated decode/fresh resume, AVRCP notifications/CLP3 bidirectional ACK+NACK+resume, bounded idle drain, transport suspend, paused cues, cooperative shutdown cleanup and PCM copies passed.");return 0;}
+int main(void){
+ const int results[]={-11,-114,-115,0};
+ for(unsigned i=0;i<4;i++){
+  connect_result=results[i];call_discovery_checks();phonebook_checks();assert(!mock_logs);pb_clear();
+ }
+ gateway_test=1;connect_result=-111;assert(!profile_connect(&pb_fd,0,live_peer));pb_close();
+ connect_result=-11;mock_debug=1;
+ phonebook_checks();assert(mock_logs>0);mock_debug=0;mock_logs=0;bluetooth_identity_checks();avrcp_notify_checks();clp3_link_checks();rate_checks();source_checks();idle_checks();cue_checks();copy_checks();shutdown_checks();snd_close();puts("Playback: three rates, gated decode/fresh resume, AVRCP notifications/CLP3 bidirectional ACK+NACK+resume, bounded idle drain, transport suspend, paused cues, cooperative shutdown cleanup and PCM copies passed.");return 0;}

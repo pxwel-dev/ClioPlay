@@ -28,6 +28,8 @@ and contrast. If a colour fails, adjust it or reset that palette before saving.
 Choose **Save on phone** then **Sync to Car**. Use Carminat v5.1.0 or later
 for map overrides.
 
+On **v5.1.0**, a parked map could keep its previous colours even after the HUD changed (opening **Trips Preview** and returning to the map refreshed it). From **v5.1.1**, applying a preset, loading a saved theme or syncing an appearance from Link redraws the parked map automatically. **Original** deliberately keeps the factory map.
+
 ## Calibrate the display
 
 Open **Settings → Display**. The first four rows are **Day brightness**,
@@ -180,12 +182,26 @@ acknowledgement. No new map data is needed for Personalisation.
 Calls and automatic contact sync are both off by default. On Bluetooth-equipped units, open **Settings → Phone** directly below **Bluetooth**. Units with `hw_bluetooth=0` hide both sections and the Phone widget. The menus resize to fit whole rows and stay centred between the HUD pills.
 
 1. While parked, connect your paired music phone. Enable **Auto-sync contacts** and grant contact sharing on the phone if prompted. ClioPlay remembers one approved Bluetooth address and fetches a fresh phonebook each time that phone reconnects. Selecting another phone for automatic sync replaces that permission. Calls can stay off.
-2. Use **Refresh contacts** after editing your phonebook or changing sharing permissions. If sync fails, check the phone's Bluetooth permissions and try again. Your phone must accept Bluetooth Phone Book Access Profile (PBAP) requests over RFCOMM.
+2. Use **Refresh contacts** after editing your phonebook or changing sharing permissions. Your phone must accept Bluetooth Phone Book Access Profile (PBAP) requests over RFCOMM.
 3. Open **Contacts**. Up, Down and the dial scroll one number at a time. Left and Right jump five entries. Choose a number and press **OK → Add to favourites**. A contact with two numbers can appear twice. ClioPlay accepts up to 1,024 numbers from a maximum of 2,048 cards, with up to eight numbers per card.
 4. **Recent calls** requests up to 40 combined call log entries when opened. Missed, received and dialled calls show the type and time if the phone provides them. Select an entry to save its number or call it.
 5. **Favourites** lists the numbers available in the widget. Select a row and press **Left / Right** to move it. Choose **OK → Remove favourite** to remove the shortcut. Changes are saved immediately.
 
 The synced contacts and call log are temporary. Disconnecting or switching phones clears them. Disabling sync also forgets the automatic sync permission. Selected favourites are shared across phones and stay on the SD card until removed. Remove them before sharing the card. The contact list and recent calls both require contact sharing. Calls additionally require the separate **Calls (beta)** switch.
+
+### After restarting
+
+Your favourites and their order are saved in `clio843/phone.txt`. When the approved phone reconnects, ClioPlay requests a fresh contact list if **Auto-sync contacts** is on. Open **Recent calls** to fetch the latest log. Before sync finishes, an incoming call can show a saved favourite’s name or the caller’s number.
+
+### Troubleshooting phone sync
+
+- **Allow contacts on phone** — Check contact sharing for the paired device in your phone’s Bluetooth settings, then choose **Refresh contacts**.
+- **Sync failed** — Check that the approved phone is connected. On **v5.1.0**, the receiver could fail before the phone received a contacts request even while music worked (repeated pairing would not resolve it); update Carminat to **v5.1.1** over Bluetooth from Link or with the desktop SD updater.
+- **Calls unavailable** — Check **Calls (beta)** and whether the phone supports Bluetooth hands-free controls. Contact sharing and call controls connect separately.
+
+The **v5.1.1** receiver fix was confirmed on one Carminat with an iPhone. Other phone and head unit combinations still need testing. Updating Link alone does not change the receiver on the SD card—apply the v5.1.1 Carminat update via **Car → Update over Bluetooth** or the desktop SD updater.
+
+If the problem persists, turn on **Settings → System → Debug log**, reproduce it once while parked, then turn logging off. After a full shutdown, check `clio843/bt.log` for `PBAP` (phonebook), `HFP` (calls) and `RFCOMM` (connection) entries. Remove device names, addresses and personal information before sharing any log excerpts.
 
 ## Phone widget (beta)
 

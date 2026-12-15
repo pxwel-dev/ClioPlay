@@ -763,6 +763,17 @@ int main(void){
  assert(!memcmp(reference,display_fb,sizeof(reference)));
  apply_palette(0);at(21100,1);assert(renderer.theme==0&&display_fb[150*W+250]==C_MAP_BG);
 
+ /* A parked map must repaint on a same-period appearance change. */
+ struct Appearance prior=appearance,amber=appearance;
+ ap_preset(&amber,AP_AMBER);
+ u16 original_bg=C_MAP_BG;u32 before_palette=render_stats.maps;
+ appearance_commit_local(&amber);at(21200,1);
+ assert(C_MAP_BG!=original_bg&&render_stats.maps==before_palette+1);
+ assert(display_fb[150*W+250]==C_MAP_BG);
+ at(21300,1);assert(render_stats.maps==before_palette+1);
+ prior.revision=appearance.revision;appearance_commit_local(&prior);at(21400,1);
+ assert(display_fb[150*W+250]==original_bg);
+
  /* All representable tile coordinates, every supported tile span. */
  for(unsigned span=256;span<=16384;span*=2)for(unsigned local=0;local<=65535;local++)
   assert(map_tile_offset(local,span)==(int)(local*span/4095u));

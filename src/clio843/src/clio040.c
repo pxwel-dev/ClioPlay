@@ -331,6 +331,7 @@ static u16 C_MAP_BG=ROAD_RGB(9,20,29);
 static int theme_resolved=1; /* 0 DAY, 1 NIGHT */
 #include "appearance-runtime.h"
 
+static void invalidate_map_palette(void);
 static void apply_palette(int night){
   int next=night?1:0,changed=(next!=theme_resolved);theme_resolved=next;
   if(night){
@@ -355,6 +356,7 @@ static void apply_palette(int night){
   for(int i=0;i<6;i++){road_colours[i]=road_palette[next][i];road_casing_colours[i]=road_casing_palette[next][i];}
   C_ROAD=road_colours[0];C_MAP_BG=map_canvas[next];
   appearance_apply_roles();map_apply_palette();
+  invalidate_map_palette();
   if(changed)write_theme_state_raw(theme_resolved);
 }
 
