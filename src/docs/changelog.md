@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 5.1.2 - Phone audio, local forecasts and theme colours
+
+- **Phone only** requests a one-way audio handoff while keeping call controls available during and after the call. Some phones may still require manual audio selection.
+- Updated Link sends local hourly forecasts with **Sync to Car**, including when no destination is selected. Keep Link open and allow location access for local coverage.
+- POI icons on the map and in menus, GPS and weather widgets, and the speed limit inset now follow Day and Night HUD colours. Warning colours remain distinct.
+
 ## Version 5.1.1 - Phone sync and parked map colour fixes
 
 - Fixed a Bluetooth connection failure that could leave contacts and recent calls showing **Sync failed** and call controls unavailable even when music worked. The receiver now waits for pending connections and uses the 12-byte RFCOMM address required by Carminat. An iPhone owner confirmed the fix in the car. Calls remain an opt-in beta with audio on the phone.

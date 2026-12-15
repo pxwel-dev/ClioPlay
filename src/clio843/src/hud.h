@@ -184,7 +184,7 @@ static void hud_prepare_status_layout(const struct HudCard*c,u32 now,int was_vis
 static struct HudBox hud_box(int x,int y,int w,int h){return (struct HudBox){x,y,w,h,256};}
 static void keyboard_surface(int x,int y,int w,int h,int selected){
  u16 tint=selected?C_ACTIVE:appearance_role(AP_MENU,theme_resolved?rgb(26,39,54):rgb(226,235,244));
- u16 edge=selected?C_CYAN:(theme_resolved?rgb(81,104,128):rgb(141,160,178));
+ u16 edge=selected?C_CYAN:appearance_role(AP_BORDER,theme_resolved?rgb(81,104,128):rgb(141,160,178));
  hud_glass_surface(hud_box(x,y,w,h),tint,edge,appearance.enabled?14u:(selected?12u:5u),0);
 }
 static void hud_clock_prepare(u32 now){
@@ -1080,6 +1080,10 @@ static void hud_draw_speed(struct HudBox b,const struct HudCard*c){
 
  u16 tint=theme_resolved?rgb(39,52,71):rgb(223,234,246);
  u16 edge=theme_resolved?rgb(119,143,171):rgb(126,148,172);
+ if(appearance.enabled){
+  tint=ap_mix(appearance.color[theme_resolved][AP_HUD],C_CYAN,14);
+  edge=C_CYAN;
+ }
  if(c->flags)edge=theme_resolved?rgb(225,100,110):rgb(187,48,62);
  /* Reuse the frost sampler on the glass already behind the inset. */
  hud_glass_surface_rim(limit,tint,edge,8u,0,2);
@@ -1146,6 +1150,7 @@ static void hud_draw_clock_header(struct HudBox b,const struct HudCard*c,
  compact_center(layout.time_x+(left?extra:-extra)/2,b.y+4,58+extra,3,time_text,C_WHITE);
 }
 static u16 hud_weather_rim_colour(u8 cond){
+ if(appearance.enabled&&cond>=2&&cond<=7)return C_CYAN;
  switch(cond){
  case 3:case 4:return theme_resolved?rgb(72,168,255):rgb(34,126,220); /* rain / heavy rain */
  case 5:case 7:return theme_resolved?rgb(104,226,255):rgb(24,158,216); /* snow / ice */

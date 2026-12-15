@@ -98,6 +98,28 @@ static int hf_send(const void*buf,int len){
  unsigned long a[]={hf_fd,(unsigned long)buf,len,0x4000};
  return s_socketcall(9,a)==len;
 }
+/* Linux BlueZ HCIGETCONNLIST on hci0. Read handles on demand because
+ * the controller can reuse them. Only release this phone's connected
+ * SCO/eSCO audio bearer. ACL carries RFCOMM call control and music. */
+struct HfLink {u16 handle;u8 addr[6],type,out;u16 state;u32 mode;};
+struct HfLinks {u16 dev,count;struct HfLink links[16];};
+static void hf_phone_audio(void){
+ struct HfLinks list={0};
+ list.count=16;
+ if(hcifd<0||!live_peer_valid||!addr_eq(live_peer,hf_peer))return;
+ if(s_ioctl(hcifd,0x800448d4u,(long)&list)<0||list.count>16){
+  bt_log_append("CALL AUDIO QUERY FAILED\n");return;
+ }
+ for(int i=0;i<list.count;i++){
+  const struct HfLink*l=&list.links[i];
+  if((l->type!=0&&l->type!=2)||l->state!=1||l->handle>0xeff||!addr_eq(l->addr,hf_peer))continue;
+  /* HCI Disconnect, reason Remote User Terminated Connection. */
+  u8 cmd[]={HCI_COMMAND_PKT,0x06,0x04,3,(u8)l->handle,(u8)(l->handle>>8),0x13};
+  bt_log_append(s_write(hcifd,cmd,sizeof(cmd))==sizeof(cmd)?"CALL AUDIO RELEASE REQUESTED\n":"CALL AUDIO RELEASE FAILED\n");
+  return;
+ }
+ bt_log_append("CALL NO VOICE LINK\n");
+}
 static int hf_step(u32 now){
  struct CallStatus*s=&hf.status;
  if(hf_phase!=HF_RF_READ&&now-hf_started>6000)return 0;
@@ -126,7 +148,7 @@ static int hf_step(u32 now){
  if(call_read(CALL_REQUEST,&r,sizeof(r))){
   s_unlink(CALL_REQUEST);
   if(r.action==CALL_RELEASE&&r.token==s->token&&now-r.stamp<1500){
-   hf_reset(CALL_RELEASED,now);return 1;
+   if(s->state>=CALL_DIAL)hf_phone_audio();
   }
  }
  char dial[32];const char*cmd=hf_next(&hf,&r,now,dial);

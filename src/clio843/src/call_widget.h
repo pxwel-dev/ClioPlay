@@ -98,6 +98,9 @@ static int call_key(int code,u32 now){
   if(!call_actions||!call_row){call_actions=!call_actions;call_row=0;call_serial++;return 1;}
   r.action=call_row==1?CALL_RELEASE:CALL_END;
  }
- if(r.action&&call_write(CALL_REQUEST ".new",CALL_REQUEST,&r,sizeof(r)))call_pending=now;
+ if(r.action&&call_write(CALL_REQUEST ".new",CALL_REQUEST,&r,sizeof(r))){
+  call_pending=now;
+  if(r.action==CALL_RELEASE){call_actions=call_row=0;call_serial++;}
+ }
  return 1;
 }

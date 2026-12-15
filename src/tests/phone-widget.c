@@ -141,6 +141,11 @@ int main(void){
  pref.top_swap=1;key_handle(K_ESC);assert(!call_show&&handset.state==CALL_ACTIVE);
  key_handle(K_ESC);assert(call_show);call_guard=now-500;key_handle(K_ENTER);key_handle(K_DOWN);key_handle(K_ENTER);
  assert(call_read(CALL_REQUEST,&r,sizeof(r))&&r.action==CALL_RELEASE);
+ assert(call_show&&!call_actions&&handset.state==CALL_ACTIVE);
+ s.state=CALL_IDLE;s.token++;call_update(&s,now-500);
+ assert(handset.state==CALL_IDLE&&!call_pending);
+ s.state=CALL_RING;s.token++;call_update(&s,now-500);
+ assert(call_show&&handset.state==CALL_RING);
  pref.calls=0;call_configure();assert(!call_show&&contact_count==2);s_unlink(CALL_BOOK);sheet_geometry();directory_checks();
  return 0;
 }

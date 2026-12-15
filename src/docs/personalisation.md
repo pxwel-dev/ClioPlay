@@ -5,6 +5,8 @@ edit Day and Night colours, change HUD pill order or manage saved themes.
 Link has the corresponding controls under **Settings → Car → Personalisation**.
 Route geometry, warning colours and motorway sign text stay the same.
 
+From v5.1.2, Day and Night HUD colours also apply to POI badges on the map and in menus, the compass, weather symbols and the speed limit inset. The red border still marks a confirmed speed limit.
+
 ## Map colours
 
 Open **Map colours** directly below **HUD Colours**. Choose one of three modes.
@@ -212,7 +214,7 @@ Open the clock-side pill and press **Up** to cycle through Weather, GPS and Phon
 - For manual favourites without contact sync, create a plain UTF-8 file named `clio843/phone.txt` on the SD card. Use one number and name per line, for example `+442079460123|Office`. Use 5–15 digits with an optional leading +, no spaces or punctuation, and short names (55 UTF-8 bytes maximum). The first 20 valid entries in a file up to 2 KiB are shown in order. Restart or toggle Calls off and on to reload. Anyone using the card can read and dial these numbers. The editor refuses to overwrite a malformed or oversized file.
 - **Down** or the dial scrolls. **OK immediately calls** the selected favourite. If BT CTRL is open, Phone takes priority for OK. Close Phone to return to music controls.
 - On an incoming call the panel opens on the map. **Answer** is above **Decline**. Press Down to change selection, then OK. An exact number match shows the favourite name first, then the synced contact name. Use the phone for additional or held calls.
-- Continue the conversation on your handset. ClioPlay has no voice audio path. If audio is silent, select iPhone, handset or speaker on the phone. Automatic routing depends on your phone. **OK → Phone only** disconnects the call controls without sending a hang-up command. Reconnect Bluetooth or toggle Calls off and on to restore controls.
+- Continue the conversation on your handset. ClioPlay has no voice audio path. If audio is silent, select iPhone, handset or speaker on the phone. Automatic routing depends on your phone. From v5.1.2, **OK → Phone only** asks Bluetooth to release the call audio link and returns to the live call display. You can still end the call from the widget. When the call ends, favourites and incoming calls work as usual. This is a one-way action. Choose the audio output on the phone if you want to switch again.
 - During a call, OK opens actions. Choose **End call** to hang up. Back exits actions. Closing the widget leaves the call running. The timer measures observed call time. Signal and battery appear when reported.
 
 Calls are an opt-in beta. Test with a consenting caller while parked before relying on it. Switch Calls off if your phone routes calls incorrectly.

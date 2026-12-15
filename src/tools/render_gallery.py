@@ -198,7 +198,7 @@ PHONE_BETA_EVENTS = (
     (24500, 'demo_handset(CALL_ACTIVE,2,1);key_handle(K_SR);'),
     (25100, 'key_handle(K_SR);assert(call_show);'),
     (25700, 'demo_handset(CALL_ACTIVE,2,2);key_handle(K_ENTER);key_handle(K_DOWN);assert(call_actions&&call_row==1);'),
-    (27000, 'demo_request(CALL_RELEASE);demo_handset(CALL_RELEASED,2,0);'),
+    (27000, 'demo_request(CALL_RELEASE);'),
     (28500, 'key_handle(K_SR);'),
 )
 PHONE_BETA_EVENTS = tuple((at, f'gps.sec={at//1000};gps_gst_ms=s_now_ms();'+action)

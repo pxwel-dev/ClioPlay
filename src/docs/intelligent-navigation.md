@@ -119,6 +119,8 @@ panel shows **Forecast expired** from startup. Later hours disappear as the
 forecast runs out. Alerts and driving predictions still require live GPS and
 fresher data.
 
+With Adaptive weather and online services on, **Sync to Car** can send a local forecast for up to 24 hours even with no destination. Allow location access if prompted and keep Link open until sync finishes. Link includes a recent phone location alongside scanned route regions when available. Expand the Weather panel to check the next six hours. Current conditions alone do not confirm an hourly forecast.
+
 Sending a new route includes its forecast automatically. To refresh forecasts for a route already calculated on the car, scan **Car → Sync from Car** while parked to bring in its coarse route regions, then choose **Sync to Car**. Under **Manage forecast data**, **Remember forecasts on this phone** (off by default) keeps coarse route forecasts between visits, and **Clear car forecast** queues a separate car cache clear for the next sync. If Link cannot verify existing route forecasts on the car, it asks before replacing them.
 
 ### Habitual weather (optional)

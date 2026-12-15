@@ -1,4 +1,10 @@
-# ClioPlay 5.1.1 — vehicle verification checklist
+# ClioPlay 5.1.2 — vehicle verification checklist
+
+## Checks for v5.1.2
+
+- While parked, choose **Phone only** twice during a call. Verify audio on the handset, note any manual routing, check the timer and end the call from the phone. Dial a favourite, end from ClioPlay and receive another call without reconnecting.
+- With no destination, sync using a phone GPS fix and verify +1h through +6h. Repeat after scanning a distant route. Test location denial and weather opt-out.
+- Change Day and Night appearances. Compare POIs on the map and in Nearby, the compass, forecast icons and an unknown limit. Verify the red border on a confirmed limit.
 
 ## Phone sync and parked map checks in v5.1.1
 

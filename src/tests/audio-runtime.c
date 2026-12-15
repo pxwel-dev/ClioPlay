@@ -19,7 +19,12 @@ static struct MockFile{const char*path;unsigned char data[1280];unsigned size;} 
  {"/tmp/clbtdevices",{0},0},{"/tmp/clbtdevices.tmp",{0},0},
  {"/tmp/clbtmeta",{0},0},{"/tmp/clbtmeta.tmp",{0},0}};
 static int mock_file(const char*p){for(unsigned i=0;i<sizeof(mock_files)/sizeof(mock_files[0]);i++)if(!strcmp(p,mock_files[i].path))return (int)i;return-1;}
-static long sc1(long nr,long a){(void)nr;(void)a;return 0;}
+static unsigned char mock_request[64];
+static unsigned mock_request_len;
+static long sc1(long nr,long a){
+ if(nr==10&&strstr((const char*)a,"/clcallrq"))mock_request_len=0;
+ return 0;
+}
 static long sc2(long nr,long a,long b){
  if(nr==263){long*t=(long*)b;t[0]=mock_now/1000;t[1]=(mock_now%1000)*1000000L;return 0;}
  (void)a;return -38;
@@ -28,6 +33,7 @@ static long sc3(long nr,long a,long b,long c){(void)nr;(void)a;(void)b;(void)c;r
 static long s_open(const char*p,int flags,int mode){
  (void)mode;
  int i=mock_file(p);if(i>=0){if(flags&512)mock_files[i].size=0;else if(!mock_files[i].size&&!(flags&64))return-2;return 20+i;}
+ if(strstr(p,"/clcallrq"))return mock_request_len?93:-2;
  if(!strcmp(p,"/dev/barc-snd")){mock_formats++;return 3;}
  if(!strcmp(p,"/tmp/clbt"))return 4;
  if(!strcmp(p,"/tmp/cldebug"))return 5;
@@ -43,6 +49,7 @@ static char hf_tx[128];
 static const unsigned char*pb_rx;
 static unsigned pb_left;
 static long s_read(int fd,void*p,unsigned n){
+ if(fd==93){assert(n==mock_request_len);memcpy(p,mock_request,n);return n;}
  if(fd==90){assert(n>=sizeof(gateway));memcpy(p,gateway,sizeof(gateway));return sizeof(gateway);}
  if(fd==91&&pb_rx){
   if(!pb_left)return -11;
@@ -56,7 +63,10 @@ static long s_read(int fd,void*p,unsigned n){
  if(fd==12){unsigned len=(unsigned)strlen(mock_nav_ack);if(n>len)n=len;memcpy(p,mock_nav_ack,n);return n;}
  return -2;
 }
+static unsigned char mock_links[260],mock_disconnect[7];
+static int mock_releases;
 static long s_write(int fd,const void*p,unsigned n){
+ if(fd==92){assert(n==7);memcpy(mock_disconnect,p,n);mock_releases++;return n;}
  if(fd>=20&&fd<26){struct MockFile*f=&mock_files[fd-20];assert(n<sizeof(f->data));memcpy(f->data,p,n);f->data[n]=0;f->size=n;return n;}
  if(fd==30){assert(mock_avrcp_tx_n<32&&n<=sizeof(mock_avrcp_tx[0]));memcpy(mock_avrcp_tx[mock_avrcp_tx_n],p,n);mock_avrcp_tx_len[mock_avrcp_tx_n]=n;mock_avrcp_tx_n++;return n;}
  if(fd==9){unsigned size=n<sizeof(mock_nav)-1?n:sizeof(mock_nav)-1;memcpy(mock_nav,p,size);mock_nav[size]=0;}
@@ -73,7 +83,7 @@ static long s_write(int fd,const void*p,unsigned n){
 static long s_close(int fd){if(fd==3){mock_closes++;mock_running=0;}return 0;}
 static long s_rename(const char*a,const char*b){int i=mock_file(a),j=mock_file(b);if(i>=0&&j>=0){memcpy(mock_files[j].data,mock_files[i].data,mock_files[i].size+1);mock_files[j].size=mock_files[i].size;mock_files[i].size=0;}return 0;}
 static long s_ioctl(int fd,unsigned req,long arg){
- (void)fd;
+ if(fd==92&&req==0x800448d4u){memcpy((void*)arg,mock_links,sizeof(mock_links));return 0;}
  if(req==0x40145314u){unsigned*f=(unsigned*)arg;if(f[0]>mock_rate_cap)return -22;mock_rate=f[0];return 1;}
  if(req==0x4014531du){unsigned*f=(unsigned*)arg;mock_chunk=f[3];mock_chunks=f[4];return 0;}
  if(req==0x40045317u){mock_running=1;mock_cursor_at=mock_now;mock_starts++;return 0;}
@@ -476,6 +486,24 @@ static void call_discovery_checks(void){
  hf_rx="+CIND: 0,0\rOK\r";assert(hf_step(400)&&!strcmp(hf_tx,"AT+CMER=3,0,0,1\r"));
  hf_rx="OK\r";assert(hf_step(450)&&!strcmp(hf_tx,"AT+CLIP=1\r"));
  hf_rx="OK\rRING\r";assert(hf_step(500)&&hf.status.state==CALL_RING);
+ hf_rx="+CIEV: 1,1\r+CIEV: 2,0\r";assert(hf_step(520)&&hf.status.state==CALL_ACTIVE);
+ int saved_fd=hcifd,valid=live_peer_valid;hcifd=92;live_peer_valid=1;memcpy(hf_peer,live_peer,6);
+ mock_releases=0;struct HfLinks list={0};assert(sizeof(list)==sizeof(mock_links));list.count=3;
+ for(int i=0;i<3;i++){list.links[i].state=1;memcpy(list.links[i].addr,hf_peer,6);}
+ list.links[0].type=1;list.links[1].addr[0]^=1;list.links[2].state=0;
+ memcpy(mock_links,&list,sizeof(list));hf_phone_audio();assert(!mock_releases);
+ list.links[2].state=1;list.links[2].handle=0x123;
+ for(int type=0;type<=2;type+=2){
+  list.links[2].type=type;memcpy(mock_links,&list,sizeof(list));
+  struct CallRequest r={520,hf.status.token-1,CALL_RELEASE,{0}};
+  memcpy(mock_request,&r,sizeof(r));mock_request_len=sizeof(r);
+  assert(hf_step(525)&&!mock_request_len&&mock_releases==type/2);
+  r.token++;memcpy(mock_request,&r,sizeof(r));mock_request_len=sizeof(r);
+  assert(hf_step(530)&&!mock_request_len&&hf.status.state==CALL_ACTIVE&&hf_fd==91);
+  assert(mock_releases==1+type/2&&!memcmp(mock_disconnect,(u8[]){1,6,4,3,35,1,19},7));
+ }
+ hcifd=saved_fd;live_peer_valid=valid;
+ hf_rx="+CIEV: 1,0\r";assert(hf_step(540)&&hf.status.state==CALL_IDLE&&hf_fd==91);
  hf_reset(CALL_OFF,600);gateway_test=0;
 }
 static int mock_pb_reply(int code,const char*body,u32 now){

@@ -160,7 +160,10 @@ static void lw_draw_icon(int x,int y,u8 cond,int alpha){
  if(cond>LW_COND_ICE)cond=LW_COND_CLOUD;
  int a=alpha>15?15:alpha;
  u16 pc=0,ac=0;
- if(theme_resolved){
+ if(appearance.enabled){
+  pc=(cond==LW_COND_CLEAR||cond==LW_COND_ICE)?C_CYAN:ap_mix(C_WHITE,C_CYAN,11);
+  ac=pc==C_CYAN?C_WHITE:C_CYAN;
+ }else if(theme_resolved){
   switch(cond){
   case LW_COND_CLEAR:      pc=rgb(255,204,48);  ac=rgb(255,244,176); break;
   case LW_COND_CLOUD:      pc=rgb(212,224,238); ac=pc;               break;

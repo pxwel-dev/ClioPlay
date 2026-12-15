@@ -71,8 +71,8 @@ static void gps_trig(int deg,int*s,int*c){
 static void gps_polar(int cx8,int cy8,int r8,int deg,int*x,int*y){int s,c;gps_trig(deg,&s,&c);*x=cx8+(r8*s)/32767;*y=cy8-(r8*c)/32767;}
 
 /* Accuracy colour: green up to 5 m, amber up to 15 m, red beyond. */
-static u16 gps_error_colour(int dm){return hud_status_colour(dm<=50?HUD_SUCCESS:dm<=150?HUD_WARNING:HUD_ERROR,C_CYAN);}
-static u16 gps_needle_colour(void){return theme_resolved?0xfb2c:0xd925;}
+static u16 gps_error_colour(int dm){if(appearance.enabled&&dm<=50)return C_CYAN;return hud_status_colour(dm<=50?HUD_SUCCESS:dm<=150?HUD_WARNING:HUD_ERROR,C_CYAN);}
+static u16 gps_needle_colour(void){return appearance_role(AP_ACCENT,theme_resolved?0xfb2c:0xd925);}
 
 /* Crisp plus-minus sign (absent from Bitstream Vera font.bin): an exact
  * odd-width square '+' (equal horizontal and vertical arms centred on one
@@ -103,8 +103,8 @@ static void gps_dial(int cx,int cy,int r,int heading,int dim){
  /* Odd-width N/S (7 px) centre cleanly on x=cx+0.5; even-height E/W (8 px)
   * centre cleanly on y=cy.0, matching the needle pivot with zero pixel bias. */
  int cx8=cx*8+4,cy8=cy*8,r8=r*8;
- u16 well=theme_resolved?rgb(10,17,28):rgb(212,223,236);
- u16 bezel=dim?C_BORDER:(theme_resolved?rgb(96,122,152):rgb(122,144,168));
+ u16 well=appearance_role(AP_HUD,theme_resolved?rgb(10,17,28):rgb(212,223,236));
+ u16 bezel=dim?C_BORDER:appearance_role(AP_BORDER,theme_resolved?rgb(96,122,152):rgb(122,144,168));
  gps_ring(cx8,cy8,r8-6,0,well,10);
  gps_ring(cx8,cy8,r8,r8-12,bezel,15);
  for(int d=0;d<360;d+=15){
@@ -116,7 +116,7 @@ static void gps_dial(int cx,int cy,int r,int heading,int dim){
  }
  struct Ink mn=*ink_bounds("N",0),me=*ink_bounds("E",0),ms=*ink_bounds("S",0),mw=*ink_bounds("W",0);
  int pad=r-4;
- u16 c_n=dim?C_BORDER:hud_status_colour(HUD_ERROR,C_WHITE),c_o=dim?C_BORDER:C_MUTED;
+ u16 c_n=dim?C_BORDER:appearance_role(AP_ACCENT,hud_status_colour(HUD_ERROR,C_WHITE)),c_o=dim?C_BORDER:C_MUTED;
  label(cx-mn.w/2-mn.l,cy-pad-mn.t,0,"N",c_n,0);
  label(cx-ms.w/2-ms.l,cy+pad-ms.h-ms.t,0,"S",c_o,0);
  label(cx+pad-me.w+1-me.l,cy-me.h/2-me.t,0,"E",c_o,0);
@@ -130,19 +130,19 @@ static void gps_dial(int cx,int cy,int r,int heading,int dim){
  gps_polar(cx8,cy8,tail,heading+180,&ex,&ey);
  gps_quad(tx,ty,lx,ly,ex,ey,rx,ry,red,15);
  /* Subtle centre pivot cap. */
- gps_ring(cx8,cy8,13,0,theme_resolved?C_WHITE:rgb(42,58,76),14);
+ gps_ring(cx8,cy8,13,0,(appearance.enabled||theme_resolved)?C_WHITE:rgb(42,58,76),14);
  gps_ring(cx8,cy8,5,0,well,15);
 }
 
 /* Miniature live compass badge (14x14 px) for the compact popup strip. */
 static void gps_dial_mini(int cx,int cy,int r,int heading,int dim){
  int cx8=cx*8+4,cy8=cy*8+4,r8=r*8;
- u16 well=theme_resolved?rgb(10,17,28):rgb(212,223,236);
- u16 bezel=dim?C_BORDER:(theme_resolved?rgb(96,122,152):rgb(122,144,168));
+ u16 well=appearance_role(AP_HUD,theme_resolved?rgb(10,17,28):rgb(212,223,236));
+ u16 bezel=dim?C_BORDER:appearance_role(AP_BORDER,theme_resolved?rgb(96,122,152):rgb(122,144,168));
  u16 red=gps_needle_colour();
  gps_ring(cx8,cy8,r8-4,0,well,9);
  gps_ring(cx8,cy8,r8,r8-10,bezel,15);
- gps_ring(cx8,cy8-r8+4,7,0,dim?C_BORDER:hud_status_colour(HUD_ERROR,C_WHITE),15);
+ gps_ring(cx8,cy8-r8+4,7,0,dim?C_BORDER:appearance_role(AP_ACCENT,hud_status_colour(HUD_ERROR,C_WHITE)),15);
  if(heading<0)return;
  int tip=r8-12,tail=r8*35/100,half=r8*24/100;
  int tx,ty,bx,by,lx,ly,rx,ry;
@@ -335,8 +335,8 @@ static void gps_hud_draw_medium(struct HudBox b,int fix,int heading,int dm,int s
 
 static void gps_hud_draw_tray(struct HudBox b,int fix){
  int tx=b.x+6,ty=b.y+84,tw=b.w-12,th=37;
- u16 rim=theme_resolved?rgb(56,78,102):rgb(154,174,196);
- u16 fill_c=theme_resolved?rgb(10,18,29):rgb(220,231,243);
+ u16 rim=appearance_role(AP_BORDER,theme_resolved?rgb(56,78,102):rgb(154,174,196));
+ u16 fill_c=appearance_role(AP_HUD,theme_resolved?rgb(10,18,29):rgb(220,231,243));
  round_rect(tx,ty,tw,th,5,rim,5);
  round_rect(tx+1,ty+1,tw-2,th-2,4,fill_c,9);
  int ix=tx+6,iw=tw-12;

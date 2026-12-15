@@ -13,6 +13,8 @@
 
 *The Phone demo uses simulated calls and contacts. Calls and contact sharing are separate options, both off by default. Some phones need you to select the handset or speaker manually.*
 
+**Updated in v5.1.2** — Phone only keeps the widget available. Link can sync a local hourly forecast with no destination. POI icons, widgets and the speed limit inset follow your HUD colours.
+
 **Fixed in v5.1.1** — Resolves the v5.1.0 Bluetooth receiver connection failure that could cause [contact sync to fail](src/docs/personalisation.md#troubleshooting-phone-sync) while music worked, and automatically redraws the parked map when applying a new [map colour palette](src/docs/personalisation.md#map-colours). See the [changelog](CHANGELOG.md#version-511---phone-sync-and-parked-map-colour-fixes).
 
 ## Other recent additions
@@ -28,7 +30,7 @@ Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in th
 | ![The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance](src/docs/demo/v225-gps-panel.gif) | ![Link starts a Bluetooth transfer and the Carminat verifies the update before asking for confirmation](src/docs/demo/v500-bluetooth-update.gif) |
 | Press the soft key on the **clock side** to open the panel. **Up** cycles Weather, GPS and Phone when enabled. **Down** resizes Weather and GPS. [Panel controls](src/README.md#gps-and-weather-panel) | While parked, tap **Car → Update over Bluetooth** in Link. Check the verified version and press **OK** on the car. [Setup and recovery](#update-from-your-phone) |
 
-Standard v5.0.2, v5.0.3 and v5.1.0 installations can update to v5.1.1 over Bluetooth. Link offers changes only when the installed files match, with a full download available. For older versions or the no-antialiasing build, use the desktop SD updater.
+Use **Sync from Car** to check whether Link offers a compatible Bluetooth update for your installation. Link offers changes only when the installed files match, with a full download available. For older versions or the no-antialiasing build, use the desktop SD updater.
 
 *Weather and phone updates require Bluetooth. The update demo uses a simulated, accelerated transfer and an example version.*
 

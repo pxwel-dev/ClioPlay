@@ -4,7 +4,7 @@
 If your card predates the Bluetooth updater, install the compatible software
 from a computer first. Keep a private backup of the card.
 
-Standard v5.0.2, v5.0.3 and v5.1.0 installations can update to v5.1.1 over Bluetooth. Link offers changes only when the installed files match, with a full download available. For older versions or the no-antialiasing build, use the desktop SD updater. Leave your history files in place. See [driving history after upgrading](#driving-history-after-upgrading).
+Use **Sync from Car** to check whether Link offers a compatible Bluetooth update for your installation. Link offers changes only when the installed files match, with a full download available. For older versions or the no-antialiasing build, use the desktop SD updater. Leave your history files in place. See [driving history after upgrading](#driving-history-after-upgrading).
 
 ## Desktop SD-card update
 

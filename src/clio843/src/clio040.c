@@ -2029,6 +2029,12 @@ static void poi_icon_tinted(int kind,int x,int y,int route_tinted){
  u16 ink=route_tinted?C_ROUTE:(icon==0?(theme_resolved?rgb(255,199,102):rgb(157,85,8)):
   icon==1?(theme_resolved?rgb(120,181,255):rgb(0,99,207)):
   (theme_resolved?rgb(97,218,187):rgb(0,116,96)));
+ if(appearance.enabled){
+  backing=C_PANEL;
+  rim=route_tinted?C_ROUTE:C_BORDER;
+  ink=route_tinted?C_ROUTE:C_CYAN;
+  if(!ap_contrast(ink,backing,30))ink=C_WHITE;
+ }
  int rim_scale=route_tinted?15:10;
  /* Small translucent badges use precomputed coverage, not backdrop filtering.
   * Their full antialiased footprint stays inside the reserved 16x16 box. */
