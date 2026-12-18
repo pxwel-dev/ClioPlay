@@ -148,7 +148,7 @@ preparation, use [BUILDING.md](BUILDING.md).
   [country list and review sources](docs/camera-support.md).
 - **Camera sound:** Off / Visual / **Phone audio** / **Overspeed audio**. A soft
   two-tone approach cue and a brisk three-tone overspeed cue duck and mix into
-  our existing Bluetooth PCM stream, including paused playback. **Overspeed
+  the Bluetooth PCM stream, including paused playback. **Overspeed
   audio** stays silent on compliant speed/average-speed approaches, chimes on
   overspeed, and uses only the soft approach cue for red-light cameras.
   Radio/AUX retain visual alerts; FM interruption is not implemented. Physical

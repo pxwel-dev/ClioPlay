@@ -6,10 +6,20 @@
 
 ## New in v5.2.0
 
-| Hands-free calling · opt-in beta | HUD and map colours |
-| --- | --- |
-| ![Enable RCA hands-free audio, dial from Recent calls, answer a call and see a message preview](src/docs/demo/phone-beta.gif) | ![Change the HUD accent, edit the Future route colour, save the theme and compare routes](src/docs/demo/personalisation.gif) |
-| Turn on **Settings → Phone → Calls (beta)** to dial favourites, answer or decline calls and stay on the map. **Phone only** uses the phone’s audio and microphone. For **RCA / AUX mic**, use a self-powered microphone or powered preamp. **RCA supplies no power.** [Phone setup](src/docs/personalisation.md#phone-settings-beta) | **Map colours** follows your HUD theme by default. Choose **Original** for the previous map or edit ten colours for Day and Night in the car or Link. [Customise your theme](src/docs/personalisation.md#map-colours) |
+<table>
+  <tr>
+    <th width="50%">Hands-free calling · opt-in beta</th>
+    <th width="50%">HUD and map colours</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/phone-beta.gif" width="100%" alt="Enable RCA hands-free audio, dial from Recent calls, answer a call and see a message preview"></td>
+    <td><img src="src/docs/demo/personalisation.gif" width="100%" alt="Change the HUD accent, edit the Future route colour, save the theme and compare routes"></td>
+  </tr>
+  <tr>
+    <td valign="top">Turn on <strong>Settings → Phone → Calls (beta)</strong> to dial favourites, answer or decline calls and stay on the map. <strong>Phone only</strong> uses the phone’s audio and microphone. For <strong>RCA / AUX mic</strong>, use a self-powered microphone or powered preamp. <strong>RCA supplies no power.</strong> <a href="src/docs/personalisation.md#phone-settings-beta">Phone setup</a></td>
+    <td valign="top"><strong>Map colours</strong> follows your HUD theme by default. Choose <strong>Original</strong> for the previous map or edit ten colours for Day and Night in the car or Link. <a href="src/docs/personalisation.md#map-colours">Customise your theme</a></td>
+  </tr>
+</table>
 
 *The Phone demo uses simulated calls, contacts, microphone levels and messages. Calls and contact sharing are separate options, both off by default. Some phones need you to select the handset or speaker manually.*
 
@@ -35,10 +45,20 @@ When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat
 
 Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in the extracted ZIP to [restore journeys and optionally rebuild road pace](src/docs/updating.md#driving-history-after-upgrading). Link counts a drive once per road group.
 
-| Weather and GPS on the driving map | Update the Carminat from ClioPlay Link |
-| --- | --- |
-| ![The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance](src/docs/demo/v225-gps-panel.gif) | ![Link sends changes from v5.1.4 and Carminat asks to install v5.2.0](src/docs/demo/v500-bluetooth-update.gif) |
-| Press the soft key on the **clock side** to open the panel. **Up** cycles Weather, GPS and Phone when enabled. **Down** resizes Weather and GPS. [Panel controls](src/README.md#gps-and-weather-panel) | While parked, tap **Car → Update over Bluetooth** in Link. Check the verified version and press **OK** on the car. [Setup and recovery](#update-from-your-phone) |
+<table>
+  <tr>
+    <th width="50%">Weather and GPS on the driving map</th>
+    <th width="50%">Update the Carminat from ClioPlay Link</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/v225-gps-panel.gif" width="100%" alt="The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance"></td>
+    <td><img src="src/docs/demo/v500-bluetooth-update.gif" width="100%" alt="Link sends changes from v5.1.4 and Carminat asks to install v5.2.0"></td>
+  </tr>
+  <tr>
+    <td valign="top">Press the soft key on the <strong>clock side</strong> to open the panel. <strong>Up</strong> cycles Weather, GPS and Phone when enabled. <strong>Down</strong> resizes Weather and GPS. <a href="src/README.md#gps-and-weather-panel">Panel controls</a></td>
+    <td valign="top">While parked, tap <strong>Car → Update over Bluetooth</strong> in Link. Check the verified version and press <strong>OK</strong> on the car. <a href="#update-from-your-phone">Setup and recovery</a></td>
+  </tr>
+</table>
 
 Use **Sync from Car** to check whether Link offers a compatible Bluetooth update for your installation. Link offers changes only when the installed files match, with a full download available. For older versions or the no-antialiasing build, use the desktop SD updater.
 
@@ -141,7 +161,7 @@ If your card predates the Bluetooth updater, [update it from a computer](src/doc
 
 ClioPlay is built for the **non-live Carminat TomTom**. The main setup uses a non-Bluetooth radio with a CD player and either the Clio III remote or a physical console such as those in the Scénic III and Mégane III. The remote and console can be used together. Outside temperature is shown when the car supplies a compatible reading. [Console and temperature setup](src/README.md#physical-console-and-temperature-sources)
 
-Bluetooth hardware has been verified in non-live units controlled by a physical console without a Bluetooth remote. The tested Scénic III reported `hw_remote=0` and `hw_bluetooth=1`. We expect most, and possibly all, console-controlled non-live units to support ClioPlay's full Bluetooth features, including music, playback controls, weather and phone sync. ClioPlay enables these features when the head unit reports `hw_bluetooth=1`, and hides Bluetooth and weather UI cleanly when `hw_bluetooth=0`. [Scénic III hardware evidence](src/docs/scenic-iii-hardware.md#hardware-evidence-and-validation)
+Bluetooth hardware has been verified in non-live units controlled by a physical console without a Bluetooth remote. The tested Scénic III reported `hw_remote=0` and `hw_bluetooth=1`. Most console-controlled non-live units are expected to support ClioPlay's full Bluetooth features, including music, playback controls, weather and phone sync. ClioPlay enables these features when the head unit reports `hw_bluetooth=1`, and hides Bluetooth and weather UI cleanly when `hw_bluetooth=0`. [Scénic III hardware evidence](src/docs/scenic-iii-hardware.md#hardware-evidence-and-validation)
 
 **CD** shows as **BT**, **AUX** stays wired, and FM, MW and LW keep their radio labels. If the radio does not report its source, ClioPlay uses Bluetooth as the default on equipped units. [Radio and Bluetooth behaviour](src/README.md#radio-and-bluetooth-source-selection)
 

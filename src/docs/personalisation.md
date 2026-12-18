@@ -203,7 +203,7 @@ The caller plays through the car speakers and an external microphone picks up yo
 
 See the [BOYA BY-M1 manual](https://oss.boyamic.com/uploads/files/20241212/20241212095112586.pdf) and [Apple’s call routing guide](https://support.apple.com/en-gb/guide/iphone/iph29145acf1/ios).
 
-This opt-in beta was tested on a model 29 Carminat with the WM8971 codec and an iPhone, using a MacBook as a line-level microphone source. Other combinations may behave differently. Calls use narrowband Bluetooth audio. Brief glitches or echo may remain.
+The test setup used a model 29 Carminat with the WM8971 codec, a paired iPhone and a MacBook. The MacBook’s headphone output supplied microphone audio to the RCA inputs. Other combinations may behave differently. Calls use narrowband Bluetooth audio. Brief glitches or echo may remain.
 
 1. While parked, connect the microphone or preamp output to the RCA inputs. Either channel works. ClioPlay mixes both to mono.
 2. Connect the paired phone and select the **Bluetooth music** source. Leave AUX monitoring off. In **Settings → Phone**, enable **Calls (beta)** and select **Car call audio → RCA / AUX mic** for this phone.
@@ -214,14 +214,14 @@ This opt-in beta was tested on a model 29 Carminat with the WM8971 codec and an 
 
 Use Left, Right or OK to adjust the microphone during a call. The hardware automatically adjusts analogue gain. **Mic gain** controls additional digital gain from 0 to +24 dB or Auto. Reduce the source level if speech sounds distorted. **Echo cancellation** reduces the caller’s voice returning through the microphone. **Noise suppression** reduces background sound between phrases. These adjustments persist across phones. RCA permission is specific to the selected phone.
 
-#### Why we chose RCA and what else we investigated
+#### Why RCA was used
 
-Our test car had Bluetooth but no factory hands-free system (`hw_handsfree=0`). On the test iPhone, selecting Carminat for call playback also switched the microphone back to Carminat. We confirmed the head unit could record a signal through RCA, then used that input for a two-way call without modifying the car.
+The test car had Bluetooth but no factory hands-free system (`hw_handsfree=0`). Selecting Carminat for call playback on the iPhone also switched the microphone input back to Carminat. The head unit successfully recorded audio from the MacBook through RCA. The same connection then worked for a two-way call without any vehicle modifications.
 
-We also investigated two possible alternatives. Neither has been verified as a working ClioPlay input.
+Two other possible microphone connections remain unverified.
 
-- **Driver-side A-pillar.** We found an unused connector behind the trim in the test car. It could be provision for a factory microphone. We haven’t confirmed its pinout, where the wiring ends or whether it reaches Carminat. Wiring can vary by vehicle and trim.
-- **Carminat circuit board.** The WM8971 audio chip has microphone input circuitry that the RCA setup leaves unused. A specialist might be able to solder a microphone connection directly to the board if the relevant inputs are accessible. We haven’t verified board connection points, microphone power requirements or software routing for that path.
+- **Driver-side A-pillar.** An unused connector behind the trim in the test car may be intended for a factory microphone. Its pinout and wiring destination are unknown. Wiring can vary by vehicle and trim.
+- **Carminat circuit board.** The WM8971 audio chip has microphone input circuitry that the RCA setup leaves unused. A specialist might be able to solder a microphone connection directly to the board if the relevant inputs are accessible. The connection points, power requirements and software routing for this approach remain unverified.
 
 Neither modification is required. For v5.2.0, use **Phone only** or **RCA / AUX mic**. There is no setting for a factory or board-mounted microphone.
 
