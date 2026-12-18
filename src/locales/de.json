@@ -514,9 +514,14 @@
   "Water": "Wasser",
   "Green spaces": "Grünflächen",
   "Navigation route": "Navigationsroute",
+  "Future route": "Folgeetappen",
   "Vehicle marker": "Fahrzeugsymbol",
   "Match theme": "Wie Design",
   "Original": "Original",
   "Low map contrast": "Geringer Kartenkontrast",
-  "HUD Colours": "HUD-Farben"
+  "HUD Colours": "HUD-Farben",
+  "RCA / AUX mic": "RCA / AUX Mikro",
+  "Car call audio": "Anrufton im Auto",
+  "Message alerts": "Nachrichtenhinweise",
+  "New message": "Neue Nachricht"
 }

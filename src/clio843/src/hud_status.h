@@ -11,7 +11,7 @@ static u16 hud_status_colour(int level,u16 normal){
  * A message's lifetime is spent on screen, not while waiting behind controls.
  * GPS/map/idle-route slots coalesce to their latest state; actions retain order. */
 enum {HUD_EVENT_GPS,HUD_EVENT_MAP,HUD_EVENT_ROUTE,HUD_EVENT_WEATHER,HUD_EVENT_ACTION,HUD_EVENT_COUNT=9};
-struct HudEvent {char text[112];u32 order,left;int level;};
+struct HudEvent {char text[112],preview[96];int message;u32 order,left;int level;};
 static struct HudEvent hud_events[HUD_EVENT_COUNT];
 static u32 hud_event_order,hud_event_at,hud_event_displayed_order;
 static int hud_event_visible=-1,hud_seen_gps=-1,hud_seen_map=-1,hud_seen_idle=-1;
@@ -24,18 +24,29 @@ static void hud_event_set(int slot,const char*text,int level){
  struct HudEvent*e=&hud_events[slot];
  if(!text||!text[0]){e->left=0;return;}
  if(e->left&&streq(e->text,text))return;
- copystr(e->text,sizeof(e->text),text);e->level=level;
+ e->message=0;e->preview[0]=0;copystr(e->text,sizeof(e->text),text);e->level=level;
  e->left=4200;e->order=++hud_event_order;
 }
-static void hud_status_notice(const char*text,int level){
+static void hud_clear_messages(void){
+ for(int i=HUD_EVENT_ACTION;i<HUD_EVENT_COUNT;i++)
+  if(hud_events[i].message)memzero(&hud_events[i],sizeof(hud_events[i]));
+}
+static void hud_queue_notice(const char*text,int level,const char*preview){
  int slot=-1,oldest=HUD_EVENT_ACTION;
  for(int i=HUD_EVENT_ACTION;i<HUD_EVENT_COUNT;i++){
-  if(hud_events[i].left&&streq(hud_events[i].text,text))return;
+  if(!preview&&hud_events[i].left&&streq(hud_events[i].text,text))return;
   if(!hud_events[i].left&&slot<0)slot=i;
   if((s32)(hud_events[i].order-hud_events[oldest].order)<0)oldest=i;
  }
  /* A bounded burst drops the oldest action, never the GPS/map state slots. */
- hud_event_set(slot<0?oldest:slot,text,level);
+ if(slot<0)slot=oldest;
+ struct HudEvent*e=hud_events+slot;
+ if(preview)e->left=0;
+ hud_event_set(slot,text,level);
+ if(preview){e->message=1;copystr(e->preview,sizeof(e->preview),preview);}
+}
+static void hud_status_notice(const char*text,int level){
+ hud_queue_notice(text,level,0);
 }
 static void hud_status_observe(int map,u32 now){
  int fix=gps.fix!=0;
@@ -62,6 +73,7 @@ static void hud_status_compose(struct HudCard*c,u32 now){
   struct HudEvent*e=&hud_events[hud_event_visible];
   if(e->order==hud_event_displayed_order){
    u32 elapsed=now-hud_event_at;e->left=elapsed>=e->left?0:e->left-elapsed;
+   if(!e->left&&e->message)memzero(e,sizeof(*e));
   }
  }
  hud_event_at=now;hud_event_visible=-1;
@@ -84,7 +96,14 @@ static void hud_status_compose(struct HudCard*c,u32 now){
  }
  if(selected<0)return;
  struct HudEvent*e=&hud_events[selected];
- copystr(line,cap,e->text);c->ink|=e->level<<shift;
+ if(e->message&&e->preview[0]&&c->kind){
+  utf8_copy(line,cap,e->text,14);appendstr(line,cap,": ");
+  unsigned len=slen(line);copystr(line+len,cap-len,e->preview);
+ }else{
+  copystr(line,cap,e->text);
+  if(e->message&&e->preview[0])copystr(c->detail,sizeof(c->detail),e->preview);
+ }
+ c->ink|=e->level<<shift;
  if(!c->kind){c->kind=HUD_SYSTEM;if(selected==HUD_EVENT_WEATHER)c->flags|=HUD_WEATHER_ICON;}
  hud_event_visible=selected;hud_event_displayed_order=e->order;
 }

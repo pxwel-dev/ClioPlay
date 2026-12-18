@@ -514,9 +514,14 @@
   "Water": "水域",
   "Green spaces": "绿地",
   "Navigation route": "导航路线",
+  "Future route": "后续路线",
   "Vehicle marker": "车辆标记",
   "Match theme": "跟随主题",
   "Original": "原始",
   "Low map contrast": "地图对比度低",
-  "HUD Colours": "HUD 颜色"
+  "HUD Colours": "HUD 颜色",
+  "RCA / AUX mic": "RCA 麦克风",
+  "Car call audio": "车载通话音频",
+  "Message alerts": "消息提醒",
+  "New message": "新消息"
 }

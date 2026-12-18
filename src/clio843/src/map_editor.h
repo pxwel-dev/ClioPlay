@@ -1,7 +1,7 @@
 /* Carminat map editor. Back discards the entire draft including mode. */
 enum {MAP_OPEN=110,MAP_STYLE,MAP_PERIOD,MAP_ELEMENT,MAP_RED,MAP_GREEN,MAP_BLUE,MAP_RESET,MAP_KEEP};
 static const char*const mp_styles[]={"Match theme","Original","Custom"};
-static const char*const mp_elements[]={"Map background","Minor roads","Major roads","Motorways","Road outlines","Water","Green spaces","Navigation route","Vehicle marker"};
+static const char*const mp_elements[]={"Map background","Minor roads","Major roads","Motorways","Road outlines","Water","Green spaces","Navigation route","Vehicle marker","Future route"};
 static const char*const mp_fields[]={"Map colours","Palette","Colour","Red","Green","Blue","Reset this palette","Keep colours"};
 static const char*mp_value(int i,char*value){
  if(i==MAP_STYLE)return ui_tr(mp_styles[appearance_draft.map.mode]);
@@ -55,7 +55,7 @@ static void mp_preview(struct HudBox b,int opacity){
    if(y>=major-4&&y<=major+4)ink=y==major-4||y==major+4?c[MP_OUTLINE]:c[MP_MAJOR];
    if(y>=highway-5&&y<=highway+5)ink=y==highway-5||y==highway+5?c[MP_OUTLINE]:c[MP_MOTORWAY];
    int route=u<96?highway:major;
-   if(u>40&&u<247&&y>=route-2&&y<=route+2)ink=c[MP_ROUTE];
+   if(u>40&&u<290&&y>=route-2&&y<=route+2)ink=c[u<175?MP_ROUTE:MP_FUTURE];
    int dx=x-w/2;if(dx<0)dx=-dx;
    if(y>=11&&y<=31&&dx*2<=y-10&&y<28+dx/2)ink=dx*2>=y-14||y>=26+dx/2?0xffff:c[MP_CAR];
    blend_pixel(left+x,top+y,ink,15);

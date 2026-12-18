@@ -1,16 +1,14 @@
 # ClioPlay UI previews
 
-## New in v5.1.0
+## New in v5.2.0
 
-| [Phone controls · opt-in beta](phone-beta.gif) | [HUD and map colours](personalisation.gif) |
+| [Hands-free calling · opt-in beta](phone-beta.gif) | [HUD and map colours](personalisation.gif) |
 | --- | --- |
-| ![Contacts, favourites, recent calls and call controls](phone-beta.gif) | ![Night theme, custom route colour and saved theme](personalisation.gif) |
+| ![Enable RCA audio, dial from Recent calls and answer a call](phone-beta.gif) | ![Edit the Future route colour and save a theme](personalisation.gif) |
 
-The Phone walkthrough uses fictional contacts, simulated call states and the
-native key handlers. It checks dial, end, answer and Phone only requests.
-Calls are off by default. The phone handles voice audio.
-The Personalisation clip edits both palettes, saves the combined theme
-and opens three calculated routes. See the [setup guide](../personalisation.md).
+The Phone walkthrough uses native key handlers with fictional contacts, simulated call states, microphone levels and a message preview. The capture checks dial, end, answer and Phone only requests. Calls are off by default. Two-way audio requires a compatible unit and a self-powered microphone or powered preamp. RCA supplies no power. **Phone only** uses the phone’s microphone and audio. [Set up hands-free calling](../personalisation.md#phone-settings-beta)
+
+The Personalisation walkthrough changes the HUD accent and the colour of later trip legs, saves the theme and opens three calculated routes.
 
 The remaining clips are retained from earlier releases. The Link demo
 combines a browser capture with native Carminat frames. The preview
@@ -27,8 +25,7 @@ LCD or its contrast correction.
 
 The walkthrough combines the portrait Link interface, a parked frame from
 `trips-empty-layout.gif` and the native update screen. Tap indicators show
-the two phone actions. Transfer timing, Bluetooth replies and the example
-v5.0.2 package are simulated. The recording never installs software.
+the two phone actions. Link reads the v5.1.4 to v5.2.0 changes-only package. Transfer timing and Bluetooth replies are simulated. The recording never installs software.
 [Update guide](../updating.md#bluetooth-runtime-updates-from-link) · [Capture details](update-demo.json)
 
 ## Intelligent Navigation 2.0
@@ -57,7 +54,7 @@ open a clip below to see it at full size.
 | [Speed limits and camera alerts](v227-camera-alerts.gif) | See speeding, camera, red-light and average-speed warnings in central London. |
 | [Save a trip summary to your phone](v400-trip-summary.gif) | Turn off the car and scan the trip summary. The shutdown countdown pauses while the phone receives the trip. |
 | [Slowdown and ice warnings](v224-ml-slowdowns.gif) | See repeat braking warnings, ice alerts and cold-weather ETA adjustments on a route in Liverpool. |
-| [Status and weather](status-notifications.gif) | The status bar shows GPS, volume, Bluetooth, ice risk, saved favourites and route calculation. |
+| [Status and weather](status-notifications.gif) | The status bar shows GPS, volume, Bluetooth, ice risk, saved favourites, route calculation and a message from Jamie. |
 
 ## Additional previews
 

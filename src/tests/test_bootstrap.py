@@ -302,6 +302,25 @@ exit 1
             (card/'wake.txt').write_text('shutdown to retrieve the card')
             self.assertEqual((card/'wake.bak').read_text(), 'first test')
 
+    def test_signed_runtime_installs_exact_launcher_helper(self):
+        source = (ROOT/'card-template/ttn').read_bytes()
+        helper = source.split(b"CLIO_SLEEP_EOF' >", 1)[1].split(b'\n', 1)[1].split(b'CLIO_SLEEP_EOF\n', 1)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            target = work/'cliosleep.sh'
+            executable(target, 'exit 1\n')
+            old = target.read_bytes()
+            subprocess.run(['cc', ROOT/'tests/sleep_install.c', '-o', work/'install'], check=True)
+            self.assertEqual(subprocess.run(['./install', 'fail'], cwd=work).returncode, 1)
+            self.assertEqual(target.read_bytes(), old)
+            self.assertFalse((work/'cliosleep.sh.new').exists())
+            subprocess.run(['./install'], cwd=work, check=True)
+            self.assertEqual(target.read_bytes(), helper)
+            inode = target.stat().st_ino
+            subprocess.run(['./install', 'fail'], cwd=work, check=True)
+            self.assertEqual(target.stat().st_ino, inode)
+            subprocess.run(['/bin/sh', '-n', target], check=True)
+
     def test_cliosleep_helper_guards_unmount_and_detects_card_changes(self):
         source = (ROOT/'card-template/ttn').read_text()
         helper = source.split("cat <<'CLIO_SLEEP_EOF' > \"$DIR/cliosleep.sh\" 2>/dev/null || return 1\n", 1)[1]
@@ -321,9 +340,14 @@ exit 1
             executable(work/'pidof', 'exit 1\n')
             executable(work/'hciconfig', 'exit 0\n')
             executable(work/'sync', 'exit 0\n')
-            executable(work/'sleep', 'exit 0\n')
+            executable(work/'sleep', 'exec /bin/sleep 0.03\n')
             executable(work/'rc.suspend', '[ "$modelid:$1" = "29:novehicle" ] || exit 1\necho RC_SUSPEND >> "$TEST_WORK/events"\n')
-            executable(work/'rc.resume', 'echo RC_RESUME >> "$TEST_WORK/events"\n')
+            executable(work/'rc.resume', 'echo RC_RESUME >> "$TEST_WORK/events"\n'
+                       'test -e "$TEST_WORK/ready" || exit 8\n'
+                       'echo "123 (vehicledaemon) S" > "$TEST_WORK/proc/123/stat"\n')
+            executable(work/'vehicle', '/bin/sleep 0.05\necho VEHICLE_FALLBACK >> "$TEST_WORK/events"\n'
+                       'echo "123 (vehicledaemon) S" > "$TEST_WORK/proc/123/stat"\n')
+            executable(rambin/'focusd', 'echo FOCUS_READY >> "$TEST_WORK/events"\n: > "$TEST_WORK/ready"\n')
             executable(work/'auxinit', 'echo AUX_INIT >> "$TEST_WORK/events"\n')
             executable(rambin/'btstart.sh', 'echo BT_RESUME >> "$TEST_WORK/events"\n')
             patched = (
@@ -340,6 +364,10 @@ exit 1
                 .replace('/tmp/clioaux-init', str(work/'auxinit'))
                 .replace('/tmp/cldebug', str(work/'debug'))
                 .replace('/tmp/clshutdown', str(work/'shutdown'))
+                .replace('/tmp/cfready', str(work/'ready'))
+                .replace('/tmp/cfstate', str(work/'focus-state'))
+                .replace('/tmp/cfbus', str(work/'focus-bus'))
+                .replace('/bin/vehicledaemon', str(work/'vehicle'))
                 .replace('/etc/rc.suspend', str(work/'rc.suspend'))
                 .replace('/etc/rc.resume', str(work/'rc.resume'))
                 .replace('/bin/umount-suspend', str(work/'umount-suspend'))
@@ -386,6 +414,9 @@ exit 1
             self.assertFalse((rambin/'mount.log').exists())
             self.assertFalse((rambin/'unmount.log').exists())
             self.assertEqual((work/'events').read_text().splitlines(), ['RC_SUSPEND'])
+            # Background test executables compete with parallel native builds.
+            # Keep the production retry count and allow time to schedule each stub.
+            executable(work/'sleep', 'exec /bin/sleep 0.25\n')
             (work/'shutdown').touch()
             self.assertEqual(subprocess.run(['/bin/sh', str(script), 'resume-services'], env=env).returncode, 0)
             self.assertEqual((work/'events').read_text().splitlines(), ['RC_SUSPEND'])
@@ -398,8 +429,26 @@ exit 1
                     break
                 time.sleep(0.01)
             events = (work/'events').read_text().splitlines()
-            self.assertEqual(events[:3], ['RC_SUSPEND', 'AUX_INIT', 'RC_RESUME'])
+            self.assertEqual(events[:4], ['RC_SUSPEND', 'AUX_INIT', 'FOCUS_READY', 'RC_RESUME'])
             self.assertIn('BT_RESUME', events)
+            self.assertNotIn('VEHICLE_FALLBACK', events)
+            (proc/'stat').write_text('123 (vehicledaemon) Z\n')
+            # Stock resume can return successfully without launching the daemon.
+            executable(work/'rc.resume', 'echo RC_RESUME >> "$TEST_WORK/events"\n')
+            (work/'events').write_text('')
+            self.assertEqual(subprocess.run(['/bin/sh', str(script), 'resume-services'], env=env).returncode, 0)
+            for _ in range(50):
+                if 'BT_RESUME' in (work/'events').read_text():
+                    break
+                time.sleep(0.01)
+            events = (work/'events').read_text().splitlines()
+            self.assertIn('VEHICLE_FALLBACK', events)
+            self.assertIn('BT_RESUME', events)
+            self.assertLess(events.index('FOCUS_READY'), events.index('VEHICLE_FALLBACK'))
+            (proc/'stat').write_text('123 (vehicledaemon) Z\n')
+            executable(work/'sleep', 'exec /bin/sleep 0.03\n')
+            # Restore the fixture for subsequent suspend cases.
+            executable(work/'rc.resume', 'echo RC_RESUME >> "$TEST_WORK/events"\n')
 
             # After a failed hardware suspend, remount for diagnostics without starting services.
             (work/'events').write_text('')

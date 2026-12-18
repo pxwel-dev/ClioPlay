@@ -514,9 +514,14 @@
   "Water": "المياه",
   "Green spaces": "مساحات خضراء",
   "Navigation route": "مسار الملاحة",
+  "Future route": "المراحل التالية",
   "Vehicle marker": "رمز السيارة",
   "Match theme": "حسب السمة",
   "Original": "الأصلي",
   "Low map contrast": "تباين الخريطة منخفض",
-  "HUD Colours": "ألوان HUD"
+  "HUD Colours": "ألوان HUD",
+  "RCA / AUX mic": "ميكروفون RCA",
+  "Car call audio": "صوت المكالمة في السيارة",
+  "Message alerts": "تنبيهات الرسائل",
+  "New message": "رسالة جديدة"
 }

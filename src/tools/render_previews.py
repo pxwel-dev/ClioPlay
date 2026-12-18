@@ -67,7 +67,7 @@ def previews():
         'trips-empty-layout.gif': timeline('night', timed_scenes('preview-trips-empty', TRIPS_EMPTY_SAMPLES, 10500)),
         'boot-night.gif': timeline('night', boot),
         'metadata-updates.gif': timeline('night', timed_scenes('preview-metadata', metadata_samples, 9600)),
-        'status-notifications.gif': timeline('night', timed_scenes('preview-status', status_samples, 14400)),
+        'status-notifications.gif': timeline('night', timed_scenes('preview-status', status_samples, 14900)),
         'driving.gif': timeline('night', [
             (f'hud-road-then-camera-{start:04d}', end - start)
             for start, end in zip(road_frames, road_frames[1:])
@@ -330,10 +330,10 @@ def main():
         provenance = {
             'personalisation.gif': (
                 'Parked Greater Manchester trip. Production keys change the HUD accent and '
-                'map route colour, save the combined theme and open three calculated routes.'),
+                'future route colour, save the combined theme and open three calculated routes.'),
             'phone-beta.gif': (
                 'Native Phone settings and widget over a parked Greater Manchester trip. '
-                'Contacts, recent calls, call states and timing are synthetic. The host capture '
+                'RCA levels, contacts, the Recent calls widget, calls and message preview are simulated. The host capture '
                 'checks outgoing dial, hang-up, answer and Phone only requests without a radio.'),
             'coordinate-route.gif': (
                 'Production remote handlers open Coordinates from MAP / More, frame the '
@@ -434,7 +434,7 @@ def main():
                 'cyan sync progress once optical QR scanning starts, and automatic power-down '
                 '1 second after Synced confirmation.'),
             'status-notifications.gif': (
-                'Real Manchester driving map covering all shared HC_STATUS pill notifications in '
+                'Manchester map showing a simulated message and shared status pill notifications in '
                 'one loop: Acquiring GPS, Volume, Phone connected, GPS active, live Weather hazard '
                 '(inline weather glyph + clock pill temperature), Action confirmation, '
                 'Calculating route progress, and No active route.'),

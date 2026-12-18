@@ -339,6 +339,8 @@ static int sleep_rtc_program_alarm(int rfd,int minutes,u32 *sleep_sec,u32 *alarm
 }
 
 #ifndef HOST_TEST
+#include "sleep_install.h"
+static int sleep_helper_ready;
 static int sleep_read_sd_root(char *out, unsigned cap){
  if(!out || cap < 2) return 0;
  out[0] = 0;
@@ -479,7 +481,7 @@ static int sleep_enter_and_resume(int wdfd){
   append_int(message, sizeof(message), status_rc);
   debug_log(STATE_LOG, message);
  }
- if(!path_exists(CLIO_RAMRUN_PATH) || !path_exists(CLIO_SLEEP_HELPER_PATH)){
+ if(!sleep_helper_ready || !path_exists(CLIO_RAMRUN_PATH) || !path_exists(CLIO_SLEEP_HELPER_PATH)){
   sleep_record_status(".", "Fast wake unavailable. RAM runtime or sleep helper is missing.", 0);
   return 0;
  }
@@ -557,6 +559,7 @@ static int sleep_enter_and_resume(int wdfd){
   else if(rc == 3) status = "Could not save the SD card signature before unmount.";
   else if(rc == 4) status = "The vehicle daemon did not stop before SD unmount.";
   else if(rc == 5) status = "TomTom's vehicle suspend tasks failed.";
+  else if(rc == 6) status = "Focus did not stop before SD unmount.";
   sleep_record_status(sd_root, status, (int)rc);
   return 0;
  }

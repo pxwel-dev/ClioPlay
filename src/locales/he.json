@@ -514,9 +514,14 @@
   "Water": "מים",
   "Green spaces": "שטחים ירוקים",
   "Navigation route": "מסלול הניווט",
+  "Future route": "הקטעים הבאים",
   "Vehicle marker": "סמל הרכב",
   "Match theme": "לפי ערכת הנושא",
   "Original": "מקורי",
   "Low map contrast": "ניגודיות מפה נמוכה",
-  "HUD Colours": "צבעי HUD"
+  "HUD Colours": "צבעי HUD",
+  "RCA / AUX mic": "מיקרופון RCA",
+  "Car call audio": "שמע שיחה ברכב",
+  "Message alerts": "התראות הודעות",
+  "New message": "הודעה חדשה"
 }

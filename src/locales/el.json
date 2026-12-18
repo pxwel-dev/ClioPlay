@@ -514,9 +514,14 @@
   "Water": "Νερό",
   "Green spaces": "Χώροι πρασίνου",
   "Navigation route": "Διαδρομή",
+  "Future route": "Επόμενα σκέλη",
   "Vehicle marker": "Σήμα οχήματος",
   "Match theme": "Όπως το θέμα",
   "Original": "Αρχικό",
   "Low map contrast": "Χαμηλή αντίθεση χάρτη",
-  "HUD Colours": "Χρώματα HUD"
+  "HUD Colours": "Χρώματα HUD",
+  "RCA / AUX mic": "Μικρ. RCA / AUX",
+  "Car call audio": "Ήχος στο όχημα",
+  "Message alerts": "Ειδοποιήσεις SMS",
+  "New message": "Νέο μήνυμα"
 }

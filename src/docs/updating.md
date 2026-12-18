@@ -213,8 +213,10 @@ updater requires a desktop SD-card update.
 
 ![Link starts the update and the Carminat receives, verifies and saves it](demo/v500-bluetooth-update.gif)
 
-The walkthrough uses an example version and a simulated, accelerated transfer.
+The walkthrough shows Link sending the v5.1.4 to v5.2.0 changes-only update. Bluetooth replies are simulated and the transfer is sped up.
 Availability and timing depend on the release, phone and car.
+
+For v5.2.0, Bluetooth delivery is available from **standard v5.1.4**. Both the full runtime and the changes-only package include the fast-wake fix. Use the desktop updater for other versions or the no-antialiasing build.
 
 ### Start from Link
 
@@ -262,9 +264,14 @@ After a successful Bluetooth trial boot, v5.1.3+ shows a brief version notice. F
 ### What the car stores
 
 The signed files are the main app, Bluetooth receiver and Bluetooth startup
-script. The SD launcher, early splash, fonts, vendor software, navigation
-data and personal files stay in place. Use the SD updater for those other
-components or a change to the trust key.
+script. The signed main app carries the fast-wake helper generated from
+`card-template/ttn`. After slot selection it checks the RAM copy, writes
+and verifies a temporary replacement if necessary and renames it into place.
+A failed installation disables fast wake and prevents trial promotion.
+Each cold boot recreates the RAM directory, including after a rollback.
+The SD launcher, fonts, vendor software, navigation data and personal files
+stay in place. The boot splash is refreshed separately after promotion.
+Use the SD updater to change the launcher or trust key.
 A delta reduces Bluetooth traffic. The car saves a complete, independently
 bootable copy in the inactive slot, so it never needs a chain of earlier
 patches. A transfer can use up to 1.5 MiB of RAM-backed temporary storage
@@ -312,7 +319,7 @@ release.json for the same version. Merge both entries if distributing both
 variants (0 for standard and 1 for no map antialiasing). Only mark a release
 eligible when the SD launcher, fixed assets and map formats remain compatible.
 Set `bluetoothFrom` to the tested starting versions, for example
-`["5.0.2", "5.0.3", "5.1.0", "5.1.1", "5.1.2", "5.1.3"]` for v5.1.4. Link also accepts a single version string.
+`["5.1.4"]` for v5.2.0. Link also accepts a single version string.
 Verify both the full download and each delta with the corresponding base.
 Serve the bundle alongside Link over HTTPS. Reinstall by SD to change keys.
 Never publish a test key or an artificially bumped test version.

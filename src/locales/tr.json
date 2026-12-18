@@ -514,9 +514,14 @@
   "Water": "Su",
   "Green spaces": "Yeşil alanlar",
   "Navigation route": "Rota",
+  "Future route": "Sonraki etaplar",
   "Vehicle marker": "Araç simgesi",
   "Match theme": "Temaya uy",
   "Original": "Orijinal",
   "Low map contrast": "Harita kontrastı düşük",
-  "HUD Colours": "HUD renkleri"
+  "HUD Colours": "HUD renkleri",
+  "RCA / AUX mic": "RCA / AUX mikro",
+  "Car call audio": "Araçta arama sesi",
+  "Message alerts": "Mesaj bildirimleri",
+  "New message": "Yeni mesaj"
 }

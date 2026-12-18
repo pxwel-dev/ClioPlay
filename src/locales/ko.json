@@ -514,9 +514,14 @@
   "Water": "물",
   "Green spaces": "녹지",
   "Navigation route": "안내 경로",
+  "Future route": "이후 경로",
   "Vehicle marker": "차량 표시",
   "Match theme": "테마에 맞춤",
   "Original": "기본",
   "Low map contrast": "지도 대비 부족",
-  "HUD Colours": "HUD 색상"
+  "HUD Colours": "HUD 색상",
+  "RCA / AUX mic": "RCA 마이크",
+  "Car call audio": "차량 통화 오디오",
+  "Message alerts": "메시지 알림",
+  "New message": "새 메시지"
 }

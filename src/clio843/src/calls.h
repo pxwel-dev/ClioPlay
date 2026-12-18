@@ -16,7 +16,7 @@
 #define CALL_REQUEST CALL_ROOT "clcallrq"
 enum { CALL_OFF, CALL_CONNECT, CALL_FAILED, CALL_RELEASED, CALL_IDLE, CALL_RING, CALL_DIAL, CALL_ACTIVE, CALL_MULTI };
 enum { CALL_ANSWER=1, CALL_END, CALL_START, CALL_RELEASE };
-struct CallStatus {u32 stamp,token,since;int state,signal,battery,busy,failed;char number[24];};
+struct CallStatus {u32 stamp,token,since;int state,signal,battery,busy,failed;char number[24];int rca;};
 struct CallRequest {u32 stamp,token;int action;char number[24];};
 static int call_number(const char*s){
  int i=s[0]=='+';int start=i;
@@ -48,3 +48,9 @@ struct Contact {char number[24],name[56],time[12];int kind;};
 struct PbControl {char peer[18];u32 request,recent;};
 struct PbStatus {char peer[18];u32 stamp,request,recent,book_id,log_id;int state;};
 struct PbDirectory {u32 id;int count;struct Contact row[PB_MAX];};
+
+#define VOICE_DSP CALL_ROOT "cldsp"
+#define VOICE_ENABLE CALL_ROOT "clrcamic"
+#define MSG_ENABLE CALL_ROOT "clmsgon"
+#define MSG_STATUS CALL_ROOT "clmsgst"
+struct MsgStatus {char peer[18];u32 stamp,event;int ready;char sender[56],number[24],text[96];};

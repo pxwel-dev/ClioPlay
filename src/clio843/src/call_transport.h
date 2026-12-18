@@ -148,7 +148,7 @@ static int hf_step(u32 now){
  if(call_read(CALL_REQUEST,&r,sizeof(r))){
   s_unlink(CALL_REQUEST);
   if(r.action==CALL_RELEASE&&r.token==s->token&&now-r.stamp<1500){
-   if(s->state>=CALL_DIAL)hf_phone_audio();
+   if(s->state>=CALL_DIAL)voice_release();
   }
  }
  char dial[32];const char*cmd=hf_next(&hf,&r,now,dial);
@@ -184,6 +184,14 @@ static void call_service(u32 now){
  }
  if(old==CALL_CONNECT&&s->state>=CALL_IDLE)bt_log_append("CALL CONTROL READY\n");
  if(s->state!=old||s->busy!=busy||s->failed!=failed||now-s->stamp>=500){
+  s->rca=0;
+  if(s->state==CALL_ACTIVE&&voice_fd>=0){
+   if(rca_disabled)s->rca=-1;
+   else if(rca_attempt&&rca_packets&&now-rca_last_tx<300)
+    s->rca=1+(rca_peak>32)+(rca_peak>256)+(rca_peak>1024)+(rca_peak>4096);
+   else if(snd_started)s->rca=-2;
+  }
+  rca_peak=0;
   s->stamp=now;call_write(CALL_STATUS ".new",CALL_STATUS,s,sizeof(*s));
  }
 }

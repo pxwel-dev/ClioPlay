@@ -95,7 +95,7 @@ static u32 s_now_ms(void){struct timespec t;if(clock_gettime(CLOCK_MONOTONIC,&t)
 __attribute__((noreturn)) static void s_exit(int c){exit(c);}
 #endif
 
-enum { O_RDONLY_=0,O_WRONLY_=1,O_RDWR_=2,O_CREAT_=64,O_TRUNC_=512,O_APPEND_=1024,O_NONBLOCK_=2048 };
+enum { O_RDONLY_=0,O_WRONLY_=1,O_RDWR_=2,O_CREAT_=64,O_EXCL_=128,O_TRUNC_=512,O_APPEND_=1024,O_NONBLOCK_=2048 };
 enum { SEEK_SET_=0,SEEK_CUR_=1,SEEK_END_=2 };
 enum { PROT_READ_=1,PROT_WRITE_=2,MAP_SHARED_=1,MAP_PRIVATE_=2,MAP_ANONYMOUS_=32 };
 
@@ -496,7 +496,8 @@ static int pref_keyboard_language=-1;
 /* The TomTom hardware export is authoritative when present; unknown hardware
  * keeps Bluetooth visible when the hardware export is unavailable. */
 static int hw_bluetooth_enabled=1;
-static char book_peer[18];
+static u8 voice_settings[3]={0,1,1};
+static char book_peer[18],msg_peer[18],voice_owner[18];
 #ifdef HOST_TEST
 #define CLIO_HW_EXPORT_PATH CLIO_HOST_ROOT "proc/barcelona/export_hw_var"
 #else
@@ -537,6 +538,13 @@ static void save_prefs(void);
 static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq)return;*eq++=0;
  /* Legacy head-unit consent cannot opt a phone in. Keep the epoch so an
   * old scan is invalid when Link enables this again. */
+ if(streq(ln,"msgpeer")){if(slen(eq)==17)copystr(msg_peer,18,eq);return;}
+ if(streq(ln,"rcadsp")){
+  if(slen(eq)==3&&eq[0]>='0'&&eq[0]<='5'&&eq[1]>='0'&&eq[1]<='1'&&eq[2]>='0'&&eq[2]<='1')
+   for(int i=0;i<3;i++)voice_settings[i]=eq[i]-'0';
+  return;
+ }
+ if(streq(ln,"rcapeer")){if(slen(eq)==17)copystr(voice_owner,18,eq);return;}
  if(streq(ln,"bookpeer")){if(slen(eq)==17)copystr(book_peer,18,eq);return;}
  if(streq(ln,"habitualweatherlink")){pref.habitual_weather=streq(eq,"1");return;}
  if(streq(ln,"habitualepoch")){int v=atoi0(eq);pref.habitual_epoch=v>0?v:0;return;}
@@ -589,7 +597,7 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"tripsummary"))pref.trip_summary=v?1:0;
  else if(streq(ln,"laneguidance"))pref.lane_guidance=v?1:0;
  else if(streq(ln,"fastwake"))pref.fast_wake=v?1:0;}
-static void load_prefs(void){book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;pref.right_pane=0;pref.wx_hud_size=4;pref.gps_hud_size=4;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[4096],ln[192];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
+static void load_prefs(void){voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;pref.right_pane=0;pref.wx_hud_size=4;pref.gps_hud_size=4;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[4096],ln[192];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
  for(int m=0;m<2;m++)if(display_brightness[m]<0)display_brightness[m]=pref.bright;
  pref.bright=display_brightness[theme_resolved?1:0];
  if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}if(appearance.enabled&&appearance_preset_index()==AP_CUSTOM&&!appearance_custom.enabled)appearance_custom=appearance;if(!appearance_catalog_seen&&appearance_custom.enabled&&!ap_present(&appearance_library.slot[0]))
@@ -620,6 +628,10 @@ static void save_prefs(void){char b[4096];b[0]=0;appendstr(b,sizeof(b),"version=
  appendstr(b,sizeof(b),"\nlearnhistory=");append_int(b,sizeof(b),pref.learn_history);
  appendstr(b,sizeof(b),"\ndestpredictions=");append_int(b,sizeof(b),pref.destination_predictions);
  appendstr(b,sizeof(b),"\ndiversions=");append_int(b,sizeof(b),pref.diversions);
+ if(msg_peer[0]){appendstr(b,sizeof(b),"\nmsgpeer=");appendstr(b,sizeof(b),msg_peer);}
+ appendstr(b,sizeof(b),"\nrcadsp=");
+ for(int i=0;i<3;i++)append_int(b,sizeof(b),voice_settings[i]);
+ if(voice_owner[0]){appendstr(b,sizeof(b),"\nrcapeer=");appendstr(b,sizeof(b),voice_owner);}
  if(book_peer[0]){appendstr(b,sizeof(b),"\nbookpeer=");appendstr(b,sizeof(b),book_peer);}
  appendstr(b,sizeof(b),"\nphonecalls=");append_int(b,sizeof(b),pref.calls);
  appendstr(b,sizeof(b),"\ngpshud=");append_int(b,sizeof(b),pref.gps_hud);
@@ -4587,6 +4599,25 @@ static struct MobPoint ni_favourite_point;
 #include "route_prediction.h"
 #include "call_ui.h"
 #include "hud.h"
+static void messages_poll(u32 now){
+ static u32 seen;
+ struct MsgStatus s;
+ int valid=hw_bluetooth_enabled&&btui.connected&&msg_peer[0]&&streq(msg_peer,btui.device_addr)&&
+  call_read(MSG_STATUS,&s,sizeof(s))&&!s.peer[17]&&streq(s.peer,msg_peer)&&now-s.stamp<3000;
+ int ready=valid&&s.ready;
+ if(ready!=messages_ready){messages_ready=ready;call_serial++;}
+ if(!valid){hud_clear_messages();return;}
+ if(s.event&&s.event!=seen&&now-s.event<5000){
+  seen=s.event;
+  s.sender[55]=s.number[23]=s.text[95]=0;
+  const char*name=s.sender;
+  if(call_number(s.number)){
+   const char*match=phone_lookup(s.number);
+   if(!*name||!streq(match,s.number))name=match;
+  }
+  hud_queue_notice(*name?name:ui_tr("New message"),HUD_INFO,s.text);
+ }
+}
 static int crop_label_hits_hud(int x0,int y0,int x1,int y1){
   static const u8 cards[]={HC_CLOCK,HC_SPEED,HC_ROAD,HC_TURN,HC_TURN_NEXT};
   u32 now=hud_now_ms();
@@ -5873,7 +5904,7 @@ if(screen==SCR_MAP){
   }
   /* Unified driving-map controls (identical on remote and physical console):
    *   Soft keys follow the status and clock pills, including swapped layouts.
-   *   UP (K_UP)          -> Switch Weather <-> GPS while Right Pane is open
+   *   UP (K_UP)          -> Cycle Weather, GPS, Favourites and Recent calls
    *   DOWN (K_DOWN)      -> Cycle active widget size (Full -> Medium -> Compact) & persist per widget
    *   LEFT / RIGHT       -> Previous / Next track while BT CTRL is open
    *   OK (K_ENTER)       -> Play / Pause while BT CTRL is open (invitations handled upstream) */
@@ -5886,8 +5917,8 @@ if(screen==SCR_MAP){
     if((pref.gps_hud||call_clock_pane())&&hw_bluetooth_enabled){
       int from_call=call_clock_pane();
       call_auto=call_actions=call_row=call_hidden=call_compact=0;
-      if(from_call){call_show=0;pref.gps_hud=1;pref.right_pane=0;}
-      else if(pref.calls&&pref.right_pane){call_show=1;call_guard=hud_now_ms();}
+      if(from_call){call_recents=recent_refresh=recent_index=0;call_show=0;pref.gps_hud=1;pref.right_pane=0;}
+      else if(pref.calls&&pref.right_pane){contact_index=call_recents=0;call_show=1;call_guard=hud_now_ms();}
       else pref.right_pane=!pref.right_pane;
       prefs_mark_dirty();render_background_dirty=1;}
     return;
@@ -6380,6 +6411,8 @@ static void run(void){
   history_locked=1;
   int boot=update_marker(UPDATE_BOOT);
   if(boot)s_exit(update_apply(boot)?0:1);
+  /* The SD verifier also enters run(). Only the selected UI owns the helper. */
+  sleep_helper_ready=path_exists(CLIO_RAMRUN_PATH)&&sleep_install_helper();
   s_unlink(UPDATE_ARM);s_unlink(UPDATE_REQUEST);
   u32 started=s_now_ms();
   startup_timing_begin(started,0);
@@ -6451,7 +6484,7 @@ static void run(void){
       poll_gps(now);update_step(now,wdfd);s_nanosleep(0,30000000);continue;
     }
     // A candidate must survive initialisation and run both UI and Bluetooth.
-    if(model_due&&tick>=150&&tick<=600&&tick%50==0&&update_marker("/tmp/clupd.trial")&&
+    if(sleep_helper_ready&&model_due&&tick>=150&&tick<=600&&tick%50==0&&update_marker("/tmp/clupd.trial")&&
        update_marker("/tmp/clupd.audio")&&update_marker("/tmp/clupd.trial")==update_marker(UPDATE_TRIAL)){
       if(s_rename(UPDATE_TRIAL,UPDATE_ACTIVE)==0){
         s_sync();s_unlink("/tmp/clupd.trial");
@@ -6472,7 +6505,7 @@ static void run(void){
         vehicle_can.user_off_edge=0;
         if(!ts_active&&!ts_standby_shown&&pref.trip_summary&&ts_live_meaningful()){shutdown_flush_all(now);(void)ts_open(TS_STANDBY,now);}
       }
-      if((tick%5)==0){bt_poll_status();call_poll(now);directory_poll(now);}
+      if((tick%5)==0){bt_poll_status();call_poll(now);directory_poll(now);recent_service(now);messages_poll(now);}
       runtime_route_context(tick);
       if(ts_active){
         int onoff_now=power_edge;

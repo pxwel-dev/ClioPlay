@@ -331,6 +331,7 @@ static char status_last[28];
 static int meta_dirty=1,meta_paired=0,meta_connected=0,meta_playing=0,meta_pos=0,meta_dur=0;
 static char meta_device[33],meta_device_addr[18],meta_title[193],meta_artist[161],meta_album[161];
 static int hcifd=-1;static u8 live_peer[6];static int live_peer_valid=0;
+static int voice_fd=-1;
 static u32 command_seq_seen=0;
 
 static void append_char(char*b,u32 cap,char c){u32 n=slen(b);if(n+1<cap){b[n]=c;b[n+1]=0;}}
@@ -349,7 +350,7 @@ struct NavPacket {
  u16 seq;
  s32 lat,lon,b;
  u32 a,c;
- char hex[159];
+ char hex[167];
 };
 static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
  if(!t||!out)return 0;memzero(out,sizeof(*out));
@@ -400,7 +401,7 @@ static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
  }
  if(act=='P'||act=='A'){
   int len=(int)(fe[2]-fs[2]);
-  int ok_len=act=='P'?(len==24||len==26||len==38):(len==84||len==158);
+  int ok_len=act=='P'?(len==24||len==26||len==38):(len==84||len==158||len==166);
   if(nf!=5||!ok_len)return 0;
   for(int i=0;i<len;i++){
    int h=hexval0(fs[2][i]);if(h<0)return 0;
@@ -712,15 +713,50 @@ static u32 snd_now_ms(void){struct timeval0 tv;if(s_gettimeofday(&tv)<0)return 0
 static void snd_reg(int reg,int value){u32 packed=((u32)reg<<9)|((u32)value&0x1ffu);s_ioctl(sndfd,IO_SET_REG,(long)packed);}
 static void snd_mix_on(void){if(snd_mix_active)return;s_ioctl(sndfd,IO_MUTE_NAV,0);snd_reg(34,272);snd_reg(37,272);snd_reg(10,253);snd_reg(11,253);s_ioctl(sndfd,IO_SET_VOL,116);snd_mix_active=1;}
 static void snd_mix_restore(void){if(!snd_mix_active||sndfd<0)return;s_ioctl(sndfd,IO_UNMUTE_NAV,0);snd_reg(34,144);snd_reg(37,144);s_ioctl(sndfd,IO_SET_VOL_EXT,118);snd_mix_active=0;}
-static void snd_close(void){if(sndfd>=0){if(snd_started)s_ioctl(sndfd,IO_PAUSE,(long)sndhandle);struct SndPair p={sndhandle,0};s_ioctl(sndfd,IO_RESET,(long)&p);snd_mix_restore();if(sndring)s_munmap(sndring,SND_RING);if(sndhandle)s_ioctl(sndfd,IO_DESTROY,(long)sndhandle);s_close(sndfd);}sndfd=-1;sndring=0;sndhandle=0;snd_write=0;snd_queued=0;snd_used=0;snd_read_pos=0;snd_started=0;snd_mix_active=0;snd_div=1;snd_clock_valid=snd_feed_valid=0;}
-static int snd_try_rate(u32 rate,int div){sndfd=(int)s_open(SOUND_PATH,O_RDWR_,0);if(sndfd<0)return 0;struct SndFmt f={rate,SND_CHANNELS,SND_BITS,SND_FRAMES,1};long h=s_ioctl(sndfd,IO_SET_FORMAT,(long)&f);if(h<0){s_close(sndfd);sndfd=-1;return 0;}sndhandle=(u32)h;if(s_ioctl(sndfd,IO_SELECT,(long)sndhandle)<0){snd_close();return 0;}sndring=(u8*)s_mmap2(0,SND_RING,PROT_READ_|PROT_WRITE_,MAP_SHARED_,sndfd,0);if(!sndring){snd_close();return 0;}memzero(sndring,SND_RING);f.frames=audio_primary_frames(div);f.mode=3;if(s_ioctl(sndfd,IO_SET_STREAM,(long)&f)!=0){snd_close();return 0;}struct SndPair p={sndhandle,0};if(s_ioctl(sndfd,IO_RESET,(long)&p)<0){snd_close();return 0;}snd_write=snd_queued=snd_used=snd_read_pos=0;snd_started=snd_mix_active=snd_clock_valid=0;snd_div=div;snd_output_bps=rate*4u;return 1;}
+static int snd_allocated;
+#include "rca.h"
+static void snd_close(void){
+ if(sndfd>=0){
+  if(snd_started)s_ioctl(sndfd,IO_PAUSE,(long)sndhandle);
+  rca_close();
+  if(snd_allocated){
+   struct SndPair p={sndhandle,0};s_ioctl(sndfd,IO_RESET,(long)&p);
+   snd_mix_restore();
+   if(sndring)s_munmap(sndring,SND_RING);
+   s_ioctl(sndfd,IO_DESTROY,(long)sndhandle);
+  }
+  s_close(sndfd);
+ }
+ sndfd=-1;sndring=0;sndhandle=0;snd_allocated=0;
+ snd_write=snd_queued=snd_used=snd_read_pos=0;snd_started=snd_mix_active=0;
+ snd_div=1;snd_clock_valid=snd_feed_valid=0;
+}
+static int snd_try_rate(u32 rate,int div){
+ sndfd=(int)s_open(SOUND_PATH,O_RDWR_,0);if(sndfd<0)return 0;
+ struct SndFmt f={rate,SND_CHANNELS,SND_BITS,SND_FRAMES,1};
+ long h=s_ioctl(sndfd,IO_SET_FORMAT,(long)&f);if(h<0)goto fail;
+ sndhandle=(u32)h;snd_allocated=1;
+ if(s_ioctl(sndfd,IO_SELECT,h)<0)goto fail;
+ sndring=s_mmap2(0,SND_RING,PROT_READ_|PROT_WRITE_,MAP_SHARED_,sndfd,0);
+ if(!sndring)goto fail;
+ memzero(sndring,SND_RING);f.frames=audio_primary_frames(div);f.mode=3;
+ if(s_ioctl(sndfd,IO_SET_STREAM,(long)&f)!=0)goto fail;
+ struct SndPair p={sndhandle,0};if(s_ioctl(sndfd,IO_RESET,(long)&p)<0)goto fail;
+ snd_write=snd_queued=snd_used=snd_read_pos=0;snd_started=snd_mix_active=snd_clock_valid=0;
+ snd_div=div;snd_output_bps=rate*4u;return 1;
+fail:
+ snd_close();return 0;
+}
 static void bt_log_rate(const char*tag,u32 rate){char b[80];b[0]=0;append_str(b,sizeof(b),tag);append_char(b,sizeof(b),' ');append_uint(b,sizeof(b),rate);append_char(b,sizeof(b),'\n');bt_log_append(b);}
 static int snd_open(void){if(sndfd>=0)return 1;/* Preserve the known-good device setup and sample-rate fallback. */if(snd_try_rate(44100,1)){bt_log_rate("BARC-SND OPEN",44100);return 1;}bt_log_rate("BARC-SND REJECT",44100);if(snd_try_rate(22050,2)){bt_log_rate("BARC-SND OPEN",22050);return 1;}bt_log_rate("BARC-SND REJECT",22050);if(snd_try_rate(11025,4)){bt_log_rate("BARC-SND OPEN",11025);return 1;}bt_log_rate("BARC-SND REJECT",11025);status_set("BT AUDIO ERR");return 0;}
 /* Do not destroy/recreate the sound handle to recover: pause + reset the
  * selected stream, erase stale PCM, and prefill it again before IO_START. */
 static void snd_reprime(void){
   if(sndfd<0||!snd_started)return;
-  snd_underruns++;
+  snd_underruns++;mic.aligned=0;memzero(&dsp,sizeof(dsp));
+  /* A DAC underrun does not invalidate the separately running ADC.
+   * Pause and reset only the output handle. Keep reading the input ring
+   * while voice_pcm refills the DAC. Avoid synchronous SD logging here. */
   if(s_ioctl(sndfd,IO_PAUSE,(long)sndhandle)<0){snd_close();status_set("BT BUFFERING");return;}
   struct SndPair p={sndhandle,0};
   if(s_ioctl(sndfd,IO_RESET,(long)&p)<0){snd_close();status_set("BT BUFFERING");return;}
@@ -737,7 +773,7 @@ static void snd_sample_playback(void){
   if(!snd_started||sndfd<0)return;
   long raw=s_ioctl(sndfd,IO_GET_POS,(long)sndhandle);
   if(raw<0)return; /* Unknown hardware position; do not invent an offset. */
-  u32 now=snd_now_ms(),p=(u32)raw&(SND_RING-1u);
+  u32 now=voice_fd>=0?snd_feed_now:snd_now_ms(),p=(u32)raw&(SND_RING-1u);
   u32 advance=(p-snd_read_pos)&(SND_RING-1u);
   if(snd_clock_valid&&now){
     u32 elapsed=now-snd_last_sample_ms;
@@ -761,12 +797,12 @@ static int snd_push(const u8*data,u32 n){
   snd_write=(snd_write+n)&(SND_RING-1u);
   if(snd_started){snd_used+=n;snd_feed_at=snd_feed_now;snd_feed_bytes=snd_used;snd_feed_valid=1;return 1;}
   snd_queued+=n;
-  /* 200 ms at 44.1k or at the lower driver fallback rate. */
-  if(snd_queued>=udiv32(SND_PREFILL_44K_BYTES,(u32)snd_div)){
+  /* 125 ms for voice covers the initial 70 ms driver cursor jump. */
+  if(snd_queued>=(voice_fd>=0?udiv32(snd_output_bps,8):udiv32(SND_PREFILL_44K_BYTES,(u32)snd_div))){
     snd_mix_on();
     if(s_ioctl(sndfd,IO_START,(long)sndhandle)<0){snd_close();return 0;}
     snd_started=1;snd_used=snd_queued;snd_read_pos=0;
-    snd_last_sample_ms=snd_now_ms();snd_clock_valid=snd_last_sample_ms!=0;
+    snd_last_sample_ms=voice_fd>=0?snd_feed_now:snd_now_ms();snd_clock_valid=snd_last_sample_ms!=0;
   }
   snd_feed_at=snd_feed_now;snd_feed_bytes=snd_started?snd_used:snd_queued;snd_feed_valid=1;
   return 1;
@@ -897,13 +933,20 @@ static const u8 avrcp_sdp_record[]={
   0x09,0x01,0x00, 0x25,0x10,'A','V','R','C','P',' ','C','o','n','t','r','o','l','l','e','r',
   0x09,0x03,0x11, 0x09,0x00,0x01
 };
-static int avrcp_sdp_register(void){
+static int local_sdp_register(const u8*record,u32 size,int*slot){
+  if(size>122)return 0;
   unsigned long a[3]={AF_UNIX_,SOCK_STREAM,0};int fd=(int)s_socketcall(SC_SOCKET,a);if(fd<0){hci_log("AVRCP SDP SOCKET FAIL",0,(int)(-fd));return 0;}
   struct sockaddr_un_0 sa;memzero(&sa,sizeof(sa));sa.family=AF_UNIX_;copystr(sa.path,sizeof(sa.path),"/var/run/sdp");u32 plen=slen(sa.path)+1u;unsigned long cv[3]={(unsigned long)fd,(unsigned long)&sa,(unsigned long)(2u+plen)};
   if(s_socketcall(SC_CONNECT,cv)<0){copystr(sa.path,sizeof(sa.path),"/var/run/bluetooth/sdp");plen=slen(sa.path)+1u;cv[2]=(unsigned long)(2u+plen);if(s_socketcall(SC_CONNECT,cv)<0){hci_log("AVRCP SDP CONNECT FAIL",0,-1);s_close(fd);return 0;}}
-  u8 req[128];u32 rn=0;req[rn++]=SDP_SVC_REGISTER_REQ_;req[rn++]=0;req[rn++]=1;u16 pay=(u16)(1u+sizeof(avrcp_sdp_record));req[rn++]=(u8)(pay>>8);req[rn++]=(u8)pay;req[rn++]=0;memcopy(req+rn,avrcp_sdp_record,sizeof(avrcp_sdp_record));rn+=(u32)sizeof(avrcp_sdp_record);
-  if(s_write(fd,req,rn)!=(long)rn){hci_log("AVRCP SDP WRITE FAIL",0,-1);s_close(fd);return 0;}u8 rsp[32];long n=s_read(fd,rsp,sizeof(rsp));if(n<9||rsp[0]!=SDP_SVC_REGISTER_RSP_){hci_log("AVRCP SDP REGISTER FAIL",0,(int)(n<0?-n:0));s_close(fd);return 0;}avr_sdpfd=fd;hci_log("AVRCP SDP CONTROLLER REGISTERED",0,-1);return 1;
+  u8 req[128];u32 rn=0;req[rn++]=SDP_SVC_REGISTER_REQ_;req[rn++]=0;req[rn++]=1;u16 pay=(u16)(1u+size);req[rn++]=(u8)(pay>>8);req[rn++]=(u8)pay;req[rn++]=0;memcopy(req+rn,record,size);rn+=(u32)size;
+  if(s_fcntl(fd,F_SETFL,O_NONBLOCK_)<0){s_close(fd);return 0;}
+  if(s_write(fd,req,rn)!=(long)rn){hci_log("AVRCP SDP WRITE FAIL",0,-1);s_close(fd);return 0;}
+  struct pollfd0 ack={fd,POLLIN,0};
+  if(s_poll(&ack,1,100)<=0||!(ack.revents&POLLIN)){s_close(fd);return 0;}
+  u8 rsp[32];long n=s_read(fd,rsp,sizeof(rsp));if(n<9||rsp[0]!=SDP_SVC_REGISTER_RSP_){hci_log("AVRCP SDP REGISTER FAIL",0,(int)(n<0?-n:0));s_close(fd);return 0;}*slot=fd;return 1;
 }
+
+static int avrcp_sdp_register(void){return local_sdp_register(avrcp_sdp_record,sizeof(avrcp_sdp_record),&avr_sdpfd);}
 
 /* ---------------- AVDTP / SBC Sink -------------------------------------- */
 static int listenfd=-1,ctrllistenfd=-1,sigfd=-1,mediafd=-1;
@@ -939,9 +982,9 @@ static int av_signal(int fd,const u8*b,int n){if(n<2)return 1;int tl=(b[0]>>4)&1
   if(sig==5){struct AvSbcCfg c;int ok=cfg_ok&&av_seid_is_ours(b,n)&&av_parse_sbc(b,n,3,&c)&&av_sbc_supported(&c);if(c.found)av_log_sbc("AVDTP SBC RECONFIG",&c);if(ok){av_store_cfg(&c);av_send(fd,b,sig,0,0,1);av_log_msg("TX ACCEPT",sig,tl,2);}else{p[0]=7;p[1]=0x29;av_send(fd,b,sig,p,2,0);av_log_reject(sig,0x29);}return 1;}
   if(sig==6){if(cfg_ok&&av_seid_is_ours(b,n)){av_opened=1;av_send(fd,b,sig,0,0,1);av_log_msg("TX ACCEPT",sig,tl,2);status_set("BT OPEN");}else{p[0]=!cfg_ok?0x13:0x11;av_send(fd,b,sig,p,1,0);av_log_reject(sig,p[0]);}return 1;}
   if(sig==7){if(av_opened&&av_seid_is_ours(b,n)){av_started=1;media_audio_idle=0;meta_playing=1;meta_dirty=1;av_send(fd,b,sig,0,0,1);av_log_msg("TX ACCEPT",sig,tl,2);status_set(source_enabled()?"BT BUFFERING":"BT CONNECTED");avrcp_delay_ticks=10;}else{p[0]=0x31;av_send(fd,b,sig,p,1,0);av_log_reject(sig,0x31);}return 1;}
-  if(sig==9){if((av_opened||av_started)&&av_seid_is_ours(b,n)){av_started=0;meta_playing=0;meta_dirty=1;snd_close();av_send(fd,b,sig,0,0,1);av_log_msg("TX ACCEPT",sig,tl,2);status_set("BT PAUSED");}else{p[0]=0x31;av_send(fd,b,sig,p,1,0);av_log_reject(sig,0x31);}return 1;}
-  if(sig==8){if((cfg_ok||av_opened)&&av_seid_is_ours(b,n)){av_started=0;av_opened=0;cfg_ok=0;meta_playing=0;meta_dirty=1;snd_close();av_send(fd,b,sig,0,0,1);av_log_msg("TX ACCEPT",sig,tl,2);status_set("BT CONNECTED");}else{p[0]=0x31;av_send(fd,b,sig,p,1,0);av_log_reject(sig,0x31);}return 1;}
-  if(sig==10){av_started=0;av_opened=0;cfg_ok=0;meta_playing=0;meta_dirty=1;snd_close();av_send(fd,b,sig,0,0,1);av_log_msg("TX ACCEPT",sig,tl,2);status_set("BT CONNECTED");return 1;}
+  if(sig==9){if((av_opened||av_started)&&av_seid_is_ours(b,n)){av_started=0;meta_playing=0;meta_dirty=1;if(voice_fd<0)snd_close();av_send(fd,b,sig,0,0,1);av_log_msg("TX ACCEPT",sig,tl,2);status_set("BT PAUSED");}else{p[0]=0x31;av_send(fd,b,sig,p,1,0);av_log_reject(sig,0x31);}return 1;}
+  if(sig==8){if((cfg_ok||av_opened)&&av_seid_is_ours(b,n)){av_started=0;av_opened=0;cfg_ok=0;meta_playing=0;meta_dirty=1;if(voice_fd<0)snd_close();av_send(fd,b,sig,0,0,1);av_log_msg("TX ACCEPT",sig,tl,2);status_set("BT CONNECTED");}else{p[0]=0x31;av_send(fd,b,sig,p,1,0);av_log_reject(sig,0x31);}return 1;}
+  if(sig==10){av_started=0;av_opened=0;cfg_ok=0;meta_playing=0;meta_dirty=1;if(voice_fd<0)snd_close();av_send(fd,b,sig,0,0,1);av_log_msg("TX ACCEPT",sig,tl,2);status_set("BT CONNECTED");return 1;}
   if(sig==13){av_send(fd,b,sig,0,0,1);av_log_msg("TX ACCEPT",sig,tl,2);return 1;} /* tolerate delay report */
   p[0]=0x19;av_send(fd,b,sig,p,1,0);av_log_reject(sig,0x19);return 1;
 }
@@ -950,9 +993,9 @@ static struct AudioChime camera_chime;
 static u32 alert_seq=0,alert_last_id=0,alert_last_kind=0,alert_idle_until=0,alert_last_media=0;
 static u32 alert_now_ms(void){struct {long sec,nsec;}t;if(sc2(263,1,(long)&t)>=0)return (u32)t.sec*1000u+(u32)(t.nsec/1000000L);return snd_now_ms();}
 static void alert_service(void){u32 now=alert_now_ms(),msg[4];snd_feed_now=now;long f=s_open(CAMERA_ALERT_PATH,O_RDONLY_,0);
- if(f>=0){long n=s_read((int)f,msg,sizeof(msg));s_close((int)f);if(n==sizeof(msg)&&msg[0]==0x4c414c43u&&(msg[2]!=alert_seq||msg[1]!=alert_last_id||msg[3]!=alert_last_kind)){alert_seq=msg[2];alert_last_id=msg[1];alert_last_kind=msg[3];if(!msg[3]){camera_chime.total=0;alert_idle_until=0;if(sndfd>=0&&now-alert_last_media>200)snd_close();}else if(source_active&&(s32)(msg[2]-now)>=0&&(s32)(msg[2]-now)<=1500&&snd_open()){unsigned kind=(msg[3]>=1u&&msg[3]<=5u)?msg[3]:1u;chime_start_kind(&camera_chime,udiv32(44100u,(u32)snd_div),kind);alert_idle_until=now+(kind==2u?1200u:kind>=3u?950u:1100u);}}}
+ if(f>=0){long n=s_read((int)f,msg,sizeof(msg));s_close((int)f);if(n==sizeof(msg)&&msg[0]==0x4c414c43u&&(msg[2]!=alert_seq||msg[1]!=alert_last_id||msg[3]!=alert_last_kind)){alert_seq=msg[2];alert_last_id=msg[1];alert_last_kind=msg[3];if(!msg[3]){camera_chime.total=0;alert_idle_until=0;if(voice_fd<0&&sndfd>=0&&now-alert_last_media>200)snd_close();}else if(source_active&&(s32)(msg[2]-now)>=0&&(s32)(msg[2]-now)<=1500&&snd_open()){unsigned kind=(msg[3]>=1u&&msg[3]<=5u)?msg[3]:1u;chime_start_kind(&camera_chime,udiv32(44100u,(u32)snd_div),kind);alert_idle_until=now+(kind==2u?1200u:kind>=3u?950u:1100u);}}}
  if(!source_active){camera_chime.total=0;alert_idle_until=0;return;}
- if(!alert_idle_until)return;
+ if(voice_fd>=0||!alert_idle_until)return;
  if((s32)(now-alert_idle_until)>=0){alert_idle_until=0;if(now-alert_last_media>200&&sndfd>=0)snd_close();return;}
  if(now-alert_last_media<=200)return; /* Incoming PCM owns the same ring. */
  if(!snd_open())return;if(snd_started)snd_sample_playback();u32 target=udiv32(snd_output_bps,5u);
@@ -967,7 +1010,7 @@ static void pcm_pack(void){int q=0,d=snd_div;
   q=128;
  }else{if(d<1)d=1;for(int i=0;i<128;i+=d){s32 l=0,r=0;for(int j=0;j<d;j++){l+=decfr.pcm[0][i+j];r+=decfr.pcm[1][i+j];}if(d==2){l>>=1;r>>=1;}else if(d==4){l>>=2;r>>=2;}int gain,tone=chime_sample(&camera_chime,&gain);s16 ls=(s16)chime_mix(l,gain,tone),rs=(s16)chime_mix(r,gain,tone);pcm_out[q++]=pcm_word(ls,rs);}}if(!snd_push((const u8*)pcm_out,(u32)q*4u))status_set("BT BUFFERING");else status_set(snd_started?"BT STREAMING":"BT BUFFERING");}
 #include "update/receive.h"
-static void media_packet(const u8*b,int n){if(!av_started||n<14)return;alert_last_media=alert_now_ms();snd_feed_now=alert_last_media;if(source_active&&snd_started)snd_sample_playback();media_packets++;media_bytes+=(u32)n;int cc=b[0]&15,off=12+4*cc;if(b[0]&0x10){if(off+4>n){media_decode_errors++;return;}int ext=((int)b[off+2]<<8)|b[off+3];off+=4+ext*4;}if(off>=n){media_decode_errors++;return;}u8 ph=b[off++];if(ph&0xe0){media_decode_errors++;return;}int frames=ph&15;if(frames<1){media_decode_errors++;return;}if(!source_active&&!updating){sbc_resume_reset=1;return;}media_audio_idle=0;int direct=updating&&direct_mode;
+static void media_packet(const u8*b,int n){if(voice_fd>=0||!av_started||n<14)return;alert_last_media=alert_now_ms();snd_feed_now=alert_last_media;if(source_active&&snd_started)snd_sample_playback();media_packets++;media_bytes+=(u32)n;int cc=b[0]&15,off=12+4*cc;if(b[0]&0x10){if(off+4>n){media_decode_errors++;return;}int ext=((int)b[off+2]<<8)|b[off+3];off+=4+ext*4;}if(off>=n){media_decode_errors++;return;}u8 ph=b[off++];if(ph&0xe0){media_decode_errors++;return;}int frames=ph&15;if(frames<1){media_decode_errors++;return;}if(!source_active&&!updating){sbc_resume_reset=1;return;}media_audio_idle=0;int direct=updating&&direct_mode;
  if(sbc_resume_reset&&!direct){memzero(&decst,sizeof(decst));sbc_resume_reset=0;}
  int decoded=0;
  for(int k=0;k<frames&&off<n;k++){
@@ -1055,7 +1098,7 @@ static void nav_ack_service(u32 now){
       nav_ack_pending=0;nav_last_ack_valid=1;nav_last_ack_seq=nav_ack_seq;nav_last_ack_ok=is_ok;nav_last_activity_ms=now;
       avrcp_passthrough(is_ok?0x4b:0x4c);
       nav_ack_sent_ms=now;nav_packet_log(is_ok?"NAV TX ACK":"NAV TX NACK",&nav_last_packet);
-      if(chime>=1u&&chime<=5u&&source_active&&snd_open()){
+      if(chime>=1u&&chime<=5u&&source_active&&voice_fd<0&&snd_open()){
        chime_start_kind(&camera_chime,udiv32(44100u,(u32)snd_div),chime);
        alert_idle_until=now+950u;
       }
@@ -1162,8 +1205,12 @@ static void auto_boot_service(u32 tick){
 }
 static void session_close(int keep_status){snd_close();avrcp_close();avrcp_delay_ticks=-1;reconnect_profile_ticks=-1;reconnect_wait_ticks=-1;if(mediafd>=0)s_close(mediafd);if(sigfd>=0)s_close(sigfd);mediafd=sigfd=-1;av_reset_stream();live_peer_valid=0;meta_connected=0;meta_playing=0;nav_ack_pending=0;nav_fenced=nav_replay_armed=nav_legacy_replays=nav_marker_seen=0;nav_fence_until=0;nav_resume_music=0;real_media_was_playing=0;nav_qr_active=0;nav_qr_until=0;nav_weather_active=0;nav_weather_until=0;if(saved_peer_valid)meta_device_set_addr(saved_peer);else meta_device_addr[0]=meta_device[0]=0;meta_dirty=1;if(!keep_status)status_set("BT WAIT PHONE");}
 static int shutdown_requested(void){return auto_path_exists(SHUTDOWN_PATH);}
+static void voice_release(void);
 #include "call_transport.h"
+#include "call_audio.h"
+#include "messages.h"
 static void audio_shutdown_cleanup(void){
+ voice_stop();messages_stop();
  pb_clear();hf_close();s_unlink(CALL_STATUS);s_unlink(CALL_REQUEST);
  session_close(1);
  if(avr_sdpfd>=0){s_close(avr_sdpfd);avr_sdpfd=-1;}
@@ -1228,7 +1275,10 @@ static void serve(void){
     if(steps){
     if(shutdown_requested()){bt_log_append("BT SHUTDOWN REQUESTED\n");audio_shutdown_cleanup();return;}
     tick+=steps;audio_maintenance_runs++;
-    audio_profile_service(now);
+    /* Service due voice frames between maintenance stages. Avoid
+     * periodic music diagnostics and metadata queries during SCO. */
+    if(voice_fd>=0)voice_deadline(alert_now_ms(),0);
+    else audio_profile_service(now);
     if(listenfd<0){listenfd=make_listener_psm(PSM_AVDTP);if(listenfd<0){status_set("BT L2CAP ERR");s_nanosleep(1,0);continue;}}
     if(ctrllistenfd<0){ctrllistenfd=make_listener_psm(PSM_AVRCP);if(ctrllistenfd>=0){hci_log("AVRCP LISTEN PSM17 READY",0,-1);avrcp_listen_warned=0;}else if(!avrcp_listen_warned){hci_log("AVRCP LISTEN PSM17 FAIL",0,-1);avrcp_listen_warned=1;}}
     if(ctrllistenfd>=0&&avr_sdpfd<0&&tick>=avrcp_sdp_retry_at){if(!avrcp_sdp_register())avrcp_sdp_retry_at=tick+50;}
@@ -1240,7 +1290,9 @@ static void serve(void){
     avrcp_delay_ticks=audio_countdown(avrcp_delay_ticks,steps);
     if(hci_pair_ticks>0){hci_pair_ticks=audio_countdown(hci_pair_ticks,steps);if(hci_pair_ticks==0&&hci_pair_armed){hci_pair_armed=0;hci_log("HCI PAIR/RECONNECT WINDOW EXPIRED",0,-1);pairing_policy_finish();}}
     process_command();
-    call_service(now);pb_service(now);
+    call_service(now);
+    if(voice_fd>=0)voice_deadline(alert_now_ms(),0);
+    pb_service(now);
     hf_call_busy=hf.status.state>=CALL_RING||hf.status.busy;
     auto_boot_service(tick);
     if(reconnect_profile_ticks==0&&!manual_block&&saved_peer_valid&&!meta_connected){avrcp_open(tick);if(avrcp_state==2){reconnect_profile_ticks=-1;}else if(avrcp_state==1){reconnect_profile_ticks=-1;hci_log("AVRCP RECONNECT PROFILE PENDING",saved_peer,-1);}else reconnect_profile_ticks=20;}
@@ -1257,16 +1309,19 @@ static void serve(void){
     if(avrcp_delay_ticks==0&&meta_connected&&!manual_block){avrcp_open(tick);if(avrcp_state)avrcp_delay_ticks=-1;}
     else if(avrcp_delay_ticks<0&&meta_connected&&avrcp_state==0&&av_started&&!manual_block&&tick>=avrcp_retry_at)avrcp_open(tick);
     audio_source_refresh();
-    if(!updating){alert_service();audio_playback_service(now);}
+    voice_service(now);messages_service(now);
+    if(!updating){alert_service();if(voice_fd<0)audio_playback_service(now);}
     if(nav_qr_active&&(s32)(now-nav_qr_until)>=0){nav_qr_active=0;nav_qr_until=0;}
-    if(meta_connected&&avrcp_state==2){
+    if(voice_fd<0&&meta_connected&&avrcp_state==2){
       if(audio_periodic(&status_poll,now,1000u))avrcp_get_status();
       if(audio_periodic(&metadata_poll,now,nav_qr_active?100u:(updating||(wake_pending&&now-wake_at<8000u)||nav_weather_active||(nav_fenced&&(s32)(now-nav_fence_until)<0))?200u:3000u))avrcp_get_meta();
     }else{status_poll.initialized=metadata_poll.initialized=0;}
     if(meta_dirty)meta_write();
     device_list_service();
     }
-    struct pollfd0 pf[6];int np=0,ih=-1,il=-1,ir=-1,is=-1,im=-1,ic=-1;
+    struct pollfd0 pf[8];int np=0,ih=-1,il=-1,ir=-1,is=-1,im=-1,ic=-1,idl=-1,idv=-1;
+    if(voice_listener>=0){idl=np;pf[np++]=(struct pollfd0){voice_listener,POLLIN,0};}
+    if(voice_fd>=0){idv=np;pf[np++]=(struct pollfd0){voice_fd,POLLIN,0};}
     if(hcifd>=0){ih=np;pf[np].fd=hcifd;pf[np].events=POLLIN;pf[np].revents=0;np++;}
     il=np;pf[np].fd=listenfd;pf[np].events=POLLIN;pf[np].revents=0;np++;if(ctrllistenfd>=0){ir=np;pf[np].fd=ctrllistenfd;pf[np].events=POLLIN;pf[np].revents=0;np++;}
     if(sigfd>=0){is=np;pf[np].fd=sigfd;pf[np].events=POLLIN;pf[np].revents=0;np++;}
@@ -1276,9 +1331,12 @@ static void serve(void){
      * runs at that rate; maintenance remains on its 100 ms wall-clock schedule. */
     int poll_wait=audio_periodic_wait(&maintenance,alert_now_ms(),100u);
     if(nav_ack_pending&&poll_wait>20)poll_wait=20;
+    if(idv>=0)poll_wait=voice_deadline(alert_now_ms(),poll_wait);
     long pr=s_poll(pf,(u32)np,poll_wait);
     if(pr<0){hci_log("POLL ERROR",0,(int)(-pr));s_nanosleep(0,50000000);continue;}if(pr==0)continue;
     if(ih>=0&&(pf[ih].revents&POLLIN))hci_event_service();
+    if(idl>=0&&voice_listener>=0){if(pf[idl].revents&POLLIN)voice_accept(alert_now_ms());if(voice_listener>=0&&(pf[idl].revents&(POLLERR|POLLHUP|POLLNVAL))){s_close(voice_listener);voice_listener=-1;}}
+    if(idv>=0&&voice_fd>=0){if(pf[idv].revents&POLLIN)voice_read();if(voice_fd>=0&&(pf[idv].revents&(POLLHUP|POLLERR|POLLNVAL)))voice_stop();}
     if(il>=0&&(pf[il].revents&POLLIN))accept_avdtp();if(ir>=0&&ctrllistenfd>=0&&(pf[ir].revents&POLLIN))accept_avrcp();
     if(is>=0&&sigfd>=0&&(pf[is].revents&POLLIN)){u8 b[512];long n=s_read(sigfd,b,sizeof(b));if(n<=0){hci_log("AVDTP SIGNAL READ CLOSE",live_peer_valid?live_peer:0,(int)(n<0?-n:0));session_close(0);continue;}av_signal(sigfd,b,(int)n);}
     if(is>=0&&sigfd>=0&&(pf[is].revents&(POLLERR|POLLHUP|POLLNVAL))){hci_log("AVDTP SIGNAL POLL CLOSE",live_peer_valid?live_peer:0,(int)pf[is].revents);session_close(0);continue;}

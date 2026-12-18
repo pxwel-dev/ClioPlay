@@ -1,4 +1,4 @@
-"""Render a paired Link/Carminat update demo with a synthetic release, offline."""
+"""Render a paired Link/Carminat update demo with a local changes-only bundle and simulated transport, offline."""
 import argparse
 import hashlib
 import json
@@ -16,7 +16,7 @@ DEMO = ROOT/'docs/demo'
 NAME = 'v500-bluetooth-update.gif'
 MAP = DEMO/'trips-empty-layout.gif'
 SCREEN = ROOT/'clio843/src/update/screen.h'
-GROUPS = 28
+GROUPS = 8
 # Only the native draw routine is needed. The host must never run installation
 # code, write markers or touch the real Bluetooth interface.
 HOST = r'''
@@ -26,7 +26,7 @@ HOST = r'''
 #include "clio040.c"
 #undef main
 #include <stdio.h>
-static char update_label[]="ClioPlay 5.0.1";
+static char update_label[]="ClioPlay 5.2.0";
 static u32 update_count,update_size;
 @DRAW@
 int main(void){
@@ -37,19 +37,21 @@ int main(void){
  for(int phase=0;phase<6;phase++){
   update_state=states[phase];
   update_size=phase?@COUNT@:0;
-  for(update_count=phase==1?64:update_size;update_count<=update_size;update_count+=64){
+  for(update_count=phase==1?64:update_size;;update_count+=64){
+   if(update_count>update_size)update_count=update_size;
    update_draw();
    fwrite(display_fb,sizeof(u16),W*H,stdout);
+   if(update_count==update_size)break;
   }
  }
 }
 '''
 
 
-def native(work):
+def native(work,packet_count):
     source = SCREEN.read_text()
     draw = source[source.index('static void update_draw('):source.index('static void update_step(')]
-    (work/'demo.c').write_text(HOST.replace('@DRAW@',draw).replace('@COUNT@',str(GROUPS*64)))
+    (work/'demo.c').write_text(HOST.replace('@DRAW@',draw).replace('@COUNT@',str(packet_count)))
     subprocess.run(['cc','-O1','-I',ROOT/'clio843/src',work/'demo.c','-lm','-o',work/'demo'],check=True)
     # The host presenter writes clio040.fb relative to its working directory.
     (work/'clio843').mkdir()
@@ -66,7 +68,7 @@ def native(work):
 # The real update dialog, download checks, modem encoder and progress UI run.
 SIM = r'''
 window.demoStart=release=>{
- Object.assign(state.car,{version:"5.0.0",updateVariant:0,deltaUpdates:true,stereoUpdates:true});
+ Object.assign(state.car,{version:"5.1.4",updateVariant:0,deltaUpdates:true,stereoUpdates:true});
  state.latestRelease=release;
  switchTab("car");renderCarTab();
  let clock=0, probe=true, answer;
@@ -78,7 +80,7 @@ window.demoStart=release=>{
  transport._openSession=async()=>{};
  transport._publishMetadata=({title})=>{
    const code=title.slice(5,9);
-   if(!["9993","9997","9995"].includes(code))throw Error(title);
+   if(!["9993","9996","9995"].includes(code))throw Error(title);
    answer=code==="9993"?[1,1,0,1]:[1,0,1,0];
  };
  window.ready=()=>!!answer;
@@ -97,8 +99,10 @@ window.demoStart=release=>{
 
 
 def phone(work,link):
-    data = b'CPU1\x05\x00\x01\x00'+bytes(GROUPS*32768-8)
-    release = {'version':'5.0.1','bluetooth':{'0':{'size':len(data),'sha256':hashlib.sha256(data).hexdigest()}}}
+    release = json.loads((link/'release.json').read_text())
+    data = (link/'clioplay-5.2.0-0-from-5.1.4.cpupd').read_bytes()
+    assert release['version']=='5.2.0' and (len(data)+32767)//32768==GROUPS
+    assert hashlib.sha256(data).hexdigest()==release['bluetooth']['0']['deltas']['5.1.4']['sha256']
     with sync_playwright() as api:
         browser=api.chromium.launch()
         page=browser.new_page(viewport={'width':390,'height':844},device_scale_factor=2,
@@ -119,7 +123,7 @@ def phone(work,link):
         page.on('pageerror',lambda error:print(error))
         page.add_init_script("""localStorage.setItem('clp-app-theme','dark');
             localStorage.setItem('clp-app-lang','en');
-            localStorage.setItem('clioplay-link-dismissed-release','5.0.1');""")
+            localStorage.setItem('clioplay-link-dismissed-release','5.2.0');""")
         page.goto('http://localhost/',wait_until='networkidle')
         page.evaluate('release=>demoStart(release)',release)
         def shot(key,selector=None):
@@ -192,18 +196,18 @@ def compose(work,link,taps,digest):
     frame('open',0,1100,'3. The update screen opens automatically','The Carminat mutes playback.')
     frame('calibrate',0,1050,'4. Link tests the Bluetooth connection','It selects a transfer speed for this phone.')
     for i in range(GROUPS):
-        frame(i,i,130,'5. Keep Link open during the transfer','Both screens show progress.')
+        frame(i,i,440,'5. Keep Link open during the transfer','Link sends the changes over Bluetooth.')
     frame('sent',GROUPS+1,1050,'6. The car checks the signed update','Wait for the version number to appear.')
     frame('sent',GROUPS+2,1950,'7. Check the version on the Carminat','Press OK to install or Back to cancel.')
     frame('sent',GROUPS+3,650,'8. Wait for the car to save the update','Keep the ignition on.')
     frame('sent',GROUPS+4,1850,'9. Restart the car after the saved message','Use Sync from Car to check the new version.')
     report=encode_gif(work,work/NAME,sequence)
     assert report['duration_ms']<=15000
-    report.update(transport='simulated',example_version='5.0.1',viewport=[390,844],
+    report.update(transport='simulated',example_version='5.2.0',from_version='5.1.4',viewport=[390,844],
                   native_rgb565_sha256=digest,
                   inputs={p.relative_to(ROOT).as_posix():sha(p) for p in
                           (SCREEN,MAP,ROOT/'tools/render_update_demo.py',ROOT/'clio843/font.bin')},
-                  link={n:sha(link/n) for n in ('app.js','index.html','styles.css','software-update.js','update-modem.js')},
+                  link={n:sha(link/n) for n in ('release.json','app.js','index.html','styles.css','software-update.js','update-modem.js')},
                   browser_frames={p.name:sha(p) for p in sorted(work.glob('phone*.png'))})
     (DEMO/'update-demo.json').write_text(json.dumps(report,indent=2)+'\n')
     for destination in (DEMO,link/'demo'):
@@ -217,4 +221,5 @@ if __name__=='__main__':
     folder=parser.parse_args().link.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         work=Path(tmp)
-        compose(work,folder,phone(work,folder),native(work))
+        size=(folder/'clioplay-5.2.0-0-from-5.1.4.cpupd').stat().st_size
+        compose(work,folder,phone(work,folder),native(work,(size+511)//512))

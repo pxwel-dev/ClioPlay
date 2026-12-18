@@ -514,9 +514,14 @@
   "Water": "Вода",
   "Green spaces": "Зелёные зоны",
   "Navigation route": "Маршрут",
+  "Future route": "Следующие этапы",
   "Vehicle marker": "Значок авто",
   "Match theme": "По теме",
   "Original": "Исходная",
   "Low map contrast": "Низкая контрастность карты",
-  "HUD Colours": "Цвета HUD"
+  "HUD Colours": "Цвета HUD",
+  "RCA / AUX mic": "Микрофон RCA",
+  "Car call audio": "Звук в авто",
+  "Message alerts": "Уведомления SMS",
+  "New message": "Новое сообщение"
 }

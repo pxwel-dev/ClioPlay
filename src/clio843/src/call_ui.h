@@ -39,19 +39,35 @@ static void call_book_load(void){
  }
 }
 #include "phonebook_ui.h"
+static int messages_ready;
+static int voice_settings_write(void){
+ return call_write(VOICE_DSP ".new",VOICE_DSP,voice_settings,3);
+}
+static int phone_permissions(void){
+ int ok=1;
+ if(hw_bluetooth_enabled&&msg_peer[0]){
+  if(!call_write(MSG_ENABLE ".new",MSG_ENABLE,msg_peer,18)){s_unlink(MSG_ENABLE);ok=0;}
+ }else s_unlink(MSG_ENABLE);
+ if(hw_bluetooth_enabled&&pref.calls&&voice_owner[0]){
+  if(!voice_settings_write()||!call_write(VOICE_ENABLE ".new",VOICE_ENABLE,voice_owner,18)){s_unlink(VOICE_ENABLE);ok=0;}
+ }else s_unlink(VOICE_ENABLE);
+ return ok;
+}
 static void call_configure(void){
  call_show=call_auto=call_actions=call_row=call_hidden=call_compact=contact_count=0;
- call_pending=0;memzero(&handset,sizeof(handset));call_serial++;
+ call_recents=recent_index=recent_refresh=0;call_pending=0;memzero(&handset,sizeof(handset));call_serial++;
  s_unlink(CALL_REQUEST);
  if(hw_bluetooth_enabled)call_book_load();
  if(pref.calls&&hw_bluetooth_enabled){
   if(!call_write(CALL_ENABLE ".new",CALL_ENABLE,"1",1))pref.calls=0;
  }else s_unlink(CALL_ENABLE);
+ phone_permissions();
  render_background_dirty=1;
 }
 static void call_update(struct CallStatus*s,u32 now){
  int state=s->state;
  if(state!=handset.state||s->token!=handset.token){
+  if(state==CALL_IDLE&&call_recents)recent_refresh=1;
   call_row=call_actions=call_compact=0;call_guard=now;call_pending=0;
   if(state==CALL_RING&&handset.state!=CALL_RING&&!call_show){call_show=call_auto=1;call_hidden=0;}
   if(state<CALL_RING&&call_auto)call_show=call_auto=0;
@@ -59,7 +75,7 @@ static void call_update(struct CallStatus*s,u32 now){
  u32 elapsed=state==CALL_ACTIVE?(now-s->since)/1000u:0;
  if(elapsed!=call_seconds||state!=handset.state||s->token!=handset.token||
     s->signal!=handset.signal||s->battery!=handset.battery||s->busy!=handset.busy||
-    s->failed!=handset.failed||!streq(s->number,handset.number))call_serial++;
+    s->rca!=handset.rca||s->failed!=handset.failed||!streq(s->number,handset.number))call_serial++;
  handset=*s;call_seconds=elapsed;
 }
 static void call_poll(u32 now){
@@ -79,7 +95,7 @@ static const char*call_label(void){
  case CALL_CONNECT:return ui_tr("Connecting");
  case CALL_RELEASED:return ui_tr("Phone only");
  case CALL_FAILED:return ui_tr("Calls unavailable");
- case CALL_IDLE:return ui_tr("Favourites");
+ case CALL_IDLE:return ui_tr(call_recents?"Recent calls":"Favourites");
  case CALL_RING:return ui_tr("Incoming call");
  case CALL_DIAL:return ui_tr("Calling");
  case CALL_ACTIVE:return ui_tr("In call");

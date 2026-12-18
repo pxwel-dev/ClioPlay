@@ -514,9 +514,14 @@
   "Water": "Water",
   "Green spaces": "Groenzones",
   "Navigation route": "Navigatieroute",
+  "Future route": "Volgende etappes",
   "Vehicle marker": "Voertuigmarkering",
   "Match theme": "Volg thema",
   "Original": "Origineel",
   "Low map contrast": "Laag kaartcontrast",
-  "HUD Colours": "HUD-kleuren"
+  "HUD Colours": "HUD-kleuren",
+  "RCA / AUX mic": "RCA / AUX mic",
+  "Car call audio": "Bellen via auto",
+  "Message alerts": "Berichtmeldingen",
+  "New message": "Nieuw bericht"
 }

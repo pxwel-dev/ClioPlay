@@ -6,12 +6,18 @@
 
 ## New in v@@VERSION@@
 
-| Phone controls · opt-in beta | HUD and map colours |
+| Hands-free calling · opt-in beta | HUD and map colours |
 | --- | --- |
-| ![Enable Phone, sync contacts, browse recent calls, save a favourite, dial, answer and switch to Phone only](src/docs/demo/phone-beta.gif) | ![Change the HUD accent, customise the map route colour, save the theme and compare routes](src/docs/demo/personalisation.gif) |
-| Turn on **Settings → Phone → Calls (beta)** to dial favourites, answer or decline calls and stay on the map. Use your phone for call audio. [Phone setup](src/docs/personalisation.md#phone-settings-beta) | **Map colours** follows your HUD theme by default. Choose **Original** for the previous map or edit nine colours for Day and Night in the car or Link. [Customise your theme](src/docs/personalisation.md#map-colours) |
+| ![Enable RCA hands-free audio, dial from Recent calls, answer a call and see a message preview](src/docs/demo/phone-beta.gif) | ![Change the HUD accent, edit the Future route colour, save the theme and compare routes](src/docs/demo/personalisation.gif) |
+| Turn on **Settings → Phone → Calls (beta)** to dial favourites, answer or decline calls and stay on the map. **Phone only** uses the phone’s audio and microphone. For **RCA / AUX mic**, use a self-powered microphone or powered preamp. **RCA supplies no power.** [Phone setup](src/docs/personalisation.md#phone-settings-beta) | **Map colours** follows your HUD theme by default. Choose **Original** for the previous map or edit ten colours for Day and Night in the car or Link. [Customise your theme](src/docs/personalisation.md#map-colours) |
 
-*The Phone demo uses simulated calls and contacts. Calls and contact sharing are separate options, both off by default. Some phones need you to select the handset or speaker manually.*
+*The Phone demo uses simulated calls, contacts, microphone levels and messages. Calls and contact sharing are separate options, both off by default. Some phones need you to select the handset or speaker manually.*
+
+**New in v5.2.0** — Make hands-free calls through the car speakers and an external RCA microphone. Dial from Recent calls and see sender and message previews on compatible phones. Later trip legs follow your theme or a custom Future route colour. Fast wake restarts vehicle services to recover the clock and GPS. Test phone compatibility while parked.
+
+**Choosing a microphone.** The battery-powered BOYA BY-M1 in Camera mode is one example to try. A quiet microphone may need a preamp with line output. No external mic? Keep **Phone only** and try setting speakerphone as the default on your phone. [Microphone power and speakerphone setup](src/docs/personalisation.md#hands-free-calling-with-an-rca-microphone)
+
+Standard v5.1.4 installations can use [Link’s full or changes-only Bluetooth update](src/docs/updating.md#bluetooth-runtime-updates-from-link), including the fast-wake fix. Other installations can use the desktop updater.
 
 **Updated in v5.1.4** — During a call, press **Down** on the main Phone widget (outside **OK: Actions**) or close it to compact into an **In call** strip directly underneath the clock, with no duplicate status pill.
 
@@ -31,7 +37,7 @@ Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in th
 
 | Weather and GPS on the driving map | Update the Carminat from ClioPlay Link |
 | --- | --- |
-| ![The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance](src/docs/demo/v225-gps-panel.gif) | ![Link starts a Bluetooth transfer and the Carminat verifies the update before asking for confirmation](src/docs/demo/v500-bluetooth-update.gif) |
+| ![The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance](src/docs/demo/v225-gps-panel.gif) | ![Link sends changes from v5.1.4 and Carminat asks to install v5.2.0](src/docs/demo/v500-bluetooth-update.gif) |
 | Press the soft key on the **clock side** to open the panel. **Up** cycles Weather, GPS and Phone when enabled. **Down** resizes Weather and GPS. [Panel controls](src/README.md#gps-and-weather-panel) | While parked, tap **Car → Update over Bluetooth** in Link. Check the verified version and press **OK** on the car. [Setup and recovery](#update-from-your-phone) |
 
 Use **Sync from Car** to check whether Link offers a compatible Bluetooth update for your installation. Link offers changes only when the installed files match, with a full download available. For older versions or the no-antialiasing build, use the desktop SD updater.

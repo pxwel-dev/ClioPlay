@@ -514,9 +514,14 @@
   "Water": "जल",
   "Green spaces": "हरित क्षेत्र",
   "Navigation route": "नेविगेशन मार्ग",
+  "Future route": "आगे के मार्ग खंड",
   "Vehicle marker": "वाहन चिह्न",
   "Match theme": "थीम के अनुसार",
   "Original": "मूल",
   "Low map contrast": "मानचित्र का कंट्रास्ट कम है",
-  "HUD Colours": "HUD के रंग"
+  "HUD Colours": "HUD के रंग",
+  "RCA / AUX mic": "RCA माइक",
+  "Car call audio": "कार कॉल ऑडियो",
+  "Message alerts": "संदेश अलर्ट",
+  "New message": "नया संदेश"
 }

@@ -1,6 +1,6 @@
 #!/bin/sh
 # ClioPlay bootstrap.
-CLIOPLAY_VERSION=5.1.4
+CLIOPLAY_VERSION=5.2.0
 # Persistent logs exist only when prefs.ini has debug=1.
 # Resolve the actual card before any executable, preference or log lookup.
 find_card(){
@@ -277,8 +277,8 @@ wake_checkpoint(){
   } > "$SD/clio843/wkstep.txt"
 }
 
-vehicle_running(){
-  for VP in $(pidof vehicledaemon 2>/dev/null); do
+process_running(){
+  for VP in $(pidof "$1" 2>/dev/null); do
     # A terminated process can remain in /proc until its parent reaps it.
     if [ -r "/proc/$VP/stat" ] &&
        read -r PID COMM PROC_STATE REST < "/proc/$VP/stat" &&
@@ -288,6 +288,13 @@ vehicle_running(){
   done
   return 1
 }
+
+vehicle_running(){ process_running vehicledaemon; }
+resume_log(){
+  [ "$WAKE_DEBUG" = 1 ] || return 0
+  printf 'FAST WAKE SERVICES %s\n' "$*" >> "$SD/clio843/state.log" 2>/dev/null || :
+}
+resume_cancelled(){ [ -e /tmp/clshutdown ]; }
 
 case "$1" in
   suspend)
@@ -331,6 +338,24 @@ case "$1" in
     else
       killall -TERM vehicledaemon >/dev/null 2>&1
     fi
+    # Other stock scripts can also return while vehicle shutdown is pending.
+    if vehicle_running; then
+      killall -TERM vehicledaemon >/dev/null 2>&1
+      for ATTEMPT in 1 2 3; do
+        vehicle_running || break
+        sleep 1
+      done
+      if vehicle_running; then exit 4; fi
+    fi
+    # Focus holds a connection to the old vehicle process. Recreate the
+    # endpoint as on cold boot, rather than trust an old PAC readiness file.
+    killall -TERM focusd >/dev/null 2>&1
+    for ATTEMPT in 1 2 3; do
+      process_running focusd || break
+      sleep 1
+    done
+    if process_running focusd; then exit 6; fi
+    rm -f /tmp/cfready /tmp/cfstate /tmp/cfbus
     wake_checkpoint 'Unmounting the SD card. No remount was recorded.'
     sync
     if [ -x /bin/umount-suspend ]; then
@@ -382,17 +407,70 @@ case "$1" in
       /tmp/clioaux-init >/dev/null 2>&1
     fi
     [ ! -e /tmp/clshutdown ] || exit 0
+    # Re-establish Focus before stock resume starts vehicledaemon. Its old
+    # PAC connection was torn down before unmount; a fresh readiness marker
+    # is required. Keep this off the UI's critical path.
+    SERVICES_OK=1
+    rm -f /tmp/cfready /tmp/cfstate /tmp/cfbus
+    if [ -x "$RAMBIN/focusd" ]; then
+      for START in 1 2; do
+        resume_cancelled && exit 0
+        if ! process_running focusd; then
+          (cd / && exec "$RAMBIN/focusd" </dev/null >/dev/null 2>&1) &
+        fi
+        for ATTEMPT in 1 2 3 4 5; do
+          resume_cancelled && exit 0
+          [ -e /tmp/cfready ] && break
+          sleep 1
+        done
+        [ -e /tmp/cfready ] && break
+        process_running focusd && break
+      done
+    fi
+    if [ -e /tmp/cfready ]; then
+      resume_log 'FOCUS READY'
+    else
+      resume_log 'FOCUS READY TIMEOUT'
+      SERVICES_OK=0
+    fi
+    resume_cancelled && exit 0
     if [ -x /etc/rc.resume ]; then
       /etc/rc.resume >/dev/null 2>&1
-    else
-      /bin/vehicledaemon </dev/null >/dev/null 2>&1 &
+      STOCK_RC=$?
+      resume_log "STOCK RESUME rc=$STOCK_RC"
+      [ "$STOCK_RC" = 0 ] || SERVICES_OK=0
     fi
-    [ ! -e /tmp/clshutdown ] || exit 0
+    resume_cancelled && exit 0
+    # Stock resume normally starts the vehicle daemon. Do not create a
+    # duplicate if it is already present or is still starting.
+    for ATTEMPT in 1 2; do
+      vehicle_running && break
+      resume_cancelled && exit 0
+      sleep 1
+    done
+    if ! vehicle_running; then
+      resume_cancelled && exit 0
+      /bin/vehicledaemon </dev/null >/dev/null 2>&1 &
+      resume_log 'VEHICLE FALLBACK START REQUESTED'
+      for ATTEMPT in 1 2 3 4 5; do
+        resume_cancelled && exit 0
+        vehicle_running && break
+        sleep 1
+      done
+    fi
+    if vehicle_running; then
+      resume_log 'VEHICLE RUNNING'
+    else
+      resume_log 'VEHICLE NOT RUNNING'
+      SERVICES_OK=0
+    fi
+    resume_cancelled && exit 0
     DEBUG=0
     [ -r /tmp/cldebug ] && [ "$(cat /tmp/cldebug 2>/dev/null)" = "1" ] && DEBUG=1
     if [ -x "$RAMBIN/btstart.sh" ]; then
       CLIO_DEBUG=$DEBUG CLIO_BIN="$RAMBIN" CLIO_SD="$SD" /bin/sh "$RAMBIN/btstart.sh" </dev/null >/dev/null 2>&1 &
     fi
+    [ "$SERVICES_OK" = 1 ] || exit 7
     exit 0
     ;;
   *)

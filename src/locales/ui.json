@@ -2080,6 +2080,10 @@
       "Itinéraire",
       "Ruta de navegación"
     ],
+    "Future route": [
+      "Étapes suivantes",
+      "Tramos siguientes"
+    ],
     "Vehicle marker": [
       "Repère véhicule",
       "Marca de vehículo"
@@ -2099,6 +2103,19 @@
     "HUD Colours": [
       "Couleurs du HUD",
       "Colores del HUD"
+    ],
+    "RCA / AUX mic": ["Micro RCA / AUX", "Mic. RCA / AUX"],
+    "Car call audio": [
+      "Audio voiture",
+      "Audio del coche"
+    ],
+    "Message alerts": [
+      "Alertes messages",
+      "Avisos de mensajes"
+    ],
+    "New message": [
+      "Nouveau message",
+      "Nuevo mensaje"
     ]
   },
   "language_names": {

@@ -21,9 +21,15 @@ static void phone_menu_draw(int page,struct HudBox b,int selected,int opacity){
   int alpha=menu_row_opacity(rows,y,pitch,opacity);if(!alpha)continue;
   char num[96]={0};const char*label,*value="";
   if(page==P_TELEPHONE){
-   const char*labels[]={"Calls (beta)","Auto-sync contacts","Refresh contacts","Recent calls","Contacts","Favourites"};
+   const char*labels[]={"Calls (beta)","Car call audio","Mic gain","Echo cancellation","Noise suppression","Message alerts","Auto-sync contacts","Refresh contacts","Recent calls","Contacts","Favourites"};
    label=ui_tr(labels[i]);
    if(i==PHONE_CALLS)value=ui_tr(pref.calls?"On":"Off");
+   else if(i==PHONE_VOICE)value=ui_tr(pref.calls&&voice_owner[0]&&streq(voice_owner,btui.device_addr)?"RCA / AUX mic":"Phone only");
+   else if(i==PHONE_GAIN){
+    const char*gain[]={"Auto","0 dB","+6 dB","+12 dB","+18 dB","+24 dB"};
+    value=ui_tr(gain[voice_settings[0]]);
+   }else if(i==PHONE_ECHO||i==PHONE_NOISE)value=ui_tr(voice_settings[i-PHONE_GAIN]?"On":"Off");
+   else if(i==PHONE_MESSAGES)value=ui_tr(!msg_peer[0]||!streq(msg_peer,btui.device_addr)?"Off":messages_ready?"On":"Connecting");
    else if(i==PHONE_SYNC)value=directory_label();
    else if(i==PHONE_REFRESH&&directory_status.state==PB_BUSY)value="...";
    else if(i==PHONE_CONTACTS||i==PHONE_FAVOURITES){append_int(num,sizeof(num),i==PHONE_CONTACTS?directory.count:contact_count);value=num;}

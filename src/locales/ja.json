@@ -514,9 +514,14 @@
   "Water": "水域",
   "Green spaces": "緑地",
   "Navigation route": "案内ルート",
+  "Future route": "次の経路区間",
   "Vehicle marker": "自車マーク",
   "Match theme": "テーマに合わせる",
   "Original": "オリジナル",
   "Low map contrast": "地図のコントラスト不足",
-  "HUD Colours": "HUD の色"
+  "HUD Colours": "HUD の色",
+  "RCA / AUX mic": "RCA マイク",
+  "Car call audio": "車内通話音声",
+  "Message alerts": "メッセージ通知",
+  "New message": "新着メッセージ"
 }

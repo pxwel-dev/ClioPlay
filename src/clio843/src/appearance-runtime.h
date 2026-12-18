@@ -39,6 +39,8 @@ static void map_apply_palette(void){
  C_MAP_BG=v[MP_LAND];C_WATER=v[MP_WATER];C_GREEN=v[MP_GREEN];
  C_CAR=v[MP_CAR];C_ROUTE=v[MP_ROUTE];
  C_ROUTE_CASING=ap_lum(C_ROUTE)>3000?AP_RGB(22,24,35):AP_RGB(255,250,241);
+ C_ROUTE_FUTURE=v[MP_FUTURE];
+ if(C_ROUTE_FUTURE!=mp_future_default(m))C_ROUTE_FUTURE_CASING=ap_lum(C_ROUTE_FUTURE)>3000?AP_RGB(22,24,35):AP_RGB(255,250,241);
  for(int i=0;i<6;i++){
   road_colours[i]=i==5?v[MP_MOTORWAY]:i==4?v[MP_MAJOR]:
    ap_mix(v[MP_MINOR],m?v[MP_MAJOR]:65535,16-i*3);

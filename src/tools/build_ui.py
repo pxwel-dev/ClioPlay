@@ -84,6 +84,22 @@ def require_active_intelligence(report):
         raise ValueError('Rebuild clio040 with the normal v5 intelligence configuration')
 
 
+def build_sleep_payload():
+    """Embed the exact helper staged by the desktop launcher, including its final LF."""
+    source = (ROOT/'card-template/ttn').read_bytes()
+    start = b"cat <<'CLIO_SLEEP_EOF' > \"$DIR/cliosleep.sh\" 2>/dev/null || return 1\n"
+    end = b"\nCLIO_SLEEP_EOF\n"
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Expected exactly one fast-wake helper in ttn")
+    helper, marker, _ = source.split(start, 1)[1].partition(end)
+    if not marker or not helper.startswith(b'#!/bin/sh\n') or b'\r' in helper or b'\0' in helper:
+        raise ValueError("Invalid fast-wake script")
+    lines = helper.decode('ascii').split('\n')
+    payload = '// Generated from card-template/ttn by build_ui.py.\n' + ''.join(
+        json.dumps(line + '\n') + '\n' for line in lines)
+    (ROOT/'clio843/src/sleep_payload.inc').write_bytes(payload.encode('ascii'))
+
+
 def build_splash_payload(clang, linker):
     """Compile cliospl and write its deflated ELF payload for Bluetooth splash sync."""
     source = ROOT/'clio843/src/cliospl.c'
@@ -145,10 +161,11 @@ def main():
     clang=find_tool(a.clang,'clang')
     linker=find_tool(a.linker,'ld.lld',('/opt/homebrew/opt/lld/bin/ld.lld',
                                       '/opt/homebrew/opt/llvm/bin/ld.lld'))
+    build_sleep_payload()
     splash_sha256=build_splash_payload(clang,linker)
     out=a.out.expanduser().resolve();out.parent.mkdir(parents=True,exist_ok=True)
     # The iCloud conflict copy is unused; only ui_translations.h is included.
-    inputs=sorted(p for p in (ROOT/'clio843/src').rglob('*') if p.is_file() and 'recovered' not in p.parts and '__pycache__' not in p.parts and p.name not in ('.DS_Store','ui_translations 2.h'))+[Path(__file__).resolve(),ROOT/'VERSION',ROOT/'tools/release_version.py',ROOT/'tools/text_engine.py',ROOT/'tools/build_translations.py',ROOT/'tools/build_splash_icon.py',ROOT/'tools/build_keyboard_data.py',ROOT/'tools/build_speed_defaults.py',ROOT/'tools/build_update_filters.py',ROOT/'tools/build_roundabout_icon.py',ROOT/'tools/build_poi_icons.py',ROOT/'tools/build_weather_icons.py',ROOT/'tools/build_vehicle_icon.py',ROOT/'tools/build_thin_coverage.py',ROOT/'navigation-builder/tools/global_speeds.py',ROOT/'navigation-builder/data/speed-contexts.json']+sorted((ROOT/'locales').rglob('*.json'))
+    inputs=sorted(p for p in (ROOT/'clio843/src').rglob('*') if p.is_file() and 'recovered' not in p.parts and '__pycache__' not in p.parts and p.name not in ('.DS_Store','ui_translations 2.h'))+[Path(__file__).resolve(),ROOT/'VERSION',ROOT/'card-template/ttn',ROOT/'tools/release_version.py',ROOT/'tools/text_engine.py',ROOT/'tools/build_translations.py',ROOT/'tools/build_splash_icon.py',ROOT/'tools/build_keyboard_data.py',ROOT/'tools/build_speed_defaults.py',ROOT/'tools/build_update_filters.py',ROOT/'tools/build_roundabout_icon.py',ROOT/'tools/build_poi_icons.py',ROOT/'tools/build_weather_icons.py',ROOT/'tools/build_vehicle_icon.py',ROOT/'tools/build_thin_coverage.py',ROOT/'navigation-builder/tools/global_speeds.py',ROOT/'navigation-builder/data/speed-contexts.json']+sorted((ROOT/'locales').rglob('*.json'))
     before=hashlib.sha256(b''.join(str(p.relative_to(ROOT)).encode()+b'\0'+p.read_bytes() for p in inputs)).hexdigest()
     for source,destination in ((SOURCE,out),(ROOT/'clio843/src/cliospl.c',out.with_name('cliospl')),(ROOT/'clio843/src/clioa2dp.c',out.with_name('clioa2dp'))):
         with tempfile.TemporaryDirectory(prefix='clioplay-arm-build-') as tmp:

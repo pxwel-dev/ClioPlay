@@ -155,10 +155,10 @@ PERSONALISATION_EVENTS = (
     (7150, 'key_handle(K_ENTER);assert(sheet_page==P_SET_MAP&&appearance_edit_mode==1);'),
     (7950, 'key_handle(K_RIGHT);assert(appearance_draft.map.mode==MP_ORIGINAL);'),
     (8600, 'key_handle(K_RIGHT);assert(appearance_draft.map.mode==MP_CUSTOM);'),
-    (9300, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_LEFT);key_handle(K_LEFT);assert(appearance_edit_role==MP_ROUTE);'),
+    (9300, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_LEFT);assert(appearance_edit_role==MP_FUTURE);'),
     (10000, 'key_handle(K_DOWN);key_handle(K_DOWN);for(int i=0;i<25;i++)key_handle(K_RIGHT);'),
     (10750, 'for(int i=0;i<3;i++)key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==MAP_KEEP);'),
-    (11400, 'key_handle(K_ENTER);assert(appearance.map.mode==MP_CUSTOM&&C_ROUTE==appearance.map.color[1][MP_ROUTE]);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES);'),
+    (11400, 'key_handle(K_ENTER);assert(appearance.map.mode==MP_CUSTOM&&C_ROUTE_FUTURE==appearance.map.color[1][MP_FUTURE]);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES);'),
     (12150, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(prefs_last_write_ok&&ap_equal(&appearance_library.slot[0],&appearance));'),
     (13000, 'key_handle(K_MAP);assert(sheet_page==P_CLOSED);'),
     (13800, 'preview_v400_open_route_preview();assert(rp_count>=3);'),
@@ -172,34 +172,37 @@ PHONE_BETA_EVENTS = (
     (500, 'key_handle(K_MENU);key_handle(K_DOWN);'),
     (1200, 'key_handle(K_ENTER);assert(sheet_page==P_TELEPHONE&&!pref.calls);'),
     (2150, 'key_handle(K_ENTER);assert(pref.calls);demo_handset(CALL_IDLE,0,0);'),
-    (2900, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(directory_enabled());'),
-    (3700, 'demo_directory();'),
-    (4450, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_CALL_LOG);demo_recents();'),
-    (5850, 'key_handle(K_BACK);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_DIRECTORY);'),
-    (6750, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_PHONE_ENTRY);'),
-    (7950, 'key_handle(K_ENTER);assert(contact_count==3);'),
-    (8650, 'key_handle(K_BACK);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SPEED_DIAL);'),
-    (9600, 'key_handle(K_RIGHT);assert(sheet_focus==1);'),
-    (10500, 'key_handle(K_MAP);demo_handset(CALL_IDLE,0,0);key_handle(K_SR);'),
-    (11200, 'key_handle(K_UP);'),
-    (11800, 'key_handle(K_UP);assert(call_show);'),
-    (12800, 'key_handle(K_DOWN);assert(contact_index==1);'),
-    (13700, 'demo_handset(CALL_IDLE,0,0);demo_request(CALL_START);demo_handset(CALL_DIAL,1,0);'),
-    (15000, 'demo_handset(CALL_ACTIVE,1,0);'),
-    (16000, 'demo_handset(CALL_ACTIVE,1,1);key_handle(K_SR);assert(!call_show);'),
-    (16900, 'key_handle(K_SR);assert(call_show);demo_handset(CALL_ACTIVE,1,2);'),
-    (17900, 'demo_handset(CALL_ACTIVE,1,3);key_handle(K_ENTER);assert(call_actions);'),
-    (18800, 'key_handle(K_DOWN);key_handle(K_DOWN);assert(call_row==2);'),
-    (19700, 'demo_request(CALL_END);demo_handset(CALL_IDLE,0,0);key_handle(K_SR);'),
-    (20800, 'demo_handset(CALL_RING,2,0);assert(call_auto);'),
-    (22100, 'key_handle(K_DOWN);assert(call_row==1);'),
-    (22900, 'key_handle(K_DOWN);demo_handset(CALL_RING,2,0);assert(!call_row);'),
-    (23700, 'demo_request(CALL_ANSWER);demo_handset(CALL_ACTIVE,2,0);'),
-    (24500, 'demo_handset(CALL_ACTIVE,2,1);key_handle(K_SR);'),
-    (25100, 'key_handle(K_SR);assert(call_show);'),
-    (25700, 'demo_handset(CALL_ACTIVE,2,2);key_handle(K_ENTER);key_handle(K_DOWN);assert(call_actions&&call_row==1);'),
-    (27000, 'demo_request(CALL_RELEASE);'),
-    (28500, 'key_handle(K_SR);'),
+    (2800, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(streq(voice_owner,btui.device_addr));'),
+    (4050, 'key_handle(K_DOWN);assert(sheet_focus==PHONE_GAIN);'),
+    (4900, 'key_handle(K_DOWN);assert(sheet_focus==PHONE_ECHO);'),
+    (5600, 'key_handle(K_DOWN);assert(sheet_focus==PHONE_NOISE);'),
+    (6350, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(msg_peer[0]);messages_ready=1;'),
+    (7300, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(directory_enabled());'),
+    (7950, 'demo_directory();'),
+    (8500, 'key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_DIRECTORY);'),
+    (9350, 'key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_PHONE_ENTRY);'),
+    (10300, 'key_handle(K_ENTER);assert(contact_count==3);'),
+    (11050, 'key_handle(K_MAP);demo_handset(CALL_IDLE,0,0);key_handle(K_SR);'),
+    (11600, 'key_handle(K_UP);'),
+    (12150, 'key_handle(K_UP);assert(call_show);'),
+    (13350, 'key_handle(K_UP);assert(call_recents);demo_recents();recent_refresh=0;'),
+    (14600, 'demo_handset(CALL_IDLE,0,0);demo_request(CALL_START);demo_handset(CALL_DIAL,1,0);'),
+    (15600, 'demo_handset(CALL_ACTIVE,1,0);'),
+    (16100, 'demo_handset(CALL_ACTIVE,1,1);'),
+    (16500, 'demo_handset(CALL_ACTIVE,1,1);handset.rca=5;'),
+    (16900, 'demo_handset(CALL_ACTIVE,1,2);'),
+    (17600, 'demo_handset(CALL_ACTIVE,1,2);key_handle(K_DOWN);assert(call_compact);'),
+    (18700, 'demo_handset(CALL_ACTIVE,1,3);key_handle(K_DOWN);assert(!call_compact);'),
+    (19400, 'demo_handset(CALL_ACTIVE,1,4);key_handle(K_ENTER);assert(call_actions);'),
+    (20100, 'key_handle(K_DOWN);key_handle(K_DOWN);assert(call_row==2);'),
+    (20900, 'demo_handset(CALL_ACTIVE,1,5);demo_request(CALL_END);demo_handset(CALL_IDLE,0,0);key_handle(K_SR);'),
+    (21800, 'demo_handset(CALL_RING,2,0);assert(call_auto);'),
+    (23200, 'demo_request(CALL_ANSWER);demo_handset(CALL_ACTIVE,2,0);'),
+    (24000, 'demo_handset(CALL_ACTIVE,2,1);'),
+    (24900, 'demo_handset(CALL_ACTIVE,2,2);key_handle(K_ENTER);key_handle(K_DOWN);assert(call_actions&&call_row==1);'),
+    (26000, 'demo_request(CALL_RELEASE);handset.rca=0;'),
+    (26900, 'demo_handset(CALL_IDLE,0,0);if(call_show)key_handle(K_SR);'),
+    (27400, 'demo_message();'),
 )
 PHONE_BETA_EVENTS = tuple((at, f'gps.sec={at//1000};gps_gst_ms=s_now_ms();'+action)
                           for at,action in PHONE_BETA_EVENTS)
@@ -429,7 +432,7 @@ def catalog(sender_receipts=None):
         (8300, 'hud_events[HUD_EVENT_WEATHER].left=0;notice_success(ui_tr("Favourite saved"));'),
         (10700, 'hud_events[HUD_EVENT_ACTION].left=0;route_status=R_CALC;'),
         (11900, 'route_status=R_IDLE;hud_seen_idle=0;'),
-        (12800, 'set_volume(18);'),
+        (12800, 'demo_message();'),
     )
     motion('Status notifications', 'preview-status', 'All shared status pill alerts: GPS, phone, volume, live weather, confirmations & route state',
            'settle();hud_capture_ms+=4500u;draw();hud_capture_ms+=320u;draw();',
@@ -740,11 +743,11 @@ def modern_menus():
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_HUD_SETTINGS_EVENTS, V216_HUD_SETTINGS_SAMPLES)
     motion(
         'Personalisation', 'preview-personalisation',
-        'Theme matching, HUD and map editors, saving a theme and route preview',
+        'HUD accent, Future route colour, saved theme and route preview',
         'preview_personalisation_seed();settle();',
         PERSONALISATION_EVENTS, PERSONALISATION_SAMPLES
     )
-    motion('Phone', 'preview-phone-beta', 'Opt-in phone controls and simulated calls',
+    motion('Phone', 'preview-phone-beta', 'RCA hands-free calling, Recent calls and message alerts',
            'demo_phone_seed();settle();', PHONE_BETA_EVENTS, PHONE_BETA_SAMPLES)
     motion('Version 2.1.6', 'preview-v216-bluetooth-hidden', 'Simulated Bluetooth hardware flag hides UI entries',
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_BLUETOOTH_HIDDEN_EVENTS, V216_BLUETOOTH_HIDDEN_SAMPLES)
@@ -2693,12 +2696,20 @@ static void preview_personalisation_seed(void){
  refresh_theme();apply_palette(theme_resolved);
  assert(theme_resolved==1&&appearance_preset_index()==AP_GRAPHITE);
 }
+static void demo_message(void){
+ struct MsgStatus m={0};m.stamp=m.event=hud_now_ms();m.ready=1;
+ hw_bluetooth_enabled=btui.connected=1;
+ copystr(btui.device_addr,18,"02:00:00:00:00:01");
+ copystr(msg_peer,18,btui.device_addr);copystr(m.peer,18,msg_peer);
+ copystr(m.sender,sizeof(m.sender),"Jamie");copystr(m.text,sizeof(m.text),"See you at six");
+ assert(call_write(MSG_STATUS ".new",MSG_STATUS,&m,sizeof(m)));messages_poll(m.stamp);
+}
 static void demo_phone_seed(void){
  gps.mph10=0;hw_bluetooth_enabled=1;pref.theme=THEME_NIGHT;pref.auto_solar=pref.auto_lights=0;
  ap_preset(&appearance,AP_GLACIER);apply_palette(1);
  pref.calls=pref.gps_hud=pref.right_pane=pref.top_swap=pref.bottom_swap=0;
  btui.connected=1;copystr(btui.device_addr,18,"02:00:00:00:00:01");
- book_peer[0]=0;directory_clear();
+ voice_owner[0]=msg_peer[0]=book_peer[0]=0;messages_ready=0;directory_clear();
  const char demo[]="+447700900101|Jamie\n+447700900102|Morgan\n";
  assert(call_write(CALL_BOOK_TMP,CALL_BOOK,demo,sizeof(demo)-1));call_configure();
 }
@@ -2720,6 +2731,7 @@ static void demo_recents(void){
 static void demo_handset(int state,int who,u32 seconds){
  u32 now=hud_now_ms();
  struct CallStatus s={now,handset.token+(state!=handset.state),now-1000u*seconds,state,4,4,0,0,{0}};
+ if(state==CALL_ACTIVE)s.rca=seconds?2+seconds%4:-2;
  if(state!=CALL_IDLE)copystr(s.number,24,contacts[who].number);
  call_update(&s,now);
 }

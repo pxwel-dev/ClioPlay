@@ -12,7 +12,7 @@ lane guidance. Check the changelog for version-specific compatibility.
 
 ## Set up a card
 
-Already have the Bluetooth updater? While parked with a GPS fix, choose
+Standard v5.1.4 can update to v5.2.0 over Bluetooth, including the fast-wake fix. Other builds can use the desktop updater. While parked with a GPS fix, choose
 **Car → Sync from Car** in Link. For an eligible release, select **Update over
 Bluetooth → Start transfer**. The Carminat opens the update screen automatically.
 Check the verified version and press **OK** on the car. [Bluetooth walkthrough](docs/updating.md#bluetooth-runtime-updates-from-link)
@@ -265,7 +265,7 @@ right zooms in. Keyboard and menu controls stay the same.
 
 **Settings → Phone** sits below Bluetooth. While parked, turn on **Auto-sync contacts** for your paired phone. Open **Contacts** or **Recent calls** and choose **Add to favourites**. Use **Favourites** to reorder or remove shortcuts. Favourites and their order survive a restart. The approved phone’s contacts refresh when it reconnects. Recent calls refresh when opened. See [Phone sync troubleshooting](docs/personalisation.md#troubleshooting-phone-sync) if music works but syncing fails.
 
-Calls are off by default. Enable **Calls (beta)** to add Phone to the clock-side panel. **Up** cycles Weather, GPS and Phone. On Phone, **Down** scrolls and **OK** calls the selected favourite or operates the highlighted call action. Call audio stays on the handset if your phone supports that routing. [Phone setup and limitations](docs/personalisation.md#phone-settings-beta)
+Calls are off by default. Enable **Calls (beta)** to add Phone to the clock-side panel. **Up** at the first row cycles Weather, GPS, Favourites and Recent calls (with contact sharing). Within either list use **Up / Down** to scroll and **OK** to dial. The clock-side soft key returns to the top, then closes the widget. For hands-free calls on compatible units, connect a self-powered microphone or a powered microphone preamp with line output to the RCA inputs, which supply no power, and select **Car call audio → RCA / AUX mic**. Listen through the car speakers on the Bluetooth music source. With **Phone only**, the phone handles audio and microphone input. Try setting speakerphone as the default call route. See the guide below for the BOYA BY-M1 example and preamp options. **Message alerts** shows the sender and a short preview when shared by the phone over MAP. Passengers can see previews. [Phone setup and limitations](docs/personalisation.md#phone-settings-beta)
 
 The table below shows the default layout with Calls off.
 
@@ -405,7 +405,7 @@ When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat
 
 To bring older journeys back, shut down fully, back up the card and run `python3 migrate_legacy_driving_history.py` from the extracted release folder on a computer. Select the SD card, choose **History** or **Full**, then **Preview** and **Apply**. Choose **Car → Sync from Car** in Link to refresh Driving Insights.
 
-ClioPlay 5.1.4 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
+ClioPlay 5.2.0 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
 
 Manage forecasts in **Link → Settings → Car → Weather**. The Carminat keeps its forecast display and local Intelligent Navigation settings.
 

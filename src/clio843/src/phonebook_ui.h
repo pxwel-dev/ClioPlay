@@ -5,9 +5,10 @@ static struct PbDirectory directory;
 static struct Contact recent_calls[PB_RECENT],phone_choice;
 static int recent_count,phone_choice_valid,phone_choice_local;
 static u32 recent_id;
+static int call_recents,recent_index,recent_refresh;
 static void directory_clear(void){
  memzero(&directory,sizeof(directory));memzero(recent_calls,sizeof(recent_calls));
- memzero(&directory_status,sizeof(directory_status));recent_id=recent_count=0;
+ memzero(&directory_status,sizeof(directory_status));recent_id=recent_count=recent_index=call_recents=recent_refresh=0;
  if(!phone_choice_local){memzero(&phone_choice,sizeof(phone_choice));phone_choice_valid=0;}
  call_serial++;
 }
@@ -62,12 +63,20 @@ static void directory_poll(u32 now){
  }
  if(s.log_id!=recent_id){
   int n=s.log_id?directory_receive(PB_LOG,s.log_id,recent_calls,PB_RECENT):0;
-  recent_count=n<0?0:n;recent_id=n<0?0:s.log_id;
+  if(call_recents&&call_show&&handset.state==CALL_IDLE)call_guard=now;
+  recent_index=0;recent_count=n<0?0:n;recent_id=n<0?0:s.log_id;
   if(n<0)s.state=PB_ERROR;
   call_serial++;
  }
  if(directory_status.state!=s.state)call_serial++;
  directory_status=s;
+}
+/* Share the approved PBAP log with Settings. Never interrupt a contact pull. */
+static void recent_service(u32 now){
+ if(!call_recents||!call_show||handset.state!=CALL_IDLE||!directory_enabled())return;
+ if(!recent_refresh||directory_status.state==PB_BUSY)return;
+ recent_refresh=0;recent_count=recent_index=recent_id=0;call_serial++;
+ if(!directory_request(1,now))directory_status.state=PB_ERROR;
 }
 static int phone_favourite(const char*number){
  for(int i=0;i<contact_count;i++)if(streq(number,contacts[i].number))return i;
