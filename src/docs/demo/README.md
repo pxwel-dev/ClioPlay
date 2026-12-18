@@ -4,9 +4,9 @@
 
 | [Hands-free calling · opt-in beta](phone-beta.gif) | [HUD and map colours](personalisation.gif) |
 | --- | --- |
-| ![Enable RCA audio, dial from Recent calls and answer a call](phone-beta.gif) | ![Edit the Future route colour and save a theme](personalisation.gif) |
+| ![Enable external microphone audio, dial from Recent calls and answer a call](phone-beta.gif) | ![Edit the Future route colour and save a theme](personalisation.gif) |
 
-The Phone walkthrough uses native key handlers with fictional contacts, simulated call states, microphone levels and a message preview. The capture checks dial, end, answer and Phone only requests. Calls are off by default. Two-way audio requires a compatible unit and a self-powered microphone or powered preamp. RCA supplies no power. **Phone only** uses the phone’s microphone and audio. [Set up hands-free calling](../personalisation.md#phone-settings-beta)
+The Phone walkthrough uses native key handlers with fictional contacts, simulated call states, microphone levels and a message preview. The capture checks dial, end, answer and Phone only requests. Calls are off by default. Two-way audio requires a compatible unit and a self-powered microphone or powered preamp. The AUX input supplies no microphone power. **Phone only** uses the phone’s microphone and audio. [Set up hands-free calling](../personalisation.md#phone-settings-beta)
 
 The Personalisation walkthrough changes the HUD accent and the colour of later trip legs, saves the theme and opens three calculated routes.
 

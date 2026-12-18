@@ -2,7 +2,7 @@
 
 ## Version 5.2.0 - Phone, fast wake and route colours
 
-- First release with two-way hands-free calling on compatible Carminat units. Connect a powered line-level microphone to RCA and choose **Settings → Phone → Car call audio → RCA / AUX mic**. Calls remain opt-in and default to **Phone only**.
+- First release with two-way hands-free calling on compatible Carminat units. Connect a powered line-level microphone to the car’s AUX input and choose **Settings → Phone → Car call audio → RCA / AUX mic**. Calls remain opt-in and default to **Phone only**.
 - Added automatic hardware gain, adjustable digital gain, echo cancellation and noise suppression. Microphone buffering and timed retries help keep speech continuous during Bluetooth delays.
 - Restart Focus on fast wake and check the vehicle service after stock resume. The signed runtime now installs the matching fast-wake helper in RAM. Standard v5.1.4 supports both full and changes-only Bluetooth updates.
 - Dial from the Recent calls widget after Favourites. Message alerts show a sender and preview when available.

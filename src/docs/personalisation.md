@@ -183,36 +183,41 @@ acknowledgement. No new map data is needed for Personalisation.
 
 Phone features start off. Two additional options in v5.2.0 remember the paired phone selected when you enable them.
 
-### Hands-free calling with an RCA microphone
+### Hands-free calling with an external microphone
 
 Choose **Settings → Phone → Car call audio** while parked. Both modes let you dial, answer and end calls from Carminat with **Calls (beta)** enabled. Contact sharing is optional.
 
 #### Phone only (default)
 
-No external microphone is required. The phone handles both the caller’s voice and your microphone. ClioPlay leaves the choice of earpiece or loudspeaker to the phone. During an RCA call, **OK → Phone only** requests a switch back to the phone for that call and keeps the widget available. If needed, select the handset or Speaker in the phone’s audio menu.
+No external microphone is required. The phone handles both the caller’s voice and your microphone. ClioPlay leaves the choice of earpiece or loudspeaker to the phone. During a car audio call, **OK → Phone only** requests a switch back to the phone for that call and keeps the widget available. If needed, select the handset or Speaker in the phone’s audio menu.
 
 For smoother hands-free use, try setting **Speaker** as the default call route if your phone supports it. On iPhone, open **Settings → Accessibility → Touch → Call Audio Routing → Speaker**. This also affects calls outside the car. Choose **Automatic** to undo it. On Android, check your phone app’s call settings. If there is no speakerphone default, tap **Speaker** during the call.
 
 #### RCA / AUX mic
 
-The caller plays through the car speakers and an external microphone picks up your voice. **The RCA sockets supply no microphone power.** Use a microphone with its own power source or a compatible powered microphone preamp. A cable adapter only changes the connection.
+The caller plays through the car speakers and an external microphone picks up your voice. **The AUX input does not supply microphone power.** Use a microphone with its own power source or a compatible powered microphone preamp. A cable adapter only changes the connection.
 
-- **Battery-powered example.** The original **BOYA BY-M1** takes an LR44 battery. Fit the battery, set the switch to **Camera / ON** and use a compatible 3.5 mm female to dual RCA male adapter. Switch back to **OFF / Smartphone** after use to save the battery. The BY-M1 is an example and has not been verified with ClioPlay. Its output may still need amplification.
-- **Powered preamp.** For a quiet mic or one that needs external power, use a battery- or USB-powered microphone preamp with a line output. Check that its input provides the power your mic requires, such as plug-in power for a compatible lavalier. Connect the preamp’s line output to RCA. Increasing **Mic gain** in ClioPlay cannot power a microphone.
+**Choose the cable for the car’s analogue AUX input.** Both connector types use the same **RCA / AUX mic** setting.
+
+- **Red and white RCA sockets (tested).** For a microphone with a compatible 3.5 mm plug, use a 3.5 mm female to dual RCA male adapter. Either channel works. ClioPlay mixes both to mono.
+- **3.5 mm AUX socket (untested).** A compatible 3.5 mm stereo line output can connect directly. Check the plug wiring if the microphone has a four-contact headset plug. The socket must feed Carminat’s recording circuit. A jack wired only to the radio cannot send microphone audio to ClioPlay.
+
+- **Battery-powered example.** The original **BOYA BY-M1** takes an LR44 battery. Fit the battery and set the switch to **Camera / ON**. Switch back to **OFF / Smartphone** after use to save the battery. The BY-M1 is an example and has not been verified with ClioPlay. Its output may still need amplification.
+- **Powered preamp.** For a quiet mic or one that needs external power, use a battery- or USB-powered microphone preamp with a line output. Check that its input provides the power your mic requires, such as plug-in power for a compatible lavalier. Connect the preamp’s line output to the car’s AUX input. Increasing **Mic gain** in ClioPlay cannot power a microphone.
 - **Powered line-level microphone.** A microphone with a built-in preamp and its own battery or USB power can connect directly if it has an analogue line output.
 
 See the [BOYA BY-M1 manual](https://oss.boyamic.com/uploads/files/20241212/20241212095112586.pdf) and [Apple’s call routing guide](https://support.apple.com/en-gb/guide/iphone/iph29145acf1/ios).
 
 The test setup used a model 29 Carminat with the WM8971 codec, a paired iPhone and a MacBook. The MacBook’s headphone output supplied microphone audio to the RCA inputs. Other combinations may behave differently. Calls use narrowband Bluetooth audio. Brief glitches or echo may remain.
 
-1. While parked, connect the microphone or preamp output to the RCA inputs. Either channel works. ClioPlay mixes both to mono.
+1. While parked, connect the microphone or preamp output to the car’s AUX input.
 2. Connect the paired phone and select the **Bluetooth music** source. Leave AUX monitoring off. In **Settings → Phone**, enable **Calls (beta)** and select **Car call audio → RCA / AUX mic** for this phone.
 3. Start with **Mic gain → Auto**, **Echo cancellation → On** and **Noise suppression → On**. Place a test call. Select ClioPlay as the phone’s call route if necessary. Confirm that both people can hear each other.
-4. The open Phone widget shows **RCA** and level bars when microphone samples are being sent. The bars show local activity only. If you see **RCA mic off** or either direction is silent, choose **OK → Phone only** and select the handset or speaker on the phone if needed. Change **Car call audio** back to **Phone only** to disable RCA for future calls.
+4. The open Phone widget shows **RCA** and level bars when microphone samples are being sent. The label also reads **RCA** when using a 3.5 mm jack. The bars show local activity only. Mute the external source briefly during a parked call and ask the other person to confirm that your voice disappears. If you see **RCA mic off** or either direction is silent, choose **OK → Phone only** and select the handset or speaker on the phone if needed. Change **Car call audio** back to **Phone only** to disable RCA for future calls.
 
-**Call privacy.** Anything fed into RCA during an active car call can reach the caller, including notifications from a connected computer. Use a dedicated microphone or silence other audio sources. Closing the widget keeps the call running.
+**Call privacy.** Anything fed into AUX during an active car call can reach the caller, including notifications from a connected computer. Use a dedicated microphone or silence other audio sources. Closing the widget keeps the call running.
 
-Use Left, Right or OK to adjust the microphone during a call. The hardware automatically adjusts analogue gain. **Mic gain** controls additional digital gain from 0 to +24 dB or Auto. Reduce the source level if speech sounds distorted. **Echo cancellation** reduces the caller’s voice returning through the microphone. **Noise suppression** reduces background sound between phrases. These adjustments persist across phones. RCA permission is specific to the selected phone.
+Use Left, Right or OK to adjust the microphone during a call. The hardware automatically adjusts analogue gain. **Mic gain** controls additional digital gain from 0 to +24 dB or Auto. Reduce the source level if speech sounds distorted. **Echo cancellation** reduces the caller’s voice returning through the microphone. **Noise suppression** reduces background sound between phrases. These adjustments persist across phones. External microphone permission is specific to the selected phone.
 
 #### Why RCA was used
 

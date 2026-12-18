@@ -12,20 +12,20 @@
     <th width="50%">HUD and map colours</th>
   </tr>
   <tr>
-    <td><img src="src/docs/demo/phone-beta.gif" width="100%" alt="Enable RCA hands-free audio, dial from Recent calls, answer a call and see a message preview"></td>
+    <td><img src="src/docs/demo/phone-beta.gif" width="100%" alt="Enable hands-free audio, dial from Recent calls, answer a call and see a message preview"></td>
     <td><img src="src/docs/demo/personalisation.gif" width="100%" alt="Change the HUD accent, edit the Future route colour, save the theme and compare routes"></td>
   </tr>
   <tr>
-    <td valign="top">Turn on <strong>Settings → Phone → Calls (beta)</strong> to dial favourites, answer or decline calls and stay on the map. <strong>Phone only</strong> uses the phone’s audio and microphone. For <strong>RCA / AUX mic</strong>, use a self-powered microphone or powered preamp. <strong>RCA supplies no power.</strong> <a href="src/docs/personalisation.md#phone-settings-beta">Phone setup</a></td>
+    <td valign="top">Turn on <strong>Settings → Phone → Calls (beta)</strong> to dial favourites, answer or decline calls and stay on the map. <strong>Phone only</strong> uses the phone’s audio and microphone. For <strong>RCA / AUX mic</strong>, use a self-powered microphone or powered preamp. <strong>AUX supplies no microphone power.</strong> <a href="src/docs/personalisation.md#phone-settings-beta">Phone setup</a></td>
     <td valign="top"><strong>Map colours</strong> follows your HUD theme by default. Choose <strong>Original</strong> for the previous map or edit ten colours for Day and Night in the car or Link. <a href="src/docs/personalisation.md#map-colours">Customise your theme</a></td>
   </tr>
 </table>
 
 *The Phone demo uses simulated calls, contacts, microphone levels and messages. Calls and contact sharing are separate options, both off by default. Some phones need you to select the handset or speaker manually.*
 
-**New in v5.2.0** — Make hands-free calls through the car speakers and an external RCA microphone. Dial from Recent calls and see sender and message previews on compatible phones. Later trip legs follow your theme or a custom Future route colour. Fast wake restarts vehicle services to recover the clock and GPS. Test phone compatibility while parked.
+**New in v5.2.0** — Make hands-free calls through the car speakers and an external microphone. Dial from Recent calls and see sender and message previews on compatible phones. Later trip legs follow your theme or a custom Future route colour. Fast wake restarts vehicle services to recover the clock and GPS. Test phone compatibility while parked.
 
-**Choosing a microphone.** The battery-powered BOYA BY-M1 in Camera mode is one example to try. A quiet microphone may need a preamp with line output. No external mic? Keep **Phone only** and try setting speakerphone as the default on your phone. [Microphone power and speakerphone setup](src/docs/personalisation.md#hands-free-calling-with-an-rca-microphone)
+**Choosing a microphone.** The test car used red and white RCA sockets. A 3.5 mm AUX jack may also work if it feeds Carminat’s recording circuit. The battery-powered BOYA BY-M1 in Camera mode is one example to try. A quiet microphone may need a preamp with line output. No external mic? Keep **Phone only** and try setting speakerphone as the default on your phone. [Microphone power and speakerphone setup](src/docs/personalisation.md#hands-free-calling-with-an-external-microphone)
 
 Standard v5.1.4 installations can use [Link’s full or changes-only Bluetooth update](src/docs/updating.md#bluetooth-runtime-updates-from-link), including the fast-wake fix. Other installations can use the desktop updater.
 
