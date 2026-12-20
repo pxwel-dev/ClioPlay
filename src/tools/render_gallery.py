@@ -638,8 +638,8 @@ def catalog(sender_receipts=None):
     add('Phone destinations','incoming-no-route','Phone stop rejected: no active route','screen=SCR_SHEET;trip.active=0;trip.count=0;incoming("Extra stop",\'S\');')
     # Settings: row navigation, every discrete option, and meaningful numeric boundaries.
     # Keep each capture's remote interaction on the categorised settings tree.
-    groups = ((0,1,8,9),(10,11),(2,3,4),(12,13,14,15),(7,5,6))
-    titles = ('Brightness','Theme','Units','Auto zoom','Camera alerts','Clock','Debug log','Language','Day starts','Night starts','Top pill order','Bottom pill order','Learn driving history','Destination suggestions','Intelligent diversions','Clear driving history')
+    groups = ((0,1,8,9),(10,11),(2,4),(12,13,14,15),(7,5,6,3))
+    titles = ('Brightness','Theme','Units','Reverse knob','Camera alerts','Clock','Debug log','Language','Day starts','Night starts','Top pill order','Bottom pill order','Learn driving history','Destination suggestions','Intelligent diversions','Clear driving history')
     languages=json.loads((ROOT/'locales/ui.json').read_text())['languages']
     roundabout = 'roadctx.speed=20;roadctx.speed_flags=2;roadctx.reverse_speed=20;roadctx.reverse_flags=2;gps.mph10=200;auto_zoom_level=-1;region_flags|=4;nav_man_type=MAN_ROUNDABOUT;nav_man_exit=3;nav_man_idx=route_head+8;nav_man_m=180;'
     add('Navigation states','roundabout-guidance','Roundabout circulation and exit number',roundabout,
@@ -695,7 +695,7 @@ def modern_menus():
     key('Menu sheets','full-add-disabled','Full itinerary: add-stop limit','full_itinerary();rp_open_itinerary(TRIP_MAX_TARGETS,hud_now_ms());rp_trip_footer_focus=0;','key_handle(K_ENTER);','assert(trip_itinerary()->count==TRIP_MAX_TARGETS&&rp_drawer==RP_DRAWER_TRIP);')
     for group,title in enumerate(('Display','Personalisation','Navigation','Intelligent Navigation','System')):
         key('Menu sheets',f'settings-category-{group}',title,f'menu_open(P_SETTINGS,{group}+settings_first_group(),hud_now_ms());','key_handle(K_ENTER);',f'assert(sheet_page==P_SET_DISPLAY+{group});')
-    for row,title in enumerate(('Brightness','Theme','Units','Auto zoom','Camera alerts','Clock','Debug log','Language','Day starts','Night starts','Top pill order','Bottom pill order','Learn driving history','Destination suggestions','Intelligent diversions','Clear driving history')):
+    for row,title in enumerate(('Brightness','Theme','Units','Reverse knob','Camera alerts','Clock','Debug log','Language','Day starts','Night starts','Top pill order','Bottom pill order','Learn driving history','Destination suggestions','Intelligent diversions','Clear driving history')):
         add('Menu sheets',f'settings-focus-{row}',title,f'menu_open_setting({row},hud_now_ms());')
     for row,label,scene,check in (
         ('DISPLAY_DAY_BRIGHT','Day brightness','display-day-brightness','assert(display_brightness[0]==60);'),

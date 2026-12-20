@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 5.2.2 - Reverse camera and settings controls
+
+- [#36](https://github.com/pxwel-dev/ClioPlay/issues/36) Correct the factory camera signal polarity and switch the video source back to navigation on release. Pause normal framebuffer updates while the camera owns the screen. Debug logging now records timed transitions, source selection and redraw results.
+
+- Request higher Bluetooth audio priority (nice -4) to reduce music stuttering.
+- Keep the selected clock-side widget visible as it closes with the soft key.
+- Clear skies show a crescent moon during solar night. Hourly and arrival icons use the forecast time and location.
+- [Discussion #31](https://github.com/pxwel-dev/ClioPlay/discussions/31) Add **Settings → System → Reverse knob** for armrest consoles that scroll backwards, including the reported Laguna III.
+- Use Left or Right on values marked with chevrons, including Bluetooth, Phone and the Map colours mode. OK still opens the map editor. Reset this palette now requires OK.
+- Standard v5.2.1, v5.2.0 and v5.1.4 support full and changes-only Bluetooth updates.
+
 ## Version 5.2.1 - Reverse camera and Windows map builder
 
 - [#36](https://github.com/pxwel-dev/ClioPlay/issues/36) Restore the display when the factory reversing camera returns control. ClioPlay checks the visible framebuffer page, restores brightness and repaints the whole screen, with two delayed retries.

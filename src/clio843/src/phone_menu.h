@@ -58,6 +58,14 @@ static int phone_edit(int move,int position){
  contact_count=old;for(int i=0;i<old;i++)contacts[i]=previous[i];
  notice_fail(ui_tr("Save failed"));return 0;
 }
+/* Rendering and input must agree on which rows are values. */
+static int phone_adjustable(int page,int row){
+ return page==P_TELEPHONE&&row>=PHONE_CALLS&&row<=PHONE_SYNC;
+}
+static void phone_toggle_calls(void){
+ if(!hw_bluetooth_enabled)return;
+ pref.calls=!pref.calls;call_configure();prefs_mark_dirty();
+}
 static void phone_menu_key(int code,int delta,u32 now){
  int p=sheet_page,i=sheet_focus,count=phone_menu_count(p);
  if(!hw_bluetooth_enabled)return;
@@ -67,7 +75,7 @@ static void phone_menu_key(int code,int delta,u32 now){
   if(!voice_settings_write()){voice_settings[k]=old;notice_fail(ui_tr("Save failed"));return;}
   prefs_mark_dirty();call_serial++;return;
  }
- if(code==K_LEFT||code==K_RIGHT){
+ if((code==K_LEFT||code==K_RIGHT)&&!phone_adjustable(p,i)){
   if(p==P_SPEED_DIAL&&phone_edit(delta,i))selected_focus(i+delta,now);
   if((p==P_DIRECTORY||p==P_CALL_LOG)&&count){
    int next=i+delta*5;
@@ -75,9 +83,9 @@ static void phone_menu_key(int code,int delta,u32 now){
   }
   return;
  }
- if(code!=K_ENTER||i<0||i>=count)return;
+ if((code!=K_ENTER&&code!=K_LEFT&&code!=K_RIGHT)||i<0||i>=count)return;
  if(p==P_TELEPHONE){
-  if(i==PHONE_CALLS){pref.calls=!pref.calls;call_configure();prefs_mark_dirty();return;}
+  if(i==PHONE_CALLS){phone_toggle_calls();return;}
   if(i==PHONE_MESSAGES||i==PHONE_VOICE){
    char*peer=i==PHONE_MESSAGES?msg_peer:voice_owner;
    if(peer[0]&&(!btui.connected||streq(peer,btui.device_addr)))peer[0]=0;

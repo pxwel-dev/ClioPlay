@@ -1,4 +1,11 @@
-# ClioPlay 5.2.1 — vehicle verification checklist
+# ClioPlay 5.2.2 — vehicle verification checklist
+
+## Checks for v5.2.2
+
+- With the vehicle stationary and secured, check two reverse-to-neutral cycles, including rapid re-entry. Check the camera remains visible throughout reverse and navigation returns after each exit. Repeat after a fast wake.
+- With Debug log enabled, check `csw.log` for CAN SCREEN src=1 on camera entry and src=0 on release. SCREEN NAV value=0 indicates the driver accepted the navigation plane request. SCREEN PRESENT src=1 indicates a successful frame write. Neither proves the physical display is visible. Times are in milliseconds.
+- On a Laguna III with inverted dial movement, enable System → Reverse knob. Confirm clockwise moves down the list, restart, then verify again. Check knob press and joystick directions remain unchanged.
+- Verify Left and Right on Phone and Map colours. Confirm Reset still requires OK.
 
 ## Checks for v5.2.1
 

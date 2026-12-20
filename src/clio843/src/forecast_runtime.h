@@ -49,7 +49,7 @@ static void forecast_invalidate_local(void);
 /* Cached local + 6-slot (+1h..+6h) lookahead + route/dest weather snapshot for
  * the top-right Weather Panel (sampled on the 15s forecast tick, never in draw). */
 enum {WX_PANEL_OFF=0,WX_PANEL_EMPTY=1,WX_PANEL_EXPIRED=2,WX_PANEL_OK=3,WX_PANEL_GPS=4};
-struct ForecastPanelSlot {u8 valid,cond,has_temp;s16 temp_dc;};
+struct ForecastPanelSlot {u8 valid,cond,has_temp,moon;s16 temp_dc;};
 struct ForecastPanelSnapshot {
  u8 state,cond,has_temp,temp_from_sensor,has_wind,wind_is_gust,has_vis,has_pop,pop_pct;
  s16 temp_dc;
@@ -413,6 +413,19 @@ static void forecast_inventory_summary(u8 out[12],u32 ms){forecast_inventory_sum
 /* Lightweight cached destination/stop arrival weather lookup for MAP bar,
  * Trip drawer, and Weather Panel. Bounded to 6 slots and invalidated whenever
  * the forecast bank, clock, or 5-minute horizon bucket moves. */
+/* Compare in UTC at the forecast location, independent of the car's
+ * time zone. The forecast clock includes the GPS date correction. */
+static u8 forecast_glyph(u8 cond,u32 ms,u32 ahead,s32 lat,s32 lon){
+ if(cond!=0)return cond;
+ u32 utc;
+ if(!wfc_clock_now(&forecast_clock,ms,&utc)||ahead>WFC_UTC_MAX-utc)return cond;
+ utc+=ahead;
+ int dawn=-1,dusk=-1;
+ int status=clio_solar_times(clio_date_doy(utc-946684800u),lat,lon,0,&dawn,&dusk);
+ if(status==SOLAR_ALWAYS_NIGHT||
+    (status==SOLAR_OK&&clio_schedule_night((int)(utc%86400u/60u),dawn,dusk)==1))return LW_ICON_MOON;
+ return cond;
+}
 static int forecast_arrival_at(u32 ms,s32 lat,s32 lon,u32 eta_s,u8*out_cond,int*out_temp_dc){
  if(out_cond)*out_cond=255;if(out_temp_dc)*out_temp_dc=0;
  u32 utc=0;
@@ -502,6 +515,7 @@ static void forecast_panel_refresh_at(u32 ms){
      if(sc>=0||st){
       next.slot[i].valid=1;
       next.slot[i].cond=sc>=0?(u8)sc:255;
+      next.slot[i].moon=forecast_glyph(next.slot[i].cond,ms,ahead_s[i],qlat,qlon)==LW_ICON_MOON;
       if(st){next.slot[i].has_temp=1;next.slot[i].temp_dc=(s16)q.value[0];}
      }
     }
@@ -549,7 +563,7 @@ static void forecast_panel_refresh_at(u32 ms){
  next.serial=forecast_panel.serial;
  int slot_changed=0;
  for(int i=0;i<6;i++){
-  if(next.slot[i].valid!=forecast_panel.slot[i].valid||next.slot[i].cond!=forecast_panel.slot[i].cond||
+  if(next.slot[i].moon!=forecast_panel.slot[i].moon||next.slot[i].valid!=forecast_panel.slot[i].valid||next.slot[i].cond!=forecast_panel.slot[i].cond||
      next.slot[i].temp_dc!=forecast_panel.slot[i].temp_dc){slot_changed=1;break;}
  }
  if(slot_changed||next.state!=forecast_panel.state||next.cond!=forecast_panel.cond||next.has_temp!=forecast_panel.has_temp||

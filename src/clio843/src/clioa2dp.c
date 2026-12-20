@@ -31,8 +31,8 @@ static long s_close(int fd){return sc1(6,fd);}
 static long s_rename(const char*a,const char*b){return sc2(38,(long)a,(long)b);}
 static long s_ioctl(int fd,u32 req,long arg){return sc3(54,fd,(long)req,arg);}
 static long s_poll(void*p,u32 n,int timeout){return sc3(168,(long)p,(long)n,timeout);}
-/* Legacy ARM Linux setpriority(2): PRIO_PROCESS=0, who=0 (self).  Request normal nice 0; no RT scheduling. */
-static long s_audio_priority(void){return sc3(97,0,0,0);}
+/* Legacy ARM Linux setpriority(2): PRIO_PROCESS=0, who=0 (self).  Prefer audio at nice -4; no RT scheduling. */
+static long s_audio_priority(void){return sc3(97,0,0,-4);}
 static void*s_mmap2(void*addr,u32 len,int prot,int flags,int fd,u32 pgoff){long r=sc6(192,(long)addr,(long)len,prot,flags,fd,(long)pgoff);return (u32)r>=0xfffff001u?0:(void*)r;}
 static long s_munmap(void*p,u32 len){return sc2(91,(long)p,(long)len);}
 static long s_nanosleep(long sec,long ns){struct {long sec,nsec;}t={sec,ns};return sc2(162,(long)&t,0);}
@@ -1268,7 +1268,7 @@ static void audio_profile_service(u32 now){
 static void serve(void){
  int ready=s_open("/tmp/clupd.audio",O_WRONLY_|O_CREAT_|O_TRUNC_,0600);
  if(ready>=0){s_write(ready,"A",1);s_close(ready);}
- long prio=s_audio_priority();bt_log_append("CLIOPLAY " CLIOPLAY_VERSION " BLUETOOTH AUDIO START\n");peer_load();local_bdaddr_load();meta_write();status_set("BT WAIT PHONE");hcifd=hci_raw_open();if(hcifd<0)hci_log("HCI MONITOR OPEN FAIL",0,-1);if(saved_peer_valid)bond_restore_hcid(saved_peer);device_list_write();hci_log("AVRCP SDP / MULTI-DEVICE BONDS / BUFFERED AUDIO / EARLY PHONE RECONNECT",0,-1);hci_log(prio<0?"AUDIO PRIORITY 0 REQUEST DENIED":"AUDIO PRIORITY 0 SET",0,-1);u32 tick=0;struct AudioPeriodic maintenance={0},status_poll={0},metadata_poll={0};for(;;){
+ long prio=s_audio_priority();bt_log_append("CLIOPLAY " CLIOPLAY_VERSION " BLUETOOTH AUDIO START\n");peer_load();local_bdaddr_load();meta_write();status_set("BT WAIT PHONE");hcifd=hci_raw_open();if(hcifd<0)hci_log("HCI MONITOR OPEN FAIL",0,-1);if(saved_peer_valid)bond_restore_hcid(saved_peer);device_list_write();hci_log("AVRCP SDP / MULTI-DEVICE BONDS / BUFFERED AUDIO / EARLY PHONE RECONNECT",0,-1);hci_log(prio<0?"AUDIO PRIORITY -4 REQUEST DENIED, UNCHANGED":"AUDIO PRIORITY -4 SET",0,-1);u32 tick=0;struct AudioPeriodic maintenance={0},status_poll={0},metadata_poll={0};for(;;){
     u32 now=alert_now_ms(),steps=audio_periodic(&maintenance,now,100u);
     update_service(now,steps);
     if(!updating)nav_ack_service(now);

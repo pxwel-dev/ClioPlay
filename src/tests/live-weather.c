@@ -141,10 +141,39 @@ static void test_shutdown_clears_stale_weather(void){
  assert(!lw_valid(now));
 }
 
+static void test_clear_sky(void){
+ gps.fix=1;gps.lat=5348000;gps.lon=-224000;gps.year=2026;gps.mon=6;gps.day=21;
+ pref.hoff=1;pref.moff=0;pref.auto_solar=0;
+ int dawn,dusk;solar_cache.valid=0;
+ assert(solar_theme_resolve(&dawn,&dusk)==SOLAR_OK);
+ int times[]={dawn-1,dawn,dusk-1,dusk};
+ for(int i=0;i<4;i++){
+  int utc=(times[i]+1440-60)%1440;gps.hour=utc/60;gps.min=utc%60;
+  int night=i==0||i==3;
+  vehicle_can.lights_valid=1;vehicle_can.lights_on=!night;
+  apply_palette(!night);
+  assert(lw_current_glyph(LW_COND_CLEAR)==(night?LW_ICON_MOON:LW_COND_CLEAR));
+  for(u8 c=1;c<=LW_COND_ICE;c++)assert(lw_current_glyph(c)==c);
+  assert(lw_current_glyph(255)==LW_COND_CLOUD);
+  fill(0,0,15,15,0);lw_draw_icon(0,0,LW_COND_CLEAR,15);
+  assert((fb[7*W+7]==0)==night);
+ }
+ gps.lat=6965000;gps.lon=1896000;gps.hour=0;gps.min=0;
+ assert(lw_current_glyph(0)==LW_COND_CLEAR);
+ gps.mon=12;gps.day=21;gps.hour=12;assert(lw_current_glyph(0)==LW_ICON_MOON);
+ gps.fix=lastfix_valid=0;assert(lw_current_glyph(0)==LW_COND_CLEAR);
+ /* Noon UTC at Greenwich, midnight on the opposite meridian. */
+ forecast_clock.valid=1;forecast_clock.utc=1735732800u;forecast_clock.ms=100;
+ assert(forecast_glyph(0,100,0,0,0)==LW_COND_CLEAR);
+ assert(forecast_glyph(0,100,0,0,18000000)==LW_ICON_MOON);
+ assert(forecast_glyph(0,100,43200,0,0)==LW_ICON_MOON);
+ assert(forecast_glyph(LW_COND_RAIN,100,43200,0,0)==LW_COND_RAIN);
+}
 int main(void){
  mkdir(CLIO_HOST_ROOT "clio843",0777);
  test_weather_and_banners();
  test_shutdown_clears_stale_weather();
+ test_clear_sky();
  puts("Live weather (CLP3:W), hazard alerts, ETA scaling and shutdown passed.");
  return 0;
 }

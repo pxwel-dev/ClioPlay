@@ -142,6 +142,8 @@ static int frame_fb_check(void){
  return 1;
 }
 static int frame_fb_present(int full,const u8*rows,int camera){
+ /* Keep the model running but leave scanout alone while OEM video is active. */
+ if(vehicle_can.screen_valid&&vehicle_can.screen_state){frame_fb_ready=0;return 0;}
  int level=display_contrast_level();
  if(level!=frame_contrast_presented){
   frame_contrast_presented=level;full=1;frame_fb_ready=frame_fb_verified=0;
@@ -337,6 +339,10 @@ static void render_present(void){
  renderer.last_fade=fading;
  u32 flush_at=pref.debug?hud_now_ms():0;
  int shown=frame_fb_present(full||camera,dirty,camera);
+ if(screen_return.report){
+  control_log("SCREEN PRESENT",shown,frame_fb_page);
+  screen_return.report=0;
+ }
  if(shown){hud_inv_note_presented(hud_now_ms());ni_notice_note_presented(paint_at);}
  else{hud_inv_disarm();ni_action_presented=0;}
  if(shown&&startup_timing.active&&!startup_timing.fade_shown&&screen==SCR_MAP&&mapok){
@@ -413,26 +419,40 @@ static void render_runtime_reset(u32 now){
 /* The OEM video switch can blank the panel, change scanout or erase the
  * framebuffer after PAC reports normal. Reclaim it without resetting the UI.
  * Retry twice to cover delayed switch-over, never on periodic normal reports. */
+/* Carminat 8.843 CVehicleStatusObserver::SwitchFrameBuffer(0) and
+ * CRearViewCamera::SwitchFrameBuffer(0) both pass this mask BY VALUE.
+ * This selects the navigation plane independently of FB_PAN and FB_BLANK. */
+enum {TT_FB_SELECT=0x40044604,TT_FB_NAV=0x00fff000};
 static void render_screen_return(u32 now){
- if(!screen_return.remaining||!vehicle_can.screen_valid||!vehicle_can.screen_state||
+ if(!screen_return.remaining||!vehicle_can.screen_valid||vehicle_can.screen_state||
     (vehicle_can.user_valid&&vehicle_can.user_state!=1))return;
  if(screen_return.remaining<3&&!frame_due(now,screen_return.next))return;
+ if(vehicle_status_pending()){poll_vehicle();return;}
  screen_return.remaining--;
  screen_return.next=now+(screen_return.remaining==2?250u:650u);
  if(frame_fb_fd>=0)s_close(frame_fb_fd);
  frame_fb_fd=(int)s_open(FB_PATH,O_RDWR_|O_CREAT_,0666);
  frame_fb_ready=frame_fb_verified=frame_fb_legacy=frame_fb_pan_support=0;
+ control_log("SCREEN RESTORE",3-screen_return.remaining,frame_fb_fd);
  if(frame_fb_fd>=0){
+  if(screen_return.select_source){
+   long result=frame_fb_ioctl(TT_FB_SELECT,(void*)(long)TT_FB_NAV);
+   if(!result)screen_return.select_source=0;
+   control_log("SCREEN NAV",3-screen_return.remaining,(int)result);
+  }
   struct FrameFbMode m={0};
-  if(!frame_fb_ioctl(FB_GET_MODE,&m)&&m.width==W&&m.height==H&&m.bits==16&&
+  long mode=frame_fb_ioctl(FB_GET_MODE,&m);
+  control_log("SCREEN MODE",(int)mode,(int)m.y_offset);
+  if(!mode&&m.width==W&&m.height==H&&m.bits==16&&
      m.virtual_width==W&&!m.x_offset&&!m.nonstandard&&
      (!m.y_offset||(m.y_offset==H&&m.virtual_height>=2*H))){
    frame_fb_mode=m;frame_fb_page=m.y_offset==H;
   }
-  (void)frame_fb_ioctl(FB_BLANK,0); /* FB_BLANK_UNBLANK, if supported */
+  long blank=frame_fb_ioctl(FB_BLANK,0);
+  control_log("SCREEN UNBLANK",frame_fb_page,(int)blank);
  }
  apply_brightness();
- renderer.pending=1;renderer.ui.next=now;
+ screen_return.report=1;renderer.pending=1;renderer.ui.next=now;
 }
 static void render_runtime_step(u32 now,int model_changed){
  if(!renderer.initialized)render_runtime_reset(now);

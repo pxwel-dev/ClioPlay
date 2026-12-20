@@ -12,7 +12,7 @@ lane guidance. Check the changelog for version-specific compatibility.
 
 ## Set up a card
 
-Standard v5.2.0 and v5.1.4 can update to v5.2.1 over Bluetooth for the reverse camera fix. Download the v5.2.1 desktop ZIP for the Windows map builder fix. Other builds can use the desktop updater. While parked with a GPS fix, choose
+Standard v5.2.1, v5.2.0 and v5.1.4 can update to v5.2.2 over Bluetooth for the reverse camera fix. Download the v5.2.2 desktop ZIP for the Windows map builder fix. Other builds can use the desktop updater. While parked with a GPS fix, choose
 **Car → Sync from Car** in Link. For an eligible release, select **Update over
 Bluetooth → Start transfer**. The Carminat opens the update screen automatically.
 Check the verified version and press **OK** on the car. [Bluetooth walkthrough](docs/updating.md#bluetooth-runtime-updates-from-link)
@@ -200,6 +200,8 @@ ClioPlay Link sync. ClioPlay enables Bluetooth features based on
 | Joystick | Press **Up** to switch **Weather ↔ GPS** and **Down** to resize the active panel when open (each panel remembers its own size); skip tracks with **Left / Right** when BT CTRL is open; pan in Explore; navigate lists and menus. |
 | Knob rotation | Previous/next track in BT CTRL; zoom in Explore; scroll menus; select dialog choices; traverse keyboard and coordinate keypad keys. |
 | Knob press | OK/confirm; review timed navigation invitations; play or pause in BT CTRL. |
+
+If the armrest knob scrolls backwards, as reported on the Renault Laguna III, turn on **Settings → System → Reverse knob** with Left, Right or OK. This swaps the two rotation directions immediately and remembers the setting after restart. Leave it off if the knob already works or you have corrected it in `cswmap.ini`. Both SD and Bluetooth updates preserve custom mappings.
 
 Duplicate evdev knob events are ignored only after valid console FIFO input;
 an open but idle FIFO does not claim the controls. The optional `cswmap.ini`
@@ -405,7 +407,7 @@ When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat
 
 To bring older journeys back, shut down fully, back up the card and run `python3 migrate_legacy_driving_history.py` from the extracted release folder on a computer. Select the SD card, choose **History** or **Full**, then **Preview** and **Apply**. Choose **Car → Sync from Car** in Link to refresh Driving Insights.
 
-ClioPlay 5.2.1 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
+ClioPlay 5.2.2 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
 
 Manage forecasts in **Link → Settings → Car → Weather**. The Carminat keeps its forecast display and local Intelligent Navigation settings.
 

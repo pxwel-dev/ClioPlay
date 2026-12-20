@@ -48,6 +48,20 @@ static void console_protocol(void){
  }
  reset_console();for(int i=0;i<32;i++)csw_enqueue(K_DOWN,14);csw_enqueue(K_ENTER,1);assert(csw.dropped==1);
  for(int i=0;i<448;i++)assert(csw_next()==K_DOWN);assert(!csw_next());
+ /* Laguna III detents are reversed relative to the Scenic defaults.
+  * The local setting survives restart without rewriting the mapping. */
+ reset_console();assert(!pref.reverse_knob);
+ menu_open_setting(3,1000);assert(sheet_page==P_SET_SYSTEM&&sheet_focus==7);
+ key_handle(K_RIGHT);assert(pref.reverse_knob);
+ save_prefs();pref.reverse_knob=0;load_prefs();assert(pref.reverse_knob);
+ record(b,0,5,1,0,2);csw_record(b,1100);assert(csw_next()==K_ROTCW&&csw_next()==K_ROTCW&&!csw_next());
+ record(b,0,5,2,0,1);csw_record(b,1200);assert(csw_next()==K_ROTCCW&&!csw_next());
+ key_handle(K_LEFT);assert(!pref.reverse_knob);
+ write_text(CSW_MAP_PATH,"rot1=ROTNEXT\nrot2=ROTPREV\n");csw_config_load();
+ record(b,0,5,1,0,1);csw_record(b,1300);assert(csw_next()==K_ROTCW);
+ key_handle(K_ENTER);assert(pref.reverse_knob);csw_record(b,1400);assert(csw_next()==K_ROTCCW);
+ key_handle(K_ENTER);save_prefs();assert(!pref.reverse_knob&&csw.map[13]==K_ROTCW);
+ menu_close(1500);
  /* Bounded config parser, aliases, unsupported edits and same-size reload. */
  u16 map[17];int verbose;char good[]="btn4=BACK\nrot2=knob+\npush=ok\nverbose=1\n";
  assert(csw_parse_config(good,map,&verbose)&&map[3]==K_BACK&&map[14]==K_ROTCW&&verbose);
@@ -175,9 +189,13 @@ static void socket_transport(void){
  puts("VehicleStatus sockets: real seqpacket accept/read/disconnect and live-endpoint ownership passed.");
 }
 static void status_packet(u8*b,u32 item,u32 value){memset(b,0,11);b[0]=37;b[2]=1;put32(b+3,item);put32(b+7,value);}
-static int unblanks,returns_to_first;
+static int unblanks,returns_to_first,nav_selects,nav_busy;
 static long camera_ioctl(int fd,u32 req,long arg){
  assert(fd>=0);
+ if(req==0x40044604u){
+  assert(arg==0xfff000L&&vehicle_can.screen_valid&&!vehicle_can.screen_state);
+  nav_selects++;return nav_busy?-16:0;
+ }
  if(req==FB_GET_MODE){
   *(struct FrameFbMode*)arg=(struct FrameFbMode){.width=W,.height=H,.virtual_width=W,.virtual_height=2*H,.y_offset=H,.bits=16};
  }else if(req==FB_BLANK){assert(!arg);unblanks++;}
@@ -218,7 +236,11 @@ static void can_headlights_and_states(void){
  status_packet(b,1u,0u);vehicle_packet(b,11);assert(vehicle_can.user_state==0&&vehicle_can.user_off_edge==1);
  status_packet(b,3u,0u);vehicle_packet(b,11);assert(vehicle_can.screen_valid&&vehicle_can.screen_state==0);
  frame_fb_test_ioctl=camera_ioctl;
- status_packet(b,3u,1u);vehicle_packet(b,11);render_screen_return(99);
+ render_screen_return(90);assert(!screen_return.remaining);
+ status_packet(b,3u,1u);vehicle_packet(b,11);render_screen_return(95);
+ assert(!frame_fb_present(1,0,1)&&!nav_selects&&!unblanks);
+ status_packet(b,3u,2u);vehicle_packet(b,11);assert(vehicle_can.screen_state==1);
+ status_packet(b,3u,0u);vehicle_packet(b,11);render_screen_return(99);
  assert(!unblanks); /* Still in standby. */
  status_packet(b,1u,1u);vehicle_packet(b,11);
  frame_fb_ready=frame_fb_verified=1;render_screen_return(100);
@@ -227,11 +249,24 @@ static void can_headlights_and_states(void){
  assert(frame_fb_present(0,rows,0)&&returns_to_first==1&&frame_fb_page==0);
  u16 last=0;assert(s_lseek(frame_fb_fd,sizeof(fb)-2,SEEK_SET_)==sizeof(fb)-2);
  assert(s_read(frame_fb_fd,&last,2)==2&&last==0xabcd);
- status_packet(b,3u,1u);vehicle_packet(b,11);render_screen_return(349);assert(unblanks==1);
- render_screen_return(350);render_screen_return(1000);render_screen_return(2000);assert(unblanks==3);
- status_packet(b,3u,0u);vehicle_packet(b,11);vehicle_disconnect();
- status_packet(b,3u,1u);vehicle_packet(b,11);render_screen_return(2100);assert(unblanks==4);
- status_packet(b,3u,0u);vehicle_packet(b,11);render_screen_return(2500);assert(unblanks==4&&!screen_return.remaining);
+ status_packet(b,3u,0u);vehicle_packet(b,11);render_screen_return(349);assert(unblanks==1);
+ render_screen_return(350);render_screen_return(1000);render_screen_return(2000);assert(unblanks==3&&nav_selects==1);
+ status_packet(b,3u,1u);vehicle_packet(b,11);vehicle_disconnect();
+ status_packet(b,3u,0u);vehicle_packet(b,11);render_screen_return(2100);assert(unblanks==4);
+ status_packet(b,3u,1u);vehicle_packet(b,11);render_screen_return(2500);assert(unblanks==4&&!screen_return.remaining);
+ assert(nav_selects==2);
+ /* Replay the reporter's two complete cycles, including a rapid re-entry
+  * that must cancel both pending repaints and failed selector retries. */
+ status_packet(b,3u,0u);vehicle_packet(b,11);render_screen_return(2550);
+ int baseline=nav_selects;
+ for(int i=0;i<2;i++){
+  status_packet(b,3u,1u);vehicle_packet(b,11);render_screen_return(3000+i*1000);
+  assert(nav_selects==baseline+i&&!screen_return.remaining);
+  nav_busy=1;status_packet(b,3u,0u);vehicle_packet(b,11);render_screen_return(3100+i*1000);
+  assert(nav_selects==baseline+i+1&&screen_return.select_source);
+ }
+ nav_busy=0;render_screen_return(4350);render_screen_return(5000);
+ assert(nav_selects==baseline+3&&!screen_return.select_source&&!screen_return.remaining);
  frame_fb_test_ioctl=0;s_close(frame_fb_fd);frame_fb_fd=-1;
  /* Disconnect clears CAN state cleanly and restores Solar Day at noon. */
  vehicle_disconnect();refresh_theme();assert(!vehicle_can.lights_valid&&!vehicle_can.user_valid&&theme_resolved==0);

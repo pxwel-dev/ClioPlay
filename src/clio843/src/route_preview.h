@@ -3204,7 +3204,7 @@ static void rp_pill_build(struct RpPillContent*out,int avail){
        int val=v<0?-((-v+den/2)/den):(v+den/2)/den;
        appendstr(wb,sizeof(wb),"~");append_int(wb,sizeof(wb),val);appendstr(wb,sizeof(wb),"°");
       }
-      u8 ic=wcond<=7?(u8)(wcond+1u):0;
+      u8 ic=wcond<=7?(u8)(forecast_glyph(wcond,wnow,udiv32(tot_cost,10u),trip.target[cur_leg].lat,trip.target[cur_leg].lon)+1u):0;
       int need=RP_PILL_DIV+(ic?15:0)+(ic&&wb[0]?3:0)+(wb[0]?width(wb,0):0);
       int min_w=2*RP_PILL_PAD;
       for(int si=0;si<out->count;si++){
@@ -3338,7 +3338,7 @@ static void rp_draw_pill_segments(struct HudBox b,int layout_w,const struct RpPi
   u16 col=rp_pill_colour(c->seg[i].col);
   int x0=tx,rem_w=sw;
   if(c->seg[i].icon&&rem_w>=15){
-   lw_draw_icon(x0,b.y+6+shift,(u8)(c->seg[i].icon-1u),ink_a);
+   lw_draw_glyph(x0,b.y+6+shift,(u8)(c->seg[i].icon-1u),ink_a);
    x0+=18;rem_w-=18;
   }
   if(c->seg[i].text[0]&&rem_w>0){
@@ -3589,6 +3589,7 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
       int wr=forecast_arrival_at(now,t->target[leg].lat,t->target[leg].lon,udiv32(cum,10u),&wcond,&wtemp);
       if(wr){
        has_wx=1;
+       wcond=forecast_glyph(wcond,now,udiv32(cum,10u),t->target[leg].lat,t->target[leg].lon);
        if(wr==2){
         int f=pref.units==2||(pref.units==0&&region_iso[0]=='U'&&region_iso[1]=='S');
         int v=f?wtemp*9+1600:wtemp,den=f?50:10;
@@ -3600,13 +3601,13 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
       else append_eta(eta,sizeof(eta),cum);
      }
     }
-    int wx_ic=(has_wx&&wcond<=7)?18:0;
+    int wx_ic=(has_wx&&wcond<=LW_ICON_MOON)?18:0;
     int ew=eta[0]?width(eta,0)+12:0;
     int nw=content.w-38-ew-wx_ic;if(nw<40)nw=40;
     compact_fit(content.x+27,ry+4,nw,0,place_display_name(t->target[leg].name),sel?C_ACTIVE_TEXT:C_WHITE);
     if(wx_ic){
      if(sel)lw_draw_icon_mono(content.x+content.w-10-ew-wx_ic+2,ry+2,wcond,C_ACTIVE_TEXT,ra);
-     else lw_draw_icon(content.x+content.w-10-ew-wx_ic+2,ry+2,wcond,ra);
+     else lw_draw_glyph(content.x+content.w-10-ew-wx_ic+2,ry+2,wcond,ra);
     }
     if(eta[0])box_text(content.x+content.w-10-ew,ry,ew,RP_DRAWER_ROW-2,0,eta,sel?C_ACTIVE_TEXT:(leg==rp_leg?C_CYAN:C_MUTED));
 

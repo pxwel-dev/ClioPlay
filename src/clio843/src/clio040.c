@@ -481,7 +481,7 @@ static int fb_flush(void){long fd=s_open(FB_PATH,O_WRONLY_|O_CREAT_,0666);if(fd<
 #include "power_sleep.h"
 
 enum { THEME_DAY=0, THEME_NIGHT=1, THEME_AUTO=2 };
-struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,trip_summary,lane_guidance,fast_wake,sleep_timeout,bt_ctrl,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual,date_offset_days,weather_off,habitual_weather,habitual_epoch,right_pane,wx_hud_size,gps_hud_size,calls;};
+struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,trip_summary,lane_guidance,fast_wake,sleep_timeout,bt_ctrl,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual,date_offset_days,weather_off,habitual_weather,habitual_epoch,right_pane,wx_hud_size,gps_hud_size,calls,reverse_knob;};
 static struct Prefs pref={50,0,0,1,0,THEME_AUTO,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,1,1,1,0,1,1,1,0,0,0,1,1,0,SLEEP_TIMEOUT_DEFAULT_M,0,2,1,1,1,0,0,0,0,0,4,4};
 /* Independent migration marker; do not repurpose the packed Link settings.
  * The notice gates recording and history-derived assistance until acknowledged. */
@@ -596,8 +596,9 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"avoidferries"))pref.avoid_ferries=v?1:0;
  else if(streq(ln,"tripsummary"))pref.trip_summary=v?1:0;
  else if(streq(ln,"laneguidance"))pref.lane_guidance=v?1:0;
+ else if(streq(ln,"reverseknob"))pref.reverse_knob=v==1;
  else if(streq(ln,"fastwake"))pref.fast_wake=v?1:0;}
-static void load_prefs(void){voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;pref.right_pane=0;pref.wx_hud_size=4;pref.gps_hud_size=4;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[4096],ln[192];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
+static void load_prefs(void){pref.reverse_knob=0;voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;pref.right_pane=0;pref.wx_hud_size=4;pref.gps_hud_size=4;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[4096],ln[192];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
  for(int m=0;m<2;m++)if(display_brightness[m]<0)display_brightness[m]=pref.bright;
  pref.bright=display_brightness[theme_resolved?1:0];
  if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}if(appearance.enabled&&appearance_preset_index()==AP_CUSTOM&&!appearance_custom.enabled)appearance_custom=appearance;if(!appearance_catalog_seen&&appearance_custom.enabled&&!ap_present(&appearance_library.slot[0]))
@@ -651,6 +652,7 @@ static void save_prefs(void){char b[4096];b[0]=0;appendstr(b,sizeof(b),"version=
  appendstr(b,sizeof(b),"\navoidferries=");append_int(b,sizeof(b),pref.avoid_ferries);
  appendstr(b,sizeof(b),"\ntripsummary=");append_int(b,sizeof(b),pref.trip_summary);
  appendstr(b,sizeof(b),"\nlaneguidance=");append_int(b,sizeof(b),pref.lane_guidance);
+ appendstr(b,sizeof(b),"\nreverseknob=");append_int(b,sizeof(b),pref.reverse_knob);
  appendstr(b,sizeof(b),"\nfastwake=");append_int(b,sizeof(b),pref.fast_wake);
  appendstr(b,sizeof(b),"\nsleeptimeout=");append_int(b,sizeof(b),sleep_timeout_clamp(pref.sleep_timeout));
  appearance_init();char themehex[AP_HEX+1];ap_to_hex(&appearance,themehex);
@@ -835,7 +837,7 @@ static int solar_theme_resolve(int*out_dawn,int*out_dusk){
 /* VehicleStatus (PAC03700) CAN signals from vehicledaemon (model 29 verified):
  * - item 1: UserPerceivedState (1=On, 0/2=Standby/Off)
  * - item 2: HeadLights (0=Day, 1=Night — instant tunnel/auto-light night mode)
- * - item 3: Screen (0=yielded e.g. rear camera, 1=normal)
+ * - item 3: Screen (1=rear camera owns display, 0=navigation)
  * Lights on selects Night immediately. Lights off defers to the solar or
  * custom schedule, including the vehicle daemon's startup replay. */
 static struct {
@@ -844,7 +846,7 @@ static struct {
  int screen_valid,screen_state;
 } vehicle_can;
 /* Keep the yield across a PAC reconnect. Wait for an explicit handback. */
-static struct {int yielded,remaining;u32 next;} screen_return;
+static struct {int yielded,remaining,select_source,report;u32 next;} screen_return;
 #ifdef HOST_TEST
 static u32 hud_now_ms(void);
 #endif
@@ -2248,6 +2250,9 @@ static int forecast_local_display_condition_at(u32 ms);
 static int native_hud_outlook(char*out,unsigned cap,u32 now);
 static u8 lw_cond(void);
 static u32 lw_adjust_eta_ds(u32 ds,u32 now);
+/* Moon is a rendering variant only. Weather packets keep conditions 0..7. */
+enum {LW_ICON_MOON=8};
+static void lw_draw_glyph(int x,int y,u8 glyph,int alpha);
 static void lw_draw_icon(int x,int y,u8 cond,int alpha);
 static void lw_draw_icon_mono(int x,int y,u8 cond,u16 col,int alpha);
 static u8 lw_banner_icon_cond(void);
@@ -5551,7 +5556,7 @@ static const char*bt_status_text(void){if(pref.debug&&reading_present(btui.statu
 
 enum {SETTING_COUNT=32};
 static int theme_time_part;
-static const char* setting_names[]={"Brightness","Theme","Units","Auto zoom","Camera alerts","Clock","Debug log","Language","Day starts","Night starts","Top pill order","Bottom pill order","Learn driving history","Destination suggestions","Intelligent diversions","Clear driving history","Navigation chimes","Auto schedule","Headlight night","Avoid motorways","Avoid tolls","Avoid ferries","Trip summary","Lane guidance","Fast wake","Sleep timeout","Appearance profile","Edit palette","Colour role","Red","Green","Blue"};
+static const char* setting_names[]={"Brightness","Theme","Units","Reverse knob","Camera alerts","Clock","Debug log","Language","Day starts","Night starts","Top pill order","Bottom pill order","Learn driving history","Destination suggestions","Intelligent diversions","Clear driving history","Navigation chimes","Auto schedule","Headlight night","Avoid motorways","Avoid tolls","Avoid ferries","Trip summary","Lane guidance","Fast wake","Sleep timeout","Appearance profile","Edit palette","Colour role","Red","Green","Blue"};
 static const char* units_value(void){return pref.units==1?ui_tr("Metric"):pref.units==2?ui_tr("Imperial"):ui_tr("Auto");}
 #include "appearance-settings.h"
 #include "map_editor.h"
@@ -5636,7 +5641,7 @@ static const char* setting_value(int row,char b[96]){
   copystr(b,96,ui_tr(theme_resolved?"Night":"Day"));appendstr(b,96," ");append_int(b,96,pref.bright);appendstr(b,96,"%");return b;
  case 1:return pref.theme==THEME_DAY?ui_tr("Day"):pref.theme==THEME_NIGHT?ui_tr("Night"):ui_tr("Auto");
  case 2:return units_value();
- case 3:return ui_tr(pref.autozoom?"On":"Off");
+ case 3:return ui_tr(pref.reverse_knob?"On":"Off");
  case 4:return hw_bluetooth_enabled&&pref.cameras==3?ui_tr("Overspeed audio"):hw_bluetooth_enabled&&pref.cameras==2?ui_tr("Phone audio"):pref.cameras?ui_tr("Visual"):ui_tr("Off");
  case 5:{
   copystr(b,96,pref.clock_auto?ui_tr("Auto"):"UTC");appendstr(b,96," ");
@@ -5699,7 +5704,7 @@ static void settings_key(int row,int code){
    pref.theme+=d;if(pref.theme<THEME_DAY)pref.theme=THEME_AUTO;if(pref.theme>THEME_AUTO)pref.theme=THEME_DAY;
    refresh_theme();break;
   case 2:pref.units=(pref.units+d+3)%3;break;
-  case 3:return;
+  case 3:pref.reverse_knob=!pref.reverse_knob;break;
   case 4:{int n=hw_bluetooth_enabled?4:2;if(pref.cameras>=n)pref.cameras=1;pref.cameras=(pref.cameras+d+n)%n;break;}
   case 5:{
    pref.clock_auto=0;int m=pref.hoff*60+pref.moff+d*15;
@@ -6064,7 +6069,9 @@ static void control_log(const char*tag,int source,int value){
  long fd=s_open(CSW_LOG_PATH,O_WRONLY_|O_CREAT_|O_APPEND_,0666);if(fd<0)return;
  if(s_lseek((int)fd,0,SEEK_END_)<98304){
   char b[128];b[0]=0;appendstr(b,sizeof(b),tag);appendstr(b,sizeof(b)," src=");control_number(b,sizeof(b),source);
-  appendstr(b,sizeof(b)," value=");control_number(b,sizeof(b),value);appendstr(b,sizeof(b),"\n");s_write((int)fd,b,slen(b));
+  appendstr(b,sizeof(b)," value=");control_number(b,sizeof(b),value);
+  appendstr(b,sizeof(b)," ms=");control_number(b,sizeof(b),(int)s_now_ms());
+  appendstr(b,sizeof(b),"\n");s_write((int)fd,b,slen(b));
  }s_close((int)fd);
 }
 static void csw_defaults(u16*map){
@@ -6140,7 +6147,11 @@ static void csw_record(const u8*b,u32 now){
   if(direction!=csw.dir||now-csw.direction_at>=150u){csw_enqueue(csw.map[9+direction-1],1);csw.direction_at=now;}
   csw.dir=(u8)direction;
  }else if(direction==5)csw.dir=0;
- if(rotation==1||rotation==2){unsigned count=b[24];if(count>=1&&count<=14)csw_enqueue(csw.map[rotation==1?13:14],count);else csw.invalid++;}
+ if(rotation==1||rotation==2){
+  /* Swap only armrest detents, after loading the user's bindings. */
+  unsigned count=b[24],slot=12+(pref.reverse_knob?3-rotation:rotation);
+  if(count>=1&&count<=14)csw_enqueue(csw.map[slot],count);else csw.invalid++;
+ }
  /* Neutral direction/rotation is NOT an OK press; only pressed==1 is.
   * The Scenic III vehicledaemon sends ONE pressed==1 record per push and no
   * release record (verified from csw.log on the car), so waiting for a
@@ -6240,13 +6251,14 @@ static void vehicle_packet(const u8*b,unsigned n){
  }
  if(item==3u){
   if(uval>1u)return;
-  if(!uval){
-   screen_return.yielded=1;screen_return.remaining=0;
+  if(uval){
+   screen_return.yielded=1;
+   screen_return.remaining=screen_return.select_source=screen_return.report=0;
   }else if(screen_return.yielded){
-   screen_return.yielded=0;screen_return.remaining=3;
+   screen_return.yielded=0;screen_return.remaining=3;screen_return.select_source=1;
   }
   vehicle_can.screen_valid=1;vehicle_can.screen_state=(int)uval;
-  control_log("CAN SCREEN",(int)uval,0);
+  control_log("CAN SCREEN",(int)uval,screen_return.remaining);
   return;
  }
 }
@@ -6286,6 +6298,17 @@ static void poll_vehicle(void){
    }
   }budget--;
  }
+}
+/* The normal listener consumes one datagram per client per poll. A rapid
+ * re-entry can already be queued behind a release. Defer the source switch
+ * until the status stream has caught up, keeping the per-loop budget. */
+static int vehicle_status_pending(void){
+ if(!vehicle.enabled)return 0;
+ for(int i=0;i<16;i++)if(vehicle.client[i]>=0&&vehicle_ports[vehicle.port[i]]==3700){
+  struct ControlPoll p={vehicle.client[i],1,0};
+  if(control_poll(&p,1)!=0)return 1;
+ }
+ return 0;
 }
 static void vehicle_close(void){
  if(!vehicle.enabled)return;

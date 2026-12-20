@@ -221,7 +221,7 @@ int main(void){
  assert(ts_service(arr_t+6300u,1)==0&&!ts_active);
 
  /* 8. Settings -> System has 7 rows including Trip summary (row 22), Fast wake (24), Sleep timeout (25). */
- assert(settings_groups[4].count==7&&settings_row(P_SET_SYSTEM,1)==22&&settings_row(P_SET_SYSTEM,3)==24&&settings_row(P_SET_SYSTEM,4)==25);
+ assert(settings_groups[4].count==8&&settings_row(P_SET_SYSTEM,1)==22&&settings_row(P_SET_SYSTEM,3)==24&&settings_row(P_SET_SYSTEM,4)==25);
 
  /* A committed learned drive owns its distance, duration, raw end epoch,
   * and serial; repeated finalisation cannot extend it during QR countdown. */

@@ -2,7 +2,7 @@
 
 ## New in v5.2.0
 
-| [Hands-free calling · opt-in beta](phone-beta.gif) | [HUD and map colours](personalisation.gif) |
+| [Hands-free calling (opt-in beta)](phone-beta.gif) | [HUD and map colours](personalisation.gif) |
 | --- | --- |
 | ![Enable external microphone audio, dial from Recent calls and answer a call](phone-beta.gif) | ![Edit the Future route colour and save a theme](personalisation.gif) |
 

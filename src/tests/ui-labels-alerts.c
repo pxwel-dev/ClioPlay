@@ -208,7 +208,6 @@ static void test_menu_states(void){
  key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==1);
  display_brightness[0]=display_brightness[1]=pref.bright=50;
  for(int i=0;i<8;i++){
-  if(i==3)continue; /* Auto zoom row retired */
   char b[96],before[96];copystr(before,sizeof(before),setting_value(i,b));
   menu_open_setting(i,hud_now_ms());hud_capture_ms+=3000;key_handle(K_RIGHT);
   assert(!streq(before,setting_value(i,b)));

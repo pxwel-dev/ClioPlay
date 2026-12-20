@@ -15,6 +15,7 @@ struct HudTween {
  u32 position_at, content_at, fast_content_at;
  int seen;
  u16 pos_delay;
+ u8 clock_body_pane,clock_body_mode;
 };
 enum {HC_STATUS,HC_CLOCK,HC_SPEED,HC_ROAD,HC_TURN,HC_TURN_NEXT,HC_ROAD_NAME,HC_COUNT};
 static struct HudTween hud_tween[HC_COUNT];

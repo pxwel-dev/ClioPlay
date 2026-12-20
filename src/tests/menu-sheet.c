@@ -580,6 +580,8 @@ static void settings_categories(void){
     clock_valid=0;
     solar_cache.valid=0;
    }else if(id==MAP_OPEN){
+    key_handle(K_RIGHT);assert(sheet_page==P_SET_HUD&&appearance.map.mode==MP_ORIGINAL);
+    key_handle(K_LEFT);assert(appearance.map.mode==MP_MATCH);
     struct Appearance previous=appearance;
     key_handle(K_ENTER);assert(sheet_page==P_SET_MAP&&sheet_focus==0);
     key_handle(K_LEFT);assert(appearance_draft.map.mode==MP_CUSTOM);
@@ -595,7 +597,7 @@ static void settings_categories(void){
   }
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g+bt_off);
  }
- assert(seen==(0xffffffffu&~(1u<<3))&&calibration_seen==15&&ni_seen==15&&date_seen==1);
+ assert(seen==(0xffffffffu)&&calibration_seen==15&&ni_seen==15&&date_seen==1);
  choose(3+bt_off);assert(menu_count(P_SET_HISTORY)==8);choose(7);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
  key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==7);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3+bt_off);
@@ -689,7 +691,10 @@ static void appearance_editor(void){
  assert(!appearance_library.slot[0].enabled&&appearance_library.slot[1].enabled);
  key_handle(K_MAP);
  menu_open(P_SET_HUD,4,hud_now_ms());key_handle(K_ENTER);
- key_handle(K_LEFT);assert(appearance_draft.map.saved);choose(7);
+ key_handle(K_LEFT);assert(appearance_draft.map.saved);
+ sheet_focus=6;struct Appearance map_draft=appearance_draft;
+ key_handle(K_RIGHT);key_handle(K_LEFT);assert(ap_equal(&map_draft,&appearance_draft));
+ choose(7);
  assert(sheet_page==P_SET_HUD&&appearance.map.mode==MP_CUSTOM);
  struct Appearance custom_map=appearance;
  save_prefs();ap_reset(&appearance);load_prefs();assert(ap_equal(&custom_map,&appearance));

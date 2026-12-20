@@ -1,6 +1,6 @@
 /* Live Weather & Road-Condition Awareness over CLP3:W (ClioPlay v4.0).
  * - Zero heap, pure 32-bit integer freestanding C.
- * - Renders a crisp 12x12 weather glyph inside HC_CLOCK beside temperature,
+ * - Renders a crisp 15x15 weather glyph inside HC_CLOCK beside temperature,
  *   supplies outside temp fallback if CAN temp is unavailable, displays a
  *   non-spammy frosted-glass road-condition hazard banner (max once per
  *   hazard per 20 min), and applies a subtle weather ETA factor. */
@@ -155,14 +155,26 @@ static u32 lw_adjust_eta_ds(u32 ds,u32 now){
 /* Crisp 15x15 two-layer 8x8 supersampled weather glyph for HC_CLOCK and HC_STATUS.
  * Uses theme-aware Day/Night colours so every condition (and symmetric 6-fold
  * ice crystal) remains sharp and legible on both Light and Dark frosted glass. */
+static u8 lw_current_glyph(u8 cond){
+ if(cond!=LW_COND_CLEAR)return cond<=LW_COND_ICE?cond:LW_COND_CLOUD;
+ int dawn=-1,dusk=-1,status=solar_theme_resolve(&dawn,&dusk);
+ if(status==SOLAR_ALWAYS_NIGHT||
+    (status==SOLAR_OK&&clio_schedule_night(local_clock_minutes(),dawn,dusk)==1))return LW_ICON_MOON;
+ return LW_COND_CLEAR;
+}
 static void lw_draw_icon(int x,int y,u8 cond,int alpha){
+ lw_draw_glyph(x,y,lw_current_glyph(cond),alpha);
+}
+static void lw_draw_glyph(int x,int y,u8 cond,int alpha){
  if(alpha<=0)return;
- if(cond>LW_COND_ICE)cond=LW_COND_CLOUD;
+ if(cond>LW_ICON_MOON)cond=LW_COND_CLOUD;
  int a=alpha>15?15:alpha;
  u16 pc=0,ac=0;
  if(appearance.enabled){
-  pc=(cond==LW_COND_CLEAR||cond==LW_COND_ICE)?C_CYAN:ap_mix(C_WHITE,C_CYAN,11);
+  pc=(cond==LW_COND_CLEAR||cond==LW_ICON_MOON||cond==LW_COND_ICE)?C_CYAN:ap_mix(C_WHITE,C_CYAN,11);
   ac=pc==C_CYAN?C_WHITE:C_CYAN;
+ }else if(cond==LW_ICON_MOON){
+  pc=theme_resolved?rgb(220,234,255):rgb(51,82,139);
  }else if(theme_resolved){
   switch(cond){
   case LW_COND_CLEAR:      pc=rgb(255,204,48);  ac=rgb(255,244,176); break;
@@ -208,7 +220,7 @@ static void lw_draw_icon(int x,int y,u8 cond,int alpha){
  * matches the highlighted text colour (C_ACTIVE_TEXT) in both Day and Night themes. */
 static void lw_draw_icon_mono(int x,int y,u8 cond,u16 col,int alpha){
  if(alpha<=0)return;
- if(cond>LW_COND_ICE)cond=LW_COND_CLOUD;
+ if(cond>LW_ICON_MOON)cond=LW_COND_CLOUD;
  int a=alpha>15?15:alpha;
  const u8*pm=lw_icon_primary[cond];
  const u8*am=lw_icon_accent[cond];

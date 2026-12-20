@@ -235,6 +235,11 @@ static void hud_clock_prepare(u32 now){
   if(mode==GPS_HUD_MIN&&c.title[0])w+=HUD_CLOCK_SECONDS_W;
   c.box=hud_box(pref.top_swap?8:W-8-w,HUD_CLOCK_Y,w,GPS_HUD_MIN_H);
  }
+ /* The outgoing body outlasts the ink crossfade and may span a clock tick. */
+ if(mode>GPS_HUD_MIN){
+  hud_tween[HC_CLOCK].clock_body_pane=c.flags;
+  hud_tween[HC_CLOCK].clock_body_mode=mode;
+ }
  hud_set_card(HC_CLOCK,c,now);
 }
 static void hud_nav_text(struct HudCard*c,int z,int kind,int tag){

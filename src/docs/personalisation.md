@@ -1,15 +1,21 @@
 # Personalisation
 
+In Settings, chevrons around a value mean **Left / Right** changes it. This also works for Bluetooth and Phone settings. **OK** still toggles switches, cycles options or opens an editor. Actions such as Refresh contacts and Reset this palette require **OK**.
+
+If the armrest knob scrolls backwards, as reported on the Renault Laguna III, turn on **Settings → System → Reverse knob** with Left, Right or OK. This swaps the two rotation directions immediately and remembers the setting after restart. Leave it off if the knob already works or you have corrected it in `cswmap.ini`. Both SD and Bluetooth updates preserve custom mappings.
+
 Open **Settings → Personalisation** on the Carminat to choose an appearance,
 edit Day and Night colours, change HUD pill order or manage saved themes.
 Link has the corresponding controls under **Settings → Car → Personalisation**.
 Route geometry, warning colours and motorway sign text stay the same.
 
+Clear skies show a sun by day and a crescent moon from solar dusk until dawn, independent of headlights and theme. Hourly forecasts and trip stops use the forecast hour or arrival time at that location.
+
 From v5.1.2, Day and Night HUD colours also apply to POI badges on the map and in menus, the compass, weather symbols and the speed limit inset. The red border still marks a confirmed speed limit.
 
 ## Map colours
 
-Open **Map colours** directly below **HUD Colours**. Choose one of three modes.
+Use **Left / Right** on **Map colours** below **HUD Colours** to switch modes immediately. Press **OK** to open the editor, where changes stay in preview until you choose **Keep colours**.
 
 - **Match theme** follows the active appearance. Each built-in theme has its own
   Day and Night map. Factory default keeps the original map.

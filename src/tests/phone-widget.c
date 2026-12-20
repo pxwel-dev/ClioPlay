@@ -88,6 +88,30 @@ static void directory_checks(void){
  menu_open(P_SETTINGS,0,hud_now_ms());key_handle(K_DOWN);key_handle(K_ENTER);
  assert(sheet_page==P_TELEPHONE);
  assert(PHONE_VOICE==PHONE_CALLS+1&&PHONE_FAVOURITES==PHONE_OPTIONS-1);
+ for(int row=0;row<PHONE_OPTIONS;row++)assert(phone_adjustable(P_TELEPHONE,row)==(row<=PHONE_SYNC));
+ assert(!phone_adjustable(P_DIRECTORY,0));
+ for(int row=PHONE_REFRESH;row<PHONE_OPTIONS;row++){
+  unsigned request=directory_ctl.request;sheet_focus=row;key_handle(K_LEFT);key_handle(K_RIGHT);
+  assert(sheet_page==P_TELEPHONE&&sheet_focus==row&&request==directory_ctl.request);
+ }
+ sheet_focus=PHONE_CALLS;key_handle(K_RIGHT);assert(pref.calls);
+ sheet_focus=PHONE_VOICE;key_handle(K_LEFT);assert(streq(voice_owner,btui.device_addr));
+ key_handle(K_RIGHT);assert(!voice_owner[0]);
+ sheet_focus=PHONE_CALLS;key_handle(K_LEFT);assert(!pref.calls);
+ sheet_focus=PHONE_MESSAGES;key_handle(K_LEFT);assert(streq(msg_peer,btui.device_addr));
+ key_handle(K_RIGHT);assert(!msg_peer[0]);
+ sheet_focus=PHONE_SYNC;key_handle(K_RIGHT);assert(directory_enabled());
+ key_handle(K_LEFT);assert(!directory_enabled());
+ for(int row=PHONE_ECHO;row<=PHONE_NOISE;row++){
+  int old=voice_settings[row-PHONE_GAIN];sheet_focus=row;
+  key_handle(K_LEFT);assert(voice_settings[row-PHONE_GAIN]!=old);
+  key_handle(K_RIGHT);assert(voice_settings[row-PHONE_GAIN]==old);
+ }
+ menu_open(P_PHONE,nbtdev+1,hud_now_ms());
+ key_handle(K_RIGHT);assert(pref.calls&&sheet_page==P_PHONE);
+ key_handle(K_LEFT);assert(!pref.calls);
+ key_handle(K_ENTER);assert(pref.calls);key_handle(K_ENTER);assert(!pref.calls);
+ menu_open(P_TELEPHONE,0,hud_now_ms());
  sheet_focus=PHONE_GAIN;key_handle(K_LEFT);assert(voice_settings[0]==5);
  key_handle(K_RIGHT);assert(!voice_settings[0]);
  sheet_focus=PHONE_NOISE;key_handle(K_ENTER);assert(!voice_settings[2]);
@@ -162,7 +186,22 @@ int main(void){
   int clock_key=swap?K_ESC:K_SR;
   key_handle(K_DOWN);assert(contact_index==1);
   key_handle(clock_key);assert(call_show&&contact_index==0);
+  gps.hour=12;gps.min=30;
+  hud_clock_prepare(now);hud_settle_for_capture(now);
   key_handle(clock_key);assert(!call_show&&!pref.gps_hud);
+  hud_clock_prepare(now);
+  /* A shrinking phone card must still paint its rows, even below full width. */
+  struct HudBox mid=hud_pose(&hud_tween[HC_CLOCK],now+55);
+  assert(mid.w<GPS_HUD_W&&mid.h>92);
+  static u16 first[FB_PIX];
+  memset(display_fb,0,sizeof(display_fb));hud_draw_card(HC_CLOCK,now+55);
+  memcpy(first,display_fb,sizeof(first));contact_index=1;
+  memset(display_fb,0,sizeof(display_fb));hud_draw_card(HC_CLOCK,now+55);
+  assert(memcmp(first,display_fb,sizeof(first)));contact_index=0;
+  gps.min++;hud_clock_prepare(now+100);
+  struct HudTween *clock=&hud_tween[HC_CLOCK];
+  assert(clock->target.value==GPS_HUD_OFF&&clock->clock_body_pane==2);
+  assert(clock->clock_body_mode==GPS_HUD_FULL&&hud_pose(clock,now+105).h>GPS_HUD_MIN_H);
   key_handle(clock_key);assert(call_show&&contact_index==0);
  }
  pref.top_swap=0;

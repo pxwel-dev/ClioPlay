@@ -530,7 +530,7 @@ static void wx_hud_draw_slots_row(struct HudBox b,const struct ForecastPanelSnap
   int tw2=tb[0]?width(tb,0):0;
   int total=(has_ic?15:0)+((has_ic&&tb[0])?2:0)+tw2;
   int sx=cx+(col_w-total)/2;if(sx<cx+2)sx=cx+2;
-  if(has_ic){lw_draw_icon(sx,row_y+16,sl->cond,hud_ink_alpha);sx+=17;}
+  if(has_ic){lw_draw_glyph(sx,row_y+16,sl->moon?LW_ICON_MOON:sl->cond,hud_ink_alpha);sx+=17;}
   if(tb[0])compact_fit(sx,row_y+18,cx+col_w-sx-1,0,tb,C_WHITE);
  }
 }
@@ -591,8 +591,17 @@ static void gps_hud_draw(struct HudBox b,const struct HudCard*c,const struct Hud
  hud_ink_alpha=(full_a*sep_q+128)>>8;
  if(hud_ink_alpha)hud_rect_ink(b.x+8,b.y+27,b.w-16,1,C_BORDER);
 
- if(c->flags==2){call_draw(b,target_mode,prev_mode,body_a);return;}
- if(!c->flags){
+ int pane=c->flags;
+ if(target_mode<=GPS_HUD_MIN){
+  pane=t->clock_body_pane;
+  prev_mode=t->clock_body_mode;
+  body_a=full_a;
+  /* Keep the original layout inside the shrinking card's clip. */
+  if(!pref.top_swap)b.x+=b.w-GPS_HUD_W;
+  b.w=GPS_HUD_W;
+ }
+ if(pane==2){call_draw(b,target_mode,prev_mode,body_a);return;}
+ if(!pane){
   const struct ForecastPanelSnapshot*snap=forecast_panel_snapshot(hud_now_ms());
   if(snap->state!=WX_PANEL_OK){
    if((target_mode==GPS_HUD_COMPACT||prev_mode==GPS_HUD_COMPACT)&&b.h>=34&&b.h<68){
