@@ -4,7 +4,11 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## New in v5.2.0
+## New in v5.2.1
+
+ClioPlay now restores the display after the factory reversing camera releases it. The Windows map builder handles uppercase osmium executable paths and locks the coastline cache on Windows. Download the new desktop ZIP for the map builder fix.
+
+### v5.2.0 highlights
 
 <table>
   <tr>
@@ -27,7 +31,7 @@
 
 **Choosing a microphone.** The test car used red and white RCA sockets. A 3.5 mm AUX jack may also work if it feeds Carminat’s recording circuit. The battery-powered BOYA BY-M1 in Camera mode is one example to try. A quiet microphone may need a preamp with line output. No external mic? Keep **Phone only** and try setting speakerphone as the default on your phone. [Microphone power and speakerphone setup](src/docs/personalisation.md#hands-free-calling-with-an-external-microphone)
 
-Standard v5.1.4 installations can use [Link’s full or changes-only Bluetooth update](src/docs/updating.md#bluetooth-runtime-updates-from-link), including the fast-wake fix. Other installations can use the desktop updater.
+Standard v5.2.0 and v5.1.4 installations can use [Link’s full or changes-only Bluetooth update](src/docs/updating.md#bluetooth-runtime-updates-from-link), including the fast-wake fix. Other installations can use the desktop updater.
 
 **Updated in v5.1.4** — During a call, press **Down** on the main Phone widget (outside **OK: Actions**) or close it to compact into an **In call** strip directly underneath the clock, with no duplicate status pill.
 
@@ -167,7 +171,7 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
-Download the single **ClioPlay-5.2.0.zip** from the official release, verify its
+Download the single **ClioPlay-5.2.1.zip** from the official release, verify its
 SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.

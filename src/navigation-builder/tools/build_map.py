@@ -154,7 +154,8 @@ def run(cmd, quiet=False):
     subprocess.run(cmd, check=True, **kwargs)
 
 def find_osmium():
-    p = shutil.which("osmium")
+    from builder_platform import osmium_path
+    p = osmium_path()
     if not p:
         raise SystemExit("osmium-tool is required.\nmacOS: brew install osmium-tool\nUbuntu/WSL: sudo apt install osmium-tool")
     try: eprint(subprocess.check_output([p, "--version"], text=True, stderr=subprocess.STDOUT).splitlines()[0])

@@ -175,6 +175,16 @@ static void socket_transport(void){
  puts("VehicleStatus sockets: real seqpacket accept/read/disconnect and live-endpoint ownership passed.");
 }
 static void status_packet(u8*b,u32 item,u32 value){memset(b,0,11);b[0]=37;b[2]=1;put32(b+3,item);put32(b+7,value);}
+static int unblanks,returns_to_first;
+static long camera_ioctl(int fd,u32 req,long arg){
+ assert(fd>=0);
+ if(req==FB_GET_MODE){
+  *(struct FrameFbMode*)arg=(struct FrameFbMode){.width=W,.height=H,.virtual_width=W,.virtual_height=2*H,.y_offset=H,.bits=16};
+ }else if(req==FB_BLANK){assert(!arg);unblanks++;}
+ else if(req==FB_PAN){assert(!((struct FrameFbMode*)arg)->y_offset);returns_to_first++;}
+ else return -1;
+ return 0;
+}
 static void can_headlights_and_states(void){
  u8 b[11];
  hud_capture_clock=1;hud_capture_ms=10000;
@@ -207,6 +217,22 @@ static void can_headlights_and_states(void){
  status_packet(b,1u,1u);vehicle_packet(b,11);assert(vehicle_can.user_valid&&vehicle_can.user_state==1&&!vehicle_can.user_off_edge);
  status_packet(b,1u,0u);vehicle_packet(b,11);assert(vehicle_can.user_state==0&&vehicle_can.user_off_edge==1);
  status_packet(b,3u,0u);vehicle_packet(b,11);assert(vehicle_can.screen_valid&&vehicle_can.screen_state==0);
+ frame_fb_test_ioctl=camera_ioctl;
+ status_packet(b,3u,1u);vehicle_packet(b,11);render_screen_return(99);
+ assert(!unblanks); /* Still in standby. */
+ status_packet(b,1u,1u);vehicle_packet(b,11);
+ frame_fb_ready=frame_fb_verified=1;render_screen_return(100);
+ assert(unblanks==1&&renderer.pending&&!frame_fb_ready&&!frame_fb_verified&&frame_fb_page==1);
+ u8 rows[H]={0};fb[W*H-1]=0xabcd;
+ assert(frame_fb_present(0,rows,0)&&returns_to_first==1&&frame_fb_page==0);
+ u16 last=0;assert(s_lseek(frame_fb_fd,sizeof(fb)-2,SEEK_SET_)==sizeof(fb)-2);
+ assert(s_read(frame_fb_fd,&last,2)==2&&last==0xabcd);
+ status_packet(b,3u,1u);vehicle_packet(b,11);render_screen_return(349);assert(unblanks==1);
+ render_screen_return(350);render_screen_return(1000);render_screen_return(2000);assert(unblanks==3);
+ status_packet(b,3u,0u);vehicle_packet(b,11);vehicle_disconnect();
+ status_packet(b,3u,1u);vehicle_packet(b,11);render_screen_return(2100);assert(unblanks==4);
+ status_packet(b,3u,0u);vehicle_packet(b,11);render_screen_return(2500);assert(unblanks==4&&!screen_return.remaining);
+ frame_fb_test_ioctl=0;s_close(frame_fb_fd);frame_fb_fd=-1;
  /* Disconnect clears CAN state cleanly and restores Solar Day at noon. */
  vehicle_disconnect();refresh_theme();assert(!vehicle_can.lights_valid&&!vehicle_can.user_valid&&theme_resolved==0);
  hud_capture_clock=0;

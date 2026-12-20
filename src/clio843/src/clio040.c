@@ -843,6 +843,8 @@ static struct {
  int user_valid,user_state,user_off_edge;
  int screen_valid,screen_state;
 } vehicle_can;
+/* Keep the yield across a PAC reconnect. Wait for an explicit handback. */
+static struct {int yielded,remaining;u32 next;} screen_return;
 #ifdef HOST_TEST
 static u32 hud_now_ms(void);
 #endif
@@ -6238,6 +6240,11 @@ static void vehicle_packet(const u8*b,unsigned n){
  }
  if(item==3u){
   if(uval>1u)return;
+  if(!uval){
+   screen_return.yielded=1;screen_return.remaining=0;
+  }else if(screen_return.yielded){
+   screen_return.yielded=0;screen_return.remaining=3;
+  }
   vehicle_can.screen_valid=1;vehicle_can.screen_state=(int)uval;
   control_log("CAN SCREEN",(int)uval,0);
   return;

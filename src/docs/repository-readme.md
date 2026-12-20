@@ -6,6 +6,10 @@
 
 ## New in v@@VERSION@@
 
+ClioPlay now restores the display after the factory reversing camera releases it. The Windows map builder handles uppercase osmium executable paths and locks the coastline cache on Windows. Download the new desktop ZIP for the map builder fix.
+
+### v5.2.0 highlights
+
 <table>
   <tr>
     <th width="50%">Hands-free calling · opt-in beta</th>
@@ -27,7 +31,7 @@
 
 **Choosing a microphone.** The test car used red and white RCA sockets. A 3.5 mm AUX jack may also work if it feeds Carminat’s recording circuit. The battery-powered BOYA BY-M1 in Camera mode is one example to try. A quiet microphone may need a preamp with line output. No external mic? Keep **Phone only** and try setting speakerphone as the default on your phone. [Microphone power and speakerphone setup](src/docs/personalisation.md#hands-free-calling-with-an-external-microphone)
 
-Standard v5.1.4 installations can use [Link’s full or changes-only Bluetooth update](src/docs/updating.md#bluetooth-runtime-updates-from-link), including the fast-wake fix. Other installations can use the desktop updater.
+Standard v5.2.0 and v5.1.4 installations can use [Link’s full or changes-only Bluetooth update](src/docs/updating.md#bluetooth-runtime-updates-from-link), including the fast-wake fix. Other installations can use the desktop updater.
 
 **Updated in v5.1.4** — During a call, press **Down** on the main Phone widget (outside **OK: Actions**) or close it to compact into an **In call** strip directly underneath the clock, with no duplicate status pill.
 

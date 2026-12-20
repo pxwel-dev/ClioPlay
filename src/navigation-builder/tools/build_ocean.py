@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Add sea/estuary polygons automatically; cache the upstream OSM coastline dataset."""
 import argparse
-import fcntl
+from builder_platform import cache_lock
 import json
 import itertools
 import os
@@ -25,8 +25,7 @@ URL = 'https://osmdata.openstreetmap.de/download/water-polygons-split-4326.zip'
 
 def coast_source(cache):
     cache.mkdir(parents=True, exist_ok=True)
-    with (cache/'coastline.lock').open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
+    with cache_lock(cache/'coastline.lock'):
         return _coast_source(cache)
 
 

@@ -16,8 +16,38 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'navigation-builder/tools'))
+import builder_platform
+import errno
 import build_atlas
 import native_helper
+
+
+class BuilderPlatformTest(unittest.TestCase):
+    def test_osmium_windows_suffix(self):
+        path = r"C:\Tools.EXE\Library\bin\osmium.EXE"
+        with patch("shutil.which", return_value=path):
+            with patch.object(sys, "platform", "win32"):
+                self.assertEqual(builder_platform.osmium_path(), path[:-4] + ".exe")
+            with patch.object(sys, "platform", "linux"):
+                self.assertEqual(builder_platform.osmium_path(), path)
+
+    def test_windows_cache_lock(self):
+        from unittest.mock import Mock
+        api = types.SimpleNamespace(LK_NBLCK=2, LK_UNLCK=0, locking=Mock())
+        with tempfile.TemporaryDirectory() as tmp:
+            lock = Path(tmp) / "coastline.lock"
+            lock.write_bytes(b"old")
+            with patch.object(sys, "platform", "win32"), patch.dict(sys.modules, msvcrt=api), patch("time.sleep") as wait:
+                api.locking.side_effect = [OSError(errno.EACCES, "busy"), None, None]
+                with self.assertRaisesRegex(ValueError, "download"):
+                    with builder_platform.cache_lock(lock):
+                        raise ValueError("download")
+                wait.assert_called_once()
+                self.assertEqual([c.args[1:] for c in api.locking.call_args_list], [(2, 1), (2, 1), (0, 1)])
+                api.locking.side_effect = OSError(errno.EBADF, "invalid")
+                with self.assertRaises(OSError):
+                    with builder_platform.cache_lock(lock):
+                        self.fail("lock failed")
 
 
 class AtlasPipelineTest(unittest.TestCase):

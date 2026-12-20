@@ -65,7 +65,7 @@ static int frame_contrast_presented;
 
 /* Navcore's ttgfb exposes two RGB565 pages through the Linux framebuffer ABI.
  * Use the inactive page for camera frames while the LCD scans the current one. */
-enum {FB_GET_MODE=0x4600,FB_GET_FIXED=0x4602,FB_PAN=0x4606,FB_ACTIVATE_VBLANK=16};
+enum {FB_GET_MODE=0x4600,FB_GET_FIXED=0x4602,FB_PAN=0x4606,FB_BLANK=0x4611,FB_ACTIVATE_VBLANK=16};
 struct FrameFbMode {
  u32 width,height,virtual_width,virtual_height,x_offset,y_offset,bits,grayscale;
  u32 colour_fields[12],nonstandard,activate,fields[18];
@@ -410,8 +410,33 @@ static void render_runtime_reset(u32 now){
  renderer.last_route=route_status;renderer.map_period=route_status==R_CALC?FRAME_CALC_MAP_MS:FRAME_MAP_MS;
  renderer.ui_period=frame_ui_period(route_status==R_CALC);renderer.present_at=now-FRAME_MAP_MS;render_background_dirty=1;render_fb=&display_fb;
 }
+/* The OEM video switch can blank the panel, change scanout or erase the
+ * framebuffer after PAC reports normal. Reclaim it without resetting the UI.
+ * Retry twice to cover delayed switch-over, never on periodic normal reports. */
+static void render_screen_return(u32 now){
+ if(!screen_return.remaining||!vehicle_can.screen_valid||!vehicle_can.screen_state||
+    (vehicle_can.user_valid&&vehicle_can.user_state!=1))return;
+ if(screen_return.remaining<3&&!frame_due(now,screen_return.next))return;
+ screen_return.remaining--;
+ screen_return.next=now+(screen_return.remaining==2?250u:650u);
+ if(frame_fb_fd>=0)s_close(frame_fb_fd);
+ frame_fb_fd=(int)s_open(FB_PATH,O_RDWR_|O_CREAT_,0666);
+ frame_fb_ready=frame_fb_verified=frame_fb_legacy=frame_fb_pan_support=0;
+ if(frame_fb_fd>=0){
+  struct FrameFbMode m={0};
+  if(!frame_fb_ioctl(FB_GET_MODE,&m)&&m.width==W&&m.height==H&&m.bits==16&&
+     m.virtual_width==W&&!m.x_offset&&!m.nonstandard&&
+     (!m.y_offset||(m.y_offset==H&&m.virtual_height>=2*H))){
+   frame_fb_mode=m;frame_fb_page=m.y_offset==H;
+  }
+  (void)frame_fb_ioctl(FB_BLANK,0); /* FB_BLANK_UNBLANK, if supported */
+ }
+ apply_brightness();
+ renderer.pending=1;renderer.ui.next=now;
+}
 static void render_runtime_step(u32 now,int model_changed){
  if(!renderer.initialized)render_runtime_reset(now);
+ render_screen_return(now);
  int calculating=route_status==R_CALC;
  int route_changed=renderer.last_route!=route_status;
  if(calculating!=(renderer.last_route==R_CALC)){

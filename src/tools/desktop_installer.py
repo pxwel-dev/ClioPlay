@@ -269,8 +269,12 @@ def probe_osmium():
         d=Path(tmp)
         xml=d/'map input.osm';pbf=d/'map Łódź.osm.pbf'
         xml.write_text('<?xml version="1.0" encoding="UTF-8"?><osm version="0.6" generator="ClioPlay-smoke"><node id="1" version="1" lat="52.0" lon="21.0"/><node id="2" version="1" lat="52.001" lon="21.001"/><way id="3" version="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way></osm>',encoding='utf-8')
-        cmd('osmium','cat',xml,'-o',pbf)
-        info=json.loads(subprocess.check_output(['osmium','fileinfo','-e','-j',str(pbf)],text=True,encoding='utf-8'))
+        # Exercise the resolved path used by map and route builds. A bare
+        # command hides the Windows PATHEXT spelling from osmium's dispatcher.
+        from build_map import find_osmium
+        executable=find_osmium()
+        cmd(executable,'cat',xml,'-o',pbf)
+        info=json.loads(subprocess.check_output([executable,'fileinfo','-e','-j',str(pbf)],text=True,encoding='utf-8'))
         if info['data']['count']['nodes']!=2 or info['data']['count']['ways']!=1:raise RuntimeError('Osmium PBF fixture mismatch')
         # Exercise the Python native extension using the same Unicode path.
         import osmium
@@ -285,6 +289,13 @@ def smoke():
     doctor()
     with tempfile.TemporaryDirectory(prefix='ClioPlay test Łódź ') as tmp:
         d=Path(tmp);route=d/'route.cpr';qadj=d/'route.qadj'
+        # Cover the platform-specific coastline import and file lock on
+        # every desktop runner without downloading the global dataset.
+        import build_ocean
+        from builder_platform import cache_lock
+        for _ in range(2):
+            with cache_lock(d/'coastline.lock'):
+                pass
         cmd(sys.executable,TOOLS/'build_route.py','--demo','--out',route,'--work',d/'scratch')
         cmd(sys.executable,TOOLS/'inspect_route.py',route)
         cmd(sys.executable,TOOLS/'build_qadj.py',route,qadj)

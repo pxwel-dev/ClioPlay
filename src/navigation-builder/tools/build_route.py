@@ -755,7 +755,8 @@ def main():
    restrictions=demo_restrictions();rstats={'relations':1,'accepted':1,'via_way':0};demo=list(demo_objects());stats1=observe_pass(iter(demo),db,lookup)
   else:
    if not a.pbf:raise SystemExit('--pbf required unless --demo')
-   osmium=shutil.which('osmium')
+   from builder_platform import osmium_path
+   osmium=osmium_path()
    if not osmium:raise SystemExit('osmium-tool required')
    pbf=a.pbf.expanduser().resolve();barrier_count=collect_barriers(pbf)
    restrictions,rstats=extract_restrictions(osmium,pbf,a.work);stats1=run_osmium_pass(osmium,pbf,a.work,1,lambda it:observe_pass(it,db,lookup))

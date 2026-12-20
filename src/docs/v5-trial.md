@@ -1,4 +1,10 @@
-# ClioPlay 5.2.0 — vehicle verification checklist
+# ClioPlay 5.2.1 — vehicle verification checklist
+
+## Checks for v5.2.1
+
+- On a stationary vehicle with the parking brake applied and the foot brake held, confirm the OEM camera appears in reverse. Return to neutral and check the full map and brightness return within one second. Repeat quickly, then with a menu open. Check standby stays dark and normal wake still works.
+- On Windows with osmium-tool on PATH, build a coastal region such as Pomorskie from the extracted desktop ZIP. Check map, routing and ocean layers with a fresh coastline cache and on reuse.
+- Test full and changes-only updates from standard v5.2.0 and v5.1.4. Confirm v5.2.1 after restart.
 
 ## Checks for v5.2.0
 

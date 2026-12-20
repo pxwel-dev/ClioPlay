@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 5.2.1 - Reverse camera and Windows map builder
+
+- [#36](https://github.com/pxwel-dev/ClioPlay/issues/36) Restore the display when the factory reversing camera returns control. ClioPlay checks the visible framebuffer page, restores brightness and repaints the whole screen, with two delayed retries.
+- [#37](https://github.com/pxwel-dev/ClioPlay/issues/37) Handle uppercase `.EXE` paths for osmium in both map and route builds. Windows now uses a native file lock for the shared coastline cache. Download the new desktop ZIP for the builder.
+- Standard v5.2.0 and v5.1.4 installations can receive the display fix through Link.
+
 ## Version 5.2.0 - Phone, fast wake and route colours
 
 - First release with two-way hands-free calling on compatible Carminat units. Connect a powered line-level microphone to the car’s AUX input and choose **Settings → Phone → Car call audio → RCA / AUX mic**. Calls remain opt-in and default to **Phone only**.
