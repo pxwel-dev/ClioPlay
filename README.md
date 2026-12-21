@@ -4,7 +4,11 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## New in v5.2.2
+## New in v5.3.0
+
+**Road guidance** recognises shallow motorway exits and shows which lanes follow the route. Signs count down to the junction. Without a destination, supported exits can still appear with neutral lane arrows. [Road guidance settings](src/README.md#road-guidance)
+
+### v5.2.2 highlights
 
 Use **Left / Right** to adjust values marked with chevrons, including Phone, Bluetooth and Map colours. If the armrest dial scrolls backwards, enable **Settings → System → Reverse knob**. ClioPlay now switches the video source back to navigation when the factory reversing camera releases the display.
 
@@ -109,7 +113,7 @@ See motorway guidance, phone sync and route comparison on real UK maps. [More pr
 
 | Slowdown and ice warnings | Motorway signs and lane guidance |
 | --- | --- |
-| ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) | ![Motorway signs and lane arrows around Manchester in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
+| ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) | ![A1 junction 71 on the route from Fenham to Metrocentre in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
 
 | Send a trip from your phone and sync to phone | Compare routes and manage stops |
 | --- | --- |
@@ -171,7 +175,7 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
-Download the single **ClioPlay-5.2.2.zip** from the official release, verify its
+Download the single **ClioPlay-5.3.0.zip** from the official release, verify its
 SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.

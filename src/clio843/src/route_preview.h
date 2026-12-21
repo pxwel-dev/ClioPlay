@@ -309,6 +309,7 @@ static void rp_arm(int reason,int from_phone){
  rp_armed=1;rp_reason=reason;rp_armed_from_phone=from_phone?1:0;
 }
 static void rp_restore_manual(void){
+ trip_retry_clear();
  if(trip_preview_replaced_route){
   trip=rp_prev_trip;
   if(trip.active&&!trip.paused)trip_schedule_route();
@@ -1691,6 +1692,7 @@ static void rp_fold_drawers_for_menu(u32 now){
 
 static struct HudBox rp_pill_pose(u32 now);
 static void rp_exit_to_driving(u32 now){
+ if(route_status==R_CALC||trip_need_route||rp_recalc||rp_future)route_exit_wait=1;
  if(!rp_active){
   if(freecam)leave_freecam();
   return;
@@ -1789,6 +1791,7 @@ static void rp_cache_choices(int selected){
 }
 
 static void rp_commit_itinerary(void){
+ trip_retry_clear();
  int edited=trip_draft_valid;
  trip_manual_preview=TRIP_PREVIEW_NONE;
  trip_start_calculating=trip_preview_replaced_route=0;
@@ -1803,7 +1806,17 @@ static void rp_commit_itinerary(void){
  }
 }
 
+/* Leaving a calculating draft changes the completion destination, not
+ * the query. Keep the same search frontier, origin and retry history. */
+static void rp_continue_start(u32 now){
+ trip_manual_preview=TRIP_PREVIEW_NONE;
+ rp_exit_to_driving(now);
+ rp_clear_state();
+ trip_start_calculating=trip_preview_replaced_route=1;
+ route_exit_wait=1;
+}
 static void rp_begin_start(void){
+ route_exit_wait=1;
  rp_clear_state();
  if(freecam)leave_freecam();
  rp_prev_trip=trip;
@@ -1964,11 +1977,7 @@ static void rp_exit_route_preview(u32 now,int back){
   if(trip_draft_start){
    /* Give the pending itinerary back to normal trip start when the preview
     * is closed during a search. It can finish with the default route. */
-   trip=rp_prev_trip;
-   trip_manual_preview=TRIP_PREVIEW_NONE;
-   trip_preview_replaced_route=0;
-   rp_exit_to_driving(now);
-   rp_begin_start();
+   rp_continue_start(now);
    return;
   }
   rp_leave_manual(now,0);
@@ -2168,6 +2177,8 @@ static void rp_service(u32 now){
   memzero(&rp_exit,sizeof(rp_exit));
  }
  if(ts_active)return;
+ trip_retry_service(now);
+ if(trip_match_failed()&&trip_retry_allowed())return;
  if(trip_start_calculating){
   if(route_status>=R_NOFILE)rp_abort_start(now,1);
   return;
@@ -3078,6 +3089,12 @@ static int rp_pill_measure_w(const struct RpPillContent*c){
  return w<56?56:w;
 }
 
+static int rp_loading(void){
+ if(!rp_active||rp_mode!=RP_MODE_ROUTE||rp_itinerary_edit)return 0;
+ if(rp_recalc||rp_update_pending)return 1;
+ return rp_future&&rp_leg>trip.active_idx&&rp_leg<trip.count&&
+        !rp_view()->count&&trip_legs[rp_leg].status<TLEG_UNREACHABLE;
+}
 static void rp_pill_build(struct RpPillContent*out,int avail){
  memzero(out,sizeof(*out));
  if(rp_mode==RP_MODE_EXPLORE){
@@ -3151,8 +3168,8 @@ static void rp_pill_build(struct RpPillContent*out,int avail){
   rp_pill_push(out,stop_nm,1,RP_COL_WHITE,1);
   const struct RouteOptions*options=rp_view();
   if(rp_recalc||rp_update_pending||!options->count){
-   int unavail=rp_future&&rp_leg>trip.active_idx&&trip_legs[rp_leg].status>=TLEG_UNREACHABLE;
-   rp_pill_push(out,ui_tr(unavail?"Route unavailable":"Calculating route"),0,RP_COL_MUTED,0);
+   /* Keep the destination visible above the animated calculation dock. */
+   if(!rp_loading())rp_pill_push(out,ui_tr("Route unavailable"),0,RP_COL_MUTED,0);
   }else{
    const struct RouteAlt*cur=&options->alt[options->selected];
    u32 fut_cost=!rp_future&&atlas_active?atlas_future_cost:0;
@@ -3830,9 +3847,13 @@ static void rp_draw_overlay(u32 now){
  int personal=0;u32 tot_cost=sat_add32(rp_preview_duration(options,options->selected,now,&personal),fut_cost);
 
  if(rp_recalc||rp_update_pending||!options->count){
-  int unavailable=rp_future&&rp_leg>trip.active_idx&&trip_legs[rp_leg].status>=TLEG_UNREACHABLE;
-  const char*status=unavailable||(!rp_recalc&&!rp_future)?"Route unavailable":"Calculating route";
-  box_text(L.info_x,dock.y,L.info_w,dock.h,1,ui_tr(status),C_MUTED);
+  int loading=rp_loading();
+  box_text(L.info_x,dock.y,L.info_w,dock.h-(loading?5:0),1,
+           loading?route_loading_text():ui_tr("Route unavailable"),loading?C_CYAN:C_MUTED);
+  if(loading){
+   int x=L.info_x+10,y=dock.y+dock.h-6,w=L.info_w-20;
+   hud_rect_ink(x,y,w,2,C_BORDER);hud_loading_sweep(x,y,w,now);
+  }
  }else if(options->count>1){
   int gap=4,tab_w=(L.info_w-(options->count-1)*gap)/options->count;
   int ty=dock.y+6,th=31;

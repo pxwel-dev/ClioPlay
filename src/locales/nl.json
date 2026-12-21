@@ -524,5 +524,21 @@
   "RCA / AUX mic": "RCA / AUX mic",
   "Car call audio": "Bellen via auto",
   "Message alerts": "Berichtmeldingen",
-  "New message": "Nieuw bericht"
+  "New message": "Nieuw bericht",
+  "Road guidance": "Rijbegeleiding",
+  "Motorway signs": "Snelwegborden",
+  "Free-driving signs": "Zonder route",
+  "Sign duration": "Weergaveduur",
+  "Advance warning": "Vooraf melden",
+  "4 seconds": "4 seconden",
+  "Until junction": "Tot de afslag",
+  "Automatic": "Automatisch",
+  "Short": "Kort",
+  "Early": "Vroeg",
+  "Merge": "Invoegen",
+  "Keep left": "Links aanhouden",
+  "Keep right": "Rechts aanhouden",
+  "Exit left": "Afslag links",
+  "Exit right": "Afslag rechts",
+  "Retrying route": "Opnieuw proberen"
 }

@@ -102,6 +102,9 @@ static void manual_preview_rollback(void){
  assert(f&&fread(&magic,4,1,f)==1&&magic==0x35525443u);
  assert(fread(&saved,sizeof(saved),1,f)==1&&!fclose(f)&&saved.count==1&&streq(saved.target[0].name,"Home"));
  trip_need_route=0;route_status=R_UNREACHABLE;rp_service(hud_now_ms());
+ assert(trip_retry.waiting&&trip_start_calculating&&!trip_preview_failed&&trip_draft.count==2);
+ /* A missing graph, unlike a temporary road match, still rolls the edit back. */
+ route_status=R_NOFILE;rp_service(hud_now_ms());
  assert(itinerary_drawer_visible()&&trip.count==1&&trip_draft.count==2&&trip_preview_failed&&!trip_start_pending&&trip_need_route);
  assert(streq(trip_preview_status(),"Route unavailable"));
  key_handle(K_ENTER);
@@ -579,6 +582,16 @@ static void settings_categories(void){
     clock_next_ms=0;
     clock_valid=0;
     solar_cache.valid=0;
+   }else if(id==LG_OPEN){
+    key_handle(K_ENTER);assert(sheet_page==P_GUIDANCE&&menu_count(P_GUIDANCE)==5);
+    for(int k=0;k<5;k++){
+     assert(sheet_focus==k);struct Prefs before=pref;
+     key_handle(K_RIGHT);assert(memcmp(&before,&pref,sizeof(pref)));
+     key_handle(K_LEFT);assert(!memcmp(&before,&pref,sizeof(pref)));
+     if(k==1){assert(settings_row(P_GUIDANCE,k)==23);seen|=1u<<23;}
+     if(k<4)key_handle(K_DOWN);
+    }
+    key_handle(K_BACK);assert(sheet_page==P_SET_NAV&&sheet_focus==row);
    }else if(id==MAP_OPEN){
     key_handle(K_RIGHT);assert(sheet_page==P_SET_HUD&&appearance.map.mode==MP_ORIGINAL);
     key_handle(K_LEFT);assert(appearance.map.mode==MP_MATCH);
@@ -614,7 +627,7 @@ static void settings_controls(void){
  struct Prefs old=pref;
  struct HudBox root=menu_box_at_top(P_SETTINGS,40);
  assert(root.h==38+menu_count(P_SETTINGS)*(settings_has_bt()?18:22));
- for(int p=P_SET_DISPLAY;p<=P_SET_MAP;p++)for(int i=0;i<menu_count(p);i++){
+ for(int p=P_SET_DISPLAY;p<=P_GUIDANCE;p++)for(int i=0;i<menu_count(p);i++){
   int row=settings_row(p,i);
   assert(row>=0);
   assert(settings_ok_action(row)!=SET_OK_NONE||row==DISPLAY_DAY_BRIGHT||row==DISPLAY_NIGHT_BRIGHT);

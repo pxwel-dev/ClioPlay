@@ -524,5 +524,21 @@
   "RCA / AUX mic": "Мікрофон RCA",
   "Car call audio": "Звук у авто",
   "Message alerts": "Сповіщення SMS",
-  "New message": "Нове повідомлення"
+  "New message": "Нове повідомлення",
+  "Road guidance": "Дорожні підказки",
+  "Motorway signs": "Знаки магістралі",
+  "Free-driving signs": "Без маршруту",
+  "Sign duration": "Тривалість",
+  "Advance warning": "Завчасність",
+  "4 seconds": "4 секунди",
+  "Until junction": "До розв’язки",
+  "Automatic": "Автоматично",
+  "Short": "Коротко",
+  "Early": "Завчасно",
+  "Merge": "Влийтеся в потік",
+  "Keep left": "Тримайтеся ліворуч",
+  "Keep right": "Тримайтеся праворуч",
+  "Exit left": "З’їзд ліворуч",
+  "Exit right": "З’їзд праворуч",
+  "Retrying route": "Повторний пошук"
 }

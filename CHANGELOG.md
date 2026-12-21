@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 5.3.0 - Road guidance
+
+- Fit menus to translated labels and values, with centred transitions between widths.
+- Let Trips finish opening before calculating. Pause the search during the return to Navigation and use the same loading animation in both views.
+- Keep the trip and retry automatically when no road or connected route can be found. Wait for GPS when the fix is lost.
+- Read lane and sign records by directed road segment ID. Existing matching CPG1 map files work without a rebuild.
+- Recognise shallow signed forks on major roads, including exits and continuing lanes. Keep the existing turn threshold for ordinary bends.
+- Show a distance countdown and keep major-road signs visible until the junction by default. Camera alerts take priority.
+- Add **Settings → Navigation → Road guidance** with separate controls for signs, lanes, free driving, sign duration and advance warning.
+- Show numbered exits and neutral lane arrows during free driving when the current carriageway and exit can be identified.
+- Replace the motorway preview with a calculated Fenham to Metrocentre route approaching A1 junction 71.
+
 ## Version 5.2.2 - Reverse camera and settings controls
 
 - [#36](https://github.com/pxwel-dev/ClioPlay/issues/36) Correct the factory camera signal polarity and switch the video source back to navigation on release. Pause normal framebuffer updates while the camera owns the screen. Debug logging now records timed transitions, source selection and redraw results.

@@ -52,7 +52,7 @@ static void seed_nav_scene(int night, const char iso[2], int bottom_swap, int wi
  for(int i = 0; i < 6; i++){
   route_lat[i] = 5348000 + i * 200;
   route_lon[i] = -224000;
-  route_seg_phys[i] = (u32)(10 + i);
+  route_seg_phys[i] = (u32)(110 + i);
   route_seg_arc[i] = (u32)(10 + i);
   route_seg_m[i] = 150;
   route_seg_cost[i] = 100;
@@ -99,7 +99,7 @@ static void test_gps_lane_clearance(void){
   u32 now=60000u;
   seed_nav_scene(left,"GB",left,1);
   hud_reset_animations();
-  pref.top_swap=left;pref.gps_hud=1;nav_man_m=800;
+  pref.top_swap=left;pref.gps_hud=1;nav_man_m=1201;
   lg_set_test_record(&rec,LG_LANE_SRIGHT);
   hud_prepare(7,now,1);hud_driver_prepare(now);
   if(gps_hud_mode()!=GPS_HUD_FULL||lg_hud_to)fail("full GPS is available before lane guidance");
@@ -134,7 +134,7 @@ static void test_gps_lane_clearance(void){
   nav_next_type=MAN_ROUNDABOUT;
   hud_prepare(7,now,1);hud_driver_prepare(now);
   now+=400;
-  nav_man_m=800;
+  nav_man_m=1201;
   hud_prepare(7,now,1);hud_driver_prepare(now);
   if(gps_hud_mode()!=GPS_HUD_FULL||lg_hud_to)fail("full GPS must return after lane guidance");
   for(u32 t=0;t<=320;t+=16){
@@ -175,14 +175,17 @@ int main(int argc, char **argv){
 
   if(!lg_open()) fail("lg_open failed on valid CPG1 sidecar");
   struct LgRecord r;
-  if(!lg_fetch_phys(12, &r)) fail("expected lanes on phys_arc 12");
+  if(!lg_fetch_arc(12, &r)) fail("expected lanes on base_arc 12");
   if(!(r.flags & LG_FLAG_LANES) || r.lane_count != 4) fail("lane_count mismatch on arc 12");
   if(r.lanes[0] != LG_LANE_LEFT || r.lanes[3] != (LG_LANE_SRIGHT | LG_LANE_RIGHT)) fail("lane mask mismatch");
-  if(!lg_fetch_phys(13, &r)) fail("expected signboard on phys_arc 13");
+  if(!lg_fetch_arc(13, &r)) fail("expected signboard on base_arc 13");
   if(!(r.flags & LG_FLAG_SIGN) || !streq(r.shield_ref, "M60") || !streq(r.exit_ref, "J12") || !streq(r.dest, "Manchester / Salford"))
    fail("signboard fields mismatch on arc 13");
   if(r.symbols != LG_SYM_AIRPORT) fail("airport symbol mismatch");
-  if(lg_fetch_phys(99, &r)) fail("untagged arc 99 must return miss");
+  if(lg_fetch_arc(99, &r)) fail("untagged arc 99 must return miss");
+  seed_nav_scene(0,"GB",0,0);
+  lg_update_active();
+  if(!lg_active.valid||lg_active.lane_count!=4||!streq(lg_active.exit_ref,"J12"))fail("directed BASE lookup");
   /* Fingerprint mismatch check */
   rh.base_edges = 999;
   if(lg_open()) fail("mismatched route_base_edges must be rejected");
@@ -254,7 +257,11 @@ int main(int argc, char **argv){
   if(hud_tween[HC_ROAD].target.kind != HUD_ROAD_SIGNBOARD) fail("signboard must render in HC_ROAD slot");
   if(hud_tween[HC_ROAD_NAME].target.box.a != 0) fail("active signboard must suppress road name pill");
   hud_driver_prepare(t0 + HUD_ROAD_NAME_MS + 50u);
-  if(hud_tween[HC_ROAD].target.box.a != 0) fail("signboard must fade out after HUD_ROAD_NAME_MS");
+  if(!hud_tween[HC_ROAD].target.box.a)fail("persistent sign expired early");
+  pref.brief_signs=1;
+  hud_driver_prepare(t0+HUD_ROAD_NAME_MS+100u);
+  if(hud_tween[HC_ROAD].target.box.a)fail("brief sign did not expire");
+  pref.brief_signs=0;
   lg_set_test_record(&s2, LG_LANE_SLEFT);
   hud_driver_prepare(t0 + HUD_ROAD_NAME_MS + 200u);
   if(hud_tween[HC_ROAD].target.kind != HUD_ROAD_SIGNBOARD || !streq(hud_tween[HC_ROAD].target.tag, "A57(M)"))
@@ -263,6 +270,14 @@ int main(int argc, char **argv){
   hud_driver_prepare(t0 + HUD_ROAD_NAME_MS + 400u);
   if(hud_tween[HC_ROAD].target.kind != 1) fail("active speed camera must replace signboard");
   camera_visible = 0;
+  hud_driver_prepare(t0+HUD_ROAD_NAME_MS+500u);
+  if(hud_tween[HC_ROAD].target.kind!=HUD_ROAD_SIGNBOARD)fail("sign must return after camera");
+  if(lg_range(0,1)!=2000||lg_range(1,1)!=1200)fail("default distances");
+  pref.advance=1;
+  if(lg_range(0,1)!=1200||lg_range(1,1)!=700)fail("short distances");
+  pref.advance=2;
+  if(lg_range(0,1)!=2500||lg_range(1,1)!=1500)fail("early distances");
+  pref.advance=0;
  }
 
  test_gps_lane_clearance();

@@ -12,7 +12,7 @@ lane guidance. Check the changelog for version-specific compatibility.
 
 ## Set up a card
 
-Standard v5.2.1, v5.2.0 and v5.1.4 can update to v5.2.2 over Bluetooth for the reverse camera fix. Download the v5.2.2 desktop ZIP for the Windows map builder fix. Other builds can use the desktop updater. While parked with a GPS fix, choose
+Standard v5.2.2, v5.2.1, v5.2.0 and v5.1.4 can update to v5.3.0 over Bluetooth. Both full and changes-only updates include road guidance, automatic route retries and adaptive menus. Other builds can use the desktop updater. While parked with a GPS fix, choose
 **Car → Sync from Car** in Link. For an eligible release, select **Update over
 Bluetooth → Start transfer**. The Carminat opens the update screen automatically.
 Check the verified version and press **OK** on the car. [Bluetooth walkthrough](docs/updating.md#bluetooth-runtime-updates-from-link)
@@ -339,6 +339,18 @@ these features.
   route and discards unconfirmed edits. Use **MAP** to accept a staged itinerary
   change in a single-route preview. The hands-free phone-start countdown also
   remains available.
+  Trips finishes its opening animation before starting the search. The moving
+  bar below the route message is the same one used in Navigation. Leaving
+  during a new trip calculation pauses the search while the map moves back
+  to driving view, then resumes it automatically.
+
+  If ClioPlay cannot match a road or find a connected route, it keeps the
+  active trip or pending start and shows **Retrying route**. It waits for a
+  GPS fix and retries after 3, 8, 20, 45 and then every 90 seconds. A regained
+  fix or movement of at least 80 metres can bring the next attempt forward
+  after the first 3 seconds. Pausing or cancelling the trip stops retries.
+  Missing map files and other system errors still need attention.
+
   The destination pill at the top of Trips displays destination weather when it differs meaningfully from your vehicle's current weather (different condition or ≥ 2 °C difference), while the **Trip** drawer lists arrival weather per stop.
   An itinerary can contain up to 24 targets, including
   the destination and silent via-points sent from ClioPlay Link. These manual
@@ -407,7 +419,7 @@ When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat
 
 To bring older journeys back, shut down fully, back up the card and run `python3 migrate_legacy_driving_history.py` from the extracted release folder on a computer. Select the SD card, choose **History** or **Full**, then **Preview** and **Apply**. Choose **Car → Sync from Car** in Link to refresh Driving Insights.
 
-ClioPlay 5.2.2 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
+ClioPlay 5.3.0 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
 
 Manage forecasts in **Link → Settings → Car → Weather**. The Carminat keeps its forecast display and local Intelligent Navigation settings.
 
@@ -463,7 +475,28 @@ estimates are approximate and automatic actions need sufficient independent
 calibration evidence. See the [Intelligent Navigation guide](docs/intelligent-navigation.md)
 for evidence requirements, data files, privacy controls and validation limits.
 
-### Settings
+### Road guidance
+
+Open **Settings → Navigation → Road guidance**. Use **Left**, **Right** or **OK** to change a value.
+
+- **Motorway signs** shows the next signed junction and distance. A camera warning temporarily takes the sign’s place.
+- **Lane guidance** highlights the lanes for the planned route when the approach has lane markings in the map data. A sign can appear without arrows.
+- **Free-driving signs** shows identifiable numbered exits without an active trip. Keep motorway signs enabled. Arrows are neutral because the destination is unknown. Guidance may disappear at low speed, on ambiguous parallel roads or with poor GPS.
+- **Sign duration** keeps major-road signs until the junction or limits them to four seconds. Local signs use four seconds.
+- **Advance warning** sets the maximum lead distances for major roads.
+
+| Warning | Sign | Lanes |
+|---|---:|---:|
+| Short | 1,200 m | 700 m |
+| Automatic | 2,000 m | 1,200 m |
+| Early | 2,500 m | 1,500 m |
+
+The actual distance depends on the preceding manoeuvre, map coverage and visibility of the road ahead. Follow posted signs and road markings. Each region needs its matching `guidance.cpg` alongside `route.cpr`. If lane guidance was previously disabled, signs and free-driving guidance start disabled too.
+
+## Settings
+
+Text menus resize smoothly around the labels and values in the selected language.
+Editors and QR panels keep room for their controls and codes.
 
 Use **Up / Down** to highlight a category and **OK** to open it. Use the same controls within each page to highlight a setting; **Back** returns to its category. The available actions depend on the setting.
 
@@ -488,7 +521,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Personalisation | Saved themes | Choose one of eight numbered slots. | Open the collection; Save palette, Load theme or Delete while parked. |
 | Navigation | Units | Cycle Auto, Metric and Imperial. | |
 | Navigation | Avoid motorways / tolls / ferries | Toggle avoidance. The MAP Options drawer exposes the same preferences. | |
-| Navigation | Lane guidance | Toggle signboards and lane arrows when compatible guidance data is installed. | |
+| Navigation | [Road guidance](#road-guidance) | Set signs, lane arrows, free driving, duration and advance warning. | |
 | Navigation | Camera alerts | Cycle Off, Visual, Phone audio and Overspeed audio (Off/Visual only if Bluetooth hardware is absent). | |
 | Navigation | Audio chimes | Cycle Off, Link only and All cues (Off when Bluetooth hardware is absent). | |
 | Intelligent Navigation | Learn driving history | Toggle recording and history-dependent assistance (default On). | Toggle. |

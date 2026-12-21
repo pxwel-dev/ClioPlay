@@ -118,6 +118,7 @@ def main():
     'hud-zoom',
     'popups',
     'frame-renderer',
+    'trip-recovery',
     'render-fast-paths',
     'audio-chime',
     'audio-decoder',

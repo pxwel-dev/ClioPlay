@@ -39,7 +39,7 @@ static void ni_destination_service(u32 now){
   if(trip_preview_replaced_route||rp_active||trip_draft_valid||trip_start_calculating)return;
   if(!ni_history_enabled()||!pref.destination_predictions||pref.nav_autonomy!=NI_INTELLIGENT||!pref.nav_auto_dest){ni_cancel_active();return;}
   if(trip.paused)return;
-  if(route_status>=R_NOFILE){ni_destination_cancel_session=mob_session_generation;clear_trip();notice_fail(ui_tr("Route unavailable"));return;}
+  if(route_status>=R_NOFILE&&!trip_match_failed()){ni_destination_cancel_session=mob_session_generation;clear_trip();notice_fail(ui_tr("Route unavailable"));return;}
   if(route_status==R_READY&&!ni_dest.announced){ni_dest.announced=1;ni_inferred_ready=1;ni_inferred_notice_at=now;if(!++ni_action_serial)ni_action_serial++;render_background_dirty=1;}
   if(ni_inferred_ready&&now-ni_inferred_notice_at>=30000u){ni_inferred_ready=0;render_background_dirty=1;}
   if(!ni_fresh(now)||route_status!=R_READY||now-ni_dest.monitor_at<5000u)return;

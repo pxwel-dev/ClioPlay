@@ -524,5 +524,21 @@
   "RCA / AUX mic": "RCA / AUX mikro",
   "Car call audio": "Araçta arama sesi",
   "Message alerts": "Mesaj bildirimleri",
-  "New message": "Yeni mesaj"
+  "New message": "Yeni mesaj",
+  "Road guidance": "Yol rehberi",
+  "Motorway signs": "Otoyol tabelaları",
+  "Free-driving signs": "Rotasız sürüş",
+  "Sign duration": "Tabela süresi",
+  "Advance warning": "Ön uyarı",
+  "4 seconds": "4 saniye",
+  "Until junction": "Kavşağa kadar",
+  "Automatic": "Otomatik",
+  "Short": "Kısa",
+  "Early": "Erken",
+  "Merge": "Katıl",
+  "Keep left": "Soldan git",
+  "Keep right": "Sağdan git",
+  "Exit left": "Soldan çık",
+  "Exit right": "Sağdan çık",
+  "Retrying route": "Rota deneniyor"
 }

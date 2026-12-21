@@ -341,7 +341,7 @@ static void test_preview_ui_and_flows(void){
  rp_draw_overlay(opt_at+120u);
  hud_capture_ms=opt_at+150u;
  assert(rp_key(K_ENTER,opt_at+150u)&&pref.avoid_motorways==1&&rp_recalc==1&&rp_drawer_open==1);
- assert(streq(rp_pill.cur.seg[2].text,"Calculating route"));
+ assert(rp_loading()&&streq(route_loading_text(),"Calculating route")&&rp_pill.cur.count==2);
  struct HudBox before_back=rp_drawer_live_box(opt_at+200u);
  assert(rp_key(K_BACK,opt_at+200u)&&rp_drawer_open==0&&rp_active==1);
  assert(hud_box_eq(rp_drawer_live_box(opt_at+200u),before_back));
@@ -389,7 +389,7 @@ static void test_preview_ui_and_flows(void){
  assert(rp_key(K_MAP,now+11700u)&&!rp_active&&trip.active);
 
  /* Verify Settings -> Navigation has 7 rows (Auto zoom retired) including all 3 Avoid toggles. */
- assert(settings_groups[2].count==7&&settings_row(P_SET_NAV,3)==19&&settings_row(P_SET_NAV,4)==20&&settings_row(P_SET_NAV,5)==21&&settings_row(P_SET_NAV,6)==23);
+ assert(settings_groups[2].count==7&&settings_row(P_SET_NAV,3)==19&&settings_row(P_SET_NAV,4)==20&&settings_row(P_SET_NAV,5)==21&&settings_row(P_SET_NAV,6)==LG_OPEN&&settings_row(P_GUIDANCE,1)==23);
  hud_capture_clock=0;
 }
 

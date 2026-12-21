@@ -26,6 +26,9 @@ int main(void){
  /* Upgrade old disabled/explicit settings once, retain unrelated settings. */
  raw_prefs("version=10\nlearnhistory=0\ndestpredictions=0\ndiversions=0\nnavautonomy=0\nnavautodest=0\nnavautotraffic=0\nnavautousual=0\nunits=2\nlaneguidance=0\nbtctrl=1\n");
  load_prefs();assert_enabled_defaults();assert(pref.units==2&&!pref.lane_guidance&&pref.bt_ctrl&&ni_notice_pending);
+ assert(pref.signs_off&&pref.passive_off);
+ pref.signs_off=0;pref.brief_signs=1;pref.advance=2;save_prefs();load_prefs();
+ assert(!pref.signs_off&&pref.passive_off&&pref.brief_signs&&pref.advance==2&&!pref.lane_guidance);
  /* An opt-out while the notice is pending survives reboot without migration. */
  pref.learn_history=0;pref.nav_auto_dest=0;save_prefs();assert(prefs_last_write_ok);load_prefs();assert(!pref.learn_history&&!pref.nav_auto_dest&&ni_notice_pending);
  /* Legacy learning on also migrates without clearing any historical bytes. */

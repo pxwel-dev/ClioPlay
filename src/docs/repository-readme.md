@@ -6,6 +6,10 @@
 
 ## New in v@@VERSION@@
 
+**Road guidance** recognises shallow motorway exits and shows which lanes follow the route. Signs count down to the junction. Without a destination, supported exits can still appear with neutral lane arrows. [Road guidance settings](src/README.md#road-guidance)
+
+### v5.2.2 highlights
+
 Use **Left / Right** to adjust values marked with chevrons, including Phone, Bluetooth and Map colours. If the armrest dial scrolls backwards, enable **Settings → System → Reverse knob**. ClioPlay now switches the video source back to navigation when the factory reversing camera releases the display.
 
 ### v5.2.0 highlights
@@ -109,7 +113,7 @@ See motorway guidance, phone sync and route comparison on real UK maps. [More pr
 
 | Slowdown and ice warnings | Motorway signs and lane guidance |
 | --- | --- |
-| ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) | ![Motorway signs and lane arrows around Manchester in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
+| ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) | ![A1 junction 71 on the route from Fenham to Metrocentre in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
 
 | Send a trip from your phone and sync to phone | Compare routes and manage stops |
 | --- | --- |

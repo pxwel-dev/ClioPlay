@@ -524,5 +524,21 @@
   "RCA / AUX mic": "מיקרופון RCA",
   "Car call audio": "שמע שיחה ברכב",
   "Message alerts": "התראות הודעות",
-  "New message": "הודעה חדשה"
+  "New message": "הודעה חדשה",
+  "Road guidance": "הכוונה בכביש",
+  "Motorway signs": "שלטי כביש מהיר",
+  "Free-driving signs": "ללא מסלול",
+  "Sign duration": "משך הצגה",
+  "Advance warning": "התרעה מוקדמת",
+  "4 seconds": "4 שניות",
+  "Until junction": "עד הצומת",
+  "Automatic": "אוטומטי",
+  "Short": "קצר",
+  "Early": "מוקדם",
+  "Merge": "השתלבו",
+  "Keep left": "היצמדו לשמאל",
+  "Keep right": "היצמדו לימין",
+  "Exit left": "יציאה שמאלה",
+  "Exit right": "יציאה ימינה",
+  "Retrying route": "ניסיון נוסף"
 }

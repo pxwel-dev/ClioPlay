@@ -216,7 +216,7 @@ updater requires a desktop SD-card update.
 The walkthrough shows Link sending the v5.1.4 to v5.2.0 changes-only update. Bluetooth replies are simulated and the transfer is sped up.
 Availability and timing depend on the release, phone and car.
 
-For v5.2.2, Bluetooth delivery is available from **standard v5.2.1, v5.2.0 and v5.1.4**. Both full and changes-only updates include the reverse camera fix. Download the v5.2.2 desktop ZIP to get the updated Windows map builder. Use the desktop updater for other versions or the no-antialiasing build.
+Standard v5.2.2, v5.2.1, v5.2.0 and v5.1.4 can update to v5.3.0 over Bluetooth. Both full and changes-only updates include road guidance, automatic route retries and adaptive menus. Existing matching guidance files work without a map rebuild. Use the desktop updater for other versions or the no-antialiasing build.
 
 ### Start from Link
 

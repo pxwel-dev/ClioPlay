@@ -524,5 +524,21 @@
   "RCA / AUX mic": "RCA माइक",
   "Car call audio": "कार कॉल ऑडियो",
   "Message alerts": "संदेश अलर्ट",
-  "New message": "नया संदेश"
+  "New message": "नया संदेश",
+  "Road guidance": "सड़क मार्गदर्शन",
+  "Motorway signs": "राजमार्ग संकेत",
+  "Free-driving signs": "बिना मार्ग संकेत",
+  "Sign duration": "संकेत अवधि",
+  "Advance warning": "पूर्व सूचना",
+  "4 seconds": "4 सेकंड",
+  "Until junction": "जंक्शन तक",
+  "Automatic": "स्वचालित",
+  "Short": "कम",
+  "Early": "जल्दी",
+  "Merge": "मिलें",
+  "Keep left": "बाएँ रहें",
+  "Keep right": "दाएँ रहें",
+  "Exit left": "बायाँ निकास",
+  "Exit right": "दायाँ निकास",
+  "Retrying route": "फिर से प्रयास"
 }

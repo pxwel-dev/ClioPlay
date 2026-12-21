@@ -41,7 +41,7 @@ static u32 overlay_model(void){
   rp_sug_kind,rp_sug_focus,rp_explore_confirm,rp_explore_focus,rp_leg,
   rp_focus_zone,rp_action_focus,rp_selected,rp_count,rp_countdown_active,
   ts_active,ts_mode,ts_focus,ts_scan_paused,lw_banner_active(hud_now_ms()),
-  pref.lane_guidance,lg_ok,lg_active.valid,lg_hud_from,lg_hud_to,(int)lg_hud_cache.valid,(int)lg_hud_cache.count,(int)lg_hud_cache.rec_mask,
+  pref.lane_guidance,pref.signs_off,pref.brief_signs,pref.passive_off,pref.advance,lg_ok,lg_active.valid,lg_hud_from,lg_hud_to,(int)lg_hud_cache.valid,(int)lg_hud_cache.count,(int)lg_hud_cache.rec_mask,
   nav_man_idx,(int)(nav_man_m/50u)};
  hash=mob_hash(hash,context,sizeof(context));
 #define OVERLAY_HASH(value) hash=mob_hash(hash,&(value),sizeof(value))
@@ -67,7 +67,7 @@ static u32 overlay_model(void){
  OVERLAY_HASH(ml_park_serial);OVERLAY_HASH(ml_stop_serial);OVERLAY_HASH(ni_favourite_serial);OVERLAY_HASH(ml_route_var_ds);
  if(sheet_page||sheet_old_page){
   OVERLAY_HASH(sheet_from_box);OVERLAY_HASH(sheet_to_box);
-  OVERLAY_HASH(menu_at);OVERLAY_HASH(focus_at);OVERLAY_HASH(bottom_at);OVERLAY_HASH(menu_interaction_at);
+  OVERLAY_HASH(menu_width_at);OVERLAY_HASH(menu_width_from);OVERLAY_HASH(menu_at);OVERLAY_HASH(focus_at);OVERLAY_HASH(bottom_at);OVERLAY_HASH(menu_interaction_at);
   OVERLAY_HASH(pref);OVERLAY_HASH(trip);OVERLAY_HASH(traffic_saving);
   if(sheet_page==P_SET_COLOURS||sheet_old_page==P_SET_COLOURS){
    OVERLAY_HASH(appearance_draft);OVERLAY_HASH(appearance_edit_mode);OVERLAY_HASH(appearance_edit_role);
@@ -124,7 +124,7 @@ static int overlay_eligible(void){
  return !(screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&traffic_offer_valid())&&
   !(hud_tween[HC_STATUS].target.box.a&&hud_tween[HC_STATUS].target.traffic_serial)&&!ni_passive_notice_live(hud_now_ms())&&
   !ni_action_live(hud_now_ms())&&!hud_inv_timed_card(&hud_tween[HC_STATUS].target)&&renderer.valid&&!renderer.pending&&!renderer.building&&renderer.theme==theme_resolved&&
-  renderer.page==screen&&route_status!=R_CALC&&
+  renderer.page==screen&&!route_throttled&&
   !boot_fade.image&&!renderer.last_fade&&!explore.frames&&(!freecam_transition_active()||renderer.camera_deferred)&&!renderer.camera_pending;
 }
 static int overlay_batch_moving_allowed(u32 now){
@@ -232,6 +232,7 @@ static u32 overlay_transition_remaining(u32 now){
   overlay_extend(now,bt_transport_press.changed,BT_PRESS_MS,&remaining);
  if(sheet_page||sheet_from_box.a){
   overlay_extend(now,menu_at,320,&remaining);
+  if(sheet_page)overlay_extend(now,menu_width_at,320,&remaining);
   overlay_extend(now,bottom_at,320,&remaining);
   overlay_extend(now,menu_interaction_at,160,&remaining);
   overlay_extend(now,focus_at,160,&remaining);

@@ -524,5 +524,21 @@
   "RCA / AUX mic": "Μικρ. RCA / AUX",
   "Car call audio": "Ήχος στο όχημα",
   "Message alerts": "Ειδοποιήσεις SMS",
-  "New message": "Νέο μήνυμα"
+  "New message": "Νέο μήνυμα",
+  "Road guidance": "Οδική καθοδήγηση",
+  "Motorway signs": "Πινακίδες οδού",
+  "Free-driving signs": "Χωρίς διαδρομή",
+  "Sign duration": "Διάρκεια",
+  "Advance warning": "Προειδοποίηση",
+  "4 seconds": "4 δευτ.",
+  "Until junction": "Μέχρι τον κόμβο",
+  "Automatic": "Αυτόματα",
+  "Short": "Σύντομη",
+  "Early": "Νωρίς",
+  "Merge": "Συγχώνευση",
+  "Keep left": "Μείνετε αριστερά",
+  "Keep right": "Μείνετε δεξιά",
+  "Exit left": "Έξοδος αριστερά",
+  "Exit right": "Έξοδος δεξιά",
+  "Retrying route": "Νέα προσπάθεια"
 }

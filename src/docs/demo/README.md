@@ -46,7 +46,7 @@ open a clip below to see it at full size.
 
 | Preview | What it shows |
 | --- | --- |
-| [Motorway signs and lane guidance](v400-navigation-lanes.gif) | Follow the M602 around Manchester in Night mode. Signs and lane arrows guide you through exits. Camera warnings take over the road-name area when needed. |
+| [Motorway signs and lane guidance](v400-navigation-lanes.gif) | Follow the calculated Fenham to Metrocentre route towards A1 junction 71. The sign counts down and the left lane is highlighted. |
 | [Send a trip from your phone](v300-clioplay-link.gif) | Pair with the Connect QR, send a multi-stop trip, then use **Car → Sync from Car** to bring saved places and driving history back to the phone. |
 | [Compare routes and manage stops](v400-route-preview.gif) | Open **MAP** on a three-stop trip in Manchester, compare routes, open the itinerary and try **Avoid motorways**. |
 | [Bluetooth music and steering-wheel controls](bluetooth.gif) | The status bar shows the song and artist, playback position and controls. |

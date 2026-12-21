@@ -524,5 +524,21 @@
   "RCA / AUX mic": "RCA 마이크",
   "Car call audio": "차량 통화 오디오",
   "Message alerts": "메시지 알림",
-  "New message": "새 메시지"
+  "New message": "새 메시지",
+  "Road guidance": "도로 안내",
+  "Motorway signs": "고속도로 표지판",
+  "Free-driving signs": "경로 없이 표시",
+  "Sign duration": "표시 시간",
+  "Advance warning": "사전 안내",
+  "4 seconds": "4초",
+  "Until junction": "분기점까지",
+  "Automatic": "자동",
+  "Short": "짧게",
+  "Early": "일찍",
+  "Merge": "합류",
+  "Keep left": "왼쪽 유지",
+  "Keep right": "오른쪽 유지",
+  "Exit left": "왼쪽 출구",
+  "Exit right": "오른쪽 출구",
+  "Retrying route": "경로 재시도 중"
 }

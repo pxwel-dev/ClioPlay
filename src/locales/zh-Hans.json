@@ -524,5 +524,21 @@
   "RCA / AUX mic": "RCA 麦克风",
   "Car call audio": "车载通话音频",
   "Message alerts": "消息提醒",
-  "New message": "新消息"
+  "New message": "新消息",
+  "Road guidance": "道路引导",
+  "Motorway signs": "高速公路标志",
+  "Free-driving signs": "自由驾驶标志",
+  "Sign duration": "显示时长",
+  "Advance warning": "提前提示",
+  "4 seconds": "4 秒",
+  "Until junction": "直到路口",
+  "Automatic": "自动",
+  "Short": "短",
+  "Early": "提前",
+  "Merge": "汇入",
+  "Keep left": "靠左行驶",
+  "Keep right": "靠右行驶",
+  "Exit left": "左侧出口",
+  "Exit right": "右侧出口",
+  "Retrying route": "重新尝试路线"
 }

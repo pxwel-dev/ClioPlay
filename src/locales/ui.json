@@ -132,7 +132,10 @@
       "Zoom manuel",
       "Zoom manual"
     ],
-    "Reverse knob": ["Inverser la molette", "Invertir rueda"],
+    "Reverse knob": [
+      "Inverser la molette",
+      "Invertir rueda"
+    ],
     "Auto zoom": [
       "Zoom auto",
       "Zoom auto"
@@ -2105,7 +2108,10 @@
       "Couleurs du HUD",
       "Colores del HUD"
     ],
-    "RCA / AUX mic": ["Micro RCA / AUX", "Mic. RCA / AUX"],
+    "RCA / AUX mic": [
+      "Micro RCA / AUX",
+      "Mic. RCA / AUX"
+    ],
     "Car call audio": [
       "Audio voiture",
       "Audio del coche"
@@ -2117,6 +2123,70 @@
     "New message": [
       "Nouveau message",
       "Nuevo mensaje"
+    ],
+    "Road guidance": [
+      "Guidage routier",
+      "Guía vial"
+    ],
+    "Motorway signs": [
+      "Panneaux autoroute",
+      "Señales de autopista"
+    ],
+    "Free-driving signs": [
+      "Hors itinéraire",
+      "Sin ruta"
+    ],
+    "Sign duration": [
+      "Affichage",
+      "Duración"
+    ],
+    "Advance warning": [
+      "Préavis",
+      "Antelación"
+    ],
+    "4 seconds": [
+      "4 secondes",
+      "4 segundos"
+    ],
+    "Until junction": [
+      "Jusqu’à la sortie",
+      "Hasta el cruce"
+    ],
+    "Automatic": [
+      "Automatique",
+      "Automática"
+    ],
+    "Short": [
+      "Court",
+      "Corta"
+    ],
+    "Early": [
+      "Anticipé",
+      "Temprana"
+    ],
+    "Merge": [
+      "Insertion",
+      "Incorpórate"
+    ],
+    "Keep left": [
+      "Serrez à gauche",
+      "Mantén la izquierda"
+    ],
+    "Keep right": [
+      "Serrez à droite",
+      "Mantén la derecha"
+    ],
+    "Exit left": [
+      "Sortie à gauche",
+      "Salida izquierda"
+    ],
+    "Exit right": [
+      "Sortie à droite",
+      "Salida derecha"
+    ],
+    "Retrying route": [
+      "Nouvel essai",
+      "Reintentando ruta"
     ]
   },
   "language_names": {

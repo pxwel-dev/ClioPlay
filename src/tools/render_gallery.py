@@ -347,13 +347,10 @@ V300_PHONE_LINK_EVENTS = (
 V300_PHONE_LINK_SAMPLES = sorted({0,10600} | {at+step for at,_ in V300_PHONE_LINK_EVENTS for step in TWEEN_STEPS}
                                  | {at+step for at in (4600,7400) for step in EXPLORE_SAMPLES})
 
-V400_NAV_LANES_EVENTS = (
-    (1800, 'preview_v400_set_sign_primary();render_background_dirty=1;'),
-    (3600, 'show_camera(1,0);camera_current.speed=70;camera_distance=140;render_background_dirty=1;'),
-    (5400, 'camera_clear();preview_v400_set_sign_night();render_background_dirty=1;'),
-    (9450, 'render_background_dirty=1;'),
-)
-V400_NAV_LANES_SAMPLES = sorted({0} | {at+step for at,_ in V400_NAV_LANES_EVENTS for step in TWEEN_STEPS} | {10600})
+V400_NAV_LANES_EVENTS = tuple(
+    (t, f'preview_a1_approach({distance});') for t,distance in
+    [(1400,1050),(2700,850),(4000,675),(5300,520),(6600,350),(7900,220),(9200,110),(10200,45)])
+V400_NAV_LANES_SAMPLES = sorted({0} | {at+step for at,_ in V400_NAV_LANES_EVENTS for step in TWEEN_STEPS} | {10800})
 
 V400_ROUTE_PREVIEW_EVENTS = (
     (450, 'key_handle(K_MAP);assert(rp_active&&rp_mode==RP_MODE_ROUTE&&freecam_anim_mode==FC_ANIM_FRAME_ROUTE&&rp_count>=3);'),
@@ -848,7 +845,7 @@ def modern_menus():
     motion(
         'Version 4.0',
         'preview-v400-nav-lanes',
-        'Frosted-glass country-tinted signboards in the bottom-centre road slot, lane guidance, speed camera takeover & inset turn chevrons',
+        'A1 junction 71 approach with route-derived signboard and lane guidance',
         'preview_v400_nav_lanes_seed();settle();',
         V400_NAV_LANES_EVENTS,
         V400_NAV_LANES_SAMPLES
@@ -2478,24 +2475,21 @@ struct DemoV400Hwy {
 static struct DemoV400Hwy demo_v400_hwy;
 static void demo_v400_hwy_restore(void){
  if(!demo_v400_hwy.ready){
-  /* Real Greater Manchester motorway: M602 approaching J2 Eccles / MediaCityUK. */
   route_cancel();trip_plan_reset();rp_close();pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;
-  gps.lat=track_lat=5349500;gps.lon=track_lon=-237500;gps.fix=1;track_valid=display_course_valid=1;
+  gps.lat=track_lat=5498500;gps.lon=track_lon=-166900;gps.fix=1;track_valid=1;gps.mph10=0;
   region_resolve(gps.lat,gps.lon);
-  memzero(&trip,sizeof(trip));trip.active=1;trip.count=1;trip.active_idx=0;
-  trip.target[0].lat=5347220;trip.target[0].lon=-229900;copystr(trip.target[0].name,sizeof(trip.target[0].name),"MediaCityUK");
-  assert(route_start(5347220,-229900));
+  memzero(&trip,sizeof(trip));trip.active=1;trip.count=1;
+  trip.target[0].lat=5495680;trip.target[0].lon=-167400;copystr(trip.target[0].name,sizeof(trip.target[0].name),"Metrocentre");
+  assert(route_start(5495680,-167400));
   u32 dl=s_now_ms()+15000u;
   while(route_status==R_CALC&&time_before_u32(s_now_ms(),dl))route_service_until(s_now_ms()+15u);
-  assert(route_status==R_READY&&route_n>20);
-  int best=route_n/2;
+  assert(route_status==R_READY&&route_n>20&&lg_ok);
+  int best=-1;
   for(int i=4;i+4<route_n;i++){
-   if(route_seg_arc[i]==ROUTE_NOARC)continue;
-   struct CprBase b;
-   if(!route_read_base(route_seg_arc[i],&b)||b.cls!=1)continue;
-   route_head=i;nav_maneuver_find();
-   if(nav_man_m>=220u&&nav_man_m<=400u){best=i;break;}
+   route_head=i;nav_maneuver_find();lg_update_active();
+   if(nav_fork==FORK_EXIT&&streq(lg_active.exit_ref,"71")&&lg_active.lane_count==3){best=i;break;}
   }
+  assert(best>=0);
   int nxt=best+3<route_n?best+3:route_n-1;
   int c=nav_heading10(route_lat[best],route_lon[best],route_lat[nxt],route_lon[nxt]);
   demo_v400_hwy.ready=1;demo_v400_hwy.n=route_n;demo_v400_hwy.region=atlas_route_region;
@@ -2505,21 +2499,22 @@ static void demo_v400_hwy_restore(void){
   memcpy(demo_v400_hwy.node,route_node,sizeof(demo_v400_hwy.node));memcpy(demo_v400_hwy.arc,route_seg_arc,sizeof(demo_v400_hwy.arc));
   memcpy(demo_v400_hwy.phys,route_seg_phys,sizeof(demo_v400_hwy.phys));memcpy(demo_v400_hwy.seg_m,route_seg_m,sizeof(demo_v400_hwy.seg_m));
   memcpy(demo_v400_hwy.seg_cost,route_seg_cost,sizeof(demo_v400_hwy.seg_cost));
-  demo_v400_hwy.dest_lat=5347220;demo_v400_hwy.dest_lon=-229900;
-  copystr(demo_v400_hwy.dest_name,sizeof(demo_v400_hwy.dest_name),"MediaCityUK");
-  copystr(demo_v400_hwy.street,sizeof(demo_v400_hwy.street),"M602");
-  demo_v400_hwy.speed_limit=70;demo_v400_hwy.mph10=640;demo_v400_hwy.zoom=7;
+  demo_v400_hwy.dest_lat=5495680;demo_v400_hwy.dest_lon=-167400;
+  copystr(demo_v400_hwy.dest_name,sizeof(demo_v400_hwy.dest_name),"Metrocentre");
+  copystr(demo_v400_hwy.street,sizeof(demo_v400_hwy.street),"A1");
+  demo_v400_hwy.speed_limit=0;demo_v400_hwy.mph10=470;demo_v400_hwy.zoom=7;
  }
  const struct DemoV400Hwy*h=&demo_v400_hwy;
  if(atlas_ready&&h->region>=0)assert(atlas_open_route(h->region));
  atlas_active=0;atlas_future_m=atlas_future_cost=0;
- route_n=h->n;route_head=h->head;
+ route_n=h->n;route_head=0;
  route_result_m=h->m;route_result_cost=h->cost;
  route_status=R_READY;
  memcpy(route_lat,h->lat,sizeof(route_lat));memcpy(route_lon,h->lon,sizeof(route_lon));
  memcpy(route_node,h->node,sizeof(route_node));memcpy(route_seg_arc,h->arc,sizeof(route_seg_arc));
  memcpy(route_seg_phys,h->phys,sizeof(route_seg_phys));memcpy(route_seg_m,h->seg_m,sizeof(route_seg_m));
  memcpy(route_seg_cost,h->seg_cost,sizeof(route_seg_cost));
+ nav_maneuver_reset();route_trim_prefix(h->head);
  trip_plan_reset();
  memzero(&trip,sizeof(trip));trip.active=1;trip.paused=0;trip.count=1;trip.active_idx=0;
  trip.target[0].lat=route_target_lat=h->dest_lat;trip.target[0].lon=route_target_lon=h->dest_lon;
@@ -2537,43 +2532,20 @@ static void demo_v400_hwy_restore(void){
  update_visual_snap(h->zoom,1);
  render_background_dirty=1;
 }
-static void preview_v400_set_sign_mway(void){
- struct LgRecord rec;memzero(&rec,sizeof(rec));
- rec.flags=LG_FLAG_LANES|LG_FLAG_SIGN;rec.tier=LG_TIER_MWAY;rec.symbols=LG_SYM_AIRPORT;
- rec.lane_count=4;
- rec.lanes[0]=LG_LANE_THRU;rec.lanes[1]=LG_LANE_THRU;
- rec.lanes[2]=LG_LANE_THRU|LG_LANE_SRIGHT;rec.lanes[3]=LG_LANE_SRIGHT;
- copystr(rec.exit_ref,sizeof(rec.exit_ref),"J12");
- copystr(rec.shield_ref,sizeof(rec.shield_ref),"M60");
- copystr(rec.dest,sizeof(rec.dest),"Manchester / Salford");
- lg_set_test_record(&rec,LG_LANE_SRIGHT);
-}
-static void preview_v400_set_sign_primary(void){
- struct LgRecord rec;memzero(&rec,sizeof(rec));
- rec.flags=LG_FLAG_LANES|LG_FLAG_SIGN;rec.tier=LG_TIER_PRIMARY;rec.symbols=0;
- rec.lane_count=3;
- rec.lanes[0]=LG_LANE_SLEFT;rec.lanes[1]=LG_LANE_THRU;rec.lanes[2]=LG_LANE_RIGHT;
- copystr(rec.exit_ref,sizeof(rec.exit_ref),"J2");
- copystr(rec.shield_ref,sizeof(rec.shield_ref),"A57(M)");
- copystr(rec.dest,sizeof(rec.dest),"Salford / Eccles");
- lg_set_test_record(&rec,LG_LANE_SLEFT);
-}
-static void preview_v400_set_sign_night(void){
- struct LgRecord rec;memzero(&rec,sizeof(rec));
- rec.flags=LG_FLAG_LANES|LG_FLAG_SIGN;rec.tier=LG_TIER_MWAY;rec.symbols=LG_SYM_SERVICES;
- rec.lane_count=4;
- rec.lanes[0]=LG_LANE_THRU;rec.lanes[1]=LG_LANE_THRU;
- rec.lanes[2]=LG_LANE_SRIGHT;rec.lanes[3]=LG_LANE_RIGHT;
- copystr(rec.exit_ref,sizeof(rec.exit_ref),"J2");
- copystr(rec.shield_ref,sizeof(rec.shield_ref),"M602");
- copystr(rec.dest,sizeof(rec.dest),"MediaCityUK / Trafford");
- lg_set_test_record(&rec,LG_LANE_SRIGHT);
+static void preview_a1_approach(int metres){
+ int end=nav_man_idx;
+ while(route_head+1<end&&nav_man_m>(u32)metres){
+  route_trim_prefix(route_head+1);
+ }
+ assert(nav_man_idx==end&&nav_fork==FORK_EXIT);
+ gps.lat=track_lat=route_lat[route_head];gps.lon=track_lon=route_lon[route_head];
+ gps.course=track_course=display_course=nav_heading10(gps.lat,gps.lon,route_lat[route_head+1],route_lon[route_head+1]);
+ update_smooth_track();update_visual_snap(7,1);render_background_dirty=1;
 }
 static void preview_v400_nav_lanes_seed(void){
+ pref.lane_guidance=1;pref.signs_off=pref.brief_signs=pref.advance=0;
  demo_v400_hwy_restore();
  pref.theme=gallery_night?THEME_NIGHT:THEME_DAY;refresh_theme();
- pref.lane_guidance=1;
- preview_v400_set_sign_mway();
  screen=SCR_MAP;render_background_dirty=1;
 }
 static int demo_v400_rp_n, demo_v400_rp_region, demo_v400_rp_alt_n;

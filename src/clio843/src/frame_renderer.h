@@ -242,10 +242,11 @@ static int render_transition_active(u32 now){
  }
  return 0;
 }
+static int route_throttled;
 static int render_animation_active(u32 now){
  if(render_transition_active(now)||
     (screen==SCR_MAP&&(hud_inv_timed_card(&hud_tween[HC_STATUS].target)||ni_action_live(now)||ni_action_presented))||
-    (rp_active&&rp_countdown_active)||
+    ((rp_active&&rp_countdown_active)||rp_loading())||
     (ts_active&&(ts_mode==1||ts_mode==2))||
     (screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&bt_control_mode&&bt_controls_available()&&hud_playback.valid&&(hud_playback.playing||now-hud_playback.at<320u))||
     (screen==SCR_MAP&&hud_camera_bar.valid&&now-hud_camera_bar.at<320u))return 1;
@@ -263,6 +264,16 @@ static void render_prepare(u32 now){
  if(menu_pending)renderer.model_pending=1;
 }
 #include "overlay_frames.h"
+/* Only finite page and camera transitions gate route work. Live clocks,
+ * progress bars, audio and warnings must never starve a search. */
+static int route_transition_pending(u32 now){
+ if(!renderer.initialized||!((rp_active&&(rp_mode==RP_MODE_ROUTE||trip_need_route))||rp_exit.active||route_exit_wait||
+    trip_start_calculating||trip_manual_preview))return 0;
+ return rp_overlay_animating(now)||menu_animating(now)||overlay.batch_count||
+        renderer.camera_deferred||renderer.camera_pending||explore.frames||
+        freecam_transition_active();
+}
+
 
 static int render_hud_animating_finite(u32 now){
  if(overlay.batch_count)return 1;
@@ -411,7 +422,7 @@ static void render_runtime_reset(u32 now){
  memzero(&renderer,sizeof(renderer));memzero(&render_stats,sizeof(render_stats));
  frame_fb_ready=0;
  hud_glass_background_changed();popup_reset();
- renderer.initialized=1;renderer.page=-1;renderer.theme=-1;renderer.map_at=now;renderer.ui.next=now;
+ route_throttled=route_status==R_CALC;route_exit_wait=0;renderer.initialized=1;renderer.page=-1;renderer.theme=-1;renderer.map_at=now;renderer.ui.next=now;
  renderer.hud_input_serial=overlay_input_serial;renderer.hud_rp_serial=rp_serial;renderer.last_freecam=freecam;
  renderer.last_route=route_status;renderer.map_period=route_status==R_CALC?FRAME_CALC_MAP_MS:FRAME_MAP_MS;
  renderer.ui_period=frame_ui_period(route_status==R_CALC);renderer.present_at=now-FRAME_MAP_MS;render_background_dirty=1;render_fb=&display_fb;
@@ -457,12 +468,14 @@ static void render_screen_return(u32 now){
 static void render_runtime_step(u32 now,int model_changed){
  if(!renderer.initialized)render_runtime_reset(now);
  render_screen_return(now);
- int calculating=route_status==R_CALC;
+ int transitioning=route_transition_pending(now);
+ if(!transitioning)route_exit_wait=0;
+ int calculating=route_status==R_CALC&&!transitioning;
  int route_changed=renderer.last_route!=route_status;
- if(calculating!=(renderer.last_route==R_CALC)){
+ if(calculating!=route_throttled||route_changed){
   renderer.ui.next=now;renderer.model_pending=1;
  }
- renderer.last_route=route_status;
+ route_throttled=calculating;renderer.last_route=route_status;
  renderer.ui_period=frame_ui_period(calculating);
  int input_changed=renderer.hud_input_serial!=overlay_input_serial||renderer.hud_rp_serial!=rp_serial||
   menu_pending||renderer.last_freecam!=freecam;
@@ -604,7 +617,7 @@ static void render_runtime_step(u32 now,int model_changed){
  }
 }
 static u32 render_runtime_deadline(u32 now){
- if(route_status==R_CALC)return renderer.ui.next;
+ if(route_status==R_CALC&&route_throttled)return renderer.ui.next;
  if(explore_preparing()||(overlay.batch_count&&overlay.built<overlay.batch_count)||
     overlay_batch_pending(now)||overlay_has_work(now)||
     (!overlay.batch_count&&renderer.camera_deferred&&!render_hud_animating_finite(now)))return now;

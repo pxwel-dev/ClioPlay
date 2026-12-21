@@ -524,5 +524,21 @@
   "RCA / AUX mic": "RCA マイク",
   "Car call audio": "車内通話音声",
   "Message alerts": "メッセージ通知",
-  "New message": "新着メッセージ"
+  "New message": "新着メッセージ",
+  "Road guidance": "道路案内",
+  "Motorway signs": "高速道路標識",
+  "Free-driving signs": "ルートなしの標識",
+  "Sign duration": "表示時間",
+  "Advance warning": "事前案内",
+  "4 seconds": "4秒",
+  "Until junction": "分岐まで",
+  "Automatic": "自動",
+  "Short": "短い",
+  "Early": "早め",
+  "Merge": "合流",
+  "Keep left": "左方向",
+  "Keep right": "右方向",
+  "Exit left": "左出口",
+  "Exit right": "右出口",
+  "Retrying route": "ルート再検索中"
 }

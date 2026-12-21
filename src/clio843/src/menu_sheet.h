@@ -1,22 +1,24 @@
 /* Animated map-based menu sheet. All mutations use the canonical persisted
  * trip, saved-place, coordinate and Bluetooth models below. */
 enum {P_CLOSED,P_HOME,P_SETTINGS,P_PLACES,P_NEARBY,P_NEARBY_LIST,P_PLACE,
- P_NAME,P_COORD,P_REVIEW,P_LANG,P_PHONE,P_PHONE_ACTIONS,P_PAIR,P_CONFIRM,P_SOURCE,P_SET_DISPLAY,P_SET_HUD,P_SET_NAV,P_SET_HISTORY,P_SET_SYSTEM,P_SET_COLOURS,P_SET_THEMES,P_SET_MAP,
+ P_NAME,P_COORD,P_REVIEW,P_LANG,P_PHONE,P_PHONE_ACTIONS,P_PAIR,P_CONFIRM,P_SOURCE,P_SET_DISPLAY,P_SET_HUD,P_SET_NAV,P_SET_HISTORY,P_SET_SYSTEM,P_SET_COLOURS,P_SET_THEMES,P_SET_MAP,P_GUIDANCE,
  P_TELEPHONE,P_DIRECTORY,P_CALL_LOG,P_SPEED_DIAL,P_PHONE_ENTRY};
 static int phone_page(int p){return p>=P_TELEPHONE&&p<=P_PHONE_ENTRY;}
 static int phone_menu_count(int p);
+enum {LG_OPEN=130,LG_SIGNS,LG_FREE,LG_DURATION,LG_ADVANCE};
 /* Settings IDs remain stable; categories only control navigation and presentation. */
 static const struct {const char*title;int count,rows[10];} settings_groups[]={
- {"Display",9,{DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,1,17,18,8,9}}, {"Personalisation",6,{26,10,11,AP_EDIT_COLOURS,MAP_OPEN,AP_SAVED_THEMES}}, {"Navigation",7,{2,4,16,19,20,21,23}},
+ {"Display",9,{DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,1,17,18,8,9}}, {"Personalisation",6,{26,10,11,AP_EDIT_COLOURS,MAP_OPEN,AP_SAVED_THEMES}}, {"Navigation",7,{2,4,16,19,20,21,LG_OPEN}},
  {"Intelligent Navigation",8,{12,NI_SET_MODE,13,14,NI_SET_DEST,NI_SET_TRAFFIC,NI_SET_USUAL,15}}, {"System",8,{7,22,5,24,25,6,DATE_OFFSET_ROW,3}},
  {"HUD Colours",7,{27,28,29,30,31,AP_RESET_PALETTE,AP_KEEP_COLOURS}},
  {"Saved themes",4,{AP_SLOT,AP_SLOT_SAVE,AP_SLOT_LOAD,AP_SLOT_DELETE}},
- {"Map colours",8,{MAP_STYLE,MAP_PERIOD,MAP_ELEMENT,MAP_RED,MAP_GREEN,MAP_BLUE,MAP_RESET,MAP_KEEP}}
+ {"Map colours",8,{MAP_STYLE,MAP_PERIOD,MAP_ELEMENT,MAP_RED,MAP_GREEN,MAP_BLUE,MAP_RESET,MAP_KEEP}},
+ {"Road guidance",5,{LG_SIGNS,23,LG_FREE,LG_DURATION,LG_ADVANCE}}
 };
 enum {SETTINGS_GROUP_COUNT=P_SET_SYSTEM-P_SET_DISPLAY+1};
 static int settings_has_bt(void){return hw_bluetooth_enabled!=0;}
 static int settings_first_group(void){return settings_has_bt()?2:0;}
-static int settings_group(int p){return p>=P_SET_DISPLAY&&p<=P_SET_MAP?p-P_SET_DISPLAY:-1;}
+static int settings_group(int p){return p>=P_SET_DISPLAY&&p<=P_GUIDANCE?p-P_SET_DISPLAY:-1;}
 static int settings_row(int p,int focus){int g=settings_group(p);return g>=0&&focus>=0&&focus<settings_groups[g].count?settings_groups[g].rows[focus]:-1;}
 static int sheet_page,sheet_focus,sheet_old_page,sheet_old_focus,sheet_stack_page[12],sheet_stack_focus[12],sheet_depth;
 static int places_tab,place_index,place_from_nearby,flow_action,language_keyboard,trip_tab_focus[3];
@@ -96,7 +98,10 @@ static int phone_height(int page,int room){
  while(count>1&&top+7+count*pitch>room)count--;
  return top+7+count*pitch;
 }
-static struct HudBox menu_box_at_top(int p,int top){
+static int menu_text_width(int page,int original);
+static u32 menu_width_at;
+static int menu_width_from;
+static struct HudBox menu_geometry(int p,int top,int cached_width){
  int bottom=menu_bottom(p),w=280,h=154;
  top=menu_fit_top(p,top);
  if(p==P_PLACES||p==P_NEARBY||p==P_NEARBY_LIST){w=456;h=220;}
@@ -119,11 +124,13 @@ static struct HudBox menu_box_at_top(int p,int top){
   if(confirm_kind==6||confirm_kind==7){w=312;h=96;}
  }
  if(p==P_SOURCE){w=356;h=174;}
+ w=cached_width?cached_width:menu_text_width(p,w);
  if(h>bottom-top)h=bottom-top;
  int y=p==P_CONFIRM?MENU_TOP+(bottom-MENU_TOP-h)/2:top+(bottom-top-h)/2;
  if(y<top)y=top;
  return (struct HudBox){(W-w)/2,y,w,h,p?256:0};
 }
+static struct HudBox menu_box_at_top(int p,int top){return menu_geometry(p,top,0);}
 static struct HudBox menu_box(int p){
  return menu_box_at_top(p,menu_top(hud_tween[HC_STATUS].target.box,hud_tween[HC_CLOCK].target.box));
 }
@@ -131,8 +138,11 @@ static struct HudBox menu_pose(u32 now){
  /* The sheet follows the pill's actual frame, including prepared frames.
   * Geometry never resets the independent page/content transition. */
  int top=menu_top(hud_status_pose(now),hud_pose(&hud_tween[HC_CLOCK],now));
- struct HudBox to=sheet_page?menu_box_at_top(sheet_page,top):sheet_to_box;
+ struct HudBox to=sheet_page?menu_geometry(sheet_page,top,sheet_to_box.w):sheet_to_box;
  struct HudBox b=popup_lerp_box(sheet_from_box,to,frame_ease(now-menu_at,320));
+ if(sheet_page&&menu_width_at!=menu_at){
+  b.w=hud_lerp(menu_width_from,to.w,frame_ease(now-menu_width_at,320));b.x=(W-b.w)/2;
+ }
  top=menu_fit_top(sheet_page,top);
  if(b.a&&b.y<top){
   b.h-=top-b.y;b.y=top;
@@ -144,7 +154,7 @@ static void menu_change(int next,int selected,u32 now){
  sheet_from_box=menu_pose(now);sheet_old_page=sheet_page;sheet_old_focus=sheet_focus;sheet_old_tab=places_tab;
  bottom_from=bottom_pose(now);bottom_to=compact_page(next)?256:0;bottom_at=now;
  if(sheet_page==P_PLACES)trip_tab_focus[places_tab]=sheet_focus;if(sheet_page==P_NEARBY&&!places_picker)trip_tab_focus[2]=sheet_focus;
- sheet_page=next;sheet_focus=selected;sheet_to_box=menu_box(next);menu_at=focus_at=menu_interaction_at=now;screen=menu_screen(next);
+ sheet_page=next;sheet_focus=selected;sheet_to_box=menu_box(next);menu_width_at=menu_at=focus_at=menu_interaction_at=now;screen=menu_screen(next);
  if(next==P_PLACES){place_from_nearby=0;int count=places_tab?nfaves:nrecents;if(sheet_focus>=count)sheet_focus=count?count-1:0;}
  if(next==P_NEARBY_LIST){if(sheet_focus>=nearby_count)sheet_focus=nearby_count?nearby_count-1:0;}
  if(next==P_HOME||next==P_CLOSED){places_picker=review_from_place=place_from_nearby=0;flow_action=DEST_PICK_NONE;}
@@ -225,12 +235,15 @@ static void menu_pair(u32 now){
 }
 /* One authoritative OK policy for all visible settings. Keep legacy IDs stable.
  * The same action drives the key handler and the contextual footer. */
-enum {SET_OK_NONE,SET_OK_TOGGLE,SET_OK_NEXT,SET_OK_CLOCK,SET_OK_TIME,
+enum {SET_OK_NONE,SET_OK_GUIDANCE,SET_OK_TOGGLE,SET_OK_NEXT,SET_OK_CLOCK,SET_OK_TIME,
  SET_OK_CONTRAST,SET_OK_SLEEP,SET_OK_DATE,SET_OK_LANGUAGE,SET_OK_COLOURS,
  SET_OK_THEMES,SET_OK_SLOT,SET_OK_SAVE,SET_OK_LOAD,SET_OK_DELETE,
  SET_OK_MAP,SET_OK_RESET,SET_OK_KEEP,SET_OK_CLEAR,SET_OK_INCREASE};
 static int settings_ok_action(int row){
  switch(row){
+ case LG_OPEN:return SET_OK_GUIDANCE;
+ case LG_SIGNS:case LG_FREE:case LG_DURATION:return SET_OK_TOGGLE;
+ case LG_ADVANCE:return SET_OK_NEXT;
  case 3:case 6:case 10:case 11:case 12:case 13:case 14:case 17:case 18:
  case 19:case 20:case 21:case 22:case 23:case 24:case 27:
  case NI_SET_DEST:case NI_SET_TRAFFIC:case NI_SET_USUAL:return SET_OK_TOGGLE;
@@ -270,7 +283,7 @@ static const char*settings_ok_hint(int row){
  case SET_OK_SLEEP:return ui_tr("Next preset");
  case SET_OK_DATE:return ui_tr(pref.date_offset_days?"Clear date offset":"Fix GPS rollover");
  case SET_OK_LANGUAGE:return ui_tr("Choose language");
- case SET_OK_MAP:case SET_OK_COLOURS:case SET_OK_THEMES:return ui_tr("Open");
+ case SET_OK_GUIDANCE:case SET_OK_MAP:case SET_OK_COLOURS:case SET_OK_THEMES:return ui_tr("Open");
  case SET_OK_SLOT:return ui_tr("Next option");
  case SET_OK_SAVE:return ui_tr("Save palette");
  case SET_OK_LOAD:return ui_tr("Load theme");
@@ -295,6 +308,14 @@ static void setting_adjust(int code,u32 now){
  (void)now;int row=settings_row(sheet_page,sheet_focus);if(sheet_page==P_SET_MAP){
   if(row>=MAP_STYLE&&row<=MAP_BLUE)mp_adjust(row,code);
   return;
+ }
+ if(row>=LG_OPEN&&row<=LG_ADVANCE){
+  if(row==LG_OPEN)return;
+  if(row==LG_SIGNS)pref.signs_off=!pref.signs_off;
+  if(row==LG_FREE)pref.passive_off=!pref.passive_off;
+  if(row==LG_DURATION)pref.brief_signs=!pref.brief_signs;
+  if(row==LG_ADVANCE)pref.advance=(pref.advance+(code==K_LEFT?2:1))%3;
+  prefs_mark_dirty();render_background_dirty=1;return;
  }
  if(row==MAP_OPEN){
   if(gps.mph10>=50){notice_fail(ui_tr("Park to edit colours"));return;}
@@ -412,6 +433,7 @@ static void menu_key(int code,u32 now){
  if(settings_group(sheet_page)>=0){
   int row=settings_row(sheet_page,sheet_focus);
   switch(settings_ok_action(row)){
+  case SET_OK_GUIDANCE:menu_push(P_GUIDANCE,0,now);break;
   case SET_OK_LANGUAGE:language_keyboard=0;menu_push(P_LANG,pref.language,now);break;
   case SET_OK_THEMES:menu_push(P_SET_THEMES,0,now);break;
   case SET_OK_SLOT:appearance_slot_move(K_RIGHT);break;
@@ -630,7 +652,9 @@ static void row_selection(struct HudBox b,int y,int index,int selected,int opaci
 static void row_text(struct HudBox b,int y,int index,int selected,const char*name,const char*value,int opacity,int face,int height){
  int pitch=height+((sheet_page==P_PLACES||sheet_page==P_NEARBY_LIST||sheet_page==P_LANG||sheet_page==P_REVIEW)?1:2);
  row_selection(b,y-2,index,selected,opacity,height,pitch);
- hud_ink_alpha=opacity;pair_text(b,y-2,height,face,name,value,index==selected?C_ACTIVE_TEXT:C_WHITE,index==selected?C_ACTIVE_TEXT:C_MUTED);
+ hud_ink_alpha=opacity;
+ struct RowPair pair=pair_layout_inset(b,face,name,value,0,20);
+ pair_draw(&pair,y-2,height,face,index==selected?C_ACTIVE_TEXT:C_WHITE,index==selected?C_ACTIVE_TEXT:C_MUTED,1,1);
 }
 static void trip_header(struct HudBox b,int p,int opacity){
  hud_ink_alpha=opacity;title_draw(b,"Trip");
@@ -807,6 +831,18 @@ static void menu_appearance_sample(struct HudBox b,const struct Appearance *prof
  box_text(dock_x+tab,clock_y,tab,18,0,ui_tr("Options"),c[AP_FOCUS_TEXT]);
  box_text(dock_x+2*tab,clock_y,dock_w-2*tab,18,0,ui_tr("More"),c[AP_ACCENT]);
 }
+static int menu_options(int p,const char**options){
+ int count=0;
+ if(p==P_SOURCE){options[0]="Recents";options[1]="Favourites";options[2]="Nearby";options[3]="Coordinates";count=4;}
+ if(p==P_HOME){options[0]="Trip";options[1]=hw_bluetooth_enabled?"Bluetooth":"Settings";
+  if(hw_bluetooth_enabled)options[2]="Settings";
+  count=hw_bluetooth_enabled?3:2;}
+ if(p==P_PLACE){options[0]="Route as new";options[1]="Add as stop";options[2]=(!place_from_nearby&&places_tab)?"Rename":"Save favourite";options[3]="Remove favourite";count=(!place_from_nearby&&places_tab)?4:3;}
+ if(p==P_PHONE_ACTIONS){int index=menu_phone_index();if(index<0)return 0;options[0]=btdev[index].connected?"Disconnect":"Connect";options[1]="Forget";count=2;}
+ return count;
+}
+static void phone_row_text(int page,int i,char num[96],const char**name,const char**val);
+#include "menu_width.h"
 static void settings_content(int page,struct HudBox b,int selected,int opacity,u32 now){
  (void)now;hud_ink_alpha=opacity;int group=settings_group(page),count=menu_count(page);
  title_draw(b,group<0?"Settings":settings_groups[group].title);
@@ -817,69 +853,19 @@ static void settings_content(int page,struct HudBox b,int selected,int opacity,u
   int y=rows.top+focus*pitch-rows.offset,active=focus==selected;
   int alpha=menu_row_opacity(rows,y,pitch,opacity);
   if(!alpha)continue;
-  if(group<0){
-   const char*lbl=settings_has_bt()&&focus==1?ui_tr("Phone"):(settings_has_bt()&&focus==0)?ui_tr("Bluetooth"):ui_tr(settings_groups[focus-settings_first_group()].title);
-   row_text(b,y+2,focus,selected,lbl,"",alpha,1,pitch-2);continue;
-  }
-  y+=2;
   int i=settings_row(page,focus),row_h=pitch-2;
-  if(i==MAP_OPEN){
-   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
-   struct RowPair pair=pair_layout_inset(b,1,ui_tr("Map colours"),ui_tr(mp_styles[appearance.map.mode]),1,18);
-   pair_draw(&pair,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,1,1);
-   continue;
-  }
-  if(map_edit){
-   char value[96];const char*name=ui_tr(mp_fields[i-MAP_STYLE]);
-   const char*v=mp_value(i,value);
-   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
-   struct RowPair pair=pair_layout_inset(b,1,name,v,i<=MAP_BLUE,18);
-   pair_draw(&pair,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,1,1);
-   continue;
-  }
+  const char*name,*v="";char buf[96]={0};
+  if(group<0)name=menu_group_label(focus);
+  else v=menu_setting_text(i,&name,buf);
+  int adjust=i!=15&&i!=MAP_KEEP&&i!=MAP_RESET;
+  int left=1,right=1;
   if(display_calibration_row(i)){
-   char value[96];const char*v=display_calibration_value(i,value);
-   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
-   struct RowPair p=pair_layout(b,1,display_calibration_label(i),v,1);
-   int level=display_calibration_level(i);
-   pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,level>display_calibration_min(i),level<100);
-   continue;
-  }
-  if(i>=NI_SET_MODE&&i<=NI_SET_USUAL){
-   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
-   struct RowPair p=pair_layout(b,1,ni_setting_name(i),ni_setting_value(i),1);
-   pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,1,1);
-   continue;
-  }
-  if(i==AP_SLOT){
-   char slot[96];appearance_slot_value(slot,appearance_slot);
-   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
-   struct RowPair p=pair_layout(b,1,ui_tr("Saved theme"),slot,1);
-   pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,1,1);
-   continue;
-  }
-  if(i==AP_SAVED_THEMES||i==AP_SLOT_SAVE||i==AP_SLOT_LOAD||i==AP_SLOT_DELETE){
-   const char *action=i==AP_SAVED_THEMES?"Saved themes":i==AP_SLOT_SAVE?"Save palette":i==AP_SLOT_LOAD?"Load theme":"Delete";
-   row_text(b,y+2,focus,selected,ui_tr(action),"",alpha,1,row_h);
-   continue;
-  }
-  if(i==DATE_OFFSET_ROW){
-   char value[96];const char*v=date_offset_value(value);
-   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
-   struct RowPair p=pair_layout(b,1,ui_tr("GPS date offset"),v,1);
-   pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,
-             pref.date_offset_days> -CLIO_DATE_OFFSET_LIMIT,pref.date_offset_days<CLIO_DATE_OFFSET_LIMIT);
-   continue;
-  }
-  if(i>=AP_EDIT_COLOURS){
-   const char *action=i==AP_EDIT_COLOURS?"HUD Colours":i==AP_RESET_PALETTE?"Reset this palette":"Keep colours";
-   row_text(b,y+2,focus,selected,ui_tr(action),"",alpha,1,row_h);
-   continue;
-  }
-  char value[96];const char*v=setting_value(i,value);
+   int level=display_calibration_level(i);left=level>display_calibration_min(i);right=level<100;
+  }else if(i==DATE_OFFSET_ROW){left=pref.date_offset_days> -CLIO_DATE_OFFSET_LIMIT;right=pref.date_offset_days<CLIO_DATE_OFFSET_LIMIT;}
+  y+=group<0?0:2;
   row_selection(b,y,focus,selected,alpha,row_h,pitch);hud_ink_alpha=alpha;
-  struct RowPair p=pair_layout(b,1,ui_tr(setting_names[i]),v,i!=15);
-  pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,i!=15&&(i!=0||pref.bright>10),i!=15&&(i!=0||pref.bright<100));
+  struct RowPair p=pair_layout_inset(b,1,name,v,adjust,18);
+  pair_draw(&p,y,row_h,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,left,right);
   /* Hours/minutes retain a focused-part underline in Custom mode; Solar displays live sun times. */
   if(active&&(i==8||i==9)&&!pref.auto_solar&&v[0]&&v[1]&&v[2]==':'&&v[3]&&v[4]){char part[3]={v[theme_time_part?3:0],v[theme_time_part?4:1],0};int x=p.vx+(theme_time_part?width("00:",1):0);
    round_rect(x,pair_origin(&p,y,row_h)+16,width(part,1),1,0,C_ACTIVE_TEXT,15);}
@@ -962,13 +948,8 @@ static void menu_contents(int p,int selected,struct HudBox b,int opacity,u32 now
  }
  if(p==P_CONFIRM)box_text(b.x+14,b.y+4,b.w-28,22,CONFIRMATION_FACE,ui_tr(menu_title(p)),C_WHITE);
  else title_draw(b,menu_title(p));
- const char*options[6]={0};int count=0;
- if(p==P_SOURCE){options[0]="Recents";options[1]="Favourites";options[2]="Nearby";options[3]="Coordinates";count=4;}
- if(p==P_HOME){options[0]="Trip";options[1]=hw_bluetooth_enabled?"Bluetooth":"Settings";
-  if(hw_bluetooth_enabled)options[2]="Settings";
-  count=hw_bluetooth_enabled?3:2;}
- if(p==P_PLACE){options[0]="Route as new";options[1]="Add as stop";options[2]=(!place_from_nearby&&places_tab)?"Rename":"Save favourite";options[3]="Remove favourite";count=(!place_from_nearby&&places_tab)?4:3;}
- if(p==P_PHONE_ACTIONS){int index=menu_phone_index();if(index<0)return;text_value(b.x+18,b.y+31,b.w-36,bt_display_name(index),opacity);options[0]=btdev[index].connected?"Disconnect":"Connect";options[1]="Forget";count=2;}
+ const char*options[6]={0};int count=menu_options(p,options);
+ if(p==P_PHONE_ACTIONS){int index=menu_phone_index();if(index<0)return;text_value(b.x+18,b.y+31,b.w-36,bt_display_name(index),opacity);}
  if(p==P_CONFIRM){
   char detail[193]="";
   if(confirm_kind==8)appearance_slot_value(detail,appearance_slot);
@@ -1035,6 +1016,9 @@ static void menu_open(int p,int selected,u32 now){
 static void menu_open_setting(int row,u32 now){
  if(row==0)row=theme_resolved?DISPLAY_NIGHT_BRIGHT:DISPLAY_DAY_BRIGHT;
  menu_open(P_SETTINGS,0,now);
+ for(int i=0;i<menu_count(P_GUIDANCE);i++)if(settings_row(P_GUIDANCE,i)==row){
+  menu_open_setting(LG_OPEN,now);menu_push(P_GUIDANCE,i,now);return;
+ }
  for(int g=0;g<SETTINGS_GROUP_COUNT;g++)for(int i=0;i<settings_groups[g].count;i++)if(settings_groups[g].rows[i]==row){
   sheet_focus=g+settings_first_group();menu_push(P_SET_DISPLAY+g,i,now);theme_time_part=0;return;
  }
@@ -1073,16 +1057,20 @@ static void menu_sync(u32 now){
 static void menu_prepare(u32 now){
  menu_sync(now);
  if(sheet_page==P_NAME||sheet_old_page==P_NAME)pk_prepare();
- if(sheet_page)sheet_to_box=menu_box(sheet_page);
+ if(sheet_page){
+  struct HudBox target=menu_box(sheet_page);
+  if(target.w!=sheet_to_box.w){menu_width_from=menu_pose(now).w;menu_width_at=now;}
+  sheet_to_box=target;
+ }
  int visible=compact_page(sheet_page)?256:0;
  if(visible!=bottom_to){bottom_from=bottom_pose(now);bottom_to=visible;bottom_at=now;}
 }
 static int menu_animating(u32 now){
- return (sheet_page||sheet_from_box.a)&&((now-menu_at<320u||(s32)(menu_presented_at-menu_at)<320)||
+ return (sheet_page||sheet_from_box.a)&&((sheet_page&&now-menu_width_at<320u)||(now-menu_at<320u||(s32)(menu_presented_at-menu_at)<320)||
   now-bottom_at<320u||(s32)(menu_presented_at-bottom_at)<320||
   now-menu_interaction_at<160u||(s32)(menu_presented_at-menu_interaction_at)<160);
 }
-static void menu_settle(u32 now){menu_at=focus_at=bottom_at=now-320u;menu_interaction_at=menu_presented_at=now-320u;sheet_from_box=sheet_to_box;bottom_from=bottom_to;}
+static void menu_settle(u32 now){menu_width_at=menu_at=focus_at=bottom_at=now-320u;menu_interaction_at=menu_presented_at=now-320u;sheet_from_box=sheet_to_box;bottom_from=bottom_to;}
 static void menu_dispatch(int code,u32 now){
  menu_sync(now);int previous_key=pk_focus,previous_page=pk_page,previous_symbols=pk_symbols,previous_stage=pk_stage,previous_language=kbd_language;
  menu_key(code,now);screen=menu_screen(sheet_page);menu_pending=1;

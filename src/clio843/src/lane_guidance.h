@@ -29,7 +29,7 @@ struct CpgHdr {
  u16 ver,flags;
  u32 route_base_edges,route_geom_points,index_count,index_off,data_off;
 };
-struct CpgIdx { u32 phys_arc,rec_off; };
+struct CpgIdx { u32 base_arc,rec_off; };
 
 struct LgRecord {
  u8 valid;
@@ -44,27 +44,33 @@ struct LgRecord {
 };
 
 struct LgCacheEntry {
- u32 phys_arc;
+ u32 base_arc;
  u32 stamp;
  struct LgRecord rec;
 };
 
 static int lg_fd=-1,lg_ok=0;
+static const u8*lg_index;
+static u32 lg_index_bytes,lg_data_bytes;
 static struct CpgHdr lg_hdr;
 static struct LgCacheEntry lg_cache[LG_CACHE_SLOTS];
 static u32 lg_cache_tick=1;
 static struct LgRecord lg_active;
 static int lg_active_man_idx=-1;
-static u32 lg_active_in_phys=ROUTE_NOARC,lg_active_out_phys=ROUTE_NOARC;
+static u32 lg_active_in_arc=ROUTE_NOARC,lg_active_out_arc=ROUTE_NOARC;
 static u8 lg_active_rec_mask=0;
 static u32 lg_sign_at=0,lg_sign_sig=0;
 static int lg_sign_live=0;
 
+static int lg_saved_type,lg_saved_fork;
+static void lg_passive_clear(void);
 static void lg_signboard_reset_hold(void){
  lg_sign_at=0;lg_sign_sig=0;lg_sign_live=0;
 }
 
 static void lg_close(void){
+ lg_passive_clear();
+ if(lg_index){s_munmap((void*)lg_index,lg_index_bytes);lg_index=0;}
  if(lg_fd>=0){s_close(lg_fd);lg_fd=-1;}
  lg_ok=0;
  memzero(&lg_hdr,sizeof(lg_hdr));
@@ -72,7 +78,7 @@ static void lg_close(void){
  lg_cache_tick=1;
  memzero(&lg_active,sizeof(lg_active));
  lg_active_man_idx=-1;
- lg_active_in_phys=lg_active_out_phys=ROUTE_NOARC;
+ lg_active_in_arc=lg_active_out_arc=ROUTE_NOARC;
  lg_signboard_reset_hold();
 }
 
@@ -101,6 +107,17 @@ static int lg_open(void){
     lg_hdr.index_count==0u){
   lg_close();return 0;
  }
+ /* Map the compact sorted index once per region. A failed mapping falls
+  * back to bounded reads, never to geometry offsets. */
+ long size=s_lseek(lg_fd,0,SEEK_END_);
+ if(size<0||lg_hdr.index_count>rh.base_edges||lg_hdr.index_off!=sizeof(lg_hdr)||
+    lg_hdr.data_off>=(u32)size||lg_hdr.data_off<lg_hdr.index_off||
+    lg_hdr.index_count>(lg_hdr.data_off-lg_hdr.index_off)/sizeof(struct CpgIdx)){
+  lg_close();return 0;
+ }
+ lg_data_bytes=(u32)size-lg_hdr.data_off;
+ lg_index_bytes=lg_hdr.data_off;
+ lg_index=s_mmap2(0,lg_index_bytes,PROT_READ_,MAP_PRIVATE_,lg_fd,0);
  lg_ok=1;
  return 1;
 }
@@ -111,11 +128,11 @@ static int lg_read_at(u32 off,void*buf,u32 len){
  return s_read(lg_fd,buf,len)==(long)len;
 }
 
-static int lg_fetch_phys(u32 phys_arc,struct LgRecord*out){
+static int lg_fetch_arc(u32 base_arc,struct LgRecord*out){
  memzero(out,sizeof(*out));
- if(!lg_ok||phys_arc==ROUTE_NOARC)return 0;
+ if(!lg_ok||base_arc>=lg_hdr.route_base_edges)return 0;
  for(int i=0;i<LG_CACHE_SLOTS;i++){
-  if(lg_cache[i].stamp&&lg_cache[i].phys_arc==phys_arc){
+  if(lg_cache[i].stamp&&lg_cache[i].base_arc==base_arc){
    lg_cache[i].stamp=++lg_cache_tick;
    *out=lg_cache[i].rec;
    return out->valid;
@@ -128,11 +145,12 @@ static int lg_fetch_phys(u32 phys_arc,struct LgRecord*out){
  while(lo<hi){
   u32 mid=lo+((hi-lo)>>1);
   struct CpgIdx idx;
-  if(!lg_read_at(lg_hdr.index_off+mid*(u32)sizeof(idx),&idx,(u32)sizeof(idx)))break;
-  if(idx.phys_arc==phys_arc){found=1;rec_off=idx.rec_off;break;}
-  if(idx.phys_arc<phys_arc)lo=mid+1u;else hi=mid;
+  if(lg_index)idx=((const struct CpgIdx*)(lg_index+lg_hdr.index_off))[mid];
+  else if(!lg_read_at(lg_hdr.index_off+mid*(u32)sizeof(idx),&idx,(u32)sizeof(idx)))break;
+  if(idx.base_arc==base_arc){found=1;rec_off=idx.rec_off;break;}
+  if(idx.base_arc<base_arc)lo=mid+1u;else hi=mid;
  }
- if(found){
+ if(found&&rec_off<lg_data_bytes){
   u8 raw[128];
   u32 pos=lg_hdr.data_off+rec_off;
   if(s_lseek(lg_fd,(long)pos,0)>=0){
@@ -186,19 +204,20 @@ static int lg_fetch_phys(u32 phys_arc,struct LgRecord*out){
   if(!lg_cache[i].stamp){slot=i;break;}
   if(lg_cache[i].stamp<oldest){oldest=lg_cache[i].stamp;slot=i;}
  }
- lg_cache[slot].phys_arc=phys_arc;
+ lg_cache[slot].base_arc=base_arc;
  lg_cache[slot].stamp=++lg_cache_tick;
  lg_cache[slot].rec=*out;
  return out->valid;
 }
 
+#include "road_guidance.h"
 static u8 lg_recommended_mask(int man_type,int exit_num,int lht,const struct LgRecord*r){
  u8 primary=0,fallback=0;
  switch(man_type){
  case MAN_LEFT:case MAN_SHARP_LEFT: primary=LG_LANE_LEFT; fallback=LG_LANE_SLEFT; break;
- case MAN_SLIGHT_LEFT: primary=LG_LANE_SLEFT; fallback=LG_LANE_LEFT|LG_LANE_THRU; break;
+ case MAN_SLIGHT_LEFT: primary=LG_LANE_SLEFT; fallback=LG_LANE_LEFT; break;
  case MAN_RIGHT:case MAN_SHARP_RIGHT: primary=LG_LANE_RIGHT; fallback=LG_LANE_SRIGHT; break;
- case MAN_SLIGHT_RIGHT: primary=LG_LANE_SRIGHT; fallback=LG_LANE_RIGHT|LG_LANE_THRU; break;
+ case MAN_SLIGHT_RIGHT: primary=LG_LANE_SRIGHT; fallback=LG_LANE_RIGHT; break;
  case MAN_UTURN: primary=LG_LANE_UTURN; fallback=LG_LANE_LEFT; break;
  case MAN_ROUNDABOUT:
   if(exit_num==1){primary=lht?LG_LANE_LEFT:LG_LANE_RIGHT;fallback=lht?LG_LANE_SLEFT:LG_LANE_SRIGHT;}
@@ -210,22 +229,26 @@ static u8 lg_recommended_mask(int man_type,int exit_num,int lht,const struct LgR
  if(!r||!(r->flags&LG_FLAG_LANES))return primary;
  for(u8 i=0;i<r->lane_count;i++)if(r->lanes[i]&primary)return primary;
  for(u8 i=0;i<r->lane_count;i++)if(r->lanes[i]&fallback)return fallback;
- return LG_LANE_THRU;
+ return 0;
 }
 
+static int lg_passive(void){return !trip.active&&lg_free.valid&&!pref.passive_off&&!pref.signs_off&&gps.fix;}
+static u32 lg_distance(void){return lg_passive()?lg_free.remaining+lg_free.dist:nav_man_m;}
 static void lg_update_active(void){
- if(!pref.lane_guidance||!lg_ok||route_status!=R_READY||nav_man_type==MAN_NONE||nav_man_idx<1||nav_man_idx+1>=route_n){
+ if(lg_passive()){lg_active=lg_free.sign;lg_active_man_idx=-2;lg_active_rec_mask=0;return;}
+ if(!lg_ok||route_status!=R_READY||nav_man_type==MAN_NONE||nav_man_idx<1||nav_man_idx+1>=route_n){
   lg_active.valid=0;lg_active_man_idx=-1;return;
  }
- u32 in_p=route_seg_phys[nav_man_idx];
- u32 out_p=route_seg_phys[nav_man_idx+1];
- if(nav_man_idx==lg_active_man_idx&&in_p==lg_active_in_phys&&out_p==lg_active_out_phys)return;
- lg_active_man_idx=nav_man_idx;lg_active_in_phys=in_p;lg_active_out_phys=out_p;
+ u32 in_p=route_seg_arc[nav_man_idx];
+ u32 out_p=route_seg_arc[nav_man_idx+1];
+ if(nav_man_idx==lg_active_man_idx&&in_p==lg_active_in_arc&&out_p==lg_active_out_arc&&lg_saved_type==nav_man_type&&lg_saved_fork==nav_fork)return;
+ lg_saved_type=nav_man_type;lg_saved_fork=nav_fork;
+ lg_active_man_idx=nav_man_idx;lg_active_in_arc=in_p;lg_active_out_arc=out_p;
  memzero(&lg_active,sizeof(lg_active));
 
  struct LgRecord rin,rout;
- int hin=lg_fetch_phys(in_p,&rin);
- int hout=lg_fetch_phys(out_p,&rout);
+ int hin=lg_fetch_arc(in_p,&rin);
+ int hout=lg_fetch_arc(out_p,&rout);
  /* Lanes come from incoming approach arc; signboard prefers outgoing exit arc then approach arc */
  if(hin&&(rin.flags&LG_FLAG_LANES)){
   lg_active.flags|=LG_FLAG_LANES;
@@ -233,18 +256,19 @@ static void lg_update_active(void){
   for(u8 i=0;i<rin.lane_count;i++)lg_active.lanes[i]=rin.lanes[i];
   lg_active.tier=rin.tier;
  }
- const struct LgRecord*sg=(hout&&(rout.flags&LG_FLAG_SIGN))?&rout:((hin&&(rin.flags&LG_FLAG_SIGN))?&rin:0);
+ const struct LgRecord*sg=(hout&&(rout.flags&LG_FLAG_SIGN))?&rout:((!nav_fork&&hin&&(rin.flags&LG_FLAG_SIGN))?&rin:0);
+ /* A through lane is not an instruction to take the adjacent exit. */
  if(sg){
   lg_active.flags|=LG_FLAG_SIGN;
   lg_active.tier=sg->tier;
   lg_active.symbols=sg->symbols;
-  copystr(lg_active.exit_ref,sizeof(lg_active.exit_ref),sg->exit_ref);
+  if(nav_fork!=FORK_KEEP||!hin||!rin.shield_ref[0])copystr(lg_active.exit_ref,sizeof(lg_active.exit_ref),sg->exit_ref);
   copystr(lg_active.shield_ref,sizeof(lg_active.shield_ref),sg->shield_ref);
   copystr(lg_active.dest,sizeof(lg_active.dest),sg->dest);
  }
  if(lg_active.flags){
   lg_active.valid=1;
-  lg_active_rec_mask=lg_recommended_mask(nav_man_type,nav_man_exit,(region_flags&4)!=0,&lg_active);
+  lg_active_rec_mask=nav_fork==FORK_KEEP?LG_LANE_THRU:nav_fork==FORK_MERGE?0:lg_recommended_mask(nav_man_type,nav_man_exit,(region_flags&4)!=0,&lg_active);
  }
 }
 
@@ -391,7 +415,7 @@ static void lg_draw_lane_cell(int cx,int cy,u8 mask,u8 rec_mask,int active,int a
  /* Pass 1: non-recommended branches dimmed */
  for(int i=0;i<6;i++){
   u8 b=order[i];
-  if((mask&b)&&(!active||!(rec_mask&b)))lg_draw_lane_branch(cx,cy,b,dim,(10*alpha+128)/256);
+  if((mask&b)&&(!active||!(rec_mask&b)))lg_draw_lane_branch(cx,cy,b,rec_mask?dim:C_MUTED,((rec_mask?10:15)*alpha+128)/256);
  }
  /* Pass 2: recommended branches crisp bright on top */
  if(active){
@@ -453,30 +477,27 @@ static struct LgTheme lg_country_theme_for_iso(u8 tier,int night,char c0,char c1
  return t;
 }
 
-static void lg_signboard_refresh_hold(u32 now){
- if(lg_sign_sig){lg_sign_at=now;lg_sign_live=1;}
-}
-
-/* Prepare the OEM Highway Signboard for the bottom-center HC_ROAD slot.
- * Uses the exact same HUD_ROAD_NAME_MS (4 s) hold duration as the road name pill,
- * switches seamlessly via hud_tween[HC_ROAD], and suppresses the road name pill. */
 static int lg_signboard_prepare(u32 now,struct HudCard*road,int max_w,int*out_w,int*out_h){
- if(!pref.lane_guidance||!lg_ok||screen!=SCR_MAP||freecam||modal!=MOD_NONE||rp_active||ts_active){
+ if(pref.signs_off||!lg_ok||screen!=SCR_MAP||freecam||modal!=MOD_NONE||rp_active||ts_active){
   lg_signboard_reset_hold();return 0;
  }
- if(!trip.active||trip.paused||!gps.fix||route_status!=R_READY||nav_man_type==MAN_NONE||nav_man_idx<0){
+ if(!lg_passive()&&(!trip.active||trip.paused||!gps.fix||route_status!=R_READY||nav_man_type==MAN_NONE||nav_man_idx<0)){
   lg_signboard_reset_hold();return 0;
  }
  lg_update_active();
- u32 sign_max_m=(lg_active.tier<=LG_TIER_PRIMARY)?1200u:450u;
- if(!lg_active.valid||!(lg_active.flags&LG_FLAG_SIGN)||nav_man_m>sign_max_m){
+ int major=lg_active.tier<=LG_TIER_PRIMARY;
+ u32 sign_max_m=lg_range(0,major);
+ if(!lg_active.valid||!(lg_active.flags&LG_FLAG_SIGN)||lg_distance()>sign_max_m){
   lg_signboard_reset_hold();return 0;
  }
- u32 sig=lg_record_sig(&lg_active);
+ /* Consecutive exits can have identical captions. Restart a brief hold
+  * for a new junction without restarting on each distance update. */
+ u32 sig=lg_record_sig(&lg_active)^(lg_passive()?lg_free.walk:lg_active_out_arc);
  if(sig!=lg_sign_sig){
   lg_sign_sig=sig;lg_sign_at=now;lg_sign_live=1;
  }
- if(now-lg_sign_at>=HUD_ROAD_NAME_MS)lg_sign_live=0;
+ if(!pref.brief_signs&&major)lg_sign_live=1;
+ else if(now-lg_sign_at>=HUD_ROAD_NAME_MS)lg_sign_live=0;
  if(!lg_sign_live)return 0;
 
  struct LgTheme th=lg_country_theme(lg_active.tier,theme_resolved);
@@ -496,6 +517,11 @@ static int lg_signboard_prepare(u32 now,struct HudCard*road,int max_w,int*out_w,
  if(ex_w&&ex_w<24)ex_w=24;
  int sym_w=lg_active.symbols?16:0;
  int top_w=sh_w+(sh_w&&sym_w?5:0)+sym_w+((sh_w||sym_w)&&ex_w?8:0)+ex_w+18;
+ if(major){
+  append_nav_distance(road->detail,sizeof(road->detail),lg_distance());
+  int need=ink_bounds(road->detail,0)->w+14;
+  if(top_w+need<=max_w)top_w+=need;else road->detail[0]=0;
+ }
  int dst_w=dest_buf[0]?(ink_bounds(dest_buf,1)->w+20):0;
  int w=top_w>dst_w?top_w:dst_w;
  if(w<126)w=126;
@@ -575,6 +601,11 @@ static void lg_draw_signboard_content(struct HudBox b,const struct HudCard*c,int
   hud_glass_surface_round((struct HudBox){ix,ry,sym_w,pill_h,a*17},theme_resolved?0x10e4:0xf7be,th.shield_rim,8u,0,1,LG_SIGNBOARD_RADIUS-LG_SIGNBOARD_INSET);
   lg_draw_symbol(ix,ry,syms,map_label_primary());
  }
+ if(c->detail[0]){
+  int start=b.x+8+(rtl?ex_w:sh_w+sym_w+(sym_w?5:0));
+  int end=b.x+b.w-8-(rtl?sh_w+sym_w+(sym_w?5:0):ex_w);
+  if(end-start>=ink_bounds(c->detail,0)->w+4)lg_center_ink(start,ry,end-start,pill_h,0,c->detail,th.text);
+ }
  /* 3. Exit badge pill on opposite corner (J12, J68) */
  if(c->badge[0]&&ex_w>0){
   int ex=rtl?(b.x+8):(b.x+b.w-8-ex_w);
@@ -638,8 +669,8 @@ enum {LG_HUD_GAP=6,LG_HUD_H=26};
 static int lg_hud_eligible(void){
  return !ts_active && pref.lane_guidance && lg_ok &&
             screen == SCR_MAP && !sheet_page && !freecam && modal == MOD_NONE && !rp_active &&
-            trip.active && !trip.paused && gps.fix && route_status == R_READY &&
-            nav_man_type != MAN_NONE && nav_man_idx >= 0;
+            (lg_passive()||(trip.active && !trip.paused && gps.fix && route_status == R_READY &&
+            nav_man_type != MAN_NONE && nav_man_idx >= 0));
 }
 
 static void lg_hud_refresh(void){
@@ -648,10 +679,10 @@ static void lg_hud_refresh(void){
 
 /* The requested lane position is independent of the space occupied by GPS. */
 static int lg_hud_lane_y(void){
- if(!lg_hud_eligible()||lg_active_man_idx!=nav_man_idx||!lg_active.valid||
+ if(!lg_hud_eligible()||lg_active_man_idx!=(lg_passive()?-2:nav_man_idx)||!lg_active.valid||
     !(lg_active.flags&LG_FLAG_LANES)||lg_active.lane_count<2)return 0;
- u32 lane_max_m=lg_active.tier<=LG_TIER_PRIMARY?700u:350u;
- if(nav_man_m>lane_max_m)return 0;
+ u32 lane_max_m=lg_range(1,lg_active.tier<=LG_TIER_PRIMARY);
+ if(lg_distance()>lane_max_m)return 0;
  int next_h=hud_next_turn_height();
  return HUD_BOTTOM_Y-(next_h?next_h+HUD_TURN_NEXT_GAP:0)-LG_HUD_GAP-LG_HUD_H;
 }
@@ -741,11 +772,11 @@ static void lg_draw_hud(u32 now){
 static void lg_set_test_record(const struct LgRecord*r,u8 rec_mask){
  if(!r){lg_active.valid=0;lg_ok=0;lg_signboard_reset_hold();lg_hud_reset();return;}
  lg_ok=1;
- lg_active=*r;
+ lg_saved_type=nav_man_type;lg_saved_fork=nav_fork;lg_active=*r;
  lg_active.valid=1;
  lg_active_man_idx=nav_man_idx;
- lg_active_in_phys=(nav_man_idx>=0&&nav_man_idx<route_n)?route_seg_phys[nav_man_idx]:ROUTE_NOARC;
- lg_active_out_phys=(nav_man_idx>=0&&nav_man_idx+1<route_n)?route_seg_phys[nav_man_idx+1]:ROUTE_NOARC;
+ lg_active_in_arc=(nav_man_idx>=0&&nav_man_idx<route_n)?route_seg_arc[nav_man_idx]:ROUTE_NOARC;
+ lg_active_out_arc=(nav_man_idx>=0&&nav_man_idx+1<route_n)?route_seg_arc[nav_man_idx+1]:ROUTE_NOARC;
  lg_active_rec_mask=rec_mask?rec_mask:lg_recommended_mask(nav_man_type,nav_man_exit,(region_flags&4)!=0,&lg_active);
  lg_sign_sig=0; /* Trigger a fresh HUD_ROAD_NAME_MS hold window on next prepare */
 }

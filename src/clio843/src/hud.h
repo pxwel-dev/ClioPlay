@@ -242,10 +242,16 @@ static void hud_clock_prepare(u32 now){
  }
  hud_set_card(HC_CLOCK,c,now);
 }
+static const char*route_loading_text(void){
+ if(!gps.fix&&(trip_need_route||trip_retry.waiting))return ui_tr("Acquiring GPS");
+ if(trip_retry.waiting)return ui_tr("Retrying route");
+ if(route_status!=R_CALC)return ui_tr("Calculating route");
+ return route_dest_idx>0?ui_tr("Trying nearby road"):(route_rerouting?ui_tr("Rerouting"):ui_tr("Calculating route"));
+}
 static void hud_nav_text(struct HudCard*c,int z,int kind,int tag){
  switch(kind){
  case HUD_CALC:
-  copystr(c->title,sizeof(c->title),route_dest_idx>0?ui_tr("Trying nearby road"):(route_rerouting?ui_tr("Rerouting"):ui_tr("Calculating route")));
+  copystr(c->title,sizeof(c->title),route_loading_text());
   c->flags|=HUD_PROGRESS;break;
  case HUD_FAILURE:copystr(c->title,sizeof(c->title),hud_route_error());break;
  case HUD_JOURNEY:
@@ -442,7 +448,7 @@ static void hud_prepare(int z,u32 now,int map){
  int status_call=active_call&&!call_on_clock;
  int journey=map&&screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&route_status==R_READY&&trip.active&&!trip.paused;
  int nav=hud_navigation.kind;
- int urgent=route_status==R_CALC?HUD_CALC:(nav==HUD_FAILURE?HUD_FAILURE:HUD_NONE);
+ int urgent=(route_status==R_CALC||trip_retry.waiting)?HUD_CALC:(nav==HUD_FAILURE?HUD_FAILURE:HUD_NONE);
  if(media){
   copystr(c.tag,sizeof(c.tag),"BT ");appendstr(c.tag,sizeof(c.tag),ui_tr("CTRL"));
   c.flags|=HUD_KEYS;if(hud_playback.valid)c.flags|=HUD_PLAYBACK;c.value=bt_transport_playing(now);
@@ -858,6 +864,12 @@ static void hud_draw_passive_detail(int x,int y,int w,const char*detail){
  compact_fit(x+(rtl?dw+HUD_DIVERSION_GAP:0),y,room,0,benefit,ni_offer_view.delta_known&&ni_offer_display_minutes()>0?hud_status_colour(HUD_SUCCESS,C_WHITE):C_MUTED);
  compact_fit(x+(rtl?0:w-dw),y,dw,0,dist,C_MUTED);
 }
+static void hud_loading_sweep(int x,int y,int track,u32 now){
+ int travel=track-28;if(travel<1)return;
+ u32 p=((now-hud_progress_at)/22u)%(u32)(travel*2);
+ int off=p<=(u32)travel?(int)p:2*travel-(int)p;
+ hud_rect_ink(x+off,y,28,2,C_CYAN);
+}
 static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
  const struct HudTween*t=&hud_tween[HC_STATUS];
  const struct HudCard*old=&t->previous,*next=&t->target;
@@ -983,10 +995,7 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
    int fw=(track*v+128)>>8;if(fw<4&&v>0)fw=4;if(fw>track)fw=track;
    if(fw>0)hud_rect_ink(x+10,py,fw,2,C_CYAN);
   }else{
-   int travel=track-28;if(travel<1)return;
-   u32 p=((now-hud_progress_at)/22u)%(u32)(travel*2);
-   int off=p<=(u32)travel?(int)p:2*travel-(int)p;
-   hud_rect_ink(x+10+off,py,28,2,C_CYAN);
+   hud_loading_sweep(x+10,py,track,now);
   }
  }
 }

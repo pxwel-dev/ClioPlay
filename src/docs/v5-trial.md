@@ -1,4 +1,11 @@
-# ClioPlay 5.2.2 — vehicle verification checklist
+# ClioPlay 5.3.0 — vehicle verification checklist
+
+## Checks for v5.3.0
+
+- While parked, compare the menu width and alignment in two interface languages. Include the Bluetooth QR panel.
+- Start a trip and return to Navigation during calculation. Check that the map transition finishes and the same search resumes.
+- Check that a temporary loss of GPS during a failed route search leaves the destination in place and that calculation resumes after a fix.
+- Compare a signed junction on an active route and in free driving. Check the countdown and lane highlighting against the installed map coverage.
 
 ## Checks for v5.2.2
 

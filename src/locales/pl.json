@@ -524,5 +524,21 @@
   "RCA / AUX mic": "Mikrofon RCA",
   "Car call audio": "Dźwięk w aucie",
   "Message alerts": "Powiadomienia SMS",
-  "New message": "Nowa wiadomość"
+  "New message": "Nowa wiadomość",
+  "Road guidance": "Wskazówki drogowe",
+  "Motorway signs": "Znaki autostradowe",
+  "Free-driving signs": "Bez trasy",
+  "Sign duration": "Czas wyświetlania",
+  "Advance warning": "Wyprzedzenie",
+  "4 seconds": "4 sekundy",
+  "Until junction": "Do zjazdu",
+  "Automatic": "Automatyczne",
+  "Short": "Krótkie",
+  "Early": "Wczesne",
+  "Merge": "Włącz się do ruchu",
+  "Keep left": "Trzymaj się lewej",
+  "Keep right": "Trzymaj się prawej",
+  "Exit left": "Zjazd w lewo",
+  "Exit right": "Zjazd w prawo",
+  "Retrying route": "Ponawianie trasy"
 }

@@ -394,11 +394,7 @@ def main():
                 'Three active-leg route alternatives are asserted before capture; the demo '
                 'also shows the Trip drawer, a settings packet and optical QR sync.'),
             'v400-navigation-lanes.gif': (
-                'Real Manchester CPR2 route demonstrating v4.0 frosted-glass country-tinted '
-                'OEM highway signboards in the bottom-centre HC_ROAD slot (suppressing road name, '
-                '4 s road-name hold lifecycle, seamless Day Blue -> Green switch, speed camera '
-                'priority takeover, Night Blue glass, and smooth fade-out), lane guidance strip, '
-                'and strictly inset white directional turn chevrons.'),
+                'Fenham to Metrocentre via A1 junction 71. Accelerated approach using the calculated UK CPR2 route and its matching CPG1 lane and sign records.'),
             'v400-route-preview.gif': (
                 'Real Manchester 3-stop motorway route demonstrating the v4.0 Unified Live-Map Hub: '
                 'smooth MAP transition from 3D driving with nav-pill fade and HC_STATUS-to-combined '

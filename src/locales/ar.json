@@ -524,5 +524,21 @@
   "RCA / AUX mic": "ميكروفون RCA",
   "Car call audio": "صوت المكالمة في السيارة",
   "Message alerts": "تنبيهات الرسائل",
-  "New message": "رسالة جديدة"
+  "New message": "رسالة جديدة",
+  "Road guidance": "إرشادات الطريق",
+  "Motorway signs": "لوحات الطريق السريع",
+  "Free-driving signs": "دون مسار",
+  "Sign duration": "مدة العرض",
+  "Advance warning": "تنبيه مسبق",
+  "4 seconds": "٤ ثوانٍ",
+  "Until junction": "حتى التقاطع",
+  "Automatic": "تلقائي",
+  "Short": "قصير",
+  "Early": "مبكر",
+  "Merge": "اندمج",
+  "Keep left": "الزم اليسار",
+  "Keep right": "الزم اليمين",
+  "Exit left": "مخرج يسار",
+  "Exit right": "مخرج يمين",
+  "Retrying route": "إعادة المحاولة"
 }
