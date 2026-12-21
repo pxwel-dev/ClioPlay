@@ -540,5 +540,9 @@
   "Keep right": "右方向",
   "Exit left": "左出口",
   "Exit right": "右出口",
-  "Retrying route": "ルート再検索中"
+  "Retrying route": "ルート再検索中",
+  "Frosted glass": "すりガラス",
+  "Standard": "標準",
+  "Strong": "強い",
+  "Subtle": "弱い"
 }

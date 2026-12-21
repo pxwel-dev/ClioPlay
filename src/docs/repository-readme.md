@@ -6,6 +6,10 @@
 
 ## New in v@@VERSION@@
 
+Choose **Settings → Personalisation → Frosted glass** to adjust how much of the blurred map shows through the HUD and menus. Every theme now starts with the Factory glass effect. [Glass settings](src/docs/personalisation.md#frosted-glass)
+
+### v5.3.0 highlights
+
 **Road guidance** recognises shallow motorway exits and shows which lanes follow the route. Signs count down to the junction. Without a destination, supported exits can still appear with neutral lane arrows. [Road guidance settings](src/README.md#road-guidance)
 
 ### v5.2.2 highlights
@@ -21,7 +25,7 @@ Use **Left / Right** to adjust values marked with chevrons, including Phone, Blu
   </tr>
   <tr>
     <td><img src="src/docs/demo/phone-beta.gif" width="100%" alt="Enable hands-free audio, dial from Recent calls, answer a call and see a message preview"></td>
-    <td><img src="src/docs/demo/personalisation.gif" width="100%" alt="Change the HUD accent, edit the Future route colour, save the theme and compare routes"></td>
+    <td><img src="src/docs/demo/personalisation.gif" width="100%" alt="View Standard frosted glass, change the HUD accent, edit the Future route colour, save the theme and compare routes"></td>
   </tr>
   <tr>
     <td valign="top">Turn on <strong>Settings → Phone → Calls (beta)</strong> to dial favourites, answer or decline calls and stay on the map. <strong>Phone only</strong> uses the phone’s audio and microphone. For <strong>RCA / AUX mic</strong>, use a self-powered microphone or powered preamp. <strong>AUX supplies no microphone power.</strong> <a href="src/docs/personalisation.md#phone-settings-beta">Phone setup</a></td>

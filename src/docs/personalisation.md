@@ -13,6 +13,17 @@ Clear skies show a sun by day and a crescent moon from solar dusk until dawn, in
 
 From v5.1.2, Day and Night HUD colours also apply to POI badges on the map and in menus, the compass, weather symbols and the speed limit inset. The red border still marks a confirmed speed limit.
 
+## Frosted glass
+
+Open **Settings → Personalisation → Frosted glass** on Carminat. Press **Left**, **Right** or **OK** to see the change immediately.
+
+- **Off** makes the panels opaque.
+- **Subtle** shows less of the map behind the panels.
+- **Standard** uses the original Factory day and night settings. This is the default, including after an update.
+- **Strong** shows more of the blurred map.
+
+The setting applies to the HUD, menus, keyboard and pop-ups. It stays on the unit when changing themes or restarting. Loading a saved palette or sending colours from Link leaves it unchanged. Road signs keep their own styling. If text is hard to read over a busy map, try Subtle or Off.
+
 ## Map colours
 
 Use **Left / Right** on **Map colours** below **HUD Colours** to switch modes immediately. Press **OK** to open the editor, where changes stay in preview until you choose **Keep colours**.

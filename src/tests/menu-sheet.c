@@ -600,6 +600,15 @@ static void settings_categories(void){
     key_handle(K_LEFT);assert(appearance_draft.map.mode==MP_CUSTOM);
     key_handle(K_DOWN);int m=appearance_edit_mode;key_handle(K_ENTER);assert(appearance_edit_mode!=m);
     key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row&&ap_equal(&appearance,&previous));
+   }else if(id==GLASS_LEVEL){
+    assert(sheet_page==P_SET_HUD&&*settings_lr_hint(id));
+    pref.glass=0;
+    key_handle(K_LEFT);assert(pref.glass==3);
+    key_handle(K_RIGHT);assert(pref.glass==0);
+    key_handle(K_ENTER);assert(pref.glass==1);
+    save_prefs();pref.glass=0;load_prefs();assert(pref.glass==1);
+    key_handle(K_RIGHT);assert(pref.glass==2);
+    char invalid[]="glass=9";parse_pref_line(invalid);assert(!pref.glass);
    }else if(id==AP_SAVED_THEMES){
     key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&sheet_focus==0);
     key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row);

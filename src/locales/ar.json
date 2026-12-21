@@ -540,5 +540,9 @@
   "Keep right": "الزم اليمين",
   "Exit left": "مخرج يسار",
   "Exit right": "مخرج يمين",
-  "Retrying route": "إعادة المحاولة"
+  "Retrying route": "إعادة المحاولة",
+  "Frosted glass": "زجاج مصنفر",
+  "Standard": "قياسي",
+  "Strong": "قوي",
+  "Subtle": "خفيف"
 }

@@ -41,7 +41,7 @@ static u32 overlay_model(void){
   rp_sug_kind,rp_sug_focus,rp_explore_confirm,rp_explore_focus,rp_leg,
   rp_focus_zone,rp_action_focus,rp_selected,rp_count,rp_countdown_active,
   ts_active,ts_mode,ts_focus,ts_scan_paused,lw_banner_active(hud_now_ms()),
-  pref.lane_guidance,pref.signs_off,pref.brief_signs,pref.passive_off,pref.advance,lg_ok,lg_active.valid,lg_hud_from,lg_hud_to,(int)lg_hud_cache.valid,(int)lg_hud_cache.count,(int)lg_hud_cache.rec_mask,
+  pref.lane_guidance,pref.signs_off,pref.brief_signs,pref.glass,pref.passive_off,pref.advance,lg_ok,lg_active.valid,lg_hud_from,lg_hud_to,(int)lg_hud_cache.valid,(int)lg_hud_cache.count,(int)lg_hud_cache.rec_mask,
   nav_man_idx,(int)(nav_man_m/50u)};
  hash=mob_hash(hash,context,sizeof(context));
 #define OVERLAY_HASH(value) hash=mob_hash(hash,&(value),sizeof(value))

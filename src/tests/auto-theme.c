@@ -145,7 +145,7 @@ int main(void){
  const int saved_ap_init=appearance_initialized,saved_role=appearance_edit_role,saved_mode=appearance_edit_mode;
  const int saved_speed=gps.mph10;
  const int keys[]={K_LEFT,K_RIGHT,K_ENTER,K_UP,K_DOWN};
- const int rows[]={1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,LG_OPEN,LG_SIGNS,LG_FREE,LG_DURATION,LG_ADVANCE,
+ const int rows[]={1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,LG_OPEN,LG_SIGNS,LG_FREE,LG_DURATION,LG_ADVANCE,GLASS_LEVEL,
                    DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST};
  for(unsigned r=0;r<sizeof(rows)/sizeof(rows[0]);r++){
   int row=rows[r],calibration=display_calibration_row(row);

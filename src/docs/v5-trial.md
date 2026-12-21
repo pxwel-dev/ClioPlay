@@ -1,4 +1,9 @@
-# ClioPlay 5.3.0 — vehicle verification checklist
+# ClioPlay 5.3.1 — vehicle verification checklist
+
+## Checks for v5.3.1
+
+- Compare Factory, a preset and a saved custom palette in Day and Night modes. Check the same area of the map through the HUD and menus.
+- Cycle Frosted glass with Left, Right and OK. Check text on light and dark backgrounds. Restart and confirm that the chosen level survives a palette change.
 
 ## Checks for v5.3.0
 

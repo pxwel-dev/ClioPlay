@@ -329,7 +329,7 @@ def main():
             ]} for name,sequence in plans.items()}
         provenance = {
             'personalisation.gif': (
-                'Parked Greater Manchester trip. Production keys change the HUD accent and '
+                'Parked Greater Manchester trip. Production keys show Standard frosted glass, change the HUD accent and '
                 'future route colour, save the combined theme and open three calculated routes.'),
             'phone-beta.gif': (
                 'Native Phone settings and widget over a parked Greater Manchester trip. '

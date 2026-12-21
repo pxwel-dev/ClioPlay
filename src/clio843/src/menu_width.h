@@ -6,6 +6,10 @@ static const char*menu_group_label(int i){
 }
 static const char*menu_setting_text(int i,const char**name,char buf[96]){
  *name="";
+ if(i==GLASS_LEVEL){
+  *name=ui_tr("Frosted glass");
+  return ui_tr(pref.glass==1?"Strong":pref.glass==2?"Off":pref.glass==3?"Subtle":"Standard");
+ }
  if(i==LG_OPEN){*name=ui_tr("Road guidance");return "";}
  if(i>=LG_SIGNS&&i<=LG_ADVANCE){
   const char*names[]={"Motorway signs","Free-driving signs","Sign duration","Advance warning"};

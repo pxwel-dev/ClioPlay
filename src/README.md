@@ -12,7 +12,7 @@ lane guidance. Check the changelog for version-specific compatibility.
 
 ## Set up a card
 
-Standard v5.2.2, v5.2.1, v5.2.0 and v5.1.4 can update to v5.3.0 over Bluetooth. Both full and changes-only updates include road guidance, automatic route retries and adaptive menus. Other builds can use the desktop updater. While parked with a GPS fix, choose
+Standard v5.3.0, v5.2.2, v5.2.1, v5.2.0 and v5.1.4 can update to v5.3.1 over Bluetooth. Both full and changes-only updates include the Frosted glass setting. Other builds can use the desktop updater. While parked with a GPS fix, choose
 **Car → Sync from Car** in Link. For an eligible release, select **Update over
 Bluetooth → Start transfer**. The Carminat opens the update screen automatically.
 Check the verified version and press **OK** on the car. [Bluetooth walkthrough](docs/updating.md#bluetooth-runtime-updates-from-link)
@@ -518,6 +518,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Personalisation | Appearance profile | Switch presets or return to your last Custom palette. | Cycle presets. |
 | Personalisation | HUD Colours | | Preview and adjust the Day or Night palette while parked. |
 | Personalisation | Map colours | | Open Match theme (default), Original or Custom. |
+| Personalisation | Frosted glass | Choose Off, Subtle, Standard (Factory) or Strong across all themes. | Cycle levels. |
 | Personalisation | Saved themes | Choose one of eight numbered slots. | Open the collection; Save palette, Load theme or Delete while parked. |
 | Navigation | Units | Cycle Auto, Metric and Imperial. | |
 | Navigation | Avoid motorways / tolls / ferries | Toggle avoidance. The MAP Options drawer exposes the same preferences. | |

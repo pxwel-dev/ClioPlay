@@ -39,5 +39,25 @@ int main(void){
   hud_draw_speed(outer,&speed);
   for(int x=0;x<outer.w;x++)assert(border[x]==fb[outer.y*W+outer.x+x]);
  }
+ /* Same geometry and unchanged backdrop exercise the cache across settings. */
+ for(int night=0;night<2;night++)for(int preset=AP_FACTORY;preset<=AP_CUSTOM;preset++){
+  ap_preset(&appearance,preset==AP_CUSTOM?AP_GLACIER:preset);
+  if(preset==AP_CUSTOM)appearance.color[night][AP_HUD]^=1;
+  apply_palette(night);
+  unsigned weights[]={night?12u:11u,night?11u:10u,16u,14u};
+  for(int role=AP_HUD;role<=AP_MENU;role++){
+   hud_glass_background_changed();
+   for(int level=0;level<4;level++){
+    pref.glass=level;fill(0,0,W,H,0);hud_glass_frame_begin();
+    hud_glass_role(outer,0,role);
+    assert(hud_glass_cache[0].frost==weights[level]);
+    u16 pixel=fb[(outer.y+20)*W+outer.x+60];
+    if(level==2)assert(pixel==hud_glass_cache[0].tint);
+    fill(0,0,W,H,0);hud_glass_frame_begin();
+    hud_glass_role_accent(outer,role,0x1234);
+    assert(pixel==fb[(outer.y+20)*W+outer.x+60]);
+   }
+  }
+ }
  printf("Glass outline: independent 2px ring integration (max error %.4f), even corners/sides, AA and inset clearance in both themes passed.\n",worst);
 }

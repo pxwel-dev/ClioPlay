@@ -5,10 +5,10 @@ enum {P_CLOSED,P_HOME,P_SETTINGS,P_PLACES,P_NEARBY,P_NEARBY_LIST,P_PLACE,
  P_TELEPHONE,P_DIRECTORY,P_CALL_LOG,P_SPEED_DIAL,P_PHONE_ENTRY};
 static int phone_page(int p){return p>=P_TELEPHONE&&p<=P_PHONE_ENTRY;}
 static int phone_menu_count(int p);
-enum {LG_OPEN=130,LG_SIGNS,LG_FREE,LG_DURATION,LG_ADVANCE};
+enum {LG_OPEN=130,LG_SIGNS,LG_FREE,LG_DURATION,LG_ADVANCE,GLASS_LEVEL};
 /* Settings IDs remain stable; categories only control navigation and presentation. */
 static const struct {const char*title;int count,rows[10];} settings_groups[]={
- {"Display",9,{DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,1,17,18,8,9}}, {"Personalisation",6,{26,10,11,AP_EDIT_COLOURS,MAP_OPEN,AP_SAVED_THEMES}}, {"Navigation",7,{2,4,16,19,20,21,LG_OPEN}},
+ {"Display",9,{DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,1,17,18,8,9}}, {"Personalisation",7,{26,10,11,AP_EDIT_COLOURS,MAP_OPEN,AP_SAVED_THEMES,GLASS_LEVEL}}, {"Navigation",7,{2,4,16,19,20,21,LG_OPEN}},
  {"Intelligent Navigation",8,{12,NI_SET_MODE,13,14,NI_SET_DEST,NI_SET_TRAFFIC,NI_SET_USUAL,15}}, {"System",8,{7,22,5,24,25,6,DATE_OFFSET_ROW,3}},
  {"HUD Colours",7,{27,28,29,30,31,AP_RESET_PALETTE,AP_KEEP_COLOURS}},
  {"Saved themes",4,{AP_SLOT,AP_SLOT_SAVE,AP_SLOT_LOAD,AP_SLOT_DELETE}},
@@ -243,7 +243,7 @@ static int settings_ok_action(int row){
  switch(row){
  case LG_OPEN:return SET_OK_GUIDANCE;
  case LG_SIGNS:case LG_FREE:case LG_DURATION:return SET_OK_TOGGLE;
- case LG_ADVANCE:return SET_OK_NEXT;
+ case GLASS_LEVEL:case LG_ADVANCE:return SET_OK_NEXT;
  case 3:case 6:case 10:case 11:case 12:case 13:case 14:case 17:case 18:
  case 19:case 20:case 21:case 22:case 23:case 24:case 27:
  case NI_SET_DEST:case NI_SET_TRAFFIC:case NI_SET_USUAL:return SET_OK_TOGGLE;
@@ -308,6 +308,10 @@ static void setting_adjust(int code,u32 now){
  (void)now;int row=settings_row(sheet_page,sheet_focus);if(sheet_page==P_SET_MAP){
   if(row>=MAP_STYLE&&row<=MAP_BLUE)mp_adjust(row,code);
   return;
+ }
+ if(row==GLASS_LEVEL){
+  pref.glass=(pref.glass+(code==K_LEFT?3:1))%4;
+  prefs_mark_dirty();render_background_dirty=1;return;
  }
  if(row>=LG_OPEN&&row<=LG_ADVANCE){
   if(row==LG_OPEN)return;

@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 5.3.1 - Frosted glass
+
+- Use Factory’s day and night glass settings for all presets and custom themes.
+- Adjust **Settings → Personalisation → Frosted glass** with Left, Right or OK. The choice applies across themes and survives a restart.
+
 ## Version 5.3.0 - Road guidance
 
 - Fit menus to translated labels and values, with centred transitions between widths.

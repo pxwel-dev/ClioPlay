@@ -2187,6 +2187,22 @@
     "Retrying route": [
       "Nouvel essai",
       "Reintentando ruta"
+    ],
+    "Frosted glass": [
+      "Verre dépoli",
+      "Cristal esmerilado"
+    ],
+    "Standard": [
+      "Standard",
+      "Estándar"
+    ],
+    "Strong": [
+      "Fort",
+      "Intenso"
+    ],
+    "Subtle": [
+      "Léger",
+      "Suave"
     ]
   },
   "language_names": {

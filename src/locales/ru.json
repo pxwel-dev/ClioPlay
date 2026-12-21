@@ -540,5 +540,9 @@
   "Keep right": "Держитесь правее",
   "Exit left": "Съезд налево",
   "Exit right": "Съезд направо",
-  "Retrying route": "Повторный поиск"
+  "Retrying route": "Повторный поиск",
+  "Frosted glass": "Матовое стекло",
+  "Standard": "Стандартный",
+  "Strong": "Сильный",
+  "Subtle": "Лёгкий"
 }

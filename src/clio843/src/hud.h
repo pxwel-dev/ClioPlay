@@ -190,7 +190,7 @@ static struct HudBox hud_box(int x,int y,int w,int h){return (struct HudBox){x,y
 static void keyboard_surface(int x,int y,int w,int h,int selected){
  u16 tint=selected?C_ACTIVE:appearance_role(AP_MENU,theme_resolved?rgb(26,39,54):rgb(226,235,244));
  u16 edge=selected?C_CYAN:appearance_role(AP_BORDER,theme_resolved?rgb(81,104,128):rgb(141,160,178));
- hud_glass_surface(hud_box(x,y,w,h),tint,edge,appearance.enabled?14u:(selected?12u:5u),0);
+ hud_glass_surface(hud_box(x,y,w,h),tint,edge,selected?12u:5u,0);
 }
 static void hud_clock_prepare(u32 now){
  struct HudCard c={0};

@@ -366,8 +366,16 @@ static void hud_glass_surface_round(struct HudBox b,u16 tint,u16 edge,unsigned f
   }
  }
 }
+/* Q4 tint weight. Keep Factory's day/night blend at zero (old prefs).
+ * Adjust before cache lookup and leave dedicated road signs independent. */
+static unsigned hud_glass_tint_weight(unsigned factory){
+ if(factory==16u||pref.glass==2)return 16u;
+ if(pref.glass==3)return (factory+17u)/2u;
+ if(pref.glass==1&&factory>1u)return factory-1u;
+ return factory;
+}
 static void hud_glass_surface_rim(struct HudBox b,u16 tint,u16 edge,unsigned frost,int alert,unsigned border){
- hud_glass_surface_round(b,tint,edge,frost,alert,border,10);
+ hud_glass_surface_round(b,tint,edge,hud_glass_tint_weight(frost),alert,border,10);
 }
 static void hud_glass_surface(struct HudBox b,u16 tint,u16 edge,unsigned frost,int alert){
  hud_glass_surface_rim(b,tint,edge,frost,alert,1);
@@ -376,14 +384,14 @@ static void hud_glass_role(struct HudBox b,int alert,int role){
  if(b.a>0)overlay_mark_rows(b.y,b.y+b.h);
  u16 tint=appearance_role(role,theme_resolved?rgb(13,21,33):rgb(247,251,255));
  u16 edge=hud_mix16(appearance_role(AP_BORDER,theme_resolved?rgb(125,152,184):rgb(128,151,174)),rgb(255,43,59),(unsigned)(alert+8)/16u);
- hud_glass_surface(b,tint,edge,appearance.enabled?14u:(theme_resolved?12u:11u),alert);
+ hud_glass_surface(b,tint,edge,theme_resolved?12u:11u,alert);
 }
 static void hud_glass_role_accent(struct HudBox b,int role,u16 accent){
  if(b.a>0)overlay_mark_rows(b.y,b.y+b.h);
  u16 tint=appearance_role(role,theme_resolved?rgb(13,21,33):rgb(247,251,255));
  u16 base=appearance_role(AP_BORDER,theme_resolved?rgb(125,152,184):rgb(128,151,174));
  u16 edge=hud_mix16(base,accent,8u);
- hud_glass_surface(b,tint,edge,appearance.enabled?14u:(theme_resolved?12u:11u),0);
+ hud_glass_surface(b,tint,edge,theme_resolved?12u:11u,0);
 }
 static void hud_glass(struct HudBox b,int alert){hud_glass_role(b,alert,AP_HUD);}
 static void hud_menu_glass(struct HudBox b,int alert){hud_glass_role(b,alert,AP_MENU);}

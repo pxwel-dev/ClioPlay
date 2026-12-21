@@ -540,5 +540,9 @@
   "Keep right": "오른쪽 유지",
   "Exit left": "왼쪽 출구",
   "Exit right": "오른쪽 출구",
-  "Retrying route": "경로 재시도 중"
+  "Retrying route": "경로 재시도 중",
+  "Frosted glass": "반투명 유리",
+  "Standard": "표준",
+  "Strong": "강하게",
+  "Subtle": "약하게"
 }

@@ -540,5 +540,9 @@
   "Keep right": "靠右行驶",
   "Exit left": "左侧出口",
   "Exit right": "右侧出口",
-  "Retrying route": "重新尝试路线"
+  "Retrying route": "重新尝试路线",
+  "Frosted glass": "磨砂玻璃",
+  "Standard": "标准",
+  "Strong": "强",
+  "Subtle": "弱"
 }
