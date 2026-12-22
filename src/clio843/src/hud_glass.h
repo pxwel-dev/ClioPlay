@@ -5,7 +5,7 @@ struct HudBox {int x,y,w,h,a;}; /* opacity in Q8 */
 struct HudCard {
  struct HudBox box;
  int kind, flags, value;
- u16 ink;
+ u16 ink;u8 message_prefix;
  char title[193], detail[112], tag[24], badge[24], connection[96], feedback[112], traffic_title[193], traffic_detail[112], traffic_hint[160];
  u32 traffic_serial,suggestion_serial,parking_serial,stop_serial,favourite_serial;
 };

@@ -96,13 +96,19 @@ static void hud_status_compose(struct HudCard*c,u32 now){
  }
  if(selected<0)return;
  struct HudEvent*e=&hud_events[selected];
- if(e->message&&e->preview[0]&&c->kind){
-  utf8_copy(line,cap,e->text,14);appendstr(line,cap,": ");
-  unsigned len=slen(line);copystr(line+len,cap-len,e->preview);
- }else{
-  copystr(line,cap,e->text);
-  if(e->message&&e->preview[0])copystr(c->detail,sizeof(c->detail),e->preview);
- }
+ if(e->message){
+  /* Flag the actual row selected above. Preserve the exact UTF-8 boundary
+   * even when a sender name contains punctuation. */
+  c->flags|=HUD_MSG_TITLE<<(shift/2);
+  if(c->kind){
+   utf8_copy(line,cap,e->text,14);
+   c->message_prefix=slen(line);
+   if(e->preview[0])utf8_copy(line+c->message_prefix,cap-c->message_prefix,e->preview,95);
+  }else{
+   copystr(line,cap,e->text);
+   copystr(c->detail,sizeof(c->detail),e->preview);
+  }
+ }else copystr(line,cap,e->text);
  c->ink|=e->level<<shift;
  if(!c->kind){c->kind=HUD_SYSTEM;if(selected==HUD_EVENT_WEATHER)c->flags|=HUD_WEATHER_ICON;}
  hud_event_visible=selected;hud_event_displayed_order=e->order;

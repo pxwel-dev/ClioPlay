@@ -71,7 +71,7 @@ static int menu_text_width(int page,int original){
    int need=menu_row_width(label,value,phone_adjustable(page,j));if(need>w)w=need;
   }
  }else if(page==P_PHONE){
-  int need=menu_row_width(ui_tr("Calls (beta)"),ui_tr(pref.calls?"On":"Off"),1);
+  int need=menu_row_width(ui_tr("Calls"),ui_tr(pref.calls?"On":"Off"),1);
   if(need>w)w=need;
   need=width(ui_tr("Pair new phone"),1)+48;if(need>w)w=need;
   for(int j=0;j<nbtdev;j++){need=width(bt_display_name(j),1)+74;if(need>w)w=need;}

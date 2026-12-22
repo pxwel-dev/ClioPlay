@@ -91,7 +91,7 @@ static void phone_menu_key(int code,int delta,u32 now){
    if(peer[0]&&(!btui.connected||streq(peer,btui.device_addr)))peer[0]=0;
    else{
     if(!btui.connected||slen(btui.device_addr)!=17){notice_fail(ui_tr("Disconnected"));return;}
-    if(i==PHONE_VOICE&&!pref.calls){notice_fail(ui_tr("Calls (beta)"));return;}
+    if(i==PHONE_VOICE&&!pref.calls){notice_fail(ui_tr("Calls"));return;}
     copystr(peer,18,btui.device_addr);
    }
    if(!phone_permissions()){peer[0]=0;phone_permissions();notice_fail(ui_tr("Save failed"));}

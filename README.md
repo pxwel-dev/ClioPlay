@@ -4,58 +4,74 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## New in v5.3.1
+[Check compatibility](#compatibility) · [Plan a trip](#navigation) · [Connect a phone](#phone-and-messages) · [Choose a theme](#personalisation) · [Controls](#use-your-remote-or-console)
 
-Choose **Settings → Personalisation → Frosted glass** to adjust how much of the blurred map shows through the HUD and menus. Every theme now starts with the Factory glass effect. [Glass settings](src/docs/personalisation.md#frosted-glass)
+## Navigation
 
-### v5.3.0 highlights
+Plan a drive on the Carminat or send a destination from [ClioPlay Link](https://pxwel-dev.github.io/ClioPlay-Link/). Navigation runs from the SD card. A phone is optional.
 
-**Road guidance** recognises shallow motorway exits and shows which lanes follow the route. Signs count down to the junction. Without a destination, supported exits can still appear with neutral lane arrows. [Road guidance settings](src/README.md#road-guidance)
+Find fuel, parking or hospitals on your offline maps. Pick a point in **MAP → Explore**, enter coordinates or use Link to send a complete itinerary, including waypoints from a GPX or KML drive.
 
-### v5.2.2 highlights
+Open **MAP** during guidance to see the remaining route. Choose a leg in **Trip** to review its ETA and any alternatives. Set motorway, toll or ferry preferences in **Options**. Press **OK** on a route choice to apply your alternatives across the itinerary. **BACK** or **MAP** returns to driving, and a new trip follows the preselected route if you leave without choosing another. Routing and rerouting run on the head unit, so you can keep driving when you lose mobile signal. [Trip and route controls](src/README.md#map-trips-and-bluetooth)
 
-Use **Left / Right** to adjust values marked with chevrons, including Phone, Bluetooth and Map colours. If the armrest dial scrolls backwards, enable **Settings → System → Reverse knob**. ClioPlay now switches the video source back to navigation when the factory reversing camera releases the display.
+| Slowdown and ice warnings | Motorway signs and lane guidance |
+| --- | --- |
+| ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) | ![A1 junction 71 on the route from Fenham to Metrocentre in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
 
-### v5.2.0 highlights
+| Send a trip from your phone and sync to phone | Compare routes and manage stops |
+| --- | --- |
+| ![ClioPlay Link sends a multi-stop trip and syncs with the car](src/docs/demo/v300-clioplay-link.gif) | ![Comparing routes, opening the itinerary and avoiding motorways in Manchester](src/docs/demo/v400-route-preview.gif) |
+
+### Signs, lanes and rerouting
+
+**Settings → Navigation → Road guidance** controls the advance warning distance, sign duration and lane arrows. With a route, highlighted lanes follow the next manoeuvre. In free driving, numbered exits can appear with neutral arrows. Coverage depends on the matching map and guidance files. Camera alerts take priority. [Road guidance settings](src/README.md#road-guidance)
+
+Trips and Navigation share a progress bar. Return to the map during calculation and the search resumes after the transition. If GPS drops out or no connected route is found, the trip stays active and ClioPlay retries when it has a fix.
+
+## Phone and messages
 
 <table>
   <tr>
-    <th width="50%">Hands-free calling (opt-in beta)</th>
+    <th width="50%">Hands-free calling</th>
     <th width="50%">HUD and map colours</th>
   </tr>
   <tr>
-    <td><img src="src/docs/demo/phone-beta.gif" width="100%" alt="Enable hands-free audio, dial from Recent calls, answer a call and see a message preview"></td>
+    <td><img src="src/docs/demo/hands-free.gif" width="100%" alt="Enable hands-free audio, dial from Recent calls, answer a call and see a message preview"></td>
     <td><img src="src/docs/demo/personalisation.gif" width="100%" alt="View Standard frosted glass, change the HUD accent, edit the Future route colour, save the theme and compare routes"></td>
   </tr>
   <tr>
-    <td valign="top">Turn on <strong>Settings → Phone → Calls (beta)</strong> to dial favourites, answer or decline calls and stay on the map. <strong>Phone only</strong> uses the phone’s audio and microphone. For <strong>RCA / AUX mic</strong>, use a self-powered microphone or powered preamp. <strong>AUX supplies no microphone power.</strong> <a href="src/docs/personalisation.md#phone-settings-beta">Phone setup</a></td>
+    <td valign="top">Turn on <strong>Settings → Phone → Calls</strong> to dial favourites, answer or decline calls and stay on the map. <strong>Phone only</strong> uses the phone’s audio and microphone. For <strong>RCA / AUX mic</strong>, use a self-powered microphone or powered preamp. <strong>AUX supplies no microphone power.</strong> <a href="src/docs/personalisation.md#phone-settings">Phone setup</a></td>
     <td valign="top"><strong>Map colours</strong> follows your HUD theme by default. Choose <strong>Original</strong> for the previous map or edit ten colours for Day and Night in the car or Link. <a href="src/docs/personalisation.md#map-colours">Customise your theme</a></td>
   </tr>
 </table>
 
 *The Phone demo uses simulated calls, contacts, microphone levels and messages. Calls and contact sharing are separate options, both off by default. Some phones need you to select the handset or speaker manually.*
 
-**New in v5.2.0** — Make hands-free calls through the car speakers and an external microphone. Dial from Recent calls and see sender and message previews on compatible phones. Later trip legs follow your theme or a custom Future route colour. Fast wake restarts vehicle services to recover the clock and GPS. Test phone compatibility while parked.
+### Set up calls
 
-**Choosing a microphone.** The test car used red and white RCA sockets. A 3.5 mm AUX jack may also work if it feeds Carminat’s recording circuit. The battery-powered BOYA BY-M1 in Camera mode is one example to try. A quiet microphone may need a preamp with line output. No external mic? Keep **Phone only** and try setting speakerphone as the default on your phone. [Microphone power and speakerphone setup](src/docs/personalisation.md#hands-free-calling-with-an-external-microphone)
+1. While parked, pair the phone under **Settings → Bluetooth**. Open **Settings → Phone** and turn on **Calls**.
+2. Choose **Phone only** to keep both audio directions on the phone. On compatible units, **RCA / AUX mic** plays the call through the car speakers and uses a powered microphone connected to the analogue input.
+3. Enable **Auto-sync contacts** separately for contacts and Recent calls. Open the clock-side widget, use **Up / Down** to choose a contact and press **OK** to call. During a call, **OK** opens the audio and hang-up actions.
 
-Standard v5.2.1, v5.2.0 and v5.1.4 installations can use [Link’s full or changes-only Bluetooth update](src/docs/updating.md#bluetooth-runtime-updates-from-link), including the fast-wake fix. Other installations can use the desktop updater.
+**Tested microphone setup.** The BOYA BY-M1 worked in the car with its LR44 battery, the switch set to **Camera / ON** and a 3.5 mm female to dual RCA male adapter. AUX supplies no microphone power. A powered preamp is another option. A 3.5 mm AUX socket must feed Carminat’s recording circuit. [Audio setup and troubleshooting](src/docs/personalisation.md#hands-free-calling-with-an-external-microphone)
 
-**Updated in v5.1.4** — During a call, press **Down** on the main Phone widget (outside **OK: Actions**) or close it to compact into an **In call** strip directly underneath the clock, with no duplicate status pill.
+### Message alerts
 
-**Updated in v5.1.3** — The call timer stays visible alongside ETA and Bluetooth controls. The weather header stays level when you open a menu. [Check the running version after a Bluetooth update](src/docs/updating.md#bluetooth-runtime-updates-from-link).
+Enable **Settings → Phone → Message alerts** and allow notification sharing on the phone. A speech bubble and accent-coloured sender distinguish messages from driving notices. The preview can share the status pill with music or directions. Passengers can see the text. Availability depends on the phone and messaging app. [Messages and privacy](src/docs/personalisation.md#message-alerts-and-contacts)
 
-**Updated in v5.1.2** — Phone only keeps the widget available. Link can sync a local hourly forecast with no destination. POI icons, widgets and the speed limit inset follow your HUD colours.
+## Personalisation
 
-**Fixed in v5.1.1** — Resolves the v5.1.0 Bluetooth receiver connection failure that could cause [contact sync to fail](src/docs/personalisation.md#troubleshooting-phone-sync) while music worked, and automatically redraws the parked map when applying a new [map colour palette](src/docs/personalisation.md#map-colours). See the [changelog](CHANGELOG.md#version-511---phone-sync-and-parked-map-colour-fixes).
+Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. **HUD Colours** shows the palette you are editing on the clock and the underline beneath **Trip**. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
 
-## Other recent additions
+**Settings → Display** saves Day and Night brightness and contrast separately.
+Adjust either mode directly; software shadow correction helps distinguish dark
+colours on the original LCD. [Display calibration](src/docs/personalisation.md#calibrate-the-display)
 
-### Driving history on upgrade
+The startup screen follows the saved Day or Night palette, including custom colours. **Settings → Personalisation → Frosted glass** adjusts the blurred map behind menus and HUD panels. Standard matches Factory, Subtle shows less of the map, Strong shows more and Off makes the panels opaque.
 
-When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat archives existing driving logs and models once in `clio843/archive/v502/`. You can skip v5.0.3. Cards with no history skip the archive, and later updates leave new and restored journeys in place. With **Learn driving history** enabled, new drives start a fresh model. Your favourites, saved trips, pairing and settings stay in place.
+[Startup preview](src/docs/demo/boot-night.gif) · [Themes and saved palettes](src/docs/personalisation.md) · [Phone and message preview](src/docs/demo/status-notifications.gif)
 
-Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in the extracted ZIP to [restore journeys and optionally rebuild road pace](src/docs/updating.md#driving-history-after-upgrading). Link counts a drive once per road group.
+## Weather, GPS and Link
 
 <table>
   <tr>
@@ -64,7 +80,7 @@ Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in th
   </tr>
   <tr>
     <td><img src="src/docs/demo/v225-gps-panel.gif" width="100%" alt="The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance"></td>
-    <td><img src="src/docs/demo/v500-bluetooth-update.gif" width="100%" alt="Link sends changes from v5.1.4 and Carminat asks to install v5.2.0"></td>
+    <td><img src="src/docs/demo/v500-bluetooth-update.gif" width="100%" alt="Link sends a Bluetooth update for confirmation on Carminat"></td>
   </tr>
   <tr>
     <td valign="top">Press the soft key on the <strong>clock side</strong> to open the panel. <strong>Up</strong> cycles Weather, GPS and Phone when enabled. <strong>Down</strong> resizes Weather and GPS. <a href="src/README.md#gps-and-weather-panel">Panel controls</a></td>
@@ -76,16 +92,9 @@ Use **Sync from Car** to check whether Link offers a compatible Bluetooth update
 
 *Weather and phone updates require Bluetooth. The update demo uses a simulated, accelerated transfer and an example version.*
 
-<details>
-<summary>More features in v5.0</summary>
+Send a destination or use **Sync to Car** to refresh the hourly forecast. The clock-side panel switches between weather and GPS. Weather uses the last synced forecast, so the phone does not need to stay online during the drive.
 
-- **Personalised ETA+**: learns road-class and duration patterns across journeys (with GPS dropout recovery and live current-journey adaptation) and applies weather-conditioned pace adjustments when supported.
-- **Adaptive & Habitual Weather**: displays current weather, forecast temperature fallback (`~°C`) when no vehicle sensor is present, an expandable **Weather Panel** on the clock side focused on your vehicle's location across three saved sizes — **Compact (`50 px`)** with precipitation, wind and visibility, **Medium (`88 px`)** adding `+1h / +2h / +3h`, and **Full (`126 px`)** adding `+4h / +5h / +6h` — all fitting cleanly above lane guidance, subtle clock-pill weather rim tints, proactive on-road weather alerts, and Trips destination arrival weather (shown in the top destination pill when it differs meaningfully from current weather, and per stop in the Trip drawer) — managed in **ClioPlay Link → Settings → Car → Weather**. On units without Bluetooth hardware (`hw_bluetooth=0`), Bluetooth and weather features are hidden so the head unit stays clean and self-contained.
-- **Unified Remote & Console Controls**: identical driving-map controls across the Bluetooth remote and physical Renault console — the status-side key toggles **BT CTRL**, the clock-side key toggles the expandable **Weather / GPS** panel (**Up** switches Weather ↔ GPS, **Down** cycles Full / Medium / Compact and saves each widget's size independently), a slim persistent **ETA+** pill remains visible while navigating, and **OK** reviews timed navigation invitations.
-- **Reliable three-option route preview**: **MAP** and **Trips** consistently offer three distinct legal route alternatives across both single-region and cross-region journeys, with a clean Trip drawer showing distance, **ETA+**, and itinerary stops.
-- **Unified Link sync**: full Carminat preferences (including Day/Night brightness & contrast, all four camera alert modes, Clock offset, Fast wake, Sleep timeout, and all seven **Intelligent Navigation** settings) sync bidirectionally between Carminat and ClioPlay Link, Driving Insights presents clean per-road cards with confidence and weather impact on tap, **Places → Recent** merges recent routes and completed drives into one seamless list, and the Navigate **Sync to Car** button remains available after sending for easy resends.
-
-</details>
+## Driving history and predictions
 
 ### Intelligent Navigation 2.0
 
@@ -99,7 +108,8 @@ Choose how much help you want in **Settings → Intelligent Navigation**.
 
 Intelligent mode is enabled by default after a one-time stationary notice on fresh installations and upgrades. Automatic actions can be cancelled or undone, and individual automation features can be disabled while retaining their assisted behaviour. Parking and familiar stops always require your approval.
 
-### Intelligent Navigation in action
+<details>
+<summary>Watch destination, traffic and familiar-route examples</summary>
 
 | Passive suggestion and Automatic guidance to familiar destinations | Avoid predicted traffic by choosing an alternative road |
 | --- | --- |
@@ -111,17 +121,17 @@ Intelligent mode is enabled by default after a one-time stationary notice on fre
 
 The clips use simulated GPS and controlled history on real UK maps; the countdown in the timed-invitations clip is accelerated for demonstration. [How intelligent navigation works](src/docs/intelligent-navigation.md)
 
-## Interface and driving previews
+</details>
 
-See motorway guidance, phone sync and route comparison on real UK maps. [More previews and capture notes](src/docs/demo/README.md)
+### Driving history on upgrade
 
-| Slowdown and ice warnings | Motorway signs and lane guidance |
-| --- | --- |
-| ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) | ![A1 junction 71 on the route from Fenham to Metrocentre in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
+When updating a legacy card, Carminat archives existing driving logs and models once in `clio843/archive/v502/`. Empty cards skip the archive. Later updates leave new and restored journeys in place.
 
-| Send a trip from your phone and sync to phone | Compare routes and manage stops |
-| --- | --- |
-| ![ClioPlay Link sends a multi-stop trip and syncs with the car](src/docs/demo/v300-clioplay-link.gif) | ![Comparing routes, opening the itinerary and avoiding motorways in Manchester](src/docs/demo/v400-route-preview.gif) |
+Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in the extracted ZIP to [restore journeys and optionally rebuild road pace](src/docs/updating.md#driving-history-after-upgrading). Link counts a drive once per road group.
+
+## Music and driving previews
+
+Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The car's controls still handle volume. At the end of a drive, **Trip Summary** can show distance, time and speed. Scan its QR code with Link to keep a trip receipt on your phone. Turn on **Fast wake** in **Settings → System** to suspend the head unit at ignition-off for faster restarts. At the **Sleep timeout** (up to 7 days), the unit powers down fully if the ignition is still off. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
 
 | Bluetooth music and steering-wheel controls | Pick a destination on the offline map |
 | --- | --- |
@@ -131,32 +141,7 @@ See motorway guidance, phone sync and route comparison on real UK maps. [More pr
 | --- | --- |
 | ![Speed limit, camera and average-speed warnings in London](src/docs/demo/v227-camera-alerts.gif) | ![The shutdown countdown pauses while the phone scans the trip summary](src/docs/demo/v400-trip-summary.gif) |
 
-## What you can do with ClioPlay
-
-### Plan a trip on the car or your phone
-
-Search your installed OpenStreetMap maps for fuel, parking or hospitals. You can also pick a point in Explore, enter coordinates or send a destination from ClioPlay Link. Link can send a whole itinerary, including the waypoints from a GPX or KML scenic drive.
-
-Open **MAP** during guidance to see the remaining route. Choose a leg in **Trip** to review its ETA and any alternatives. Set motorway, toll or ferry preferences in **Options**. Press **OK** on a route choice to apply your alternatives across the itinerary. **BACK** or **MAP** returns to driving, and a new trip follows the preselected route if you leave without choosing another. Routing and rerouting run on the head unit, so you can keep driving when you lose mobile signal. [Trip and route controls](src/README.md#map-trips-and-bluetooth)
-
-### On the road
-
-The map shows the next turn and, when it comes up quickly, the manoeuvre after it. Optional map data (`guidance.cpg`) adds motorway signs and lane arrows. Auto can follow local dawn and dusk or times you choose. With **Headlight night** enabled, Auto switches to Night when the lights come on and returns to the schedule when they go off. [Navigation and display settings](src/README.md#settings) · [Optional map data](src/docs/updating.md#4-compatibility)
-
-Historical traffic, familiar places and ETA adjustments work offline from your own journeys. The history stays on the SD card unless you explicitly sync a summary to your phone. [Intelligent Navigation and privacy](src/docs/intelligent-navigation.md)
-
-### Make it yours
-
-Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. **HUD Colours** shows the palette you are editing on the clock and the underline beneath **Trip**. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
-
-**Settings → Display** saves Day and Night brightness and contrast separately.
-Adjust either mode directly; software shadow correction helps distinguish dark
-colours on the original LCD. Selection uses the chosen fill and text colours
-without a vertical side marker. [Display calibration](src/docs/personalisation.md#calibrate-the-display)
-
-### Music, trip summaries and Fast wake
-
-Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The car's controls still handle volume. At the end of a drive, **Trip Summary** can show distance, time and speed. Scan its QR code with Link to keep a trip receipt on your phone. Turn on **Fast wake** in **Settings → System** to suspend the head unit at ignition-off for faster restarts. At the **Sleep timeout** (up to 7 days), the unit powers down fully if the ignition is still off. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
+See motorway guidance, phone sync and route comparison on real UK maps. [More previews and capture notes](src/docs/demo/README.md)
 
 ## Update from your phone
 
@@ -179,7 +164,7 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
-Download the single **ClioPlay-5.3.1.zip** from the official release, verify its
+Download the single **ClioPlay-5.3.2.zip** from the official release, verify its
 SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.
@@ -218,8 +203,8 @@ then **Sync to Car**.
 
 | Top pill order | Left soft key | Right soft key |
 | --- | --- | --- |
-| Status left (default) | BT CTRL | Weather / GPS |
-| Clock left (swapped) | Weather / GPS | BT CTRL |
+| Status left (default) | BT CTRL | Weather / GPS / Phone |
+| Clock left (swapped) | Weather / GPS / Phone | BT CTRL |
 
 This applies to the remote and the physical console. Swapping the bottom
 pills has no effect on the keys. In Explore, left still zooms out and
@@ -230,7 +215,7 @@ ClioPlay uses identical driving-map controls on both the Bluetooth remote and ph
 - **MAP** opens the map hub (or route preview while navigating) and returns to driving. Open **MAP → Explore** to browse the map and pick a destination with **OK**.
 - **MENU** opens Settings. **Settings → Bluetooth → Pair new phone** is available on Bluetooth-equipped units.
 - The **status-side soft key** (left by default) toggles **BT CTRL** (use **Left / Right** or the console knob to skip tracks and **OK** to play or pause).
-- The **clock-side soft key** (right by default) toggles the expandable **Weather / GPS** panel (**GPS** only when `hw_bluetooth=0`); while open, **Up** switches between **Weather** and **GPS** and **Down** cycles the active panel's size (**Full → Medium → Compact**), saving each widget's size independently.
+- The **clock-side soft key** opens Weather, GPS and enabled Phone widgets. **Up** cycles widgets from the first row. **Down** scrolls a phone list or changes the Weather or GPS panel size. Units without Bluetooth show GPS only.
 - **OK** reviews a timed navigation invitation; **BACK** cancels or undoes active actions. [Remote and console controls](src/README.md#remote-and-console-controls)
 
 ## Status and development

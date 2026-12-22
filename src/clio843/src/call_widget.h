@@ -64,7 +64,7 @@ static void call_draw(struct HudBox b,int target_mode,int prev_mode,int body_a){
  int state=handset.state,x=b.x+CALL_INSET,y=b.y,w=b.w-2*CALL_INSET;
  const char*label=handset.failed?ui_tr("Call failed"):handset.busy?"...":call_label();
  if(state<CALL_IDLE){
-  call_text(x,y+51,w,22,2,ui_tr("Calls (beta)"),C_WHITE);
+  call_text(x,y+51,w,22,2,ui_tr("Calls"),C_WHITE);
   call_text(x,y+77,w,18,1,label,C_MUTED);return;
  }
  if(state==CALL_IDLE){

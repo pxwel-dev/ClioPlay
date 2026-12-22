@@ -16,7 +16,7 @@ EXCLUDED_NAMES = {
     'a6.dat', 'a6.bak', 'a6.tmp', 'a6.rev', 'a7.dat', 'a7.bak', 'a7.rev', 'wxh.rev', 'wx2.dat', 'wx2.tmp', 'wx2.clk', 'wxc.tmp',
     'gpslast.dat', 'prepare_minimal_release.py'
 }
-PREVIEW_GIFS = ('personalisation.gif', 'phone-beta.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
+PREVIEW_GIFS = ('personalisation.gif', 'hands-free.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
                 'speed-warning.gif', 'map-browsing.gif', 'roundabout-eta.gif', 'status-notifications.gif', 'metadata-updates.gif', 'coordinate-route.gif', 'map-point-route.gif',
                 'v216-hud-settings.gif', 'v216-bluetooth-hidden.gif', 'trips-empty-layout.gif',
                 'v220-destination-prediction.gif', 'v220-frequent-place.gif',

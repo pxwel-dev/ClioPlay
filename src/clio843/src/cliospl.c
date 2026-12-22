@@ -8,6 +8,13 @@ typedef unsigned int u32;
 typedef signed int s32;
 
 #ifndef HOST_TEST
+/* The freestanding splash has no libc. The shared palette decoder zeroes
+ * aggregate fields when loading legacy profiles. */
+void *memset(void *dst,int value,unsigned n){
+ volatile u8 *out=dst;
+ while(n--)*out++=(u8)value;
+ return dst;
+}
 static inline long sc0(long nr){ register long r0 __asm__("r0"); __asm__ volatile("svc %1":"=r"(r0):"i"(0x900000+nr):"memory","cc"); return r0; }
 static inline long sc1(long nr,long a){ register long r0 __asm__("r0")=a; __asm__ volatile("svc %1":"+r"(r0):"i"(0x900000+nr):"memory","cc"); return r0; }
 static inline long sc2(long nr,long a,long b){ register long r0 __asm__("r0")=a; register long r1 __asm__("r1")=b; __asm__ volatile("svc %2":"+r"(r0):"r"(r1),"i"(0x900000+nr):"memory","cc"); return r0; }
@@ -84,6 +91,8 @@ static void px(int x,int y,u16 c){if((unsigned)x<W&&(unsigned)y<H)fb[y*W+x]=c;}
 static void fill(int x,int y,int w,int h,u16 c){if(x<0){w+=x;x=0;}if(y<0){h+=y;y=0;}if(x+w>W)w=W-x;if(y+h>H)h=H-y;for(int yy=y;yy<y+h;yy++)for(int xx=x;xx<x+w;xx++)fb[yy*W+xx]=c;}
 #include "ui_raster.h"
 #include "boot_theme.h"
+#include "appearance.h"
+static struct Appearance appearance;
 #include "last_fix.h"
 static int spl_theme=2,spl_bright=50,spl_offset=0,spl_day_start=CLIO_DAY_START,spl_night_start=CLIO_NIGHT_START,spl_auto_solar=1;
 static int spl_mode_bright[2]={50,50};
@@ -94,9 +103,11 @@ static void spl_load_prefs(void){
  spl_bright=50;spl_mode_bright[0]=spl_mode_bright[1]=50;
  int day=-1,night=-1;
  spl_day_start=CLIO_DAY_START;spl_night_start=CLIO_NIGHT_START;spl_offset=0;spl_auto_solar=1;int hours=0,minutes=0,saw_solar=0;
- char b[512];long fd=s_open(SPLASH_PREF,0,0);if(fd<0)return;long n=s_read(fd,b,sizeof(b)-1);s_close(fd);if(n<=0)return;b[n]=0;
+ /* The current palette follows the driving preferences, beyond byte 512. */
+ ap_reset(&appearance);spl_theme=2;
+ char b[4096];long fd=s_open(SPLASH_PREF,0,0);if(fd<0)return;long n=s_read(fd,b,sizeof(b)-1);s_close(fd);if(n<=0)return;b[n]=0;
  for(char*p=b;*p;){char*name=p;while(*p&&*p!='\r'&&*p!='\n')p++;char next=*p;*p=0;char*eq=name;while(*eq&&*eq!='=')eq++;
-  if(*eq){*eq++=0;int v=spl_int(eq);if(spl_eq(name,"theme"))spl_theme=v;else if(spl_eq(name,"bright"))spl_bright=v;else if(spl_eq(name,"daybright"))day=spl_bright_clamp(v);else if(spl_eq(name,"nightbright"))night=spl_bright_clamp(v);else if(spl_eq(name,"hoff"))hours=v;else if(spl_eq(name,"moff"))minutes=v;else if(spl_eq(name,"daystart"))spl_day_start=clio_theme_time(eq,CLIO_DAY_START);else if(spl_eq(name,"nightstart"))spl_night_start=clio_theme_time(eq,CLIO_NIGHT_START);else if(spl_eq(name,"autosolar")){spl_auto_solar=v?1:0;saw_solar=1;}}
+  if(*eq){*eq++=0;int v=spl_int(eq);if(spl_eq(name,"appearance"))ap_from_hex(&appearance,eq);else if(spl_eq(name,"theme"))spl_theme=v;else if(spl_eq(name,"bright"))spl_bright=v;else if(spl_eq(name,"daybright"))day=spl_bright_clamp(v);else if(spl_eq(name,"nightbright"))night=spl_bright_clamp(v);else if(spl_eq(name,"hoff"))hours=v;else if(spl_eq(name,"moff"))minutes=v;else if(spl_eq(name,"daystart"))spl_day_start=clio_theme_time(eq,CLIO_DAY_START);else if(spl_eq(name,"nightstart"))spl_night_start=clio_theme_time(eq,CLIO_NIGHT_START);else if(spl_eq(name,"autosolar")){spl_auto_solar=v?1:0;saw_solar=1;}}
   if(!next)break;p++;
  }
  if(hours>=-12&&hours<=14&&minutes>=-59&&minutes<=59)spl_offset=hours*60+minutes;

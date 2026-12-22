@@ -1,5 +1,12 @@
 # Changelog
 
+## Version 5.3.2 - Calls, message previews and startup themes
+
+- Remove the beta label from opt-in calling after in-car validation of the battery-powered BOYA BY-M1 through RCA.
+- Distinguish incoming messages with a speech bubble, accented sender and separate preview text, including while navigating or playing music.
+- Match the startup screen to the active Day or Night theme and custom HUD colours.
+- Organise the README by task and give phone features their own chapter in the Link guide.
+
 ## Version 5.3.1 - Frosted glass
 
 - Use Factory’s day and night glass settings for all presets and custom themes.

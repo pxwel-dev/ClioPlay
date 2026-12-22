@@ -170,7 +170,7 @@ PERSONALISATION_SAMPLES = sorted({0,14550,14800} |
     {13800+step for step in EXPLORE_SAMPLES})
 
 # Feed synthetic phone responses only. All selections and requests use the real key handlers.
-PHONE_BETA_EVENTS = (
+HANDS_FREE_EVENTS = (
     (500, 'key_handle(K_MENU);key_handle(K_DOWN);'),
     (1200, 'key_handle(K_ENTER);assert(sheet_page==P_TELEPHONE&&!pref.calls);'),
     (2150, 'key_handle(K_ENTER);assert(pref.calls);demo_handset(CALL_IDLE,0,0);'),
@@ -206,9 +206,9 @@ PHONE_BETA_EVENTS = (
     (26900, 'demo_handset(CALL_IDLE,0,0);if(call_show)key_handle(K_SR);'),
     (27400, 'demo_message();'),
 )
-PHONE_BETA_EVENTS = tuple((at, f'gps.sec={at//1000};gps_gst_ms=s_now_ms();'+action)
-                          for at,action in PHONE_BETA_EVENTS)
-PHONE_BETA_SAMPLES = sorted({0,29200} | {at+step for at,_ in PHONE_BETA_EVENTS for step in TWEEN_STEPS})
+HANDS_FREE_EVENTS = tuple((at, f'gps.sec={at//1000};gps_gst_ms=s_now_ms();'+action)
+                          for at,action in HANDS_FREE_EVENTS)
+HANDS_FREE_SAMPLES = sorted({0,29200} | {at+step for at,_ in HANDS_FREE_EVENTS for step in TWEEN_STEPS})
 
 V216_BLUETOOTH_HIDDEN_EVENTS = ((0, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==7);'), (2200, 'hw_bluetooth_enabled=0;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==5);'), (4400, 'key_handle(K_ENTER);assert(sheet_page==P_SET_DISPLAY);'), (6600, 'key_handle(K_MENU);assert(sheet_page==P_SETTINGS);'), (7500, 'hw_bluetooth_enabled=1;menu_change(P_SETTINGS,0,hud_now_ms());assert(menu_count(P_SETTINGS)==7);'), (8500, 'key_handle(K_ENTER);assert(sheet_page==P_PHONE);'))
 V216_BLUETOOTH_HIDDEN_SAMPLES = sorted({at+step for at,_ in V216_BLUETOOTH_HIDDEN_EVENTS for step in TWEEN_STEPS} | {9500})
@@ -746,8 +746,8 @@ def modern_menus():
         'pref.glass=0;preview_personalisation_seed();settle();',
         PERSONALISATION_EVENTS, PERSONALISATION_SAMPLES
     )
-    motion('Phone', 'preview-phone-beta', 'RCA hands-free calling, Recent calls and message alerts',
-           'pref.glass=0;demo_phone_seed();settle();', PHONE_BETA_EVENTS, PHONE_BETA_SAMPLES)
+    motion('Phone', 'preview-hands-free', 'RCA hands-free calling, Recent calls and message alerts',
+           'pref.glass=0;demo_phone_seed();settle();', HANDS_FREE_EVENTS, HANDS_FREE_SAMPLES)
     motion('Version 2.1.6', 'preview-v216-bluetooth-hidden', 'Simulated Bluetooth hardware flag hides UI entries',
            'gps.mph10=0;auto_zoom_level=-1;settle();pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;', V216_BLUETOOTH_HIDDEN_EVENTS, V216_BLUETOOTH_HIDDEN_SAMPLES)
     motion('Version 2.1.8', 'preview-v216-itinerary', 'Scroll the itinerary and wrap between footer actions',

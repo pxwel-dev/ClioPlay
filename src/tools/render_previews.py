@@ -14,7 +14,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 from render_gallery import (ANIMATION_SAMPLE_MS, BLUETOOTH_SAMPLES, PHONE_CALC_SAMPLES, ROUNDABOUT_ETA_SAMPLES,
                             SPEED_WARNING_SAMPLES, EXPLORE_SAMPLES, TWEEN_STEPS, ZOOM_MODE_SAMPLES, ROUTE_READY_SAMPLES,
                             TRIPS_EMPTY_SAMPLES,
-                            V216_HUD_SETTINGS_SAMPLES, PERSONALISATION_SAMPLES, PHONE_BETA_SAMPLES,
+                            V216_HUD_SETTINGS_SAMPLES, PERSONALISATION_SAMPLES, HANDS_FREE_SAMPLES,
                             V216_BLUETOOTH_HIDDEN_SAMPLES,
                             V220_DESTINATION_SAMPLES, V220_FREQUENT_PLACE_SAMPLES,
                             V223_SECONDARY_MANOEUVRE_SAMPLES,
@@ -45,7 +45,7 @@ def previews():
     boot += [('boot-fade-0500', 400), ('boot-fade-0900', 700)]
     boot[0] = (boot[0][0], 750)
     plans = {
-        'phone-beta.gif': timeline('night', timed_scenes('preview-phone-beta', PHONE_BETA_SAMPLES, 29500)),
+        'hands-free.gif': timeline('night', timed_scenes('preview-hands-free', HANDS_FREE_SAMPLES, 29500)),
         'personalisation.gif': timeline('night', timed_scenes('preview-personalisation', PERSONALISATION_SAMPLES, 14900)),
         'v223-secondary-manoeuvre.gif': timeline('night', timed_scenes('preview-v223-secondary-manoeuvre', V223_SECONDARY_MANOEUVRE_SAMPLES, 7800)),
         'v224-ml-eta-and-habits.gif': timeline('night', timed_scenes('preview-v224-ml-eta-and-habits', V224_ML_ETA_HABITS_SAMPLES, 7600)),
@@ -331,7 +331,7 @@ def main():
             'personalisation.gif': (
                 'Parked Greater Manchester trip. Production keys show Standard frosted glass, change the HUD accent and '
                 'future route colour, save the combined theme and open three calculated routes.'),
-            'phone-beta.gif': (
+            'hands-free.gif': (
                 'Native Phone settings and widget over a parked Greater Manchester trip. '
                 'RCA levels, contacts, the Recent calls widget, calls and message preview are simulated. The host capture '
                 'checks outgoing dial, hang-up, answer and Phone only requests without a radio.'),

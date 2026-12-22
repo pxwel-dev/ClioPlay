@@ -1,7 +1,7 @@
 static void phone_row_text(int page,int i,char num[96],const char**name,const char**val){
   const char*label,*value="";
   if(page==P_TELEPHONE){
-   const char*labels[]={"Calls (beta)","Car call audio","Mic gain","Echo cancellation","Noise suppression","Message alerts","Auto-sync contacts","Refresh contacts","Recent calls","Contacts","Favourites"};
+   const char*labels[]={"Calls","Car call audio","Mic gain","Echo cancellation","Noise suppression","Message alerts","Auto-sync contacts","Refresh contacts","Recent calls","Contacts","Favourites"};
    label=ui_tr(labels[i]);
    if(i==PHONE_CALLS)value=ui_tr(pref.calls?"On":"Off");
    else if(i==PHONE_VOICE)value=ui_tr(pref.calls&&voice_owner[0]&&streq(voice_owner,btui.device_addr)?"RCA / AUX mic":"Phone only");

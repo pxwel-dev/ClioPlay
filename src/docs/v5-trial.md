@@ -1,4 +1,10 @@
-# ClioPlay 5.3.1 — vehicle verification checklist
+# ClioPlay 5.3.2 — vehicle verification checklist
+
+## Checks for v5.3.2
+
+- Confirmed in the car with the battery-powered BOYA BY-M1 and RCA adapter. Repeat a two-way call after updating, including Phone only handoff.
+- Check the message icon, sender and text with music and an active route, then disable alerts and check that the next message stays private.
+- Cold start with Factory, a preset and a custom palette in Day and Night modes. Check that the fade reaches the matching driving map.
 
 ## Checks for v5.3.1
 
@@ -32,7 +38,7 @@ Back up the card first. Perform these checks while parked.
 - Start with standard v5.1.4 and use Sync from Car. Send Changes only from Link. Confirm on the car, wait for Saved, then cold boot. Check the version notice, scan again and confirm v5.2.0. Repeat on a separate v5.1.4 copy with Use full update. Confirm the SD launcher is unchanged and fast wake works after a second cold boot.
 - Compare with a desktop software-only update. Both paths use the same fast-wake script.
 
-- With phone features off, check music and remote controls. Enable Calls (beta) and verify Phone only. Connect a powered line-level microphone to the car’s AUX input, select the Bluetooth music source and choose Car call audio → RCA / AUX mic for the paired phone.
+- With phone features off, check music and remote controls. Enable Calls and verify Phone only. Connect a powered line-level microphone to the car’s AUX input, select the Bluetooth music source and choose Car call audio → RCA / AUX mic for the paired phone.
 - While parked, try incoming and outgoing calls. Confirm both directions, mute the external source to check routing, test simultaneous speech and listen for echo or gaps. Try the gain and filter controls. Switch to Phone only, end the call and confirm music resumes. Check that a different paired phone does not inherit microphone permission.
 - Enable **Message alerts**, grant phone permission and receive a text while listening to music. Check the sender and short preview, including under BT CTRL. Check the **New message** fallback with restricted sharing. Turn alerts off and repeat. Switch phones and check that permissions do not transfer.
 - Compare clock and GPS recovery with a cold start over repeated short and long fast-wake cycles, including a second shutdown during recovery. Check the remote and vehicle state.
@@ -68,7 +74,7 @@ One iPhone user confirmed contact sync and call controls on the D3 diagnostic re
 ## Map and phone checks
 
 - Upgrade a card with an existing appearance. Check Match theme in Day and Night, then Original. Edit a custom map in Link and verify the route, vehicle, road outlines and labels on the LCD. Save a theme, restart and sync it back to Link.
-- Confirm Phone is hidden without Bluetooth. On a fresh installation check Calls (beta) and Auto-sync contacts are off. Confirm music and navigation still work with both disabled.
+- Confirm Phone is hidden without Bluetooth. On a fresh installation check Calls and Auto-sync contacts are off. Confirm music and navigation still work with both disabled.
 - While parked with a consenting caller, test iOS and Android. Grant and revoke contact sharing, refresh recent calls, save and reorder favourites, then disconnect and check the temporary contact list clears.
 - Test dialling, Answer, Decline, closing and reopening the widget during a call, End call and Phone only. Confirm audio in both directions on the handset or speaker. Record any manual routing needed. Verify that music controls return after the call.
 

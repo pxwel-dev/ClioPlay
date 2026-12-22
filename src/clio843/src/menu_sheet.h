@@ -891,7 +891,7 @@ static void phone_content(struct HudBox b,int selected,int opacity){
   if(!alpha)continue;
   row_selection(b,y,i+1,selected,alpha,29,31);hud_ink_alpha=alpha;
   if(i==nbtdev){
-   struct RowPair pair=pair_layout_inset(b,1,ui_tr("Calls (beta)"),ui_tr(pref.calls?"On":"Off"),1,18);
+   struct RowPair pair=pair_layout_inset(b,1,ui_tr("Calls"),ui_tr(pref.calls?"On":"Off"),1,18);
    pair_draw(&pair,y,29,1,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,1,1);
    continue;
   }

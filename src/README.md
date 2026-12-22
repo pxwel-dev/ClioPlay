@@ -12,7 +12,7 @@ lane guidance. Check the changelog for version-specific compatibility.
 
 ## Set up a card
 
-Standard v5.3.0, v5.2.2, v5.2.1, v5.2.0 and v5.1.4 can update to v5.3.1 over Bluetooth. Both full and changes-only updates include the Frosted glass setting. Other builds can use the desktop updater. While parked with a GPS fix, choose
+Use **Sync from Car** in Link to check Bluetooth update compatibility. Link offers a smaller changes-only transfer for matching installations and a full download for supported builds. Other builds can use the desktop updater. While parked with a GPS fix, choose
 **Car → Sync from Car** in Link. For an eligible release, select **Update over
 Bluetooth → Start transfer**. The Carminat opens the update screen automatically.
 Check the verified version and press **OK** on the car. [Bluetooth walkthrough](docs/updating.md#bluetooth-runtime-updates-from-link)
@@ -64,7 +64,7 @@ contains default startup scripts, preferences and legacy helpers. The custom
 
 On a fresh installation or first upgrade from the previous preference schema,
 ClioPlay presents a one-time **Intelligent Navigation** notice when safely
-stationary. See [Intelligent navigation](#intelligent-navigation) for the
+stationary. See [Intelligent navigation](#intelligent-navigation-20) for the
 onboarding choices and privacy controls. For source builds and release
 preparation, use [BUILDING.md](BUILDING.md).
 
@@ -267,7 +267,9 @@ right zooms in. Keyboard and menu controls stay the same.
 
 **Settings → Phone** sits below Bluetooth. While parked, turn on **Auto-sync contacts** for your paired phone. Open **Contacts** or **Recent calls** and choose **Add to favourites**. Use **Favourites** to reorder or remove shortcuts. Favourites and their order survive a restart. The approved phone’s contacts refresh when it reconnects. Recent calls refresh when opened. See [Phone sync troubleshooting](docs/personalisation.md#troubleshooting-phone-sync) if music works but syncing fails.
 
-Calls are off by default. Enable **Calls (beta)** to add Phone to the clock-side panel. **Up** at the first row cycles Weather, GPS, Favourites and Recent calls (with contact sharing). Within either list use **Up / Down** to scroll and **OK** to dial. The clock-side soft key returns to the top, then closes the widget. For hands-free calls on compatible units, connect a self-powered microphone or a powered microphone preamp with line output to the car’s AUX input. RCA was tested. A 3.5 mm jack may work if routed to Carminat. Select **Car call audio → RCA / AUX mic**. Listen through the car speakers on the Bluetooth music source. With **Phone only**, the phone handles audio and microphone input. Try setting speakerphone as the default call route. See the guide below for the BOYA BY-M1 example and preamp options. **Message alerts** shows the sender and a short preview when shared by the phone over MAP. Passengers can see previews. [Phone setup and limitations](docs/personalisation.md#phone-settings-beta)
+[Phone setup and privacy](docs/personalisation.md#phone-settings) covers phone audio, the tested BOYA BY-M1 setup, contact sharing and message previews. Message alerts can be used independently of calls. A speech bubble marks the sender and preview in the status pill.
+
+Calls are off by default. Enable **Calls** to add Phone to the clock-side panel. **Up** at the first row cycles Weather, GPS, Favourites and Recent calls (with contact sharing). Within either list use **Up / Down** to scroll and **OK** to dial. The clock-side soft key returns to the top, then closes the widget. For hands-free calls on compatible units, connect a self-powered microphone or a powered microphone preamp with line output to the car’s AUX input. RCA was tested. A 3.5 mm jack may work if routed to Carminat. Select **Car call audio → RCA / AUX mic**. Listen through the car speakers on the Bluetooth music source. With **Phone only**, the phone handles audio and microphone input. Try setting speakerphone as the default call route. See the guide below for the BOYA BY-M1 example and preamp options. **Message alerts** shows the sender and a short preview when shared by the phone over MAP. Passengers can see previews. [Phone setup and limitations](docs/personalisation.md#phone-settings)
 
 The table below shows the default layout with Calls off.
 
@@ -394,7 +396,7 @@ All three sizes fit cleanly above lane guidance and secondary manoeuvres.
 | Compact | 50 px | Clock, weather icon & temp, and precipitation / wind / visibility telemetry strip | Clock, temperature when available, mini compass, heading, accuracy and satellites |
 | Collapsed | 27 px | Clock with seconds, temperature, weather icon and weather rim tint when active | Clock with seconds and temperature when available |
 
-After installing v5.0.2, sync a forecast once from Link with a GPS fix.
+To initialise weather, sync a forecast once from Link with a GPS fix.
 After a cold start or Fast wake, remaining forecasts appear immediately using
 the hardware RTC and your last saved GPS location, then switch automatically to
 live GPS once a fix locks (with GPS corroborating the clock). Time parked counts
@@ -419,7 +421,7 @@ When you first upgrade from a version before v5.0.3 to v5.0.3 or later, Carminat
 
 To bring older journeys back, shut down fully, back up the card and run `python3 migrate_legacy_driving_history.py` from the extracted release folder on a computer. Select the SD card, choose **History** or **Full**, then **Preview** and **Apply**. Choose **Car → Sync from Car** in Link to refresh Driving Insights.
 
-ClioPlay 5.3.0 combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
+ClioPlay combines offline learning, autonomy modes, personalised **ETA+**, live journey adaptation, weather-conditioned pace, reliable three-option route previews and **Adaptive Weather** under [Intelligent Navigation 2.0](docs/intelligent-navigation.md).
 
 Manage forecasts in **Link → Settings → Car → Weather**. The Carminat keeps its forecast display and local Intelligent Navigation settings.
 
@@ -502,7 +504,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 
 | Category | Setting | Left / Right | Centre / OK |
 | --- | --- | --- | --- |
-| Phone | Calls (beta) | | Toggle call controls. Off by default. |
+| Phone | Calls | | Toggle call controls. Off by default. |
 | Phone | Auto-sync contacts | | Enable or disable contact sharing for the connected phone. |
 | Phone | Refresh contacts | | Request a fresh phonebook. |
 | Phone | Recent calls | | Fetch the call log. |
@@ -546,7 +548,7 @@ To check the running version, use **Sync from Car** in Link after a cold start.
 In **Personalisation**, choose one of ten built-in appearances or open **HUD Colours** while parked. Just below it, [Map colours](docs/personalisation.md#map-colours) lets you keep the original map, match your theme or customise nine colours for Day and Night.
 The sample clock and **Trip** underline show the selected Day or Night palette
 as you adjust it.
-Choose **Keep colours** to apply your edits. From v5.1.1, the parked map redraws automatically when the appearance changes (on v5.1.0, open **Trips Preview** and return to the map to refresh it). Open **Saved themes** to store up
+Choose **Keep colours** to apply your edits. The parked map redraws automatically when the appearance changes. Open **Saved themes** to store up
 to eight independent palettes in numbered slots. Link supports up to eight
 named themes, previews and backups. The active palette syncs between devices;
 the saved collections remain local. [Personalisation and sync](docs/personalisation.md)
@@ -573,10 +575,10 @@ the saved collections remain local. [Personalisation and sync](docs/personalisat
 
 ## UI previews
 
-The main README includes four [Intelligent Navigation previews](../README.md#intelligent-navigation-in-action):
+The main README includes four [Intelligent Navigation previews](../README.md#driving-history-and-predictions):
 automatic destination guidance and onboarding, passive traffic diversion, passive
 usual-route choice, and timed invitations with familiar stops and fuel. The
-[interface and driving previews](../README.md#interface-and-driving-previews)
+[interface and driving previews](../README.md#music-and-driving-previews)
 cover the remaining driving, map, audio, phone and personalisation features.
 See the [capture index](docs/demo/README.md) for sample inputs and regeneration
 instructions. Intelligent Navigation demonstrations use controlled history and

@@ -1,16 +1,16 @@
 # ClioPlay UI previews
 
-## New in v5.2.0
+## Calling and personalisation
 
-| [Hands-free calling (opt-in beta)](phone-beta.gif) | [HUD and map colours](personalisation.gif) |
+| [Hands-free calling](hands-free.gif) | [HUD and map colours](personalisation.gif) |
 | --- | --- |
-| ![Enable external microphone audio, dial from Recent calls and answer a call](phone-beta.gif) | ![Edit the Future route colour and save a theme](personalisation.gif) |
+| ![Enable external microphone audio, dial from Recent calls and answer a call](hands-free.gif) | ![Edit the Future route colour and save a theme](personalisation.gif) |
 
-The Phone walkthrough uses native key handlers with fictional contacts, simulated call states, microphone levels and a message preview. The capture checks dial, end, answer and Phone only requests. Calls are off by default. Two-way audio requires a compatible unit and a self-powered microphone or powered preamp. The AUX input supplies no microphone power. **Phone only** uses the phone’s microphone and audio. [Set up hands-free calling](../personalisation.md#phone-settings-beta)
+The Phone walkthrough uses native key handlers with fictional contacts, simulated call states, microphone levels and a message preview. The capture checks dial, end, answer and Phone only requests. Calls are off by default. Two-way audio requires a compatible unit and a self-powered microphone or powered preamp. The AUX input supplies no microphone power. **Phone only** uses the phone’s microphone and audio. [Set up hands-free calling](../personalisation.md#phone-settings)
 
 The Personalisation walkthrough changes the HUD accent and the colour of later trip legs, saves the theme and opens three calculated routes.
 
-The remaining clips are retained from earlier releases. The Link demo
+The Link demo
 combines a browser capture with native Carminat frames. The preview
 manifest lists the source frames for each clip.
 
@@ -41,7 +41,7 @@ The new clips use real map-backed native captures and controlled history, GPS an
 
 ## Interface and driving previews
 
-Start with the GIFs on the [main README](../../../README.md#interface-and-driving-previews), or
+Start with the GIFs on the [main README](../../../README.md#music-and-driving-previews), or
 open a clip below to see it at full size.
 
 | Preview | What it shows |

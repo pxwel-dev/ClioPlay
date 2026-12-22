@@ -4,7 +4,7 @@ enum {HUD_BOTTOM_MARGIN=8,HUD_SIDE_W=128,HUD_TURN_X=W-HUD_BOTTOM_MARGIN-HUD_SIDE
  HUD_TURN_NEXT_H=24,HUD_TURN_NEXT_RBT_H=43,HUD_TURN_NEXT_GAP=4,
  HUD_BOTTOM_GAP=4,HUD_ROAD_PAD=12,HUD_CAMERA_PAD=9,HUD_CAMERA_ICON_W=14,HUD_CAMERA_GAP=6,HUD_CAMERA_DIST_GAP=8};
 
-enum {HUD_KEYS=1, HUD_PROGRESS=2, HUD_PROGRESS_FILL=4, HUD_PLAYBACK=8, HUD_WEATHER_ICON=16, HUD_ROAD_SIGNBOARD=16, HUD_PASSIVE_NOTICE=32, HUD_INV_STACKED=64, HUD_CALL_LINE=128};
+enum {HUD_KEYS=1, HUD_PROGRESS=2, HUD_PROGRESS_FILL=4, HUD_PLAYBACK=8, HUD_WEATHER_ICON=16, HUD_ROAD_SIGNBOARD=16, HUD_PASSIVE_NOTICE=32, HUD_INV_STACKED=64, HUD_CALL_LINE=128,HUD_MSG_TITLE=256,HUD_MSG_DETAIL=512,HUD_MSG_CONNECTION=1024,HUD_MSG_FEEDBACK=2048};
 #include "hud_glass.h"
 #include "hud_turn_masks.h"
 #include "hud_status.h"
@@ -563,9 +563,13 @@ static void hud_prepare(int z,u32 now,int map){
   int y=8,h=27+hud_call_extra(&c)+(c.detail[0]?16:0)+(c.connection[0]?14:0)+(c.feedback[0]?14:0)+
    (c.flags&HUD_KEYS?17:0)+(c.flags&HUD_PROGRESS?7:0)+
    (c.traffic_title[0]?15:0)+(c.traffic_detail[0]?14:0);
-  int w=20+width(c.title,c.kind==HUD_TRAFFIC&&has_inv?0:1)+(c.tag[0]?width(c.tag,0)+12:0)+(c.badge[0]?width(c.badge,0)+18:0)+((c.flags&HUD_WEATHER_ICON)?19:0);
+  int w=20+width(c.title,c.kind==HUD_TRAFFIC&&has_inv?0:1)+(c.tag[0]?width(c.tag,0)+12:0)+(c.badge[0]?width(c.badge,0)+18:0)+((c.flags&(HUD_WEATHER_ICON|HUD_MSG_TITLE))?19:0);
   int detail_w=width(c.detail,0)+20;
   int connection_w=width(c.connection,0)+20,feedback_w=width(c.feedback,0)+20;
+  if(c.flags&HUD_MSG_TITLE)detail_w+=19;
+  if(c.flags&HUD_MSG_DETAIL)detail_w+=28;
+  if(c.flags&HUD_MSG_CONNECTION)connection_w+=28;
+  if(c.flags&HUD_MSG_FEEDBACK)feedback_w+=28;
   int minw=c.flags&HUD_KEYS?282:c.flags&HUD_PROGRESS?174:c.kind==HUD_VOLUME?128:62;
   if(c.flags&HUD_CALL_LINE){
    int cw=width(ui_tr("In call"),0)+width("888:88",0)+32;
@@ -870,6 +874,28 @@ static void hud_loading_sweep(int x,int y,int track,u32 now){
  int off=p<=(u32)travel?(int)p:2*travel-(int)p;
  hud_rect_ink(x+off,y,28,2,C_CYAN);
 }
+/* Speech bubble, drawn with the same opacity and clip as the row. */
+static void hud_message_icon(int x,int y){
+ hud_rect_ink(x+2,y,10,10,C_CYAN);hud_rect_ink(x,y+2,14,6,C_CYAN);
+ hud_rect_ink(x+1,y+1,12,8,C_CYAN);
+ for(int i=0;i<3;i++)hud_rect_ink(x+2,y+10+i,4-i,1,C_CYAN);
+ for(int i=0;i<3;i++)hud_rect_ink(x+3+3*i,y+4,2,2,C_BG);
+}
+static void hud_message_row(int x,int y,int w,const struct HudCard*c,const char*line){
+ if(w<19)return;
+ hud_message_icon(x,y);x+=19;w-=19;
+ char sender[64];unsigned n=c->message_prefix;
+ if(n>=sizeof(sender)||n>slen(line))return;
+ for(unsigned i=0;i<n;i++)sender[i]=line[i];
+ sender[n]=0;
+ int sw=width(sender,0),limit=line[n]?w*2/5:w;
+ if(sw>limit)sw=limit;
+ if(sw>0)compact_fit(x,y,sw,0,sender,C_CYAN);
+ if(line[n]&&w>sw+12){
+  hud_rect_ink(x+sw+5,y+1,1,10,C_BORDER);
+  compact_fit(x+sw+11,y,w-sw-11,0,line+n,C_WHITE);
+ }
+}
 static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
  const struct HudTween*t=&hud_tween[HC_STATUS];
  const struct HudCard*old=&t->previous,*next=&t->target;
@@ -920,11 +946,12 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
  if(c->kind==HUD_TRAFFIC&&any_inv){
   if(inv_current)hud_draw_invitation_line(tx,small_y,end-tx,c->title,inv_kind,now,c->flags&HUD_INV_STACKED,layout[HUD_STATUS_BODY]-(small_y-y));
  }else{
+  if(c->flags&HUD_MSG_TITLE){hud_message_icon(tx,title_y+2);tx+=19;}
   if(c->flags&HUD_WEATHER_ICON){
    lw_draw_icon(tx,title_y+1,lw_banner_icon_cond(),hud_ink_alpha);
    tx+=19;
   }
-  if((c->kind!=HUD_TRAFFIC||!c->traffic_serial||current)&&(!(c->flags&HUD_PASSIVE_NOTICE)||c->traffic_title[0]||notice_current))compact_fit(tx,title_y,end-tx,1,c->title,hud_status_colour(c->ink&3,c->flags&HUD_PROGRESS?C_CYAN:C_WHITE));
+  if((c->kind!=HUD_TRAFFIC||!c->traffic_serial||current)&&(!(c->flags&HUD_PASSIVE_NOTICE)||c->traffic_title[0]||notice_current))compact_fit(tx,title_y,end-tx,1,c->title,hud_status_colour(c->ink&3,c->flags&(HUD_PROGRESS|HUD_MSG_TITLE)?C_CYAN:C_WHITE));
  }
  if(badge){
   hud_ink_alpha=streq(old->badge,next->badge)?full:fade;
@@ -945,7 +972,11 @@ static void hud_draw_status(struct HudBox b,const struct HudCard*c,u32 now){
    int room=bottom-row-13;
    if(room>height-11)room=height-11;
    hud_ink_alpha=hud_status_row_ink(streq(lines[i].from,lines[i].to)&&lines[i].same_colour?full:fade,room);
-   if(hud_ink_alpha)compact_fit(x+10,row-2,w-20,0,lines[i].text,lines[i].ink);
+   if(hud_ink_alpha){
+    if(c->flags&(HUD_MSG_DETAIL<<i))hud_message_row(x+10,row-2,w-20,c,lines[i].text);
+    else if(!i&&(c->flags&HUD_MSG_TITLE)){if(w>39)compact_fit(x+29,row-2,w-39,0,c->detail,C_WHITE);}
+    else compact_fit(x+10,row-2,w-20,0,lines[i].text,lines[i].ink);
+   }
   }
  }
  int changed_flags=old->flags^next->flags;
@@ -1011,17 +1042,20 @@ static void hud_draw_status_handoff_out(struct HudBox b,const struct HudCard*c,i
   compact_fit(tx,small_y,tw,0,c->tag,C_CYAN);tx+=tw;
   if(c->title[0]){hud_rect_ink(tx+5,small_y+1,1,11,C_BORDER);tx+=12;}
  }
+ if(c->flags&HUD_MSG_TITLE){hud_message_icon(tx,title_y+2);tx+=19;}
  if(c->flags&HUD_WEATHER_ICON){lw_draw_icon(tx,title_y+1,lw_banner_icon_cond(),ink_a);tx+=19;}
  if(c->title[0]&&end>tx){
   int face=(c->kind==HUD_TRAFFIC&&(c->traffic_serial||c->suggestion_serial||c->parking_serial||c->stop_serial||c->favourite_serial))?0:1;
-  compact_fit(tx,face?title_y:small_y,end-tx,face,c->title,hud_status_colour(c->ink&3,c->flags&HUD_PROGRESS?C_CYAN:C_WHITE));
+  compact_fit(tx,face?title_y:small_y,end-tx,face,c->title,hud_status_colour(c->ink&3,c->flags&(HUD_PROGRESS|HUD_MSG_TITLE)?C_CYAN:C_WHITE));
  }
  if(badge){
   int right=x+w-8;
   hud_rect_ink(right-badge+4,small_y+1,1,11,C_BORDER);
   compact_fit(right-badge+12,small_y,badge-10,0,c->badge,C_CYAN);
  }
- if(c->detail[0]&&b.h>=36)compact_fit(x+10,y+23,w-20,0,c->detail,hud_status_colour((c->ink>>2)&3,C_MUTED));
+ if(c->detail[0]&&b.h>=36&&(c->flags&HUD_MSG_DETAIL))hud_message_row(x+10,y+23,w-20,c,c->detail);
+ else if(c->detail[0]&&b.h>=36&&(c->flags&HUD_MSG_TITLE)){if(w>39)compact_fit(x+29,y+23,w-39,0,c->detail,C_WHITE);}
+ else if(c->detail[0]&&b.h>=36)compact_fit(x+10,y+23,w-20,0,c->detail,hud_status_colour((c->ink>>2)&3,C_MUTED));
  hud_ink_alpha=old_a;
 }
 static void hud_draw_camera_icon(int ox,int oy,int kind,int over,u16 ink){

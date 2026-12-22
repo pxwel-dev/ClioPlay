@@ -126,7 +126,7 @@ def verify_previews(source, readme, retained=None):
             dimensions += ((936, 530), (936, 760), (936, 510))
         if (sha(path) != report['sha256'] or header[:6] != b'GIF89a'
                 or struct.unpack('<HH', header[6:]) not in dimensions
-                or report['frames'] < 2 or not 0 < report['duration_ms'] <= (30000 if name == 'phone-beta.gif' else 15000)):
+                or report['frames'] < 2 or not 0 < report['duration_ms'] <= (30000 if name == 'hands-free.gif' else 15000)):
             raise ValueError('Invalid or changed preview: ' + name)
     return {name: {'duration_ms': report['duration_ms'], 'frames': report['frames']}
             for name, report in previews.items()}

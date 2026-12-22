@@ -11,7 +11,11 @@ Route geometry, warning colours and motorway sign text stay the same.
 
 Clear skies show a sun by day and a crescent moon from solar dusk until dawn, independent of headlights and theme. Hourly forecasts and trip stops use the forecast hour or arrival time at that location.
 
-From v5.1.2, Day and Night HUD colours also apply to POI badges on the map and in menus, the compass, weather symbols and the speed limit inset. The red border still marks a confirmed speed limit.
+Day and Night HUD colours also apply to POI badges on the map and in menus, the compass, weather symbols and the speed limit inset. The red border still marks a confirmed speed limit.
+
+## Startup screen
+
+The splash uses the active Day or Night HUD background, text and accent colours. Change **Appearance profile**, load a saved palette or apply custom HUD colours to see the result at the next cold start. Automatic mode follows the saved schedule and available location information. If the palette cannot be read, startup uses Factory colours.
 
 ## Frosted glass
 
@@ -44,10 +48,9 @@ its own map settings.
 In Link, select Day or Night above the preview, open **Map colours** and
 choose **Custom** to edit the swatches. Both editors check background brightness
 and contrast. If a colour fails, adjust it or reset that palette before saving.
-Choose **Save on phone** then **Sync to Car**. Use Carminat v5.1.0 or later
-for map overrides.
+Choose **Save on phone** then **Sync to Car**.
 
-On **v5.1.0**, a parked map could keep its previous colours even after the HUD changed (opening **Trips Preview** and returning to the map refreshed it). From **v5.1.1**, applying a preset, loading a saved theme or syncing an appearance from Link redraws the parked map automatically. **Original** deliberately keeps the factory map.
+Applying a preset, loading a saved theme or syncing colours refreshes the parked map immediately.
 
 ## Calibrate the display
 
@@ -196,13 +199,13 @@ the active revision. Link marks the active profile applied when the car
 confirms the write; retrying the same profile can safely return the same
 acknowledgement. No new map data is needed for Personalisation.
 
-## Phone settings (beta)
+## Phone settings
 
-Phone features start off. Two additional options in v5.2.0 remember the paired phone selected when you enable them.
+Phone features start off. Two additional options remember the paired phone selected when you enable them.
 
 ### Hands-free calling with an external microphone
 
-Choose **Settings → Phone → Car call audio** while parked. Both modes let you dial, answer and end calls from Carminat with **Calls (beta)** enabled. Contact sharing is optional.
+Choose **Settings → Phone → Car call audio** while parked. Both modes let you dial, answer and end calls from Carminat with **Calls** enabled. Contact sharing is optional.
 
 #### Phone only (default)
 
@@ -219,16 +222,16 @@ The caller plays through the car speakers and an external microphone picks up yo
 - **Red and white RCA sockets (tested).** For a microphone with a compatible 3.5 mm plug, use a 3.5 mm female to dual RCA male adapter. Either channel works. ClioPlay mixes both to mono.
 - **3.5 mm AUX socket (untested).** A compatible 3.5 mm stereo line output can connect directly. Check the plug wiring if the microphone has a four-contact headset plug. The socket must feed Carminat’s recording circuit. A jack wired only to the radio cannot send microphone audio to ClioPlay.
 
-- **Battery-powered example.** The original **BOYA BY-M1** takes an LR44 battery. Fit the battery and set the switch to **Camera / ON**. Switch back to **OFF / Smartphone** after use to save the battery. The BY-M1 is an example and has not been verified with ClioPlay. Its output may still need amplification.
+- **Tested battery-powered microphone.** The original **BOYA BY-M1** takes an LR44 battery. Fit the battery and set the switch to **Camera / ON**. Switch back to **OFF / Smartphone** after use to save the battery. The BY-M1 was tested successfully in the car using a 3.5 mm female to dual RCA male adapter. Other microphones may need amplification.
 - **Powered preamp.** For a quiet mic or one that needs external power, use a battery- or USB-powered microphone preamp with a line output. Check that its input provides the power your mic requires, such as plug-in power for a compatible lavalier. Connect the preamp’s line output to the car’s AUX input. Increasing **Mic gain** in ClioPlay cannot power a microphone.
 - **Powered line-level microphone.** A microphone with a built-in preamp and its own battery or USB power can connect directly if it has an analogue line output.
 
 See the [BOYA BY-M1 manual](https://oss.boyamic.com/uploads/files/20241212/20241212095112586.pdf) and [Apple’s call routing guide](https://support.apple.com/en-gb/guide/iphone/iph29145acf1/ios).
 
-The test setup used a model 29 Carminat with the WM8971 codec, a paired iPhone and a MacBook. The MacBook’s headphone output supplied microphone audio to the RCA inputs. Other combinations may behave differently. Calls use narrowband Bluetooth audio. Brief glitches or echo may remain.
+The BY-M1 worked in the car through the RCA inputs. The original bench test used a model 29 Carminat with the WM8971 codec, a paired iPhone and a MacBook. The MacBook’s headphone output supplied microphone audio to the RCA inputs. Other combinations may behave differently. Calls use narrowband Bluetooth audio. Brief glitches or echo may remain.
 
 1. While parked, connect the microphone or preamp output to the car’s AUX input.
-2. Connect the paired phone and select the **Bluetooth music** source. Leave AUX monitoring off. In **Settings → Phone**, enable **Calls (beta)** and select **Car call audio → RCA / AUX mic** for this phone.
+2. Connect the paired phone and select the **Bluetooth music** source. Leave AUX monitoring off. In **Settings → Phone**, enable **Calls** and select **Car call audio → RCA / AUX mic** for this phone.
 3. Start with **Mic gain → Auto**, **Echo cancellation → On** and **Noise suppression → On**. Place a test call. Select ClioPlay as the phone’s call route if necessary. Confirm that both people can hear each other.
 4. The open Phone widget shows **RCA** and level bars when microphone samples are being sent. The label also reads **RCA** when using a 3.5 mm jack. The bars show local activity only. Mute the external source briefly during a parked call and ask the other person to confirm that your voice disappears. If you see **RCA mic off** or either direction is silent, choose **OK → Phone only** and select the handset or speaker on the phone if needed. Change **Car call audio** back to **Phone only** to disable RCA for future calls.
 
@@ -245,11 +248,11 @@ Two other possible microphone connections remain unverified.
 - **Driver-side A-pillar.** An unused connector behind the trim in the test car may be intended for a factory microphone. Its pinout and wiring destination are unknown. Wiring can vary by vehicle and trim.
 - **Carminat circuit board.** The WM8971 audio chip has microphone input circuitry that the RCA setup leaves unused. A specialist might be able to solder a microphone connection directly to the board if the relevant inputs are accessible. The connection points, power requirements and software routing for this approach remain unverified.
 
-Neither modification is required. For v5.2.0, use **Phone only** or **RCA / AUX mic**. There is no setting for a factory or board-mounted microphone.
+Neither modification is required. Use **Phone only** or **RCA / AUX mic**. There is no setting for a factory or board-mounted microphone.
 
 ### Message alerts and contacts
 
-- **Message alerts** works independently of contacts and calls. Enable notification sharing for ClioPlay in the phone’s Bluetooth settings if prompted. The status pill shows the sender and a short preview when the phone permits it. Passengers can see this text. ClioPlay uses Bluetooth Message Access Profile (MAP) and may request the individual incoming message without attachments. It does not browse the inbox or save messages on the SD card. If details are unavailable, the pill shows the available name or number, or **New message**. Availability depends on the phone and messaging app. If Connecting persists, check permissions and toggle Message alerts off and on. The setting applies to one paired phone at a time. On Bluetooth-equipped units, open **Settings → Phone** directly below **Bluetooth**. Units with `hw_bluetooth=0` hide both sections and the Phone widget. The menus resize to fit whole rows and stay centred between the HUD pills.
+- **Message alerts** works independently of contacts and calls. Enable notification sharing for ClioPlay in the phone’s Bluetooth settings if prompted. A speech bubble marks the message. The sender uses the theme accent and the short preview uses the main text colour. Alongside navigation or music they share a single row. Passengers can see this text. ClioPlay uses Bluetooth Message Access Profile (MAP) and may request the individual incoming message without attachments. It does not browse the inbox or save messages on the SD card. If details are unavailable, the pill shows the available name or number, or **New message**. Availability depends on the phone and messaging app. If Connecting persists, check permissions and toggle Message alerts off and on. The setting applies to one paired phone at a time. On Bluetooth-equipped units, open **Settings → Phone** directly below **Bluetooth**. Units with `hw_bluetooth=0` hide both sections and the Phone widget. The menus resize to fit whole rows and stay centred between the HUD pills.
 
 1. While parked, connect your paired music phone. Enable **Auto-sync contacts** and grant contact sharing on the phone if prompted. ClioPlay remembers one approved Bluetooth address and fetches a fresh phonebook each time that phone reconnects. Selecting another phone for automatic sync replaces that permission. Calls can stay off.
 2. Use **Refresh contacts** after editing your phonebook or changing sharing permissions. Your phone must accept Bluetooth Phone Book Access Profile (PBAP) requests over RFCOMM.
@@ -257,7 +260,7 @@ Neither modification is required. For v5.2.0, use **Phone only** or **RCA / AUX 
 4. **Recent calls** requests up to 40 combined call log entries when opened. Missed, received and dialled calls show the type and time if the phone provides them. Select an entry to save its number or call it.
 5. **Favourites** lists the numbers available in the widget. Select a row and press **Left / Right** to move it. Choose **OK → Remove favourite** to remove the shortcut. Changes are saved immediately.
 
-The synced contacts and call log are temporary. Disconnecting or switching phones clears them. Disabling sync also forgets the automatic sync permission. Selected favourites are shared across phones and stay on the SD card until removed. Remove them before sharing the card. The contact list and recent calls both require contact sharing. Calls additionally require the separate **Calls (beta)** switch.
+The synced contacts and call log are temporary. Disconnecting or switching phones clears them. Disabling sync also forgets the automatic sync permission. Selected favourites are shared across phones and stay on the SD card until removed. Remove them before sharing the card. The contact list and recent calls both require contact sharing. Calls additionally require the separate **Calls** switch.
 
 ### After restarting
 
@@ -266,16 +269,16 @@ Your favourites and their order are saved in `clio843/phone.txt`. When the appro
 ### Troubleshooting phone sync
 
 - **Allow contacts on phone** — Check contact sharing for the paired device in your phone’s Bluetooth settings, then choose **Refresh contacts**.
-- **Sync failed** — Check that the approved phone is connected. On **v5.1.0**, the receiver could fail before the phone received a contacts request even while music worked (repeated pairing would not resolve it); update Carminat to **v5.1.1** over Bluetooth from Link or with the desktop SD updater.
-- **Calls unavailable** — Check **Calls (beta)** and whether the phone supports Bluetooth hands-free controls. Contact sharing and call controls connect separately.
+- **Sync failed** — Check contact sharing on the phone, reconnect it, then choose **Refresh contacts**. If the problem persists, check that Carminat is up to date.
+- **Calls unavailable** — Check **Calls** and whether the phone supports Bluetooth hands-free controls. Contact sharing and call controls connect separately.
 
-The **v5.1.1** receiver fix was confirmed on one Carminat with an iPhone. Other phone and head unit combinations still need testing. Updating Link alone does not change the receiver on the SD card—apply the v5.1.1 Carminat update via **Car → Update over Bluetooth** or the desktop SD updater.
+Update Carminat itself to install receiver fixes. Updating Link alone leaves the software on the SD card unchanged.
 
 If the problem persists, turn on **Settings → System → Debug log**, reproduce it once while parked, then turn logging off. After a full shutdown, check `clio843/bt.log` for `PBAP` (phonebook), `HFP` (calls) and `RFCOMM` (connection) entries. Remove device names, addresses and personal information before sharing any log excerpts.
 
-## Phone widget (beta)
+## Phone widget
 
-While parked, connect your usual paired music phone. Turn on **Settings → Phone → Calls (beta)**. This is a global setting for the connected phone. Keep it off if another hands-free system handles calls. It requires working Bluetooth and a phone that accepts a Hands-Free Profile control connection.
+While parked, connect your usual paired music phone. Turn on **Settings → Phone → Calls**. This is a global setting for the connected phone. Keep it off if another hands-free system handles calls. It requires working Bluetooth and a phone that accepts a Hands-Free Profile control connection.
 
 Open the clock-side pill and press **Up** to cycle through Weather, GPS, Favourites and Recent calls. Recent calls appears with Calls enabled and contact sharing approved for the connected phone. It refreshes on entry and after a call, and displays the time when supplied. Both lists use the same controls. The soft keys follow the clock and BT CTRL even when swapped. The phone panel stays full size. Guidance and menus take priority.
 
@@ -285,4 +288,4 @@ Open the clock-side pill and press **Up** to cycle through Weather, GPS, Favouri
 - **OK → Phone only** asks Bluetooth to release the call audio link and returns to the live call display. You can still end the call from the widget. When the call ends, favourites and incoming calls work as usual. This is a one-way action. Choose the audio output on the phone if you want to switch again.
 - During a call, OK opens actions. Choose **End call** to hang up. Back exits actions. From the main call screen (outside **OK: Actions**), press **Down** or close the widget to compact it into a single-line **In call** and elapsed-time strip directly underneath the clock; press **Down** or the clock-side soft key to expand back to full size. When the clock widget is switched to Weather or GPS, or while a menu is open, **In call** stays visible in the status corner alongside ETA, BT CTRL and temporary notices. Signal and battery appear when reported.
 
-Calls are an opt-in beta. Test with a consenting caller while parked before relying on it. Switch Calls off if your phone routes calls incorrectly.
+Calls are off by default. Test with a consenting caller while parked before relying on it. Switch Calls off if your phone routes calls incorrectly.

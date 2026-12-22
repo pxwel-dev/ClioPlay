@@ -80,6 +80,20 @@ int main(int argc,char**argv){
  test_calibration=0;
  put(SPLASH_PREF,"version=8\ntheme=2\nbright=50\nhoff=1\nmoff=0\n");spl_load_prefs();
  assert(spl_day_start==CLIO_DAY_START&&spl_night_start==CLIO_NIGHT_START&&spl_offset==60&&spl_auto_solar==1);
+ /* The SD preference can be beyond the old 512 byte prefix. */
+ for(int id=0;id<=AP_CUSTOM;id++){
+  struct Appearance a;ap_reset(&a);ap_preset(&a,id==AP_CUSTOM?AP_GLACIER:id);
+  if(id==AP_CUSTOM)a.color[0][AP_ACCENT]^=1;
+  char hex[AP_HEX+1],data[1024];ap_to_hex(&a,hex);
+  snprintf(data,sizeof(data),"ignored=%0600d\nappearance=%s\n",1,hex);
+  put(SPLASH_PREF,data);spl_load_prefs();assert(ap_equal(&a,&appearance));
+  for(int m=0;m<2;m++){
+   spl_render(m);
+   if(a.enabled)assert(spl_accent==a.color[m][AP_ACCENT]&&spl_base==a.color[m][AP_HUD]&&spl_ink==a.color[m][AP_TEXT]);
+   if(id==AP_CUSTOM)snapshot(argv[1],m?"custom-night":"custom-day");
+  }
+ }
+ put(SPLASH_PREF,"appearance=12ad\n");spl_load_prefs();assert(!appearance.enabled);
  puts("Native splash passed: soft Day/Night artwork, RAM handoff, antialiased icon, Solar astronomical dawn/dusk + custom AUTO schedule and saved UTC offset, GPS-independent startup, Day/Night overrides, brightness, exact framebuffer write and unchanged saved theme.");
  return 0;
 }

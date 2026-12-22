@@ -19,6 +19,18 @@ static void baseline(void){
  assert(card()->box.a&&card()->kind==HUD_JOURNEY&&card()->box.h==27);
 }
 int main(void){
+ for(int row=0;row<4;row++){
+  hud_status_reset();struct HudCard m={0};modal=MOD_NONE;
+  if(row)m.kind=HUD_JOURNEY;
+  if(row==1||row==2)copystr(m.feedback,sizeof(m.feedback),"Occupied");
+  if(row==1)copystr(m.connection,sizeof(m.connection),"Connected");
+  hud_queue_notice("Jo: A",HUD_INFO,"At six");hud_status_compose(&m,9000);
+  assert(m.flags&(HUD_MSG_TITLE<<row));
+  if(!row)assert(streq(m.title,"Jo: A")&&streq(m.detail,"At six"));
+  else assert(m.message_prefix==5&&streq((row==1?m.detail:row==2?m.connection:m.feedback)+5,"At six"));
+  hud_clear_messages();assert(!hud_events[HUD_EVENT_ACTION].left);
+ }
+ hud_status_reset();
  baseline();gps.fix=0;set_volume(16);prepare(10100,1);
  assert(card()->kind==HUD_VOLUME&&contains("Acquiring GPS"));
  assert(((card()->ink>>6)&3)==HUD_WARNING);u32 entered=hud_tween[HC_STATUS].position_at;
