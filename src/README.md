@@ -575,7 +575,7 @@ the saved collections remain local. [Personalisation and sync](docs/personalisat
 
 ## UI previews
 
-The main README includes four [Intelligent Navigation previews](../README.md#driving-history-and-predictions):
+The main README includes four [Intelligent Navigation previews](../README.md#intelligent-navigation-20):
 automatic destination guidance and onboarding, passive traffic diversion, passive
 usual-route choice, and timed invitations with familiar stops and fuel. The
 [interface and driving previews](../README.md#music-and-driving-previews)

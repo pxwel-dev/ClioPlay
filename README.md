@@ -4,8 +4,6 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-[Check compatibility](#compatibility) · [Plan a trip](#navigation) · [Connect a phone](#phone-and-messages) · [Choose a theme](#personalisation) · [Controls](#use-your-remote-or-console)
-
 ## Navigation
 
 Plan a drive on the Carminat or send a destination from [ClioPlay Link](https://pxwel-dev.github.io/ClioPlay-Link/). Navigation runs from the SD card. A phone is optional.
@@ -14,19 +12,91 @@ Find fuel, parking or hospitals on your offline maps. Pick a point in **MAP → 
 
 Open **MAP** during guidance to see the remaining route. Choose a leg in **Trip** to review its ETA and any alternatives. Set motorway, toll or ferry preferences in **Options**. Press **OK** on a route choice to apply your alternatives across the itinerary. **BACK** or **MAP** returns to driving, and a new trip follows the preselected route if you leave without choosing another. Routing and rerouting run on the head unit, so you can keep driving when you lose mobile signal. [Trip and route controls](src/README.md#map-trips-and-bluetooth)
 
-| Slowdown and ice warnings | Motorway signs and lane guidance |
-| --- | --- |
-| ![Warnings for repeat braking spots and icy conditions in Liverpool](src/docs/demo/v224-ml-slowdowns.gif) | ![A1 junction 71 on the route from Fenham to Metrocentre in Night mode](src/docs/demo/v400-navigation-lanes.gif) |
+<table>
+  <tr>
+    <th width="50%">Slowdown and ice warnings</th>
+    <th width="50%">Motorway signs and lane guidance</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/v224-ml-slowdowns.gif" width="100%" alt="Warnings for repeat braking spots and icy conditions in Liverpool"></td>
+    <td><img src="src/docs/demo/v400-navigation-lanes.gif" width="100%" alt="A1 junction 71 on the route from Fenham to Metrocentre in Night mode"></td>
+  </tr>
+  <tr>
+    <td valign="top">ClioPlay flags places where you often brake and warns of possible ice. On this Liverpool drive, cold weather also changes the estimated arrival time.</td>
+    <td valign="top">On the A1 from Fenham to Metrocentre, the sign counts down to <strong>Junction 71</strong>. Highlighted arrows show which lanes follow the route.</td>
+  </tr>
+</table>
 
-| Send a trip from your phone and sync to phone | Compare routes and manage stops |
-| --- | --- |
-| ![ClioPlay Link sends a multi-stop trip and syncs with the car](src/docs/demo/v300-clioplay-link.gif) | ![Comparing routes, opening the itinerary and avoiding motorways in Manchester](src/docs/demo/v400-route-preview.gif) |
+<table>
+  <tr>
+    <th width="50%">Send a trip and sync back to Link</th>
+    <th width="50%">Compare routes and manage stops</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/v300-clioplay-link.gif" width="100%" alt="ClioPlay Link sends a multi-stop trip and syncs with the car"></td>
+    <td><img src="src/docs/demo/v400-route-preview.gif" width="100%" alt="Comparing routes, opening the itinerary and avoiding motorways in Manchester"></td>
+  </tr>
+  <tr>
+    <td valign="top">Plan a multi-stop trip in <strong>Link</strong> and send it to Carminat. To bring data back to your phone, choose <strong>Sync from Car</strong> and scan the codes on the display.</td>
+    <td valign="top">Press <strong>MAP</strong> to compare route times. Open <strong>Trip</strong> to review each stop or <strong>Options</strong> to avoid motorways, then press <strong>OK</strong> on your preferred route.</td>
+  </tr>
+</table>
 
 ### Signs, lanes and rerouting
 
 **Settings → Navigation → Road guidance** controls the advance warning distance, sign duration and lane arrows. With a route, highlighted lanes follow the next manoeuvre. In free driving, numbered exits can appear with neutral arrows. Coverage depends on the matching map and guidance files. Camera alerts take priority. [Road guidance settings](src/README.md#road-guidance)
 
 Trips and Navigation share a progress bar. Return to the map during calculation and the search resumes after the transition. If GPS drops out or no connected route is found, the trip stays active and ClioPlay retries when it has a fix.
+
+## Intelligent Navigation 2.0
+
+ClioPlay learns from journeys on your SD card. On a familiar drive, it can recognise where you’re heading, suggest your usual route and flag delays you’ve encountered before. **ETA+** shows when your own driving history is helping estimate the arrival time.
+
+<table>
+  <tr>
+    <th width="50%">Guidance to familiar destinations</th>
+    <th width="50%">Avoid predicted traffic by choosing an alternative road</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/v450-automatic-destination.gif" width="100%" alt="ClioPlay learns your regular destinations, automatically starts guidance and allows cancellation using BACK"></td>
+    <td><img src="src/docs/demo/v450-traffic-passive.gif" width="100%" alt="ClioPlay predicts traffic from previous journeys and offers an alternative route with estimated time savings"></td>
+  </tr>
+  <tr>
+    <td valign="top">ClioPlay learns where you regularly go. <strong>Assisted</strong> mode waits for your approval. <strong>Intelligent</strong> mode can start guidance automatically, with <strong>BACK</strong> to cancel.</td>
+    <td valign="top">When past journeys suggest a delay ahead, ClioPlay shows an alternative and the estimated time saved. Press <strong>OK</strong> to review the diversion.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th width="50%">Follow your usual route without pressing a button</th>
+    <th width="50%">Review suggested destinations, parking and familiar stops</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/v450-usual-passive.gif" width="100%" alt="ClioPlay recognises your preferred routes and lets you choose between them simply by driving"></td>
+    <td><img src="src/docs/demo/v450-timed-stops-and-fuel.gif" width="100%" alt="Review timed navigation invitations, familiar parking and stops, or manually find nearby fuel"></td>
+  </tr>
+  <tr>
+    <td valign="top">When two familiar routes split, take the road you prefer. ClioPlay recognises the choice and updates guidance as you drive.</td>
+    <td valign="top">Press <strong>OK</strong> while a suggestion is visible to review a familiar stop or parking spot. You can also search for nearby fuel along the route.</td>
+  </tr>
+</table>
+
+The previews use simulated GPS and sample driving history on real UK maps. The countdown for suggested stops is sped up.
+
+### Choose how much help you want
+
+Open **Settings → Intelligent Navigation** to choose a mode.
+
+| Mode | What happens on the road |
+| --- | --- |
+| **Manual** | ClioPlay keeps learning from your journeys and leaves route decisions to you. |
+| **Assisted (Passive)** | Review suggestions yourself or follow a familiar road to select it. |
+| **Intelligent (Automatic)** | When confidence is high enough, ClioPlay can start guidance, choose a familiar route or avoid a predicted delay. |
+
+Intelligent mode is the default after the first stationary notice. Press **BACK** to cancel or undo an automatic action. Parking and familiar stops always need your approval.
+
+[How Intelligent Navigation works](src/docs/intelligent-navigation.md) · [Upgrading with existing driving history](#driving-history-on-upgrade)
 
 ## Phone and messages
 
@@ -94,52 +164,39 @@ Use **Sync from Car** to check whether Link offers a compatible Bluetooth update
 
 Send a destination or use **Sync to Car** to refresh the hourly forecast. The clock-side panel switches between weather and GPS. Weather uses the last synced forecast, so the phone does not need to stay online during the drive.
 
-## Driving history and predictions
-
-### Intelligent Navigation 2.0
-
-Choose how much help you want in **Settings → Intelligent Navigation**.
-
-| Navigation mode | Behaviour |
-| --- | --- |
-| **Manual** | You remain in full control. ClioPlay learns from your journeys without proactively offering suggestions. |
-| **Assisted (Passive)** | ClioPlay suggests familiar destinations, parking, stops and alternative routes. Accept suggestions manually or select an alternative route simply by driving towards it. |
-| **Intelligent (Automatic)** | ClioPlay can automatically start destination guidance, avoid predicted traffic and select familiar routes when sufficient confidence and safety checks are met. |
-
-Intelligent mode is enabled by default after a one-time stationary notice on fresh installations and upgrades. Automatic actions can be cancelled or undone, and individual automation features can be disabled while retaining their assisted behaviour. Parking and familiar stops always require your approval.
-
-<details>
-<summary>Watch destination, traffic and familiar-route examples</summary>
-
-| Passive suggestion and Automatic guidance to familiar destinations | Avoid predicted traffic by choosing an alternative road |
-| --- | --- |
-| ![ClioPlay learns your regular destinations, automatically starts guidance and allows cancellation using BACK](src/docs/demo/v450-automatic-destination.gif) | ![ClioPlay predicts traffic from previous journeys and offers an alternative route with estimated time savings](src/docs/demo/v450-traffic-passive.gif) |
-
-| Follow your usual route without pressing a button | Review suggested destinations, parking and familiar stops |
-| --- | --- |
-| ![ClioPlay recognises your preferred routes and lets you choose between them simply by driving](src/docs/demo/v450-usual-passive.gif) | ![Review timed navigation invitations, familiar parking and stops, or manually find nearby fuel](src/docs/demo/v450-timed-stops-and-fuel.gif) |
-
-The clips use simulated GPS and controlled history on real UK maps; the countdown in the timed-invitations clip is accelerated for demonstration. [How intelligent navigation works](src/docs/intelligent-navigation.md)
-
-</details>
-
-### Driving history on upgrade
-
-When updating a legacy card, Carminat archives existing driving logs and models once in `clio843/archive/v502/`. Empty cards skip the archive. Later updates leave new and restored journeys in place.
-
-Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in the extracted ZIP to [restore journeys and optionally rebuild road pace](src/docs/updating.md#driving-history-after-upgrading). Link counts a drive once per road group.
-
 ## Music and driving previews
 
-Play music from a paired phone and use **BT CTRL** to pause or skip tracks. The car's controls still handle volume. At the end of a drive, **Trip Summary** can show distance, time and speed. Scan its QR code with Link to keep a trip receipt on your phone. Turn on **Fast wake** in **Settings → System** to suspend the head unit at ignition-off for faster restarts. At the **Sleep timeout** (up to 7 days), the unit powers down fully if the ignition is still off. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
+Turn on **Fast wake** in **Settings → System** to suspend the head unit at ignition-off for faster restarts. At the **Sleep timeout** (up to 7 days), the unit powers down fully if the ignition is still off. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
 
-| Bluetooth music and steering-wheel controls | Pick a destination on the offline map |
-| --- | --- |
-| ![Bluetooth track information and playback controls](src/docs/demo/bluetooth.gif) | ![Panning the map, selecting a street and starting a route in Manchester](src/docs/demo/map-point-route.gif) |
+<table>
+  <tr>
+    <th width="50%">Bluetooth music and steering-wheel controls</th>
+    <th width="50%">Pick a destination on the offline map</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/bluetooth.gif" width="100%" alt="Bluetooth track information and playback controls"></td>
+    <td><img src="src/docs/demo/map-point-route.gif" width="100%" alt="Panning the map, selecting a street and starting a route in Manchester"></td>
+  </tr>
+  <tr>
+    <td valign="top">Open <strong>BT CTRL</strong> with the status-side soft key. Press <strong>Left / Right</strong> to skip tracks or <strong>OK</strong> to pause and resume. The steering-wheel controls still handle volume.</td>
+    <td valign="top">Open <strong>MAP → Explore</strong>, pan to a street and press <strong>OK</strong> to choose it as your destination. The route is calculated from the maps on the SD card.</td>
+  </tr>
+</table>
 
-| Speed limits and camera alerts | Save a trip summary to your phone |
-| --- | --- |
-| ![Speed limit, camera and average-speed warnings in London](src/docs/demo/v227-camera-alerts.gif) | ![The shutdown countdown pauses while the phone scans the trip summary](src/docs/demo/v400-trip-summary.gif) |
+<table>
+  <tr>
+    <th width="50%">Speed limits and camera alerts</th>
+    <th width="50%">Save a trip summary to your phone</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/v227-camera-alerts.gif" width="100%" alt="Speed limit, camera and average-speed warnings in London"></td>
+    <td><img src="src/docs/demo/v400-trip-summary.gif" width="100%" alt="The shutdown countdown pauses while the phone scans the trip summary"></td>
+  </tr>
+  <tr>
+    <td valign="top">The speed limit stays beside your current speed. On this London route, camera warnings appear on approach and the display tracks average speed through a monitored section.</td>
+    <td valign="top">After switching off the ignition, scan the <strong>Trip Summary</strong> QR code with Link to save distance, time and speed. The shutdown countdown pauses during the transfer.</td>
+  </tr>
+</table>
 
 See motorway guidance, phone sync and route comparison on real UK maps. [More previews and capture notes](src/docs/demo/README.md)
 
@@ -193,6 +250,12 @@ system tools instead. See the [desktop setup and troubleshooting guide](src/docs
 Map generation runs locally and parallel by default. Completed stages and verified
 downloads can be resumed. The installer checks the required TomTom download,
 backs up replaced files and leaves formatting to you. [Full installation guide](src/README.md#set-up-a-card)
+
+### Driving history on upgrade
+
+When updating a legacy card, Carminat archives existing driving logs and models once in `clio843/archive/v502/`. Empty cards skip the archive. Later updates leave new and restored journeys in place.
+
+Use [migrate_legacy_driving_history.py](migrate_legacy_driving_history.py) in the extracted ZIP to [restore journeys and optionally rebuild road pace](src/docs/updating.md#driving-history-after-upgrading).
 
 ## Use your remote or console
 
