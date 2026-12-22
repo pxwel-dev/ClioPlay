@@ -6,47 +6,47 @@
 
 ## Navigation
 
-Plan a drive on the Carminat or send a destination from [ClioPlay Link](https://pxwel-dev.github.io/ClioPlay-Link/). Navigation runs from the SD card. A phone is optional.
+ClioPlay calculates routes on the Carminat using maps on the SD card. You can navigate without a phone or mobile signal.
 
-Find fuel, parking or hospitals on your offline maps. Pick a point in **MAP → Explore**, enter coordinates or use Link to send a complete itinerary, including waypoints from a GPX or KML drive.
-
-Open **MAP** during guidance to see the remaining route. Choose a leg in **Trip** to review its ETA and any alternatives. Set motorway, toll or ferry preferences in **Options**. Press **OK** on a route choice to apply your alternatives across the itinerary. **BACK** or **MAP** returns to driving, and a new trip follows the preselected route if you leave without choosing another. Routing and rerouting run on the head unit, so you can keep driving when you lose mobile signal. [Trip and route controls](src/README.md#map-trips-and-bluetooth)
+Find fuel, parking or hospitals nearby, enter coordinates or pick a point on the map. During guidance, press **MAP** to review the remaining route. **BACK** or **MAP** returns to driving. If you leave a new trip before choosing an alternative, ClioPlay uses the preselected route. [Trip and route controls](src/README.md#map-trips-and-bluetooth)
 
 <table>
   <tr>
-    <th width="50%">Slowdown and ice warnings</th>
-    <th width="50%">Motorway signs and lane guidance</th>
-  </tr>
-  <tr>
-    <td><img src="src/docs/demo/v224-ml-slowdowns.gif" width="100%" alt="Warnings for repeat braking spots and icy conditions in Liverpool"></td>
-    <td><img src="src/docs/demo/v400-navigation-lanes.gif" width="100%" alt="A1 junction 71 on the route from Fenham to Metrocentre in Night mode"></td>
-  </tr>
-  <tr>
-    <td valign="top">ClioPlay flags places where you often brake and warns of possible ice. On this Liverpool drive, cold weather also changes the estimated arrival time.</td>
-    <td valign="top">On the A1 from Fenham to Metrocentre, the sign counts down to <strong>Junction 71</strong>. Highlighted arrows show which lanes follow the route.</td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <th width="50%">Send a trip and sync back to Link</th>
+    <th width="50%">Pick a destination on the offline map</th>
     <th width="50%">Compare routes and manage stops</th>
   </tr>
   <tr>
-    <td><img src="src/docs/demo/v300-clioplay-link.gif" width="100%" alt="ClioPlay Link sends a multi-stop trip and syncs with the car"></td>
+    <td><img src="src/docs/demo/map-point-route.gif" width="100%" alt="Panning the map, selecting a street and starting a route in Manchester"></td>
     <td><img src="src/docs/demo/v400-route-preview.gif" width="100%" alt="Comparing routes, opening the itinerary and avoiding motorways in Manchester"></td>
   </tr>
   <tr>
-    <td valign="top">Plan a multi-stop trip in <strong>Link</strong> and send it to Carminat. To bring data back to your phone, choose <strong>Sync from Car</strong> and scan the codes on the display.</td>
+    <td valign="top">Open <strong>MAP → Explore</strong>, pan to a street and press <strong>OK</strong> to choose it as your destination. The route is calculated from the maps on the SD card.</td>
     <td valign="top">Press <strong>MAP</strong> to compare route times. Open <strong>Trip</strong> to review each stop or <strong>Options</strong> to avoid motorways, then press <strong>OK</strong> on your preferred route.</td>
   </tr>
 </table>
 
-### Signs, lanes and rerouting
+### Route calculation and GPS recovery
+
+Trips and Navigation share a progress bar. Return to the map during calculation and the search resumes after the transition. If GPS drops out or no connected route is found, the trip stays active and ClioPlay retries when it has a fix.
+
+### Signs, lanes and camera alerts
 
 **Settings → Navigation → Road guidance** controls the advance warning distance, sign duration and lane arrows. With a route, highlighted lanes follow the next manoeuvre. In free driving, numbered exits can appear with neutral arrows. Coverage depends on the matching map and guidance files. Camera alerts take priority. [Road guidance settings](src/README.md#road-guidance)
 
-Trips and Navigation share a progress bar. Return to the map during calculation and the search resumes after the transition. If GPS drops out or no connected route is found, the trip stays active and ClioPlay retries when it has a fix.
+<table>
+  <tr>
+    <th width="50%">Motorway signs and lane guidance</th>
+    <th width="50%">Speed limits and camera alerts</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/v400-navigation-lanes.gif" width="100%" alt="A1 junction 71 on the route from Fenham to Metrocentre in Night mode"></td>
+    <td><img src="src/docs/demo/v227-camera-alerts.gif" width="100%" alt="Speed limit, camera and average-speed warnings in London"></td>
+  </tr>
+  <tr>
+    <td valign="top">On the A1 from Fenham to Metrocentre, the sign counts down to <strong>Junction 71</strong>. Highlighted arrows show which lanes follow the route.</td>
+    <td valign="top">The speed limit stays beside your current speed. On this London route, camera warnings appear on approach and the display tracks average speed through a monitored section.</td>
+  </tr>
+</table>
 
 ## Intelligent Navigation 2.0
 
@@ -98,6 +98,25 @@ Intelligent mode is the default after the first stationary notice. Press **BACK*
 
 [How Intelligent Navigation works](src/docs/intelligent-navigation.md) · [Upgrading with existing driving history](#driving-history-on-upgrade)
 
+## Bluetooth music and radio
+
+Pair your phone under **Settings → Bluetooth → Pair new phone**. Select **CD** on the radio for Bluetooth music. Carminat displays **BT**. **AUX** stays wired, and FM, MW and LW keep their radio labels. If the radio does not report its source, ClioPlay uses Bluetooth as the default on equipped units. [Radio and Bluetooth behaviour](src/README.md#radio-and-bluetooth-source-selection)
+
+<table>
+  <tr>
+    <th width="50%">Bluetooth music and steering-wheel controls</th>
+    <th width="50%">Track and radio information</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/bluetooth.gif" width="100%" alt="Bluetooth track information and playback controls"></td>
+    <td><img src="src/docs/demo/metadata-updates.gif" width="100%" alt="Track titles change during playback, then the radio tunes to another FM station"></td>
+  </tr>
+  <tr>
+    <td valign="top">Open <strong>BT CTRL</strong> with the status-side soft key. Press <strong>Left / Right</strong> to skip tracks or <strong>OK</strong> to pause and resume. The steering-wheel controls still handle volume.</td>
+    <td valign="top">The status pill shows the song and artist when your phone shares track information. Switch to the radio to see the current station or frequency.</td>
+  </tr>
+</table>
+
 ## Phone and messages
 
 <table>
@@ -115,12 +134,14 @@ Intelligent mode is the default after the first stationary notice. Press **BACK*
   </tr>
 </table>
 
-*The Phone demo uses simulated calls, contacts, microphone levels and messages. Calls and contact sharing are separate options, both off by default. Some phones need you to select the handset or speaker manually.*
+*The Phone demo uses simulated calls, contacts, microphone levels and messages.*
 
 ### Set up calls
 
+Calls and contact sharing are separate options, both off by default.
+
 1. While parked, pair the phone under **Settings → Bluetooth**. Open **Settings → Phone** and turn on **Calls**.
-2. Choose **Phone only** to keep both audio directions on the phone. On compatible units, **RCA / AUX mic** plays the call through the car speakers and uses a powered microphone connected to the analogue input.
+2. Choose **Phone only** to use the phone’s microphone and speaker. Some phones require you to select the speaker manually. On compatible units, **RCA / AUX mic** plays the call through the car speakers and uses a powered microphone connected to the analogue input.
 3. Enable **Auto-sync contacts** separately for contacts and Recent calls. Open the clock-side widget, use **Up / Down** to choose a contact and press **OK** to call. During a call, **OK** opens the audio and hang-up actions.
 
 **Tested microphone setup.** The BOYA BY-M1 worked in the car with its LR44 battery, the switch set to **Camera / ON** and a 3.5 mm female to dual RCA male adapter. AUX supplies no microphone power. A powered preamp is another option. A 3.5 mm AUX socket must feed Carminat’s recording circuit. [Audio setup and troubleshooting](src/docs/personalisation.md#hands-free-calling-with-an-external-microphone)
@@ -128,6 +149,25 @@ Intelligent mode is the default after the first stationary notice. Press **BACK*
 ### Message alerts
 
 Enable **Settings → Phone → Message alerts** and allow notification sharing on the phone. The preview can share the status pill with music or directions. Passengers can see the text. Availability depends on the phone and messaging app. [Messages and privacy](src/docs/personalisation.md#message-alerts-and-contacts)
+
+## Weather and GPS
+
+Send a destination from [ClioPlay Link](https://pxwel-dev.github.io/ClioPlay-Link/) or use **Sync to Car** to refresh the hourly forecast over Bluetooth. The forecast stays on the Carminat for up to 24 hours from the original sync, including time parked. The phone can go offline during the drive.
+
+<table>
+  <tr>
+    <th width="50%">Weather and GPS on the driving map</th>
+    <th width="50%">Slowdown and ice warnings</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/v225-gps-panel.gif" width="100%" alt="The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance"></td>
+    <td><img src="src/docs/demo/v224-ml-slowdowns.gif" width="100%" alt="Warnings for repeat braking spots and icy conditions in Liverpool"></td>
+  </tr>
+  <tr>
+    <td valign="top">Press the soft key on the <strong>clock side</strong> to open the panel. <strong>Up</strong> cycles Weather, GPS and Phone when enabled. <strong>Down</strong> resizes Weather and GPS. <a href="src/README.md#gps-and-weather-panel">Panel controls</a></td>
+    <td valign="top">ClioPlay flags places where you often brake and warns of possible ice. On this Liverpool drive, cold weather also changes the estimated arrival time.</td>
+  </tr>
+</table>
 
 ## Personalisation
 
@@ -148,89 +188,72 @@ Enable **Settings → Phone → Message alerts** and allow notification sharing 
 
 Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. **HUD Colours** shows the palette you are editing on the clock and the underline beneath **Trip**. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
 
-**Settings → Display** saves Day and Night brightness and contrast separately.
-Adjust either mode directly; software shadow correction helps distinguish dark
-colours on the original LCD. [Display calibration](src/docs/personalisation.md#calibrate-the-display)
-
 **Settings → Personalisation → Frosted glass** adjusts the blurred map behind menus and HUD panels. Standard matches Factory, Subtle shows less of the map, Strong shows more and Off makes the panels opaque.
 
-## Weather, GPS and Link
+### Display calibration
+
+**Settings → Display** saves Day and Night brightness and contrast separately. Adjust shadow correction to make dark colours easier to distinguish on the original LCD. [Display calibration](src/docs/personalisation.md#calibrate-the-display)
+
+## Trips and driving history in Link
+
+Plan a trip on your phone, including waypoints from a GPX or KML file. After the drive, use **Trip Summary** to save a receipt for that journey. To bring saved places and driving history back to Link, use **Sync from Car**.
 
 <table>
   <tr>
-    <th width="50%">Weather and GPS on the driving map</th>
-    <th width="50%">Update the Carminat from ClioPlay Link</th>
-  </tr>
-  <tr>
-    <td><img src="src/docs/demo/v225-gps-panel.gif" width="100%" alt="The Weather panel shows hourly forecasts, changes size and switches to GPS above lane guidance"></td>
-    <td><img src="src/docs/demo/v500-bluetooth-update.gif" width="100%" alt="Link sends a Bluetooth update for confirmation on Carminat"></td>
-  </tr>
-  <tr>
-    <td valign="top">Press the soft key on the <strong>clock side</strong> to open the panel. <strong>Up</strong> cycles Weather, GPS and Phone when enabled. <strong>Down</strong> resizes Weather and GPS. <a href="src/README.md#gps-and-weather-panel">Panel controls</a></td>
-    <td valign="top">While parked, tap <strong>Car → Update over Bluetooth</strong> in Link. Check the verified version and press <strong>OK</strong> on the car. <a href="#update-from-your-phone">Setup and recovery</a></td>
-  </tr>
-</table>
-
-Use **Sync from Car** to check whether Link offers a compatible Bluetooth update for your installation. Link offers changes only when the installed files match, with a full download available. For older versions or the no-antialiasing build, use the desktop SD updater.
-
-*Weather and phone updates require Bluetooth. The update demo uses a simulated, accelerated transfer and an example version.*
-
-Send a destination or use **Sync to Car** to refresh the hourly forecast. The clock-side panel switches between weather and GPS. Weather uses the last synced forecast, so the phone does not need to stay online during the drive.
-
-## Music and driving previews
-
-Turn on **Fast wake** in **Settings → System** to suspend the head unit at ignition-off for faster restarts. At the **Sleep timeout** (up to 7 days), the unit powers down fully if the ignition is still off. [Audio and phone controls](src/README.md#remote-and-console-controls) · [System settings](src/README.md#settings)
-
-<table>
-  <tr>
-    <th width="50%">Bluetooth music and steering-wheel controls</th>
-    <th width="50%">Pick a destination on the offline map</th>
-  </tr>
-  <tr>
-    <td><img src="src/docs/demo/bluetooth.gif" width="100%" alt="Bluetooth track information and playback controls"></td>
-    <td><img src="src/docs/demo/map-point-route.gif" width="100%" alt="Panning the map, selecting a street and starting a route in Manchester"></td>
-  </tr>
-  <tr>
-    <td valign="top">Open <strong>BT CTRL</strong> with the status-side soft key. Press <strong>Left / Right</strong> to skip tracks or <strong>OK</strong> to pause and resume. The steering-wheel controls still handle volume.</td>
-    <td valign="top">Open <strong>MAP → Explore</strong>, pan to a street and press <strong>OK</strong> to choose it as your destination. The route is calculated from the maps on the SD card.</td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <th width="50%">Speed limits and camera alerts</th>
+    <th width="50%">Send a trip and sync back to Link</th>
     <th width="50%">Save a trip summary to your phone</th>
   </tr>
   <tr>
-    <td><img src="src/docs/demo/v227-camera-alerts.gif" width="100%" alt="Speed limit, camera and average-speed warnings in London"></td>
+    <td><img src="src/docs/demo/v300-clioplay-link.gif" width="100%" alt="ClioPlay Link sends a multi-stop trip and syncs with the car"></td>
     <td><img src="src/docs/demo/v400-trip-summary.gif" width="100%" alt="The shutdown countdown pauses while the phone scans the trip summary"></td>
   </tr>
   <tr>
-    <td valign="top">The speed limit stays beside your current speed. On this London route, camera warnings appear on approach and the display tracks average speed through a monitored section.</td>
+    <td valign="top">Plan a multi-stop trip in <strong>Link</strong> and send it to Carminat. To bring data back to your phone, choose <strong>Sync from Car</strong> and scan the codes on the display.</td>
     <td valign="top">After switching off the ignition, scan the <strong>Trip Summary</strong> QR code with Link to save distance, time and speed. The shutdown countdown pauses during the transfer.</td>
   </tr>
 </table>
 
-See motorway guidance, phone sync and route comparison on real UK maps. [More previews and capture notes](src/docs/demo/README.md)
+## Fast wake
+
+Enable **Settings → System → Fast wake** to put Carminat to sleep when you switch off the ignition. It’s off by default. With Fast wake enabled, the trip summary shows **Suspend** instead of **Shut down**.
+
+- **Restart within 30 minutes** and ClioPlay continues the active route automatically. After a longer sleep, it asks whether to resume the saved trip.
+- **Sleep timeout** sets how long Carminat can stay asleep with the ignition off. The default is one day. Choose between 15 minutes and seven days. When the timeout expires, Carminat shuts down fully.
+
+[Fast wake behaviour and fallback](src/README.md#behaviour) · [System settings](src/README.md#settings)
 
 ## Update from your phone
 
-If your card predates the Bluetooth updater, [update it from a computer](src/docs/updating.md) first. For subsequent compatible releases, leave the SD card in the Carminat.
+Park with the ignition on, wait for a GPS fix and connect Bluetooth audio. Leave the SD card in the Carminat.
 
-1. Park with the ignition on, wait for a GPS fix and connect Bluetooth audio to the car.
-2. In Link, use **Car → Sync from Car**. When an update is available, choose **Update over Bluetooth → Start transfer**.
-3. The Carminat opens the update screen automatically. Keep Link open. After verification, check the version and press **OK** on the car.
-4. Wait for **Saved. Restart the car** before switching off. After a cold start, repeat **Sync from Car** to check the installed version.
+<table>
+  <tr>
+    <th width="50%">Check your installation</th>
+    <th width="50%">Update the Carminat from ClioPlay Link</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/v300-qr-sync-and-connect.gif" width="100%" alt="The GPS panel folds away to reveal the sync code"></td>
+    <td><img src="src/docs/demo/v500-bluetooth-update.gif" width="100%" alt="Link sends a Bluetooth update for confirmation on Carminat"></td>
+  </tr>
+  <tr>
+    <td valign="top">Choose <strong>Car → Sync from Car</strong> in Link. Point the phone camera at the codes on Carminat so Link can identify the installed version and available updates.</td>
+    <td valign="top">While parked, tap <strong>Car → Update over Bluetooth</strong> in Link. Check the verified version and press <strong>OK</strong> on the car. <a href="#update-from-your-phone">Setup and recovery</a></td>
+  </tr>
+</table>
 
-[Full update instructions and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
+1. After syncing, choose **Update over Bluetooth** if Link offers it. Choose **Changes only** when the installed files match, or select the full update.
+2. Tap **Start transfer** and keep Link open. Carminat opens the update screen automatically. Check the verified version and press **OK** on the car.
+3. Wait for **Saved. Restart the car** before switching off. After a cold start, repeat **Sync from Car** to confirm the installed version.
+
+For cards that predate the Bluetooth updater or use the no-antialiasing build, [update from a computer](src/docs/updating.md). [Bluetooth update instructions and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
+
+*The update preview uses a simulated, accelerated transfer. [More previews and capture notes](src/docs/demo/README.md)*
 
 ## Compatibility
 
 ClioPlay is built for the **non-live Carminat TomTom**. The main setup uses a non-Bluetooth radio with a CD player and either the Clio III remote or a physical console such as those in the Scénic III and Mégane III. The remote and console can be used together. Outside temperature is shown when the car supplies a compatible reading. [Console and temperature setup](src/README.md#physical-console-and-temperature-sources)
 
 Bluetooth hardware has been verified in non-live units controlled by a physical console without a Bluetooth remote. The tested Scénic III reported `hw_remote=0` and `hw_bluetooth=1`. Most console-controlled non-live units are expected to support ClioPlay's full Bluetooth features, including music, playback controls, weather and phone sync. ClioPlay enables these features when the head unit reports `hw_bluetooth=1`, and hides Bluetooth and weather UI cleanly when `hw_bluetooth=0`. [Scénic III hardware evidence](src/docs/scenic-iii-hardware.md#hardware-evidence-and-validation)
-
-**CD** shows as **BT**, **AUX** stays wired, and FM, MW and LW keep their radio labels. If the radio does not report its source, ClioPlay uses Bluetooth as the default on equipped units. [Radio and Bluetooth behaviour](src/README.md#radio-and-bluetooth-source-selection)
 
 ## Install
 
@@ -286,13 +309,11 @@ This applies to the remote and the physical console. Swapping the bottom
 pills has no effect on the keys. In Explore, left still zooms out and
 right zooms in. Keyboard and menu controls stay the same.
 
-ClioPlay uses identical driving-map controls on both the Bluetooth remote and physical Renault consoles:
-
 - **MAP** opens the map hub (or route preview while navigating) and returns to driving. Open **MAP → Explore** to browse the map and pick a destination with **OK**.
 - **MENU** opens Settings. **Settings → Bluetooth → Pair new phone** is available on Bluetooth-equipped units.
 - The **status-side soft key** (left by default) toggles **BT CTRL** (use **Left / Right** or the console knob to skip tracks and **OK** to play or pause).
 - The **clock-side soft key** opens Weather, GPS and enabled Phone widgets. **Up** cycles widgets from the first row. **Down** scrolls a phone list or changes the Weather or GPS panel size. Units without Bluetooth show GPS only.
-- **OK** reviews a timed navigation invitation; **BACK** cancels or undoes active actions. [Remote and console controls](src/README.md#remote-and-console-controls)
+- **OK** reviews a timed navigation invitation. **BACK** cancels or undoes active actions. [Remote and console controls](src/README.md#remote-and-console-controls)
 
 ## Status and development
 

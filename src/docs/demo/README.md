@@ -41,7 +41,7 @@ The new clips use real map-backed native captures and controlled history, GPS an
 
 ## Interface and driving previews
 
-Start with the GIFs on the [main README](../../../README.md#music-and-driving-previews), or
+Start with the GIFs on the [main README](../../../README.md#navigation), or
 open a clip below to see it at full size.
 
 | Preview | What it shows |

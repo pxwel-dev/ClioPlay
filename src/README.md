@@ -577,9 +577,7 @@ the saved collections remain local. [Personalisation and sync](docs/personalisat
 
 The main README includes four [Intelligent Navigation previews](../README.md#intelligent-navigation-20):
 automatic destination guidance and onboarding, passive traffic diversion, passive
-usual-route choice, and timed invitations with familiar stops and fuel. The
-[interface and driving previews](../README.md#music-and-driving-previews)
-cover the remaining driving, map, audio, phone and personalisation features.
+usual-route choice, and timed invitations with familiar stops and fuel. Other sections cover [navigation](../README.md#navigation), [Bluetooth music](../README.md#bluetooth-music-and-radio), [calls and messages](../README.md#phone-and-messages) and [personalisation](../README.md#personalisation).
 See the [capture index](docs/demo/README.md) for sample inputs and regeneration
 instructions. Intelligent Navigation demonstrations use controlled history and
 simulated driving observations; they are not field measurements of accuracy.
