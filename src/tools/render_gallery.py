@@ -416,6 +416,9 @@ def motion(group, name, title, setup, events, samples):
 def catalog(sender_receipts=None):
     SCENES.clear()
     add('Overview', 'driving', 'Driving with a route')
+    # The standalone splash runs before the first blended UI frame.
+    add('Overview', 'boot-splash', 'Startup before map handoff',
+        'spl_render(gallery_night);gallery_raw_frame=1;')
     for elapsed in (*range(0, 501, ANIMATION_SAMPLE_MS), 900):
         add('Overview', f'boot-fade-{elapsed:04d}', f'Boot to UI · {elapsed} ms',
             f'boot_preview({elapsed});gallery_motion=1;')
@@ -887,7 +890,7 @@ def modern_menus():
 
 
 HELPERS = r'''
-static int gallery_night,gallery_motion;
+static int gallery_night,gallery_motion,gallery_raw_frame;
 static void preview_pack_h2_record(u8*out,u32 id,s32 lat_e5,s32 lon_e5,u32 utc,
  const s16 temp_dc[6],u8 wind_kmh,u8 gust_kmh,u8 vis_idx,u8 pop_pct,
  const u8 cond5[5],const u8 rain_idx12[12]){
@@ -2975,7 +2978,7 @@ static void boot_preview(unsigned elapsed){
 static void gallery_reset(int night){
  ni_notice_pending=0;ni_pref_schema=NI_PREF_SCHEMA;ni_notice_still=ni_notice_deferred=ni_notice_presented=ni_notice_startup_arm=0;ni_notice_seen=0;
  display_brightness[0]=display_brightness[1]=50;display_contrast[0]=display_contrast[1]=0;
- ap_reset(&appearance);appearance_initialized=1;hud_capture_clock=1;hud_capture_ms=s_now_ms();gallery_motion=0;freecam_preview_framed=0;ml_reset();
+ ap_reset(&appearance);appearance_initialized=1;hud_capture_clock=1;hud_capture_ms=s_now_ms();gallery_motion=gallery_raw_frame=0;freecam_preview_framed=0;ml_reset();
  qr_pill_dismiss();rp_close();trip_discard_draft();ts_close();lw_reset();lg_close();
  memzero(&vehicle_can,sizeof(vehicle_can));
  trip_plan_reset();trip_stage_clear();phone_undo_clear();
@@ -3160,7 +3163,7 @@ static void key_handle(int code){gallery_production_key_handle(code);if(gallery_
 '''.replace('GALLERY_INPUTS',str(int(args.record_inputs)))
         program='#define CLIO_BOOT_ART '+json.dumps(str(ROOT/'clio843/src/boot_art.h'))+'\n#define key_handle gallery_production_key_handle\n'+harness+HELPERS+wrappers+'''
 int main(int argc,char**argv){assert(argc==3);outdir=argv[1];setbuf(stdout,0);fixture();assert(load_font());assert(cliou_load(CLIO_HOST_ROOT "clio843/maps/fonts.cpf"));assert(load_regions());assert(load_timezones());assert(load_map());assert(load_route_data());gps.lat=track_lat=5348080;gps.lon=track_lon=-224260;gps.mph10=0;assert(route_start(5347200,-229600));u32 deadline=s_now_ms()+120000;while(route_status==R_CALC&&time_before_u32(s_now_ms(),deadline))route_service_until(s_now_ms()+12);assert(route_status==R_READY&&route_n>1);save_route();printf("Baseline real route: %d points, %u m, %u ds\\n",saved_n,saved_m,saved_cost);static const char*names[]={NAMES};
-FILE*tasks=fopen(argv[2],"r");assert(tasks);int night;unsigned i;while(fscanf(tasks,"%d %u",&night,&i)==2){assert((night==0||night==1)&&i<sizeof(names)/sizeof(names[0]));gallery_night=night;gallery_reset(night);gallery_scene=names[i];switch(i){CASES}if(gallery_motion)draw();else settle();if(GALLERY_NIGHT_ONLY){assert(night==1&&pref.theme==THEME_NIGHT&&theme_resolved==1);}char name[180];snprintf(name,sizeof(name),"%s/%s",night?"night":"day",names[i]);snapshot(name);printf("%s %s\\n",night?"night":"day",names[i]);}assert(feof(tasks));fclose(tasks);return 0;}
+FILE*tasks=fopen(argv[2],"r");assert(tasks);int night;unsigned i;while(fscanf(tasks,"%d %u",&night,&i)==2){assert((night==0||night==1)&&i<sizeof(names)/sizeof(names[0]));gallery_night=night;gallery_reset(night);gallery_scene=names[i];switch(i){CASES}if(!gallery_raw_frame){if(gallery_motion)draw();else settle();}if(GALLERY_NIGHT_ONLY){assert(night==1&&pref.theme==THEME_NIGHT&&theme_resolved==1);}char name[180];snprintf(name,sizeof(name),"%s/%s",night?"night":"day",names[i]);snapshot(name);printf("%s %s\\n",night?"night":"day",names[i]);}assert(feof(tasks));fclose(tasks);return 0;}
 '''.replace('NAMES',names).replace('CASES',cases).replace('GALLERY_NIGHT_ONLY',str(int(args.night_only)))
         c=temp/'gallery.c';c.write_text(program)
         flags=['-O1','-g','-fsanitize=undefined','-fno-sanitize-recover=all','-Wno-unused-function','-DCLIO_UNICODE=1','-DCLIO_SOURCE="'+str(ROOT/'clio843/src/clio040.c')+'"','-DCLIO_HOST_ROOT="host/"']

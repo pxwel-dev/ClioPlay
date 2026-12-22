@@ -103,15 +103,15 @@ Intelligent mode is the default after the first stationary notice. Press **BACK*
 <table>
   <tr>
     <th width="50%">Hands-free calling</th>
-    <th width="50%">Message alerts</th>
+    <th width="50%">Status and Message alerts</th>
   </tr>
   <tr>
     <td><img src="src/docs/demo/hands-free.gif" width="100%" alt="Enable hands-free audio, dial from Recent calls, answer a call and see a message preview"></td>
-    <td><img src="src/docs/demo/status-notifications.gif" width="100%" alt="A speech bubble, sender and message preview appear in the status pill above the map"></td>
+    <td><img src="src/docs/demo/status-notifications.gif" width="100%" alt="The status pill shows GPS, volume, Bluetooth, ice risk and route updates, then an incoming message"></td>
   </tr>
   <tr>
     <td valign="top">Turn on <strong>Settings → Phone → Calls</strong> to dial favourites, answer or decline calls and stay on the map. <strong>Phone only</strong> uses the phone’s audio and microphone. For <strong>RCA / AUX mic</strong>, use a self-powered microphone or powered preamp. <strong>AUX supplies no microphone power.</strong> <a href="src/docs/personalisation.md#phone-settings">Phone setup</a></td>
-    <td valign="top">A speech bubble marks incoming messages. The sender appears in the theme accent colour above a short preview. <strong>Message alerts</strong> works independently of calls and contact sharing. <a href="src/docs/personalisation.md#message-alerts-and-contacts">Messages and privacy</a></td>
+    <td valign="top">The <strong>status pill</strong> shows GPS and Bluetooth connections, volume changes, ice warnings and route progress. The final alert shows a speech bubble, the sender’s name and a short message preview. <a href="src/docs/personalisation.md#message-alerts-and-contacts">Messages and privacy</a></td>
   </tr>
 </table>
 

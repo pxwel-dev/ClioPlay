@@ -611,8 +611,8 @@
     "clioa2dp": "e9752b31f44a4a472a83d041ab0f14d8ccc3055c805d779be9616a736a44b003"
   },
   "generator_inputs": {
-    "tools/render_previews.py": "6032c4c1604df8d22a4d1cbc02302f2c504382433cb78030b86348aeeb6248ed",
-    "tools/render_gallery.py": "10211fa8e8650fabbff6ccd2db3cb764db6dbf8317409119ef823453c22ef8bf",
+    "tools/render_previews.py": "e9aab3e48403ff67c7105cdf1124aa52a55c7c7e17f6ed70c87c7994b068dda4",
+    "tools/render_gallery.py": "4043a64b976ac22762ec19bd967400f4d9cbd61df8712cc95b7bfa0af1758471",
     "tools/preview_parallel.py": "e06618546d4049ebfe006b5526c6411c227d09fea5969b4ff52b7d23fc2852fa",
     "tools/text_engine.py": "27a244e41899759de3ba647490d7e8d1971b2bf003a9ae608bbc3fb748910360",
     "tools/mobility_stories.py": "9bc4f8ccf72a1057ad2b12a0025e5eab0247d8912952a9f775612697b9374007",
@@ -7220,9 +7220,9 @@
       ]
     },
     "boot-night.gif": {
-      "sha256": "8c9885e59fd7c66328a3beff885af4f616d385438700df9472b7c98c962f35fb",
-      "frames": 7,
-      "duration_ms": 2300,
+      "sha256": "215e6f34cea9ebebe609475d9e49218c26f26cfe524dbdba83227a08ed867d71",
+      "frames": 8,
+      "duration_ms": 3100,
       "reserved_pointer_colours": [
         [
           239,
@@ -7246,6 +7246,10 @@
         ]
       ],
       "source_frames": [
+        {
+          "frame": "night/boot-splash.png",
+          "rgb565_sha256": "a1d71779f26ab547ad670d046441b7eeb1f8d0facfa1d8a8e7e0d1d20ee5d08c"
+        },
         {
           "frame": "night/boot-fade-0000.png",
           "rgb565_sha256": "92749907f0a01707648ec4eb68303f6e1486d2d9d25455e65b22e8bdc302607a"

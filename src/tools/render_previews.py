@@ -43,7 +43,7 @@ def previews():
     metadata_samples = sorted({at+step for at in (0,900,1700,2900,4300,8500) for step in TWEEN_STEPS} | {700,2600,3900,7200,9200})
     boot = [(f'boot-fade-{ms:04d}', ANIMATION_SAMPLE_MS) for ms in range(0, 500, ANIMATION_SAMPLE_MS)]
     boot += [('boot-fade-0500', 400), ('boot-fade-0900', 700)]
-    boot[0] = (boot[0][0], 750)
+    boot.insert(0, ('boot-splash', 1500))
     plans = {
         'hands-free.gif': timeline('night', timed_scenes('preview-hands-free', HANDS_FREE_SAMPLES, 29500)),
         'personalisation.gif': timeline('night', timed_scenes('preview-personalisation', PERSONALISATION_SAMPLES, 14900)),

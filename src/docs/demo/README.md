@@ -54,7 +54,7 @@ open a clip below to see it at full size.
 | [Speed limits and camera alerts](v227-camera-alerts.gif) | See speeding, camera, red-light and average-speed warnings in central London. |
 | [Save a trip summary to your phone](v400-trip-summary.gif) | Turn off the car and scan the trip summary. The shutdown countdown pauses while the phone receives the trip. |
 | [Slowdown and ice warnings](v224-ml-slowdowns.gif) | See repeat braking warnings, ice alerts and cold-weather ETA adjustments on a route in Liverpool. |
-| [Status and weather](status-notifications.gif) | The status bar shows GPS, volume, Bluetooth, ice risk, saved favourites, route calculation and a message from Jamie. |
+| [Status and Message alerts](status-notifications.gif) | The status bar shows GPS, volume, Bluetooth, ice risk, saved favourites, route calculation and a message from Jamie. |
 
 ## Additional previews
 
@@ -75,7 +75,7 @@ open a clip below to see it at full size.
 | [Map browsing](map-browsing.gif) | Pan and zoom around Manchester. |
 | [Song and radio updates](metadata-updates.gif) | See track title changes and FM tuning. |
 | [Save a frequent place](v220-frequent-place.gif) | After repeated visits, name a suggested place and save it as a favourite. |
-| [Night boot](boot-night.gif) | The startup logo fades into the Night map. |
+| [Night boot](boot-night.gif) | The full startup screen appears briefly before fading into the Night map. |
 | [Driving](driving.gif) | The current road name appears before a camera warning takes over. |
 | [Roundabout and ETA](roundabout-eta.gif) | Follow the third exit with the persistent top-left ETA pill showing arrival time and distance. |
 | [MAP without an active trip](trips-empty-layout.gif) | Browse Recents, Favourites, Nearby, Explore and More from the map. |
