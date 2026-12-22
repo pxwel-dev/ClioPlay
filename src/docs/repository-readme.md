@@ -103,15 +103,15 @@ Intelligent mode is the default after the first stationary notice. Press **BACK*
 <table>
   <tr>
     <th width="50%">Hands-free calling</th>
-    <th width="50%">HUD and map colours</th>
+    <th width="50%">Message alerts</th>
   </tr>
   <tr>
     <td><img src="src/docs/demo/hands-free.gif" width="100%" alt="Enable hands-free audio, dial from Recent calls, answer a call and see a message preview"></td>
-    <td><img src="src/docs/demo/personalisation.gif" width="100%" alt="View Standard frosted glass, change the HUD accent, edit the Future route colour, save the theme and compare routes"></td>
+    <td><img src="src/docs/demo/status-notifications.gif" width="100%" alt="A speech bubble, sender and message preview appear in the status pill above the map"></td>
   </tr>
   <tr>
     <td valign="top">Turn on <strong>Settings → Phone → Calls</strong> to dial favourites, answer or decline calls and stay on the map. <strong>Phone only</strong> uses the phone’s audio and microphone. For <strong>RCA / AUX mic</strong>, use a self-powered microphone or powered preamp. <strong>AUX supplies no microphone power.</strong> <a href="src/docs/personalisation.md#phone-settings">Phone setup</a></td>
-    <td valign="top"><strong>Map colours</strong> follows your HUD theme by default. Choose <strong>Original</strong> for the previous map or edit ten colours for Day and Night in the car or Link. <a href="src/docs/personalisation.md#map-colours">Customise your theme</a></td>
+    <td valign="top">A speech bubble marks incoming messages. The sender appears in the theme accent colour above a short preview. <strong>Message alerts</strong> works independently of calls and contact sharing. <a href="src/docs/personalisation.md#message-alerts-and-contacts">Messages and privacy</a></td>
   </tr>
 </table>
 
@@ -127,9 +127,24 @@ Intelligent mode is the default after the first stationary notice. Press **BACK*
 
 ### Message alerts
 
-Enable **Settings → Phone → Message alerts** and allow notification sharing on the phone. A speech bubble and accent-coloured sender distinguish messages from driving notices. The preview can share the status pill with music or directions. Passengers can see the text. Availability depends on the phone and messaging app. [Messages and privacy](src/docs/personalisation.md#message-alerts-and-contacts)
+Enable **Settings → Phone → Message alerts** and allow notification sharing on the phone. The preview can share the status pill with music or directions. Passengers can see the text. Availability depends on the phone and messaging app. [Messages and privacy](src/docs/personalisation.md#message-alerts-and-contacts)
 
 ## Personalisation
+
+<table>
+  <tr>
+    <th width="50%">HUD and map colours</th>
+    <th width="50%">Themed startup screen</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/personalisation.gif" width="100%" alt="View Standard frosted glass, change the HUD accent, edit the Future route colour, save the theme and compare routes"></td>
+    <td><img src="src/docs/demo/boot-night.gif" width="100%" alt="The ClioPlay startup logo fades into the driving map in Night mode"></td>
+  </tr>
+  <tr>
+    <td valign="top">The map follows your HUD theme by default. In <strong>Map colours</strong>, choose <strong>Original</strong> or customise ten colours for Day and Night, including <strong>Future route</strong> for later legs of a trip. <a href="src/docs/personalisation.md#map-colours">Customise your theme</a></td>
+    <td valign="top">At startup, the logo and background use your active Day or Night palette before fading into the driving map. This works with presets and custom HUD colours. <a href="src/docs/personalisation.md#startup-screen">Startup settings</a></td>
+  </tr>
+</table>
 
 Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. **HUD Colours** shows the palette you are editing on the clock and the underline beneath **Trip**. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
 
@@ -137,9 +152,7 @@ Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Pe
 Adjust either mode directly; software shadow correction helps distinguish dark
 colours on the original LCD. [Display calibration](src/docs/personalisation.md#calibrate-the-display)
 
-The startup screen follows the saved Day or Night palette, including custom colours. **Settings → Personalisation → Frosted glass** adjusts the blurred map behind menus and HUD panels. Standard matches Factory, Subtle shows less of the map, Strong shows more and Off makes the panels opaque.
-
-[Startup preview](src/docs/demo/boot-night.gif) · [Themes and saved palettes](src/docs/personalisation.md) · [Phone and message preview](src/docs/demo/status-notifications.gif)
+**Settings → Personalisation → Frosted glass** adjusts the blurred map behind menus and HUD panels. Standard matches Factory, Subtle shows less of the map, Strong shows more and Off makes the panels opaque.
 
 ## Weather, GPS and Link
 
