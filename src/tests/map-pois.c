@@ -20,7 +20,7 @@ int main(void){
    }
    hashes[kind-6]=h;
   }
-  appearance.enabled=1;apply_palette(night);
+  ap_preset(&appearance,AP_CLIO_ORANGE);apply_palette(night);
   assert(gps_needle_colour()==C_CYAN&&hud_weather_rim_colour(3)==C_CYAN);
   for(int kind=6;kind<=8;kind++){
    fill(92,92,16,16,0xdead);
@@ -28,7 +28,7 @@ int main(void){
    for(int y=92;y<108;y++)for(int x=92;x<108;x++)h=h*33u+fb[y*W+x];
    assert(h!=hashes[kind-6]);
   }
-  appearance.enabled=0;apply_palette(night);
+  ap_reset(&appearance);apply_palette(night);
   assert(hashes[0]!=hashes[1]&&hashes[1]!=hashes[2]&&hashes[0]!=hashes[2]);
  }
  for(int mask=0;mask<5;mask++){

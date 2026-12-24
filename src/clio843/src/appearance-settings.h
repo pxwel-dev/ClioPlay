@@ -1,11 +1,11 @@
 /* Native rotary editor for the two RGB565 palettes. */
-enum {AP_EDIT_COLOURS=32,AP_RESET_PALETTE,AP_KEEP_COLOURS,AP_SAVED_THEMES,AP_SLOT,AP_SLOT_SAVE,AP_SLOT_LOAD,AP_SLOT_DELETE};
+enum {AP_EDIT_COLOURS=SETTING_COUNT,AP_RESET_PALETTE,AP_KEEP_COLOURS,AP_SAVED_THEMES,AP_SLOT,AP_SLOT_SAVE,AP_SLOT_LOAD,AP_SLOT_DELETE};
 static const char*const ap_role_names[]={"HUD glass","Menu glass","Primary text","Secondary text","Selection box","Selected text","Accent","Selection line","Border"};
-static const char*const ap_preset_names[]={"Factory default","Glacier","Amber","Amethyst","Graphite","Apex","Viridian","Petrol","Voltage","Rally","Custom"};
+static const char*const ap_preset_names[]={"Factory default","Clio Orange","Megane Ivory","Scenic Aqua","Laguna Silver","Custom"};
 
 static const char*appearance_setting_value(int row,char b[96]){
  appearance_init();
- if(row==26)return ui_tr(ap_preset_names[appearance_preset_index()]);
+ if(row==AP_DAY_ROW||row==AP_NIGHT_ROW)return ui_tr(ap_preset_names[ap_mode_id(&appearance,row==AP_NIGHT_ROW)]);
  if(row==27)return ui_tr(appearance_edit_mode?"Night":"Day");
  if(row==28)return ui_tr(ap_role_names[appearance_edit_role]);
  b[0]=0;
@@ -22,7 +22,7 @@ static void appearance_begin_edit(void){
 
 static void appearance_commit_local(const struct Appearance *profile){
  if(ap_equal(&appearance,profile)||!ap_accept(&appearance,profile))return;
- if(appearance_preset_index()==AP_CUSTOM)appearance_custom=appearance;
+ appearance_remember();
  apply_palette(theme_resolved);
  prefs_mark_dirty();
  render_background_dirty=1;
@@ -35,15 +35,12 @@ static void appearance_settings_key(int row,int code){
  if(row==28){appearance_edit_role=(appearance_edit_role+d+AP_ROLES)%AP_ROLES;return;}
  if(gps.mph10>=50){notice_fail(ui_tr("Park to edit colours"));return;}
  appearance_init();
- if(row==26){
-  int count=appearance_custom.enabled?AP_PRESET_COUNT:AP_CUSTOM;
-  int index=(appearance_preset_index()+d+count)%count;
+ if(row==AP_DAY_ROW||row==AP_NIGHT_ROW){
+  int m=row==AP_NIGHT_ROW;
+  int count=ap_mode_id(&appearance_custom,m)==AP_CUSTOM?AP_PRESET_COUNT:AP_CUSTOM;
+  int index=(ap_mode_id(&appearance,m)+d+count)%count;
   struct Appearance profile=appearance;
-  if(index==AP_CUSTOM){
-   profile=appearance_custom;
-   profile.revision=appearance.revision;
-  }else ap_preset(&profile,index);
-  profile.map=appearance.map;
+  ap_select(&profile,m,index==AP_CUSTOM?appearance_custom.color[m]:ap_palette(index,m));
   appearance_commit_local(&profile);
   return;
  }

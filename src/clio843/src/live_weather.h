@@ -170,7 +170,7 @@ static void lw_draw_glyph(int x,int y,u8 cond,int alpha){
  if(cond>LW_ICON_MOON)cond=LW_COND_CLOUD;
  int a=alpha>15?15:alpha;
  u16 pc=0,ac=0;
- if(appearance.enabled){
+ if(ap_active(&appearance,theme_resolved)){
   pc=(cond==LW_COND_CLEAR||cond==LW_ICON_MOON||cond==LW_COND_ICE)?C_CYAN:ap_mix(C_WHITE,C_CYAN,11);
   ac=pc==C_CYAN?C_WHITE:C_CYAN;
  }else if(cond==LW_ICON_MOON){

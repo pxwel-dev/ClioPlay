@@ -41,7 +41,7 @@ int main(void){
  }
  /* Same geometry and unchanged backdrop exercise the cache across settings. */
  for(int night=0;night<2;night++)for(int preset=AP_FACTORY;preset<=AP_CUSTOM;preset++){
-  ap_preset(&appearance,preset==AP_CUSTOM?AP_GLACIER:preset);
+  ap_preset(&appearance,preset==AP_CUSTOM?AP_CLIO_ORANGE:preset);
   if(preset==AP_CUSTOM)appearance.color[night][AP_HUD]^=1;
   apply_palette(night);
   unsigned weights[]={night?12u:11u,night?11u:10u,16u,14u};

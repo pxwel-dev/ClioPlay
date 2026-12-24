@@ -134,6 +134,28 @@ class UpdateTest(unittest.TestCase):
         after = splash.stat()
         self.assertEqual((after.st_ino, after.st_mtime_ns), (before.st_ino, before.st_mtime_ns))
 
+    def test_launcher_sync(self):
+        launcher = self.work / 'ttn'
+        launcher.write_bytes(b'#!/bin/sh\n# old-5.3.2-launcher\n')
+        # Ignition-off aborts before touching the SD launcher.
+        rc = subprocess.run(['./test', 'T'], cwd=self.work, env={'POWER_OFF': '1'}).returncode
+        self.assertEqual(rc, 1)
+        self.assertEqual(launcher.read_bytes(), b'#!/bin/sh\n# old-5.3.2-launcher\n')
+        self.assertFalse((self.work / 'ttn.tmp').exists())
+        # Normal promotion writes the embedded ttn atomically and verifies SHA-256.
+        rc = subprocess.run(['./test', 'T'], cwd=self.work).returncode
+        self.assertEqual(rc, 0)
+        expected = (ROOT / 'card-template/ttn').read_bytes()
+        self.assertEqual(launcher.read_bytes(), expected)
+        self.assertFalse((self.work / 'ttn.tmp').exists())
+        self.assertEqual(launcher.stat().st_mode & 0o111, 0o111)
+        # Already up-to-date launcher is a verified no-op without rewriting the file.
+        before = launcher.stat()
+        rc = subprocess.run(['./test', 'T'], cwd=self.work).returncode
+        self.assertEqual(rc, 0)
+        after = launcher.stat()
+        self.assertEqual((after.st_ino, after.st_mtime_ns), (before.st_ino, before.st_mtime_ns))
+
     def test_sd_markers_are_strict_8_3(self):
         import re
         for rel,pattern in (

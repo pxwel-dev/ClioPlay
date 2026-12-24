@@ -11,7 +11,8 @@ import tempfile
 from preview_parallel import job_option, process_map
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
-from render_gallery import (ANIMATION_SAMPLE_MS, BLUETOOTH_SAMPLES, PHONE_CALC_SAMPLES, ROUNDABOUT_ETA_SAMPLES,
+from render_gallery import (ANIMATION_SAMPLE_MS, BLUETOOTH_SAMPLES, BOOT_PRESETS, BOOT_SWEEP_SAMPLES,
+                            PHONE_CALC_SAMPLES, ROUNDABOUT_ETA_SAMPLES,
                             SPEED_WARNING_SAMPLES, EXPLORE_SAMPLES, TWEEN_STEPS, ZOOM_MODE_SAMPLES, ROUTE_READY_SAMPLES,
                             TRIPS_EMPTY_SAMPLES,
                             V216_HUD_SETTINGS_SAMPLES, PERSONALISATION_SAMPLES, HANDS_FREE_SAMPLES,
@@ -41,9 +42,12 @@ def previews():
     road_frames = sorted({0,5300}|{at+step for at in (100,1100,4100) for step in TWEEN_STEPS})
     status_samples = sorted({at+step for at in (0,900,1800,2800,5100,8300,10700,11900,12800) for step in TWEEN_STEPS} | {11100,11500,14000})
     metadata_samples = sorted({at+step for at in (0,900,1700,2900,4300,8500) for step in TWEEN_STEPS} | {700,2600,3900,7200,9200})
-    boot = [(f'boot-fade-{ms:04d}', ANIMATION_SAMPLE_MS) for ms in range(0, 500, ANIMATION_SAMPLE_MS)]
-    boot += [('boot-fade-0500', 400), ('boot-fade-0900', 700)]
-    boot.insert(0, ('boot-splash', 1500))
+    boot = []
+    for _, slug, _ in BOOT_PRESETS:
+        boot += [(f'boot-{slug}-sweep-{ms:04d}', ANIMATION_SAMPLE_MS) for ms in BOOT_SWEEP_SAMPLES[:-1]]
+        boot.append((f'boot-{slug}-sweep-0600', 550))
+        boot += [(f'boot-{slug}-fade-{ms:04d}', ANIMATION_SAMPLE_MS) for ms in range(0, 300, ANIMATION_SAMPLE_MS)]
+        boot += [(f'boot-{slug}-fade-0500', 400), (f'boot-{slug}-fade-0900', 950)]
     plans = {
         'hands-free.gif': timeline('night', timed_scenes('preview-hands-free', HANDS_FREE_SAMPLES, 29500)),
         'personalisation.gif': timeline('night', timed_scenes('preview-personalisation', PERSONALISATION_SAMPLES, 14900)),
@@ -328,8 +332,13 @@ def main():
                 for relative, _ in sequence
             ]} for name,sequence in plans.items()}
         provenance = {
+            'boot-night.gif': (
+                'All five built-in Night startup themes in order (Factory default, Clio Orange, Megane Ivory, '
+                'Scenic Aqua and Laguna Silver). Each theme sweeps its native instrument indicator over 600 ms, '
+                'holds the completed splash, and fades into its matching Night driving map.'),
             'personalisation.gif': (
-                'Parked Greater Manchester trip. Production keys show Standard frosted glass, change the HUD accent and '
+                'Parked Greater Manchester trip. Production keys cycle cabin themes (Clio Orange, Megane Ivory, '
+                'Scenic Aqua and Laguna Silver), show Standard frosted glass, change the HUD accent and '
                 'future route colour, save the combined theme and open three calculated routes.'),
             'hands-free.gif': (
                 'Native Phone settings and widget over a parked Greater Manchester trip. '

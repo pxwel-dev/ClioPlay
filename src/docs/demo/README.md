@@ -8,7 +8,7 @@
 
 The Phone walkthrough uses native key handlers with fictional contacts, simulated call states, microphone levels and a message preview. The capture checks dial, end, answer and Phone only requests. Calls are off by default. Two-way audio requires a compatible unit and a self-powered microphone or powered preamp. The AUX input supplies no microphone power. **Phone only** uses the phone’s microphone and audio. [Set up hands-free calling](../personalisation.md#phone-settings)
 
-The Personalisation walkthrough changes the HUD accent and the colour of later trip legs, saves the theme and opens three calculated routes.
+The Personalisation walkthrough cycles through the Renault cabin themes, shows Standard frosted glass, changes the HUD accent and the colour of later trip legs, saves the theme and opens three calculated routes.
 
 The Link demo
 combines a browser capture with native Carminat frames. The preview
@@ -75,7 +75,7 @@ open a clip below to see it at full size.
 | [Map browsing](map-browsing.gif) | Pan and zoom around Manchester. |
 | [Song and radio updates](metadata-updates.gif) | See track title changes and FM tuning. |
 | [Save a frequent place](v220-frequent-place.gif) | After repeated visits, name a suggested place and save it as a favourite. |
-| [Night boot](boot-night.gif) | The full startup screen appears briefly before fading into the Night map. |
+| [Themed Night startups](boot-night.gif) | All five built-in Night themes (Factory default, Clio Orange, Megane Ivory, Scenic Aqua and Laguna Silver) sweep their instrument dials and fade into their matching Night maps. |
 | [Driving](driving.gif) | The current road name appears before a camera warning takes over. |
 | [Roundabout and ETA](roundabout-eta.gif) | Follow the third exit with the persistent top-left ETA pill showing arrival time and distance. |
 | [MAP without an active trip](trips-empty-layout.gif) | Browse Recents, Favourites, Nearby, Explore and More from the map. |

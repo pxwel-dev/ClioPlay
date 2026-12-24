@@ -71,10 +71,13 @@ static void test_close_zoom_camera_alignment(void){
   int rx,ry;map_project_q8_4(ty*4096+1977,lon*16,z,&rx,&ry);
   assert(iabs32((rx+128)/256-MAP_ANCHOR_X)<=1);
   assert(iabs32((ry+128)/256-DRIVE_ANCHOR_Y)<=1);
-  /* And on the framebuffer (before vehicle icon), road pixels cover the anchor. */
+  /* And on the framebuffer (before vehicle icon), road pixels cover the anchor.
+   * Use Night mode so the primary road fill differs from the white Day canvas. */
+  apply_palette(1);
   fill(0,0,W,H,C_MAP_BG);
   draw_map_geometry(z);
   assert(fb[DRIVE_ANCHOR_Y*W+MAP_ANCHOR_X]!=C_MAP_BG);
+  apply_palette(0);
  }
 
  /* Z4 and Z5 remain unsnapped and leave display position equal to raw GPS. */

@@ -761,11 +761,12 @@ int main(void){
  for(int row=0;row<H;row++)if(renderer.last_overlay[row])fill(0,row,W,1,0xf81f);
  hud_capture_ms=21033;render_present();
  assert(!memcmp(reference,display_fb,sizeof(reference)));
- apply_palette(0);at(21100,1);assert(renderer.theme==0&&display_fb[150*W+250]==C_MAP_BG);
+ apply_palette(0);at(21100,1);assert(renderer.theme==0&&C_MAP_BG==0xffff&&display_fb[150*W+250]==C_MAP_BG);
 
  /* A parked map must repaint on a same-period appearance change. */
+ apply_palette(1);at(21150,1);assert(renderer.theme==1&&display_fb[150*W+250]==C_MAP_BG);
  struct Appearance prior=appearance,amber=appearance;
- ap_preset(&amber,AP_AMBER);
+ ap_preset(&amber,AP_MEGANE);
  u16 original_bg=C_MAP_BG;u32 before_palette=render_stats.maps;
  appearance_commit_local(&amber);at(21200,1);
  assert(C_MAP_BG!=original_bg&&render_stats.maps==before_palette+1);

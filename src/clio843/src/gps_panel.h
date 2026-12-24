@@ -71,7 +71,7 @@ static void gps_trig(int deg,int*s,int*c){
 static void gps_polar(int cx8,int cy8,int r8,int deg,int*x,int*y){int s,c;gps_trig(deg,&s,&c);*x=cx8+(r8*s)/32767;*y=cy8-(r8*c)/32767;}
 
 /* Accuracy colour: green up to 5 m, amber up to 15 m, red beyond. */
-static u16 gps_error_colour(int dm){if(appearance.enabled&&dm<=50)return C_CYAN;return hud_status_colour(dm<=50?HUD_SUCCESS:dm<=150?HUD_WARNING:HUD_ERROR,C_CYAN);}
+static u16 gps_error_colour(int dm){if(ap_active(&appearance,theme_resolved)&&dm<=50)return C_CYAN;return hud_status_colour(dm<=50?HUD_SUCCESS:dm<=150?HUD_WARNING:HUD_ERROR,C_CYAN);}
 static u16 gps_needle_colour(void){return appearance_role(AP_ACCENT,theme_resolved?0xfb2c:0xd925);}
 
 /* Crisp plus-minus sign (absent from Bitstream Vera font.bin): an exact
@@ -130,7 +130,7 @@ static void gps_dial(int cx,int cy,int r,int heading,int dim){
  gps_polar(cx8,cy8,tail,heading+180,&ex,&ey);
  gps_quad(tx,ty,lx,ly,ex,ey,rx,ry,red,15);
  /* Subtle centre pivot cap. */
- gps_ring(cx8,cy8,13,0,(appearance.enabled||theme_resolved)?C_WHITE:rgb(42,58,76),14);
+ gps_ring(cx8,cy8,13,0,(ap_active(&appearance,theme_resolved)||theme_resolved)?C_WHITE:rgb(42,58,76),14);
  gps_ring(cx8,cy8,5,0,well,15);
 }
 

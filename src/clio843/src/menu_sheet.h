@@ -8,7 +8,7 @@ static int phone_menu_count(int p);
 enum {LG_OPEN=130,LG_SIGNS,LG_FREE,LG_DURATION,LG_ADVANCE,GLASS_LEVEL};
 /* Settings IDs remain stable; categories only control navigation and presentation. */
 static const struct {const char*title;int count,rows[10];} settings_groups[]={
- {"Display",9,{DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,1,17,18,8,9}}, {"Personalisation",7,{26,10,11,AP_EDIT_COLOURS,MAP_OPEN,AP_SAVED_THEMES,GLASS_LEVEL}}, {"Navigation",7,{2,4,16,19,20,21,LG_OPEN}},
+ {"Display",9,{DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST,1,17,18,8,9}}, {"Personalisation",8,{AP_DAY_ROW,AP_NIGHT_ROW,10,11,AP_EDIT_COLOURS,MAP_OPEN,AP_SAVED_THEMES,GLASS_LEVEL}}, {"Navigation",7,{2,4,16,19,20,21,LG_OPEN}},
  {"Intelligent Navigation",8,{12,NI_SET_MODE,13,14,NI_SET_DEST,NI_SET_TRAFFIC,NI_SET_USUAL,15}}, {"System",8,{7,22,5,24,25,6,DATE_OFFSET_ROW,3}},
  {"HUD Colours",7,{27,28,29,30,31,AP_RESET_PALETTE,AP_KEEP_COLOURS}},
  {"Saved themes",4,{AP_SLOT,AP_SLOT_SAVE,AP_SLOT_LOAD,AP_SLOT_DELETE}},
@@ -247,7 +247,7 @@ static int settings_ok_action(int row){
  case 3:case 6:case 10:case 11:case 12:case 13:case 14:case 17:case 18:
  case 19:case 20:case 21:case 22:case 23:case 24:case 27:
  case NI_SET_DEST:case NI_SET_TRAFFIC:case NI_SET_USUAL:return SET_OK_TOGGLE;
- case 1:case 2:case 4:case 16:case 26:case 28:case NI_SET_MODE:return SET_OK_NEXT;
+ case 1:case 2:case 4:case 16:case AP_DAY_ROW:case AP_NIGHT_ROW:case 28:case NI_SET_MODE:return SET_OK_NEXT;
  case 5:return SET_OK_CLOCK;
  case 7:return SET_OK_LANGUAGE;
  case 8:case 9:return SET_OK_TIME;
@@ -276,7 +276,7 @@ static int settings_ok_action(int row){
 static const char*settings_ok_hint(int row){
  switch(settings_ok_action(row)){
  case SET_OK_TOGGLE:return ui_tr("Toggle");
- case SET_OK_NEXT:return ui_tr(row==26?"Next preset":"Next option");
+ case SET_OK_NEXT:return ui_tr((row==AP_DAY_ROW||row==AP_NIGHT_ROW)?"Next preset":"Next option");
  case SET_OK_CLOCK:return ui_tr("Switch mode");
  case SET_OK_TIME:return pref.auto_solar?"":ui_tr("Hours / minutes");
  case SET_OK_CONTRAST:return ui_tr("Reset");
@@ -461,7 +461,7 @@ static void menu_key(int code,u32 now){
    else{
     struct Appearance defaults={0};ap_reset(&defaults);
     for(int role=0;role<AP_ROLES;role++)appearance_draft.color[appearance_edit_mode][role]=defaults.color[appearance_edit_mode][role];
-    appearance_draft.enabled=1;
+    appearance_draft.enabled=ap_active(&appearance_draft,0)||ap_active(&appearance_draft,1);
    }
    break;
   case SET_OK_KEEP:

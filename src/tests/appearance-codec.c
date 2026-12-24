@@ -19,14 +19,43 @@ int main(void){struct Appearance p,q,r;ap_reset(&p);assert(ap_valid(&p));
   q.map.color[0][MP_FUTURE]=q.map.color[0][MP_LAND];assert(!ap_valid(&q));q=p;
   q.map.color[1][MP_ROUTE]=q.map.color[1][MP_LAND];assert(!ap_valid(&q));
  }
+ for(int i=0;i<AP_CUSTOM;i++)for(int j=0;j<AP_CUSTOM;j++){
+  ap_reset(&p);ap_select(&p,0,ap_palette(i,0));ap_select(&p,1,ap_palette(j,1));
+  char hex[AP_HEX+1];ap_to_hex(&p,hex);assert(ap_from_hex(&q,hex));
+  assert(ap_mode_id(&q,0)==i&&ap_mode_id(&q,1)==j);
+  for(int m=0;m<2;m++){
+   u16 c[MP_ROLES];mp_resolve(&q,m,c);assert(mp_valid(c,m));
+   for(int k=0;k<MP_ROLES;k++)assert(c[k]==mp_presets[m?j:i][m][k]);
+  }
+ }
  struct AppearanceLibrary library;ap_library_reset(&library);
- ap_preset(&p,AP_GRAPHITE);p.revision=17;assert(ap_library_save(&library,0,&p));
- ap_preset(&p,AP_APEX);assert(ap_library_save(&library,1,&p));
+ ap_preset(&p,AP_SCENIC);p.revision=17;assert(ap_library_save(&library,0,&p));
+ ap_preset(&p,AP_MEGANE);assert(ap_library_save(&library,1,&p));
  assert(!ap_library_save(&library,0,&p));
- assert(ap_library_load(&library,0,51,&q)&&q.revision==51&&ap_match_preset(&q)==AP_GRAPHITE);
+ assert(ap_library_load(&library,0,51,&q)&&q.revision==51&&ap_match_preset(&q)==AP_SCENIC);
  assert(ap_library_delete(&library,0)&&!ap_library_load(&library,0,51,&q));
- assert(ap_library_load(&library,1,52,&q)&&q.revision==52&&ap_match_preset(&q)==AP_APEX);
- /* Already deployed factory and Glacier-profile bytes still load. */
+ assert(ap_library_load(&library,1,52,&q)&&q.revision==52&&ap_match_preset(&q)==AP_MEGANE);
+ /* Retired v5.3.2 presets reset cleanly to Factory while preserving revision,
+  * whereas all current presets and user-edited custom palettes stay intact. */
+ static const char*const retired_hex[]={
+  "010178563412DFEFDFF7A30867195CAEA3088B096880D263A408C408FFFF5EE7CA19FFFFFF8EDAFCD77C",
+  "010178563412BCFFDDFFA3086719D4F6A30821598069A993A118C220FFFF5EE72159FFFF6EFEEBFDCDBC",
+  "0101785634127FFFBFFFA30867193FDEA308AC38EE50748B64188518FFFF5EE7EC38FFFF1FDE7FE558A4",
+  "010178563412BFF77EEFC410093AB8ADC310E93146218F6BC3100521DFF77BC68B4AFFFF1DDFBFF77384",
+  "0101785634129EFFDEFF8228A759F7F56228C58884684EB342208228BEFF5AEEA460FFFFF5FCF8FD4EB3",
+  "010178563412DDEFDEF743116632D6C6431145122322CD7C02094311DDF719CF6622FFFF55AF72D7CF74",
+  "010178563412DEEFDFF766096A32DAA666098C020902935CE4004609FFEF3CBF8B12FFFF3B67DD9F765D",
+  "010178563412DCF7FDFF2121444231CF4121A0422032E884E2102321FCF737DF623AFFFFEAD7F2EF2A95",
+  "010178563412BFEFDFF7E7100B323FAE08113212E091366CA6080811BFF7FED6EF19FFFF3F9ECEFD576C"
+ };
+ for(unsigned i=0;i<sizeof(retired_hex)/sizeof(retired_hex[0]);i++){
+  assert(ap_from_hex(&r,retired_hex[i]));
+  assert(ap_reset_retired(&r)==1&&!r.enabled&&r.revision==0x12345678u&&ap_match_preset(&r)==AP_FACTORY);
+  assert(ap_reset_retired(&r)==0);
+ }
+ for(int i=0;i<AP_CUSTOM;i++){ap_preset(&r,i);assert(ap_reset_retired(&r)==0&&ap_match_preset(&r)==i);}
+ ap_preset(&r,AP_CLIO_ORANGE);r.color[1][AP_ACCENT]^=1;assert(ap_valid(&r)&&ap_reset_retired(&r)==0&&ap_mode_id(&r,1)==AP_CUSTOM);
+ /* Already deployed factory bytes still load. */
  assert(ap_from_hex(&r,"010178563412FFFFFFFFA30867195CAEA3088B096880906383088308FFFF5EE7CA19FFFFFF8EDAFCD77C"));
  r.color[0][AP_FOCUS]=r.color[0][AP_MENU];
  r.color[0][AP_FOCUS_TEXT]=r.color[0][AP_TEXT];

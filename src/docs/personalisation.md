@@ -6,7 +6,7 @@ If the armrest knob scrolls backwards, as reported on the Renault Laguna III, tu
 
 Open **Settings → Personalisation** on the Carminat to choose an appearance,
 edit Day and Night colours, change HUD pill order or manage saved themes.
-Link has the corresponding controls under **Settings → Car → Personalisation**.
+Link can sync the colour pair under **Settings → Car → Personalisation**. Its preset list depends on the app version.
 Route geometry, warning colours and motorway sign text stay the same.
 
 Clear skies show a sun by day and a crescent moon from solar dusk until dawn, independent of headlights and theme. Hourly forecasts and trip stops use the forecast hour or arrival time at that location.
@@ -15,7 +15,7 @@ Day and Night HUD colours also apply to POI badges on the map and in menus, the 
 
 ## Startup screen
 
-The splash uses the active Day or Night HUD background, text and accent colours. Change **Appearance profile**, load a saved palette or apply custom HUD colours to see the result at the next cold start. Automatic mode follows the saved schedule and available location information. If the palette cannot be read, startup uses Factory colours.
+The splash uses the active Day or Night palette, with a white canvas by day across built-in themes and dark theme-matched artwork at night. Change **Day** or **Night** under **Personalisation**, load a saved palette or apply custom HUD colours to see the result at the next cold start. Automatic mode follows the saved schedule and available location information. If the palette cannot be read, startup uses Factory colours.
 
 ## Frosted glass
 
@@ -33,7 +33,7 @@ The setting applies to the HUD, menus, keyboard and pop-ups. It stays on the uni
 Use **Left / Right** on **Map colours** below **HUD Colours** to switch modes immediately. Press **OK** to open the editor, where changes stay in preview until you choose **Keep colours**.
 
 - **Match theme** follows the active appearance. Each built-in theme has its own
-  Day and Night map. Factory default keeps the original map.
+  Day and Night map, with a white Day background and theme-matched roads and accents.
 - **Original** keeps the factory map with any HUD.
 - **Custom** lets you choose the background, minor roads, major roads,
   motorways, road outlines, water, green spaces, navigation route, vehicle marker and **Future route**. On a multi-stop trip, Future route colours the legs after the current stop. Set it separately for Day and Night. Match theme applies a distinct secondary colour for each built-in theme. Original and older saved custom maps keep their purple future legs until edited. Use v5.2.0 on both devices before syncing a custom future colour.
@@ -88,21 +88,26 @@ The early splash retains its original colours.
 | Appearance | Character |
 | --- | --- |
 | Factory default | Original ClioPlay interface |
-| Glacier | Cool blue glass and icy accents |
-| Amber | Warm amber instrumentation |
-| Amethyst | Violet glass and purple accents |
-| Graphite | Charcoal, titanium and silver |
-| Apex | Motorsport crimson and deep burgundy |
-| Viridian | Racing green and botanical highlights |
-| Petrol | Petroleum blue and turquoise |
-| Voltage | Acid lime and olive-black glass |
-| Rally | Cobalt blue with contrasting orange |
+| Clio Orange | Warm glass by day and warm pearl text with amber-orange accents at night |
+| Megane Ivory | Ivory instruments, graphite and yellow tachometer marks |
+| Scenic Aqua | Pale blue glass and a cyan digital display |
+| Laguna Silver | Cool silver, indigo shadows and red needles |
 
-All nine non-factory presets have separate Day and Night palettes. Their nine
-colour roles cover HUD glass, menu glass, primary and secondary text, selection
-box, selected text, accent, selection line and border. The original presets
-are unchanged. **Custom** is the shortcut to your most recently edited palette,
-not an additional built-in preset.
+While parked, use **Left / Right** or **OK** on **Day** and **Night** independently.
+For example, choose **Megane Ivory** for Day and **Clio Orange** for Night.
+**Settings → Display → Theme** still controls which period is active.
+Switch periods there to preview the other choice. Restoring **Auto** keeps both choices.
+
+**Match theme** follows each period, using a white map background by day and theme-matched roads and Night colours. **Original** and **Custom** map overrides
+remain in effect when changing a HUD preset. The startup artwork follows the HUD, using a matching white canvas in Day mode across all five built-in themes.
+All five themes keep the icon and name centred in both modes, with a white vehicle icon by day and a dark cutout at night. Factory default and Clio Orange sweep a full-length tapered red needle around a central Clio dial behind the centred lockup, Laguna Silver sweeps a full-length red needle around a double-bezel central dial, Megane Ivory lights a segmented ring and Scenic Aqua lights a wide half-dial.
+
+On cold starts with the updated SD launcher, the sweep runs once for up to 600 ms alongside startup. If the launcher needs the screen sooner, it finishes the sweep immediately and passes the final image to the usual 250 ms map fade. A slower startup holds the completed dial. This is a timed effect and does not measure loading progress or vehicle data. Fast wake and older launchers use the completed frame directly.
+Custom palettes keep the static themed backdrop.
+
+Retired presets from earlier releases reset automatically to **Factory default** on upgrade. User-edited custom palettes and saved theme slots remain readable.
+Save any pair you want to keep in **Saved themes** before editing. The Custom
+shortcut remembers the latest custom colours for that period.
 
 ## HUD Colours on the Carminat
 

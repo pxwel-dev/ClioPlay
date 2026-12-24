@@ -243,7 +243,7 @@ Use **Sync from Car** in Link to check Bluetooth update compatibility. Link offe
 
 Until a cold start, the previous software is still running. Fast wake can resume that session. Link shows the version sent until you scan again. A scan reports the running version, even if you cancelled the installation.
 
-After a successful Bluetooth trial boot, v5.1.3+ shows a brief version notice. From v5.1.4, promoting a Bluetooth update also atomically updates the SD card's `cliospl` boot splash program so older SD cards stop showing a stale card version on subsequent cold starts (you will only see the previous splash one final time on the first cold boot into v5.1.4).
+After a successful Bluetooth trial boot, v5.1.3+ shows a brief version notice. From v5.1.4, promoting a Bluetooth update also atomically updates the SD card's `cliospl` boot splash program so older SD cards stop showing a stale card version on subsequent cold starts (you will only see the previous splash one final time on the first cold boot into the update). From v5.3.3, promotion also atomically updates the SD card's `ttn` launcher (verified by SHA-256) so older cards run the 600 ms startup dial sweep on subsequent cold starts without removing the SD card.
 
 ### If the update stops
 
@@ -269,9 +269,10 @@ script. The signed main app carries the fast-wake helper generated from
 and verifies a temporary replacement if necessary and renames it into place.
 A failed installation disables fast wake and prevents trial promotion.
 Each cold boot recreates the RAM directory, including after a rollback.
-The SD launcher, fonts, vendor software, navigation data and personal files
-stay in place. The boot splash is refreshed separately after promotion.
-Use the SD updater to change the launcher or trust key.
+The fonts, vendor software, navigation data and personal files
+stay in place. After trial promotion, both the SD boot splash (`clio843/cliospl`)
+and SD launcher (`ttn`) are atomically refreshed and SHA-256 verified so cold starts
+match a desktop SD update. Use the SD updater to change the trust key.
 A delta reduces Bluetooth traffic. The car saves a complete, independently
 bootable copy in the inactive slot, so it never needs a chain of earlier
 patches. A transfer can use up to 1.5 MiB of RAM-backed temporary storage

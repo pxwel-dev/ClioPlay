@@ -498,7 +498,7 @@ static void settings_categories(void){
   choose(0);assert(sheet_page==P_PHONE&&screen==SCR_BT);
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
  }
- unsigned seen=1u; /* retired ordinary brightness ID 0 */
+ unsigned long long seen=1u; /* retired ordinary brightness ID 0 */
  int calibration_seen=0,ni_seen=0,date_seen=0;
  for(int g=0;g<SETTINGS_GROUP_COUNT;g++){
   choose(g+bt_off);assert(sheet_page==P_SET_DISPLAY+g&&sheet_focus==0&&screen==SCR_SET);
@@ -613,13 +613,13 @@ static void settings_categories(void){
     key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&sheet_focus==0);
     key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row);
    }else{
-    assert(id>=0&&id<SETTING_COUNT&&!(seen&(1u<<id)));seen|=1u<<id;
+    assert(id>=0&&id<SETTING_COUNT&&!(seen&(1ULL<<id)));seen|=1ULL<<id;
    }
    if(row+1<menu_count(sheet_page))key_handle(K_DOWN);
   }
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g+bt_off);
  }
- assert(seen==(0xffffffffu)&&calibration_seen==15&&ni_seen==15&&date_seen==1);
+ assert(seen==((1ULL<<SETTING_COUNT)-1)&&calibration_seen==15&&ni_seen==15&&date_seen==1);
  choose(3+bt_off);assert(menu_count(P_SET_HISTORY)==8);choose(7);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
  key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==7);
  key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3+bt_off);
@@ -665,16 +665,23 @@ static void appearance_editor(void){
  ap_reset(&appearance);ap_reset(&appearance_custom);apply_palette(0);
  menu_open(P_SET_HUD,0,hud_now_ms());
  key_handle(K_RIGHT);
- assert(appearance_preset_index()==AP_GLACIER);
- choose(3);
+ assert(appearance_preset_index()==AP_CLIO_ORANGE);
+ key_handle(K_DOWN);key_handle(K_LEFT);
+ assert(ap_mode_id(&appearance,1)==AP_LAGUNA&&ap_mode_id(&appearance,0)==AP_CLIO_ORANGE);
+ save_prefs();ap_reset(&appearance);load_prefs();
+ apply_palette(1);assert(C_WHITE==ap_palette(AP_LAGUNA,1)[AP_TEXT]);
+ apply_palette(0);assert(C_WHITE==ap_palette(AP_CLIO_ORANGE,0)[AP_TEXT]);
+ key_handle(K_RIGHT);key_handle(K_UP);
+ assert(!ap_active(&appearance,1));
+ choose(4);
  assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==0);
  key_handle(K_RIGHT); /* Night draft previews without changing the live Day mode. */
  assert(appearance_edit_mode==1&&theme_resolved==0);
  key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_RIGHT);
  assert(!ap_equal(&appearance_draft,&appearance));
  key_handle(K_BACK);
- assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_GLACIER);
- choose(3);
+ assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CLIO_ORANGE);
+ choose(4);
  key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_LEFT);
  assert(!ap_equal(&appearance_draft,&appearance));
  key_handle(K_UP);key_handle(K_UP);key_handle(K_UP);
@@ -687,7 +694,7 @@ static void appearance_editor(void){
  assert(appearance_preset_index()==AP_FACTORY&&ap_equal(&appearance_custom,&saved));
  key_handle(K_LEFT);
  assert(appearance_preset_index()==AP_CUSTOM&&ap_equal(&appearance,&saved));
- choose(3);
+ choose(4);
  gps.mph10=60;key_handle(K_DOWN);key_handle(K_DOWN);
  struct Appearance draft=appearance_draft;
  key_handle(K_RIGHT);assert(ap_equal(&appearance_draft,&draft));
@@ -696,23 +703,23 @@ static void appearance_editor(void){
 
  /* Saved slots remain independent across save/load and preset switching. */
  ap_library_reset(&appearance_library);appearance_slot=0;
- assert(settings_row(P_SET_HUD,3)==AP_EDIT_COLOURS&&settings_row(P_SET_HUD,4)==MAP_OPEN&&settings_row(P_SET_HUD,5)==AP_SAVED_THEMES);
- menu_open(P_SET_HUD,0,hud_now_ms());choose(5);
+ assert(settings_row(P_SET_HUD,4)==AP_EDIT_COLOURS&&settings_row(P_SET_HUD,5)==MAP_OPEN&&settings_row(P_SET_HUD,6)==AP_SAVED_THEMES);
+ menu_open(P_SET_HUD,0,hud_now_ms());choose(6);
  assert(sheet_page==P_SET_THEMES);choose(1);
  assert(appearance_library.slot[0].enabled&&ap_equal(&appearance_library.slot[0],&saved));
  key_handle(K_BACK);choose(0); /* cycles to the factory palette */
- key_handle(K_RIGHT); /* Glacier */
- choose(5);key_handle(K_RIGHT);choose(1);
+ key_handle(K_RIGHT); /* Clio Orange */
+ choose(6);key_handle(K_RIGHT);choose(1);
  assert(appearance_library.slot[1].enabled);
  save_prefs();load_prefs();assert(appearance_library.slot[0].enabled&&appearance_library.slot[1].enabled);
- key_handle(K_BACK);choose(5);choose(2);
+ key_handle(K_BACK);choose(6);choose(2);
  assert(ap_equal(&appearance,&saved));
  choose(3);assert(sheet_page==P_CONFIRM&&confirm_kind==8);key_handle(K_ENTER);
  assert(appearance_library.slot[0].enabled); /* default No */
  choose(3);key_handle(K_LEFT);key_handle(K_ENTER);
  assert(!appearance_library.slot[0].enabled&&appearance_library.slot[1].enabled);
  key_handle(K_MAP);
- menu_open(P_SET_HUD,4,hud_now_ms());key_handle(K_ENTER);
+ menu_open(P_SET_HUD,5,hud_now_ms());key_handle(K_ENTER);
  key_handle(K_LEFT);assert(appearance_draft.map.saved);
  sheet_focus=6;struct Appearance map_draft=appearance_draft;
  key_handle(K_RIGHT);key_handle(K_LEFT);assert(ap_equal(&map_draft,&appearance_draft));
@@ -735,20 +742,33 @@ static void appearance_editor(void){
  assert(fb[72*W+15]==fb[72*W+24]&&fb[72*W+16]==fb[72*W+24]);
  fill(0,0,W,H,C_BG);menu_tile(12,60,80,24,1,256);
  assert(fb[72*W+15]==fb[72*W+24]&&fb[72*W+16]==fb[72*W+24]);
+ /* A retired v5.3.2 preset in prefs.ini falls back cleanly to Factory default
+  * and persists the migrated preference, while custom edits stay intact. */
+ {
+  FILE *pf=fopen(PREF_PATH,"wb");assert(pf);
+  fputs("version=10\nnavschema=1\nappearance=010178563412DEEFDFF766096A32DAA666098C020902935CE4004609FFEF3CBF8B12FFFF3B67DD9F765D\n",pf);
+  fclose(pf);
+  load_prefs();
+  assert(!appearance.enabled&&ap_match_preset(&appearance)==AP_FACTORY&&appearance.revision==0x12345678u);
+  assert(!pref_appearance_migrated||!appearance.enabled);
+  /* Reloading the migrated prefs.ini is now a clean no-op. */
+  load_prefs();
+  assert(!pref_appearance_migrated&&!appearance.enabled&&appearance.revision==0x12345678u);
+ }
  ap_reset(&appearance);ap_reset(&appearance_custom);apply_palette(0);
  s_unlink(PREF_PATH);
 }
 static void appearance_preview_line(void){
  load_font();
  for(int preset=AP_FACTORY;preset<=AP_CUSTOM;preset++){
-  ap_preset(&appearance,preset==AP_CUSTOM?AP_RALLY:preset);
+  ap_preset(&appearance,preset==AP_CUSTOM?AP_LAGUNA:preset);
   if(preset==AP_CUSTOM){
    appearance.color[0][AP_LINE]=AP_RGB(120,45,0);
-   assert(ap_valid(&appearance)&&appearance_preset_index()==AP_CUSTOM);
+   assert(ap_valid(&appearance)&&ap_mode_id(&appearance,0)==AP_CUSTOM);
   }
   for(int night=0;night<2;night++){
    reset();gps.mph10=0;apply_palette(night);
-   menu_open(P_SET_HUD,3,hud_now_ms());menu_settle(hud_now_ms());
+   menu_open(P_SET_HUD,4,hud_now_ms());menu_settle(hud_now_ms());
    for(int visit=0;visit<2;visit++){
     key_handle(K_ENTER);
     assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==night);

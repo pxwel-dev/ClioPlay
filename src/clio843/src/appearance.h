@@ -124,10 +124,56 @@ static void ap_to_hex(const struct Appearance*p,char out[AP_HEX+1]){
  for(int i=0;i<n;i++){out[2*i]=h[raw[i]>>4];out[2*i+1]=h[raw[i]&15];}out[n*2]=0;
 }
 static int ap_accept(struct Appearance*current,const struct Appearance*incoming){if(!ap_valid(incoming))return 0;if(ap_equal(current,incoming))return incoming->revision==current->revision||(incoming->revision!=0xffffffffu&&incoming->revision+1==current->revision);if(incoming->revision!=current->revision||current->revision==0xffffffffu)return 0;u32 next=current->revision+1;*current=*incoming;current->revision=next;return 1;}
-/* Only the interface glass and interactive colours belong to the presets.
- * Map lines, warning ink and country signage remain in their own palettes. */
-enum {AP_FACTORY,AP_GLACIER,AP_AMBER,AP_AMETHYST,AP_GRAPHITE,AP_APEX,AP_VIRIDIAN,AP_PETROL,AP_VOLTAGE,AP_RALLY,AP_CUSTOM,AP_PRESET_COUNT};
-static void ap_preset(struct Appearance*p,int preset){
+/* The wire format stores colours, so each period can be identified
+ * independently, including a factory half paired with a custom half. */
+enum {AP_FACTORY,AP_CLIO_ORANGE,AP_MEGANE,AP_SCENIC,AP_LAGUNA,AP_CUSTOM,AP_PRESET_COUNT};
+static const u16 ap_cabin[AP_CUSTOM-1][2][AP_ROLES]={
+  /* Clio Orange: warm pearl text, dark amber focus and restrained orange accents. */
+  {{AP_RGB(252,246,238),AP_RGB(255,251,245),AP_RGB(24,18,12),AP_RGB(78,60,46),AP_RGB(255,182,118),AP_RGB(24,12,4),AP_RGB(168,56,0),AP_RGB(128,38,0),AP_RGB(166,124,92)},
+   {AP_RGB(10,7,5),AP_RGB(18,13,9),AP_RGB(252,238,222),AP_RGB(198,174,152),AP_RGB(78,34,8),AP_RGB(255,244,228),AP_RGB(255,132,42),AP_RGB(255,118,28),AP_RGB(138,86,52)}},
+  /* Megane III: ivory LCD, carbon surround and yellow tachometer marks. */
+  {{AP_RGB(247,245,234),AP_RGB(255,253,242),AP_RGB(24,24,21),AP_RGB(69,65,52),AP_RGB(255,207,48),AP_RGB(15,15,10),AP_RGB(94,60,0),AP_RGB(51,37,0),AP_RGB(137,124,84)},
+   {AP_RGB(8,8,7),AP_RGB(16,16,13),AP_RGB(249,239,210),AP_RGB(194,184,156),AP_RGB(67,51,4),AP_RGB(255,240,180),AP_RGB(255,207,48),AP_RGB(255,190,30),AP_RGB(136,112,48)}},
+  /* Scenic III: wide TFT with a luminous aqua information band. */
+  {{AP_RGB(231,248,249),AP_RGB(245,253,253),AP_RGB(5,31,39),AP_RGB(36,69,78),AP_RGB(111,221,226),AP_RGB(0,28,37),AP_RGB(0,72,84),AP_RGB(0,50,64),AP_RGB(61,132,142)},
+   {AP_RGB(0,8,14),AP_RGB(0,15,22),AP_RGB(178,242,250),AP_RGB(118,193,209),AP_RGB(0,60,75),AP_RGB(222,255,255),AP_RGB(48,215,244),AP_RGB(69,221,251),AP_RGB(20,121,147)}},
+  /* Laguna III: silver scales, red needles and indigo centre display. */
+  {{AP_RGB(238,241,250),AP_RGB(249,249,255),AP_RGB(19,26,47),AP_RGB(52,64,92),AP_RGB(193,206,241),AP_RGB(17,25,44),AP_RGB(133,17,43),AP_RGB(113,13,39),AP_RGB(109,119,152)},
+   {AP_RGB(7,8,18),AP_RGB(12,16,31),AP_RGB(229,232,251),AP_RGB(162,177,221),AP_RGB(43,53,93),AP_RGB(245,248,255),AP_RGB(255,103,120),AP_RGB(255,115,127),AP_RGB(89,101,153)}}
+};
+static const u16 *ap_palette(int id,int m){
+ return id>AP_FACTORY&&id<AP_CUSTOM?ap_cabin[id-1][m]:ap_defaults[m];
+}
+static int ap_mode_id(const struct Appearance*p,int m){
+ if(!p->enabled)return AP_FACTORY;
+ for(int id=0;id<AP_CUSTOM;id++){
+  const u16 *c=ap_palette(id,m);int r=0;
+  while(r<AP_ROLES&&p->color[m][r]==c[r])r++;
+  if(r==AP_ROLES)return id;
+ }
+ return AP_CUSTOM;
+}
+static int ap_active(const struct Appearance*p,int m){
+ if(!p->enabled)return 0;
+ for(int r=0;r<AP_ROLES;r++)if(p->color[m][r]!=ap_defaults[m][r])return 1;
+ return 0;
+}
+static void ap_select(struct Appearance*p,int m,const u16*c){
+ if(!p->enabled)for(int r=0;r<AP_ROLES;r++)p->color[!m][r]=ap_defaults[!m][r];
+ for(int r=0;r<AP_ROLES;r++)p->color[m][r]=c[r];
+ p->enabled=1;
+ p->enabled=ap_active(p,0)||ap_active(p,1);
+}
+static void ap_preset(struct Appearance*p,int id){
+ u32 rev=p->revision;ap_reset(p);p->revision=rev;
+ for(int m=0;m<2;m++)ap_select(p,m,ap_palette(id,m));
+}
+static int ap_match_preset(const struct Appearance*p){
+ int day=ap_mode_id(p,0);
+ return day==ap_mode_id(p,1)?day:AP_CUSTOM;
+}
+static int ap_is_retired_mode(const u16 *c,int m){
+ /* Retired pre-v5.3.3 presets: Glacier, Amber, Amethyst, Graphite, Apex, Viridian, Petrol, Voltage, Rally. */
  static const u16 tints[3][2][6]={
   {{AP_RGB(236,248,255),AP_RGB(243,249,255),AP_RGB(170,200,230),AP_RGB(14,48,88),AP_RGB(128,14,68),AP_RGB(96,123,150)},
    {AP_RGB(8,22,34),AP_RGB(10,24,36),AP_RGB(24,58,84),AP_RGB(140,220,255),AP_RGB(255,155,210),AP_RGB(125,152,184)}},
@@ -136,7 +182,8 @@ static void ap_preset(struct Appearance*p,int preset){
   {{AP_RGB(248,239,255),AP_RGB(252,245,255),AP_RGB(222,198,248),AP_RGB(56,22,98),AP_RGB(82,30,112),AP_RGB(142,110,166)},
    {AP_RGB(24,15,37),AP_RGB(28,18,43),AP_RGB(60,28,102),AP_RGB(222,192,255),AP_RGB(228,175,255),AP_RGB(167,137,192)}}
  };
- static const u16 additional[AP_CUSTOM-AP_GRAPHITE][2][AP_ROLES]={
+ static const u8 tint_roles[6]={AP_HUD,AP_MENU,AP_FOCUS,AP_ACCENT,AP_LINE,AP_BORDER};
+ static const u16 full[6][2][AP_ROLES]={
   {{AP_RGB(246,247,248),AP_RGB(236,238,241),AP_RGB(22,27,34),AP_RGB(60,67,77),AP_RGB(174,183,193),AP_RGB(20,25,31),AP_RGB(52,62,75),AP_RGB(32,40,50),AP_RGB(104,113,125)},
    {AP_RGB(22,25,30),AP_RGB(32,35,40),AP_RGB(247,249,252),AP_RGB(199,206,216),AP_RGB(72,81,93),AP_RGB(255,255,255),AP_RGB(217,226,237),AP_RGB(244,247,250),AP_RGB(129,140,153)}},
   {{AP_RGB(255,243,241),AP_RGB(255,248,246),AP_RGB(45,16,21),AP_RGB(91,52,56),AP_RGB(241,189,186),AP_RGB(46,14,20),AP_RGB(136,26,44),AP_RGB(106,16,33),AP_RGB(179,106,112)},
@@ -150,54 +197,41 @@ static void ap_preset(struct Appearance*p,int preset){
   {{AP_RGB(239,245,255),AP_RGB(246,248,255),AP_RGB(16,29,56),AP_RGB(53,67,93),AP_RGB(169,199,250),AP_RGB(17,35,64),AP_RGB(21,69,148),AP_RGB(148,61,6),AP_RGB(104,135,180)},
    {AP_RGB(12,23,48),AP_RGB(20,35,65),AP_RGB(242,246,255),AP_RGB(208,222,246),AP_RGB(25,62,121),AP_RGB(255,255,255),AP_RGB(154,199,255),AP_RGB(255,187,119),AP_RGB(110,139,184)}}
  };
- static const u8 roles[]={AP_HUD,AP_MENU,AP_FOCUS,AP_ACCENT,AP_LINE,AP_BORDER};
- u32 revision=p->revision;
- ap_reset(p);p->revision=revision;
- if(preset<1||preset>=AP_CUSTOM)return;
- p->enabled=1;
- if(preset>=AP_GRAPHITE){
-  for(int mode=0;mode<2;mode++)for(int role=0;role<AP_ROLES;role++)
-   p->color[mode][role]=additional[preset-AP_GRAPHITE][mode][role];
-  return;
+ for(int i=0;i<3;i++){
+  u16 row[AP_ROLES];for(int r=0;r<AP_ROLES;r++)row[r]=ap_defaults[m][r];
+  for(int k=0;k<6;k++)row[tint_roles[k]]=tints[i][m][k];
+  int r=0;while(r<AP_ROLES&&c[r]==row[r])r++;
+  if(r==AP_ROLES)return 1;
  }
- for(int mode=0;mode<2;mode++)for(unsigned i=0;i<sizeof(roles);i++){
-  p->color[mode][roles[i]]=tints[preset-1][mode][i];
+ for(int i=0;i<6;i++){
+  int r=0;while(r<AP_ROLES&&c[r]==full[i][m][r])r++;
+  if(r==AP_ROLES)return 1;
  }
+ return 0;
 }
-
-static int ap_match_preset(const struct Appearance *profile){
- if(!profile->enabled)return AP_FACTORY;
- struct Appearance sample={0};
- for(int i=0;i<AP_CUSTOM;i++){
-  ap_preset(&sample,i);
-  if(ap_ui_equal(profile,&sample))return i;
+static int ap_reset_retired(struct Appearance *p){
+ int changed=0;
+ if(!p->enabled)return 0;
+ for(int m=0;m<2;m++)if(ap_is_retired_mode(p->color[m],m)){
+  ap_select(p,m,ap_defaults[m]);changed=1;
  }
- return AP_CUSTOM;
+ return changed;
 }
 static const u16 mp_presets[AP_CUSTOM][2][MP_ROLES]={
- {{0xd71c,0xefbf,0x6556,0x4c78,0xbe5a,0xa6bc,0x9e55,0xe150,0xeb83,0x7afa},
+ {{0xffff,0xefbf,0x6556,0x4c78,0xbe5a,0xa6bc,0x9e55,0xe150,0xeb83,0x7afa},
   {0x08a3,0x2a2b,0x43f2,0x4c57,0x0042,0x1a4c,0x2b4a,0xfb36,0xf4e8,0xa3bf}},
- {{0xd73d,0xefdf,0x7577,0x43f8,0xa5f9,0x965d,0xb6d9,0xb0ed,0xe342,0x0253},
-  {0x08c4,0x2a4b,0x4475,0x54fb,0x0063,0x11aa,0x19c7,0xfc37,0xfd6a,0x559f}},
- {{0xf719,0xffbc,0xd52d,0xb3a6,0xc571,0x9e3a,0xc6b4,0x9928,0x12d0,0x9a40},
-  {0x20a1,0x5205,0xa3c8,0xdcc8,0x1040,0x19c8,0x31c4,0xfe0d,0x8f7f,0xe428}},
- {{0xe6fd,0xffbf,0xac98,0x8336,0xbd7a,0xae3c,0xb6b9,0x912a,0xdb02,0x50b1},
-  {0x1864,0x49cb,0x8375,0xac7c,0x0822,0x218a,0x21e7,0xfd7a,0x777b,0xb41f}},
- {{0xdf1c,0xf7be,0x9d35,0x6bb0,0xb5f8,0xae3b,0xbe98,0x3a6e,0xdb02,0x524e},
-  {0x10c3,0x3a2a,0x6bb0,0x9537,0x0041,0x1988,0x21c6,0xf7bf,0xfcc8,0x7c54}},
- {{0xeefb,0xff9d,0xc430,0x9a0a,0xc534,0x9e19,0xbe95,0x8886,0x128e,0xa228},
-  {0x2062,0x5187,0x9a2a,0xbacd,0x1001,0x1988,0x29e6,0xfcf5,0xfeac,0xf32a}},
- {{0xdf5b,0xf7de,0x8593,0x446d,0xa5f4,0x963b,0xa673,0x12a6,0xd2a4,0x032b},
-  {0x08e2,0x2a67,0x54ae,0x75d0,0x0081,0x11c9,0x19e4,0xbfd1,0xfd4a,0x2df2}},
- {{0xd73c,0xefdf,0x75b6,0x23f1,0x9df7,0x8e3b,0xae96,0x02ab,0xd343,0x0190},
-  {0x00e4,0x2249,0x3c72,0x45b7,0x0062,0x11aa,0x11e6,0x77bc,0xfd2b,0x2dbb}},
- {{0xe75a,0xffdd,0xadcf,0x7c68,0xb5d2,0xa619,0xbeb2,0x4ac1,0xa1cb,0x60c9},
-  {0x10e2,0x3a45,0x84c8,0xa64a,0x0040,0x1988,0x21e4,0xdfeb,0xfcae,0xafa6}},
- {{0xdf3e,0xf7bf,0x74ba,0x32d6,0xa5da,0x9e5d,0xb6b7,0xb200,0x116f,0x024f},
-  {0x08a6,0x29ed,0x4376,0x647c,0x0063,0x118a,0x19e7,0xfd68,0x877f,0x461f}}
+ {{0xffff,0xffde,0xc596,0x9c2e,0xb553,0x9e3a,0xbeb3,0xb9a0,0x11cf,0x5a76},
+  {0x1081,0x39a6,0x6b0b,0x94af,0x0041,0x1166,0x1923,0xf980,0xff4a,0x751f}},
+ {{0xffff,0xfffe,0xad32,0x9363,0xad12,0x9e1c,0xb693,0x9864,0x02b1,0x436f},
+  {0x1082,0x39c6,0x730a,0x9c91,0x0020,0x11a8,0x2144,0xfe46,0x67ff,0xfbb2}},
+ {{0xffff,0xf7ff,0x6556,0x23b1,0x9555,0x85dc,0xa6b3,0x024e,0xe220,0x9031},
+  {0x0062,0x21e9,0x338e,0x54b3,0x0000,0x1189,0x11a5,0x2eff,0xff66,0xfd55}},
+ {{0xffff,0xf7bf,0x8cd7,0x5b94,0xad59,0x9dfd,0xb6d7,0xa0c6,0x0253,0x4a17},
+  {0x0863,0x31ac,0x52d1,0x7437,0x0001,0x1109,0x1926,0xfb2e,0x87ff,0xb59f}}
+
 };
 static void mp_resolve(const struct Appearance*p,int m,u16*out){
- int preset=p->map.mode==MP_ORIGINAL?AP_FACTORY:ap_match_preset(p);
+ int preset=p->map.mode==MP_ORIGINAL?AP_FACTORY:ap_mode_id(p,m);
  const u16*base=mp_presets[preset==AP_CUSTOM?AP_FACTORY:preset][m];
  for(int i=0;i<MP_ROLES;i++)out[i]=p->map.mode==MP_CUSTOM?p->map.color[m][i]:base[i];
  if(p->map.mode==MP_MATCH&&preset==AP_CUSTOM){

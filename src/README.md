@@ -517,7 +517,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Display | Day starts / Night starts | Adjust the highlighted hour or minute. | Switch between editing hours and minutes. |
 | Personalisation | Top pill order | Choose Status left or Clock left. The driving-map soft keys follow the top pills. | |
 | Personalisation | Bottom pill order | Toggle Speed left / Direction left. | |
-| Personalisation | Appearance profile | Switch presets or return to your last Custom palette. | Cycle presets. |
+| Personalisation | Day / Night | Choose each period independently. | Cycle presets for that period. |
 | Personalisation | HUD Colours | | Preview and adjust the Day or Night palette while parked. |
 | Personalisation | Map colours | | Open Match theme (default), Original or Custom. |
 | Personalisation | Frosted glass | Choose Off, Subtle, Standard (Factory) or Strong across all themes. | Cycle levels. |
@@ -545,7 +545,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 
 To check the running version, use **Sync from Car** in Link after a cold start.
 
-In **Personalisation**, choose one of ten built-in appearances or open **HUD Colours** while parked. Just below it, [Map colours](docs/personalisation.md#map-colours) lets you keep the original map, match your theme or customise nine colours for Day and Night.
+In **Personalisation**, choose Factory default, Clio Orange, Megane Ivory, Scenic Aqua or Laguna Silver separately for Day and Night or open **HUD Colours** while parked. Just below it, [Map colours](docs/personalisation.md#map-colours) lets you keep the original map, match your theme or customise ten colours for Day and Night.
 The sample clock and **Trip** underline show the selected Day or Night palette
 as you adjust it.
 Choose **Keep colours** to apply your edits. The parked map redraws automatically when the appearance changes. Open **Saved themes** to store up

@@ -1,4 +1,12 @@
-# ClioPlay 5.3.2 — vehicle verification checklist
+# ClioPlay 5.3.3 — vehicle verification checklist
+
+## Checks for v5.3.3
+
+- Compare cold startup time and first map responsiveness with the prior build on the same card. Check the sweep runs once across all five built-in themes (including Factory default's central Clio dial), never redraws over navigation and exits on early power-off. Verify the final image matches Fast wake and the older launcher fallback.
+- While parked, set Day to Factory and Night to Clio Orange. Cold start in each period and check the white Day splash and vehicle icon, white Day map background, central full-length needle, HUD, map and fade. Repeat with Scenic Aqua and Laguna Silver, then Megane Ivory and Factory.
+- Verify a scheduled switch, a headlight switch and fast wake with different day and night choices. Check brightness and contrast at both settings.
+- Save a mixed pair, set a custom future route colour, restart and verify the map override. Restore the saved pair and verify both rows.
+- Check a retired v5.3.2 preset in `prefs.ini` resets cleanly to Factory default on both the boot splash and UI, while user-edited custom palettes remain intact and changing one period leaves the other unchanged.
 
 ## Checks for v5.3.2
 
@@ -43,7 +51,7 @@ Back up the card first. Perform these checks while parked.
 - Enable **Message alerts**, grant phone permission and receive a text while listening to music. Check the sender and short preview, including under BT CTRL. Check the **New message** fallback with restricted sharing. Turn alerts off and repeat. Switch phones and check that permissions do not transfer.
 - Compare clock and GPS recovery with a cold start over repeated short and long fast-wake cycles, including a second shutdown during recovery. Check the remote and vehicle state.
 - Enable contact sharing. From the first favourite, press Up to open Recent calls. Verify time, scrolling, soft-key return to top, dialling and refresh after a call. Disconnect and check that names disappear.
-- Compare Match theme on Glacier and Amber in both modes. Confirm later legs change colour. Set distinct **Navigation route** and **Future route** colours in both Day and Night. Save, restart, sync with Link and preview a three-stop trip. Check the next leg uses the current route colour when you advance.
+- Compare Match theme on Scenic Aqua and Clio Orange in both modes. Confirm later legs change colour. Set distinct **Navigation route** and **Future route** colours in both Day and Night. Save, restart, sync with Link and preview a three-stop trip. Check the next leg uses the current route colour when you advance.
 
 ## Checks for v5.1.4
 

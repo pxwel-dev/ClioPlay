@@ -1,6 +1,6 @@
 #!/bin/sh
 # ClioPlay bootstrap.
-CLIOPLAY_VERSION=5.3.2
+CLIOPLAY_VERSION=5.3.3
 # Persistent logs exist only when prefs.ini has debug=1.
 # Resolve the actual card before any executable, preference or log lookup.
 find_card(){
@@ -80,11 +80,22 @@ log "CLIOPLAY $CLIOPLAY_VERSION START"
 # Clear volatile state from any previous runtime without touching audlast.dat.
 rm -f /tmp/cfready /tmp/cfstate /tmp/cfbus /tmp/cpaudio /tmp/cfout /tmp/clvd /tmp/clbt /tmp/clshutdown /tmp/clbtinit /tmp/clvinit /tmp/clauxini /tmp/clauxdone /tmp/clramrun /tmp/clsdroot /tmp/clsdstamp /tmp/clbthelper.pid >/dev/null 2>&1
 
-# Give the display feedback before preparing the independent audio and
-# runtime resources. The AUX helper only accesses the audio hardware.
+# The sweep runs alongside staging. Stop and reap the sole framebuffer
+# writer before every UI exec, including shutdown and SD fallback paths.
+SPL_PID=
+SPL_GATE=/tmp/clioplay-sweep
+finish_splash(){
+  if [ -n "$SPL_PID" ]; then
+    rm -f "$SPL_GATE"
+    wait "$SPL_PID" 2>/dev/null || :
+    SPL_PID=
+  fi
+}
 if [ -x "$SD"/clio843/cliospl ]; then
-  "$SD"/clio843/cliospl >/dev/null 2>&1
-  log "CLIOPLAY SPLASH DRAWN"
+  : > "$SPL_GATE"
+  "$SD"/clio843/cliospl </dev/null >/dev/null 2>&1 &
+  SPL_PID=$!
+  log "CLIOPLAY SPLASH STARTED"
 fi
 
 # 1) Initialize physical AUX with the complete working 03 sequence.
@@ -183,6 +194,7 @@ boot_shutting_down(){
 }
 
 if boot_shutting_down; then
+  finish_splash
   log "EARLY SHUTDOWN DETECTED BEFORE BT/FOCUS; SKIPPING BACKGROUND SERVICES"
   exec "$SD"/clio843/clio040
 fi
@@ -538,6 +550,7 @@ start_boot_bluetooth(){
 start_boot_bluetooth </dev/null >/dev/null 2>&1 &
 if boot_shutting_down; then
   log "EARLY SHUTDOWN DETECTED BEFORE FOCUS"
+  finish_splash
   if [ -n "$RAMBIN" ] && [ -x "$RAMBIN/clio040" ]; then
     exec "$RAMBIN/clio040"
   fi
@@ -612,6 +625,7 @@ start_vehicle </dev/null >/dev/null 2>&1 &
 # 4) Foreground UI. Bluetooth may already be connected by this point.  clio040
 # owns audlast.dat persistence and later publishes /tmp/clbt solely as the
 # Bluetooth-audio source gate; it is not a reconnect readiness dependency.
+if [ -n "$SPL_PID" ]; then finish_splash; fi
 log "UI EXEC (FOCUS/VEHICLE STARTUP IN PARALLEL)"
 if [ -n "$RAMBIN" ] && [ -x "$RAMBIN/clio040" ]; then
   exec "$RAMBIN/clio040"

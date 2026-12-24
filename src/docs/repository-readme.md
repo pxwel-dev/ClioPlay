@@ -177,16 +177,16 @@ Send a destination from [ClioPlay Link](https://pxwel-dev.github.io/ClioPlay-Lin
     <th width="50%">Themed startup screen</th>
   </tr>
   <tr>
-    <td><img src="src/docs/demo/personalisation.gif" width="100%" alt="View Standard frosted glass, change the HUD accent, edit the Future route colour, save the theme and compare routes"></td>
-    <td><img src="src/docs/demo/boot-night.gif" width="100%" alt="The ClioPlay startup logo fades into the driving map in Night mode"></td>
+    <td><img src="src/docs/demo/personalisation.gif" width="100%" alt="Cycle cabin themes, view Standard frosted glass, change the HUD accent, edit the Future route colour, save the theme and compare routes"></td>
+    <td><img src="src/docs/demo/boot-night.gif" width="100%" alt="All five Night startup themes sweep their instrument dials and fade into their matching driving maps"></td>
   </tr>
   <tr>
     <td valign="top">The map follows your HUD theme by default. In <strong>Map colours</strong>, choose <strong>Original</strong> or customise ten colours for Day and Night, including <strong>Future route</strong> for later legs of a trip. <a href="src/docs/personalisation.md#map-colours">Customise your theme</a></td>
-    <td valign="top">At startup, the logo and background use your active Day or Night palette before fading into the driving map. This works with presets and custom HUD colours. <a href="src/docs/personalisation.md#startup-screen">Startup settings</a></td>
+    <td valign="top">At startup, each built-in theme sweeps its Renault-inspired instrument artwork before fading into the matching driving map (with a white canvas by day). Custom HUD palettes also theme the splash. <a href="src/docs/personalisation.md#startup-screen">Startup settings</a></td>
   </tr>
 </table>
 
-Choose from **ten built-in appearances**, including Graphite, Apex, Viridian, Petrol, Voltage and Rally, or customise your own Day and Night colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. **HUD Colours** shows the palette you are editing on the clock and the underline beneath **Trip**. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
+Choose Factory default, Clio Orange, Megane Ivory, Scenic Aqua or Laguna Silver independently for Day and Night, or customise your colours. **Settings → Personalisation** brings glass, text, highlights and HUD pill order together. **HUD Colours** shows the palette you are editing on the clock and the underline beneath **Trip**. Save up to eight palettes on the Carminat or eight named themes in ClioPlay Link. Preview driving and route controls on the phone, then sync the active appearance to the car. [Personalisation guide](src/docs/personalisation.md)
 
 **Settings → Personalisation → Frosted glass** adjusts the blurred map behind menus and HUD panels. Standard matches Factory, Subtle shows less of the map, Strong shows more and Off makes the panels opaque.
 

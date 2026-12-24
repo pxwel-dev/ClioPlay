@@ -325,7 +325,7 @@ static u16 road_colours[6]={ROAD_RGB(44,70,88),ROAD_RGB(64,93,114),ROAD_RGB(90,1
  ROAD_RGB(128,158,178),ROAD_RGB(68,126,144),ROAD_RGB(76,136,188)};
 static u16 road_casing_colours[6]={ROAD_RGB(4,10,16),ROAD_RGB(4,10,16),ROAD_RGB(4,10,16),
  ROAD_RGB(4,10,16),ROAD_RGB(28,64,78),ROAD_RGB(30,68,104)};
-static const u16 map_canvas[2]={ROAD_RGB(213,224,230),ROAD_RGB(9,20,29)};
+static const u16 map_canvas[2]={ROAD_RGB(255,255,255),ROAD_RGB(9,20,29)};
 static u16 C_MAP_BG=ROAD_RGB(9,20,29);
 #undef ROAD_RGB
 static int theme_resolved=1; /* 0 DAY, 1 NIGHT */
@@ -532,7 +532,7 @@ static const char*bt_unavailable_label(void){return pref.language==0?"Bluetooth 
 #define MAX_EXPLORE_ZOOM 9
 static int prefs_dirty=0,prefs_delay=0;
 static int pref_saw_auto_solar=0;
-static int pref_sleep_timeout_clamped=0;
+static int pref_sleep_timeout_clamped=0,pref_appearance_migrated=0;
 static int prefs_last_write_ok;
 static void save_prefs(void);
 static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq)return;*eq++=0;
@@ -566,6 +566,7 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  if(streq(ln,"appearance")||streq(ln,"appearancecustom")){
  struct Appearance p;
  if(ap_from_hex(&p,eq)){
+  if(ap_reset_retired(&p))pref_appearance_migrated=1;
   if(streq(ln,"appearance"))appearance=p;
   else if(p.enabled)appearance_custom=p;
  }
@@ -603,10 +604,10 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"advance"))pref.advance=v>=0&&v<=2?v:0;
  else if(streq(ln,"reverseknob"))pref.reverse_knob=v==1;
  else if(streq(ln,"fastwake"))pref.fast_wake=v?1:0;}
-static void load_prefs(void){pref.signs_off=pref.passive_off=pref.brief_signs=pref.advance=pref.glass=0;pref.reverse_knob=0;voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;pref.right_pane=0;pref.wx_hud_size=4;pref.gps_hud_size=4;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;char b[4096],ln[192];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
+static void load_prefs(void){pref.signs_off=pref.passive_off=pref.brief_signs=pref.advance=pref.glass=0;pref.reverse_knob=0;voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;pref.right_pane=0;pref.wx_hud_size=4;pref.gps_hud_size=4;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;pref_appearance_migrated=0;char b[4096],ln[192];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
  for(int m=0;m<2;m++)if(display_brightness[m]<0)display_brightness[m]=pref.bright;
  pref.bright=display_brightness[theme_resolved?1:0];
- if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}if(appearance.enabled&&appearance_preset_index()==AP_CUSTOM&&!appearance_custom.enabled)appearance_custom=appearance;if(!appearance_catalog_seen&&appearance_custom.enabled&&!ap_present(&appearance_library.slot[0]))
+ if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}appearance_remember();if(!appearance_catalog_seen&&appearance_custom.enabled&&!ap_present(&appearance_library.slot[0]))
   (void)ap_library_save(&appearance_library,0,&appearance_custom);
  /* Legacy opt-in settings could not distinguish untouched defaults from
   * explicit opt-outs. Apply the new defaults once, but do not collect or
@@ -614,7 +615,7 @@ static void load_prefs(void){pref.signs_off=pref.passive_off=pref.brief_signs=pr
   * together with the migrated settings, so a power loss cannot repeat it. */
  int migrate=ni_pref_schema<NI_PREF_SCHEMA;
  if(migrate){ni_pref_defaults();ni_pref_schema=NI_PREF_SCHEMA;ni_notice_pending=1;}
- if(migrate||pref_sleep_timeout_clamped)save_prefs();}
+ if(migrate||pref_sleep_timeout_clamped||pref_appearance_migrated)save_prefs();}
 /* Shared with the splash; the definition follows the wall-clock helpers. */
 static void seed_boot_theme(void);
 static void save_prefs(void){char b[4096];b[0]=0;appendstr(b,sizeof(b),"version=10\nbright=");append_int(b,sizeof(b),pref.bright);
@@ -2055,7 +2056,7 @@ static void poi_icon_tinted(int kind,int x,int y,int route_tinted){
  u16 ink=route_tinted?C_ROUTE:(icon==0?(theme_resolved?rgb(255,199,102):rgb(157,85,8)):
   icon==1?(theme_resolved?rgb(120,181,255):rgb(0,99,207)):
   (theme_resolved?rgb(97,218,187):rgb(0,116,96)));
- if(appearance.enabled){
+ if(ap_active(&appearance,theme_resolved)){
   backing=C_PANEL;
   rim=route_tinted?C_ROUTE:C_BORDER;
   ink=route_tinted?C_ROUTE:C_CYAN;
@@ -5385,7 +5386,7 @@ static void phone_destination_apply(void){
   int ok=phone_dest.ver>=3&&gps.mph10<50&&ap_from_hex(&incoming,phone_dest.hex)&&ap_accept(&appearance,&incoming);
   if(ok&&(!ap_equal(&previous,&appearance)||prefs_dirty)){
    struct Appearance previous_custom=appearance_custom;
-   if(appearance_preset_index()==AP_CUSTOM)appearance_custom=appearance;
+   appearance_remember();
    save_prefs();
    if(!prefs_last_write_ok){appearance=previous;appearance_custom=previous_custom;ok=0;}
    else{apply_palette(theme_resolved);render_background_dirty=1;}
@@ -5578,9 +5579,9 @@ static const char* bt_display_name(int idx);
 static const char* bt_display_name(int idx){if(idx<0||idx>=nbtdev)return ui_tr("Unknown phone");if(bt_name_unknown(btdev[idx].name)){const char*cn=bt_name_cache_get(btdev[idx].addr);if(cn)return cn;if(btdev[idx].connected&&bt_meta_matches(btdev[idx].addr))return btui.device;return ui_tr("Unknown phone");}return btdev[idx].name;}
 static const char*bt_status_text(void){if(pref.debug&&reading_present(btui.status))return btui.status;if(starts(btui.status,"BT DAEMON")||starts(btui.status,"BT L2CAP")||starts(btui.status,"BT AUDIO ERR"))return bt_unavailable_label();if(starts(btui.status,"BT PAIR"))return ui_tr("Pairing phone");if(starts(btui.status,"BT WAIT"))return ui_tr("Waiting for phone");return ui_tr("Ready to connect");}
 
-enum {SETTING_COUNT=32};
+enum {AP_DAY_ROW=26,AP_NIGHT_ROW=32,SETTING_COUNT=33};
 static int theme_time_part;
-static const char* setting_names[]={"Brightness","Theme","Units","Reverse knob","Camera alerts","Clock","Debug log","Language","Day starts","Night starts","Top pill order","Bottom pill order","Learn driving history","Destination suggestions","Intelligent diversions","Clear driving history","Navigation chimes","Auto schedule","Headlight night","Avoid motorways","Avoid tolls","Avoid ferries","Trip summary","Lane guidance","Fast wake","Sleep timeout","Appearance profile","Edit palette","Colour role","Red","Green","Blue"};
+static const char* setting_names[]={"Brightness","Theme","Units","Reverse knob","Camera alerts","Clock","Debug log","Language","Day starts","Night starts","Top pill order","Bottom pill order","Learn driving history","Destination suggestions","Intelligent diversions","Clear driving history","Navigation chimes","Auto schedule","Headlight night","Avoid motorways","Avoid tolls","Avoid ferries","Trip summary","Lane guidance","Fast wake","Sleep timeout","Day","Edit palette","Colour role","Red","Green","Blue","Night"};
 static const char* units_value(void){return pref.units==1?ui_tr("Metric"):pref.units==2?ui_tr("Imperial"):ui_tr("Auto");}
 #include "appearance-settings.h"
 #include "map_editor.h"
@@ -6545,12 +6546,12 @@ static void run(void){
        update_marker("/tmp/clupd.audio")&&update_marker("/tmp/clupd.trial")==update_marker(UPDATE_TRIAL)){
       if(s_rename(UPDATE_TRIAL,UPDATE_ACTIVE)==0){
         s_sync();s_unlink("/tmp/clupd.trial");
-        update_watchdog=wdfd;update_sync_splash();
+        update_watchdog=wdfd;update_sync_splash();update_sync_launcher();
         history_first_boot();notice_success("ClioPlay " CLIOPLAY_VERSION);
       }
     }
     if(model_due&&tick==200&&update_marker(UPDATE_ACTIVE)){
-      update_watchdog=wdfd;update_sync_splash();
+      update_watchdog=wdfd;update_sync_splash();update_sync_launcher();
     }
     if(model_due){
       next_model=frame_after(next_model,now,FRAME_MODEL_MS);

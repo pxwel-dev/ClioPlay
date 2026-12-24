@@ -33,6 +33,7 @@ static u32 rd32u(const u8*p){return p[0]|(p[1]<<8)|(p[2]<<16)|((u32)p[3]<<24);}
 #include "update/install.h"
 int main(int argc,char **argv){
  if(argc==2&&argv[1][0]=='S')return update_sync_splash()?0:1;
+ if(argc==2&&argv[1][0]=='T')return update_sync_launcher()?0:1;
  if(argc==2)return update_apply(argv[1][0])?0:1;
  return update_apply(-1)&&update_apply(0)?0:1;
 }

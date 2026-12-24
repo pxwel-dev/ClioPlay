@@ -79,6 +79,31 @@ exit 1
         self.assertLess(events.index('UI'), events.index('FOCUS READY TIMEOUT'))
         self.assertLess(events.index('FOCUS READY TIMEOUT'), events.index('VEHICLE'))
 
+    def test_native_sweep_yields_framebuffer_to_ui(self):
+        source = (ROOT/'card-template/ttn').read_text()
+        script = source[source.index('SPL_PID='):source.index('# 1) Initialize physical')]
+        with tempfile.TemporaryDirectory(prefix='clioplay-sweep-') as tmp:
+            work = Path(tmp)
+            card = work/'clio843'
+            card.mkdir()
+            script = script.replace('/tmp/clioplay-sweep', '"$SD/clioplay-sweep"')
+            subprocess.run(['cc', '-O1', '-DHOST_TEST', f'-DCLIO_HOST_ROOT="{tmp}/"',
+                            ROOT/'clio843/src/cliospl.c', '-o', card/'cliospl'], check=True)
+            (card/'prefs.ini').write_text('theme=1\nappearance=010178563412BDFFDEFF8118E549AEFD6018C0A92081EBA3200861107BFF73C50149BCFF25FCA3FBA68A\n')
+            device = work/'splash.fb'
+            device.touch()
+            subprocess.run([card/'cliospl'], check=True, cwd=work)
+            expected = device.read_bytes()
+            self.assertEqual(len(expected), 480*272*2)
+            for delay in ('', 'sleep 0.1', 'sleep 0.8'):
+                device.write_bytes(b'')
+                (work/'boot-image').unlink()
+                subprocess.run(['/bin/sh', '-c', 'log(){ :; }\n'+script+delay+'\nfinish_splash'],
+                               cwd=work, env={**os.environ, 'SD':tmp}, check=True, timeout=5)
+                self.assertFalse((work/'clioplay-sweep').exists())
+                self.assertEqual(device.read_bytes(), expected)
+                self.assertEqual((work/'boot-image').read_bytes()[16:], expected)
+
     def test_boot_audio_waits_for_aux_without_holding_ui(self):
         source = (ROOT/'card-template/ttn').read_text()
         aux = source.split('# Stage the runtime while AUX initialises.', 1)[1]

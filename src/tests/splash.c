@@ -11,7 +11,7 @@ static void put(const char*path,const char*text){FILE*f=fopen(path,"wb");assert(
 static void snapshot(const char*out,const char*name){char p[1024];snprintf(p,sizeof(p),"%s/%s.rgb565",out,name);FILE*f=fopen(p,"wb");assert(f);assert(fwrite(fb,1,sizeof(fb),f)==sizeof(fb));fclose(f);}
 static unsigned check(void){unsigned n=0;for(int i=0;i<FB_PIX;i++)n=n*33u+fb[i];return n;}
 static void icon_checks(int night){
- u16 background=ui_canvas(night);fill(0,0,W,H,background);spl_icon(204,70);int soft_outer=0,soft_arrow=0;
+ u16 background=ui_canvas(night);fill(0,0,W,H,background);spl_icon(204,70,night);int soft_outer=0,soft_arrow=0;
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   u16 c=fb[y*W+x];
   if(x<204||x>=276||y<70||y>=142){assert(c==background);continue;}
@@ -82,17 +82,65 @@ int main(int argc,char**argv){
  assert(spl_day_start==CLIO_DAY_START&&spl_night_start==CLIO_NIGHT_START&&spl_offset==60&&spl_auto_solar==1);
  /* The SD preference can be beyond the old 512 byte prefix. */
  for(int id=0;id<=AP_CUSTOM;id++){
-  struct Appearance a;ap_reset(&a);ap_preset(&a,id==AP_CUSTOM?AP_GLACIER:id);
-  if(id==AP_CUSTOM)a.color[0][AP_ACCENT]^=1;
+  struct Appearance a;ap_reset(&a);ap_preset(&a,id==AP_CUSTOM?AP_CLIO_ORANGE:id);
+  if(id==AP_CUSTOM)for(int m=0;m<2;m++)a.color[m][AP_ACCENT]^=1;
   char hex[AP_HEX+1],data[1024];ap_to_hex(&a,hex);
   snprintf(data,sizeof(data),"ignored=%0600d\nappearance=%s\n",1,hex);
   put(SPLASH_PREF,data);spl_load_prefs();assert(ap_equal(&a,&appearance));
   for(int m=0;m<2;m++){
    spl_render(m);
-   if(a.enabled)assert(spl_accent==a.color[m][AP_ACCENT]&&spl_base==a.color[m][AP_HUD]&&spl_ink==a.color[m][AP_TEXT]);
+   if(a.enabled)assert(spl_accent==a.color[m][AP_ACCENT]&&spl_ink==a.color[m][AP_TEXT]&&(id<AP_CUSTOM&&!m?spl_base==0xffff:spl_base==a.color[m][AP_HUD]));
+   if(id<AP_CUSTOM){
+    /* Check the entire opaque tile against its day rendering, white Day canvas,
+     * and the wordmark silhouette against a single reference for all themes. */
+    static u16 tile[72*72];
+    static u8 letters[40*160];
+    int count=0;
+    if(!m)assert(spl_base==0xffff&&fb[0]==0xffff&&fb[W-1]==0xffff&&fb[(H-1)*W]==0xffff);
+    for(int y=0;y<72;y++)for(int x=0;x<72;x++){
+     int k=y*72+x;
+     if(spl_icon_outer[k]!=64)continue;
+     u16 c=fb[(73+y)*W+204+x];
+     if(spl_icon_arrow[k]==64)assert(c==(m?rgb(5,14,24):0xffff));
+     else if(!spl_icon_arrow[k]){if(!m)tile[k]=c;else assert(c==tile[k]);}
+    }
+    for(int y=0;y<40;y++)for(int x=0;x<160;x++){
+     int k=y*160+x;
+     u16 c=fb[(160+y)*W+160+x];
+     int ink=c==(m?rgb(235,239,244):rgb(20,26,34));
+     count+=ink;
+     if(id==AP_FACTORY&&!m)letters[k]=ink;else assert(letters[k]==ink);
+    }
+    assert(count>400);
+   }
+   if(id<AP_CUSTOM){
+    unsigned end=check();
+    spl_background(m);spl_cache(1);
+    unsigned first=0,mid=0;
+    for(int ms=0;ms<=SPL_SWEEP_MS;ms+=SPL_STEP_MS){
+     spl_cache(0);spl_indicator(id,m,spl_progress(ms));
+     if(!ms)first=check();
+     if(ms==280)mid=check();
+     for(int y=73;y<145;y++)for(int x=204;x<276;x++)
+      if(spl_icon_outer[(y-73)*72+(x-204)]==64)assert(fb[y*W+x]==spl_clean[y-SPL_Y][x-SPL_X]);
+    }
+    assert(check()==end&&first!=mid&&mid!=end&&first!=end);
+   }
+   if(id<AP_CUSTOM){char name[48];snprintf(name,sizeof(name),"boot-%d-%d",id,m);snapshot(argv[1],name);}
    if(id==AP_CUSTOM)snapshot(argv[1],m?"custom-night":"custom-day");
   }
  }
+ for(int i=0;i<AP_CUSTOM;i++)for(int j=0;j<AP_CUSTOM;j++){
+  ap_reset(&appearance);
+  ap_select(&appearance,0,ap_palette(i,0));ap_select(&appearance,1,ap_palette(j,1));
+  for(int m=0;m<2;m++){
+   struct Appearance mixed=appearance;
+   spl_render(m);unsigned hash=check();
+   ap_preset(&appearance,m?j:i);spl_render(m);assert(check()==hash);appearance=mixed;
+  }
+ }
+ put(SPLASH_PREF,"appearance=010178563412DFEFDFF7A30867195CAEA3088B096880D263A408C408FFFF5EE7CA19FFFFFF8EDAFCD77C\n");
+ spl_load_prefs();assert(!appearance.enabled&&ap_match_preset(&appearance)==AP_FACTORY);
  put(SPLASH_PREF,"appearance=12ad\n");spl_load_prefs();assert(!appearance.enabled);
  puts("Native splash passed: soft Day/Night artwork, RAM handoff, antialiased icon, Solar astronomical dawn/dusk + custom AUTO schedule and saved UTC offset, GPS-independent startup, Day/Night overrides, brightness, exact framebuffer write and unchanged saved theme.");
  return 0;

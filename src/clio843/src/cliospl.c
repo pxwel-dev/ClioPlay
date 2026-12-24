@@ -1,5 +1,5 @@
 /* ClioPlay UI — frosted, theme-aware RGB565 boot screen.
- * Draw once and return immediately: no fake progress or added boot delay. */
+ * The SD launcher grants temporary screen ownership while staging the UI. */
 #include "release_version.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -59,7 +59,7 @@ static void*s_mmap2(void*addr,u32 len,int prot,int flags,int fd,u32 pgoff){void*
 static long s_munmap(void*p,u32 len){return munmap(p,len);}
 static long s_sync(void){return 0;} 
 static long s_rename(const char*a,const char*b){return rename(a,b);} 
-static long s_nanosleep(long sec,long ns){(void)sec;(void)ns;return 0;}
+static long s_nanosleep(long sec,long ns){struct timespec t={sec,ns};return nanosleep(&t,0);}
 static u32 s_now_ms(void){struct timespec t;if(clock_gettime(CLOCK_MONOTONIC,&t)==0)return (u32)t.tv_sec*1000u+(u32)(t.tv_nsec/1000000L);return 0;} 
 __attribute__((noreturn)) static void s_exit(int c){exit(c);} 
 #endif
@@ -107,7 +107,7 @@ static void spl_load_prefs(void){
  ap_reset(&appearance);spl_theme=2;
  char b[4096];long fd=s_open(SPLASH_PREF,0,0);if(fd<0)return;long n=s_read(fd,b,sizeof(b)-1);s_close(fd);if(n<=0)return;b[n]=0;
  for(char*p=b;*p;){char*name=p;while(*p&&*p!='\r'&&*p!='\n')p++;char next=*p;*p=0;char*eq=name;while(*eq&&*eq!='=')eq++;
-  if(*eq){*eq++=0;int v=spl_int(eq);if(spl_eq(name,"appearance"))ap_from_hex(&appearance,eq);else if(spl_eq(name,"theme"))spl_theme=v;else if(spl_eq(name,"bright"))spl_bright=v;else if(spl_eq(name,"daybright"))day=spl_bright_clamp(v);else if(spl_eq(name,"nightbright"))night=spl_bright_clamp(v);else if(spl_eq(name,"hoff"))hours=v;else if(spl_eq(name,"moff"))minutes=v;else if(spl_eq(name,"daystart"))spl_day_start=clio_theme_time(eq,CLIO_DAY_START);else if(spl_eq(name,"nightstart"))spl_night_start=clio_theme_time(eq,CLIO_NIGHT_START);else if(spl_eq(name,"autosolar")){spl_auto_solar=v?1:0;saw_solar=1;}}
+  if(*eq){*eq++=0;int v=spl_int(eq);if(spl_eq(name,"appearance")){if(ap_from_hex(&appearance,eq))ap_reset_retired(&appearance);}else if(spl_eq(name,"theme"))spl_theme=v;else if(spl_eq(name,"bright"))spl_bright=v;else if(spl_eq(name,"daybright"))day=spl_bright_clamp(v);else if(spl_eq(name,"nightbright"))night=spl_bright_clamp(v);else if(spl_eq(name,"hoff"))hours=v;else if(spl_eq(name,"moff"))minutes=v;else if(spl_eq(name,"daystart"))spl_day_start=clio_theme_time(eq,CLIO_DAY_START);else if(spl_eq(name,"nightstart"))spl_night_start=clio_theme_time(eq,CLIO_NIGHT_START);else if(spl_eq(name,"autosolar")){spl_auto_solar=v?1:0;saw_solar=1;}}
   if(!next)break;p++;
  }
  if(hours>=-12&&hours<=14&&minutes>=-59&&minutes<=59)spl_offset=hours*60+minutes;
@@ -140,7 +140,57 @@ static void spl_brightness(void){
 #include "boot_art.h"
 #include "boot_handoff.h"
 static int spl_present(void){long fd=s_open(SPLASH_FB,1,0);if(fd<0)return 0;unsigned done=0;while(done<sizeof(fb)){long n=s_write(fd,(const u8*)fb+done,sizeof(fb)-done);if(n<=0)break;done+=(unsigned)n;}s_close(fd);return done==sizeof(fb);}
-static int spl_run(void){spl_load_prefs();struct LastFixDisk fix;int has_pos=lastfix_read(SPLASH_LASTGPS,&fix);int night=clio_boot_night_ex(spl_theme,spl_auto_solar,spl_clock_utc(),spl_offset,spl_day_start,spl_night_start,has_pos,has_pos?fix.lat:0,has_pos?fix.lon:0,spl_saved_theme());spl_bright=spl_mode_bright[night?1:0];spl_brightness();s_unlink(BOOT_IMAGE_PATH);spl_render(night);if(!spl_present())return 1;boot_image_save(fb);return 0;}
+/* A legacy launcher never creates the gate and still gets a single frame.
+ * Cache only the central band occupied by the scale, in RAM. */
+#ifdef HOST_TEST
+#define SPL_GATE CLIO_HOST_ROOT "clioplay-sweep"
+#else
+#define SPL_GATE "/tmp/clioplay-sweep"
+#endif
+static int spl_allowed(void){
+ long gate=s_open(SPL_GATE,0,0);
+ if(gate<0)return 0;
+ s_close((int)gate);return 1;
+}
+enum {SPL_X=96,SPL_Y=16,SPL_W=288,SPL_H=240};
+static u16 spl_clean[SPL_H][SPL_W];
+static void spl_cache(int save){
+ for(int y=0;y<SPL_H;y++){
+  u16 *row=fb+(y+SPL_Y)*W+SPL_X;
+  for(int x=0;x<SPL_W;x++){
+   if(save)spl_clean[y][x]=row[x];else row[x]=spl_clean[y][x];
+  }
+ }
+}
+static int spl_play(int night){
+ int id=ap_mode_id(&appearance,night);
+ if(id==AP_CUSTOM||!spl_allowed()){
+  spl_render(night);return spl_present();
+ }
+ spl_background(night);spl_cache(1);
+ u32 start=s_now_ms();
+ for(unsigned frame=0;frame<=SPL_SWEEP_MS/SPL_STEP_MS;frame++){
+  u32 ms=s_now_ms()-start;
+  if(frame){
+   /* Skip missed frames. Bound retries even if the old clock stalls. */
+   for(int poll=0;poll<8&&ms<frame*SPL_STEP_MS;poll++){
+    if(!spl_allowed()){ms=SPL_SWEEP_MS;break;}
+    u32 left=frame*SPL_STEP_MS-ms;
+    s_nanosleep(0,(left<6?left:6)*1000000L);
+    ms=s_now_ms()-start;
+   }
+   if(ms<frame*SPL_STEP_MS||!spl_allowed())ms=SPL_SWEEP_MS;
+   spl_cache(0);
+  }
+  if(ms>=SPL_SWEEP_MS)ms=SPL_SWEEP_MS;
+  spl_indicator(id,night,spl_progress(ms));
+  if(!spl_present())return 0;
+  if(ms==SPL_SWEEP_MS)break;
+  frame=ms/SPL_STEP_MS;
+ }
+ return 1;
+}
+static int spl_run(void){spl_load_prefs();struct LastFixDisk fix;int has_pos=lastfix_read(SPLASH_LASTGPS,&fix);int night=clio_boot_night_ex(spl_theme,spl_auto_solar,spl_clock_utc(),spl_offset,spl_day_start,spl_night_start,has_pos,has_pos?fix.lat:0,has_pos?fix.lon:0,spl_saved_theme());spl_bright=spl_mode_bright[night?1:0];spl_brightness();s_unlink(BOOT_IMAGE_PATH);if(!spl_play(night))return 1;boot_image_save(fb);return 0;}
 #ifndef HOST_TEST
 __attribute__((noreturn))void _start(void){s_exit(spl_run());}
 #else

@@ -1160,7 +1160,7 @@ static void hud_draw_speed(struct HudBox b,const struct HudCard*c){
 
  u16 tint=theme_resolved?rgb(39,52,71):rgb(223,234,246);
  u16 edge=theme_resolved?rgb(119,143,171):rgb(126,148,172);
- if(appearance.enabled){
+ if(ap_active(&appearance,theme_resolved)){
   tint=ap_mix(appearance.color[theme_resolved][AP_HUD],C_CYAN,14);
   edge=C_CYAN;
  }
@@ -1232,7 +1232,7 @@ static void hud_draw_clock_header(struct HudBox b,const struct HudCard*c,
  compact_center(layout.time_x+(left?extra:-extra)/2,b.y+4,58+extra,3,time_text,C_WHITE);
 }
 static u16 hud_weather_rim_colour(u8 cond){
- if(appearance.enabled&&cond>=2&&cond<=7)return C_CYAN;
+ if(ap_active(&appearance,theme_resolved)&&cond>=2&&cond<=7)return C_CYAN;
  switch(cond){
  case 3:case 4:return theme_resolved?rgb(72,168,255):rgb(34,126,220); /* rain / heavy rain */
  case 5:case 7:return theme_resolved?rgb(104,226,255):rgb(24,158,216); /* snow / ice */

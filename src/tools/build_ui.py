@@ -100,6 +100,31 @@ def build_sleep_payload():
     (ROOT/'clio843/src/sleep_payload.inc').write_bytes(payload.encode('ascii'))
 
 
+def build_launcher_payload():
+    """Write the deflated SD launcher payload for Bluetooth launcher sync."""
+    raw = (ROOT/'card-template/ttn').read_bytes()
+    digest = hashlib.sha256(raw).digest()
+    compressed = zlib.compress(raw, 9, wbits=-15)
+    def fmt_bytes(buf):
+        lines = []
+        for i in range(0, len(buf), 16):
+            lines.append(' ' + ','.join(f'0x{b:02x}' for b in buf[i:i+16]) + ',')
+        return '\n'.join(lines)
+    content = (
+        '/* Generated from card-template/ttn by tools/build_ui.py. */\n'
+        f'#define UPDATE_TTN_RAW {len(raw)}u\n'
+        'static const u8 update_ttn_sha256[32]={\n'
+        f'{fmt_bytes(digest)}\n'
+        '};\n'
+        'static const u8 update_ttn_z[]={\n'
+        f'{fmt_bytes(compressed)}\n'
+        '};\n'
+    )
+    target = ROOT/'clio843/src/update/launcher_payload.inc'
+    if not target.is_file() or target.read_text() != content:
+        target.write_text(content)
+
+
 def build_splash_payload(clang, linker):
     """Compile cliospl and write its deflated ELF payload for Bluetooth splash sync."""
     source = ROOT/'clio843/src/cliospl.c'
@@ -162,6 +187,7 @@ def main():
     linker=find_tool(a.linker,'ld.lld',('/opt/homebrew/opt/lld/bin/ld.lld',
                                       '/opt/homebrew/opt/llvm/bin/ld.lld'))
     build_sleep_payload()
+    build_launcher_payload()
     splash_sha256=build_splash_payload(clang,linker)
     out=a.out.expanduser().resolve();out.parent.mkdir(parents=True,exist_ok=True)
     # The iCloud conflict copy is unused; only ui_translations.h is included.

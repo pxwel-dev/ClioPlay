@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 5.3.3 - Cabin themes
+
+- Select Day and Night themes independently in Personalisation, keeping Factory default alongside four Renault cabin themes: Clio Orange, Megane Ivory, Scenic Aqua and Laguna Silver.
+- Give all five built-in themes Renault-inspired central instrument startup artwork with a 600 ms SD startup sweep before the map fade: Factory default and Clio Orange use a central Clio analogue dial with a full-length tapered red needle, Laguna Silver uses a central double-bezel dial with a full-length red needle, Megane Ivory lights a segmented ring and Scenic Aqua lights a wide half-dial.
+- Use a pure white Day map background (keeping roads and features distinct) and a matching white Day startup screen with a white vehicle icon across all built-in themes.
+- Match the map and boot artwork to each period. Retired presets from earlier releases reset automatically to Factory default, while custom palettes and map overrides remain readable.
+- Atomically update the SD card's `ttn` launcher alongside `clio843/cliospl` after a promoted Bluetooth update so older cards run the startup dial sweep from the next cold start.
+
 ## Version 5.3.2 - Calls, message previews and startup themes
 
 - Remove the beta label from opt-in calling after in-car validation of the battery-powered BOYA BY-M1 through RCA.

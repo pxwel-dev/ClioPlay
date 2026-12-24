@@ -186,8 +186,11 @@ static int update_apply(int boot){
 }
 
 #include "splash_payload.inc"
+#include "launcher_payload.inc"
 #define UPDATE_SPLASH_PATH "./clio843/cliospl"
 #define UPDATE_SPLASH_TEMP "./clio843/spl.tmp"
+#define UPDATE_TTN_PATH "./ttn"
+#define UPDATE_TTN_TEMP "./ttn.tmp"
 static int update_file_matches(const char *path,u32 expected_len,const u8 expected_sha[32]){
  int fd=s_open(path,O_RDONLY_,0);
  if(fd<0)return 0;
@@ -208,20 +211,28 @@ static int update_file_matches(const char *path,u32 expected_len,const u8 expect
  a6_hash_final(&h,digest);
  return !crypto_verify32(digest,expected_sha);
 }
-static int update_sync_splash(void){
+static int update_sync_file(const char *path,const char *tmp,u32 raw_len,const u8 expected_sha[32],const u8 *z,u32 z_len){
  if(power_onoff_peek())return 0;
- if(update_file_matches(UPDATE_SPLASH_PATH,UPDATE_SPLASH_RAW,update_splash_sha256))return 1;
- u8 *raw=s_mmap2(0,UPDATE_SPLASH_RAW,3,34,-1,0);
+ if(update_file_matches(path,raw_len,expected_sha))return 1;
+ u8 *raw=s_mmap2(0,raw_len,3,34,-1,0);
  if(!raw)return 0;
- int ok=update_inflate(update_splash_z,(u32)sizeof(update_splash_z),raw,UPDATE_SPLASH_RAW)&&
-        update_hash(raw,UPDATE_SPLASH_RAW,update_splash_sha256)&&
+ int ok=update_inflate(z,z_len,raw,raw_len)&&
+        update_hash(raw,raw_len,expected_sha)&&
         !power_onoff_peek()&&
-        update_write(UPDATE_SPLASH_TEMP,raw,UPDATE_SPLASH_RAW,1)&&
-        update_file_matches(UPDATE_SPLASH_TEMP,UPDATE_SPLASH_RAW,update_splash_sha256)&&
+        update_write(tmp,raw,raw_len,1)&&
+        update_file_matches(tmp,raw_len,expected_sha)&&
         !power_onoff_peek()&&
-        s_rename(UPDATE_SPLASH_TEMP,UPDATE_SPLASH_PATH)==0;
- s_munmap(raw,UPDATE_SPLASH_RAW);
- if(!ok)s_unlink(UPDATE_SPLASH_TEMP);
+        s_rename(tmp,path)==0;
+ s_munmap(raw,raw_len);
+ if(!ok)s_unlink(tmp);
  s_sync();
  return ok;
+}
+static int update_sync_splash(void){
+ return update_sync_file(UPDATE_SPLASH_PATH,UPDATE_SPLASH_TEMP,UPDATE_SPLASH_RAW,
+                         update_splash_sha256,update_splash_z,(u32)sizeof(update_splash_z));
+}
+static int update_sync_launcher(void){
+ return update_sync_file(UPDATE_TTN_PATH,UPDATE_TTN_TEMP,UPDATE_TTN_RAW,
+                         update_ttn_sha256,update_ttn_z,(u32)sizeof(update_ttn_z));
 }

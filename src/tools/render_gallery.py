@@ -26,6 +26,14 @@ from mobility_stories import (DESTINATION_EVENTS, MAP_DIVERSION_EVENTS, FREQUENT
 ROOT = Path(__file__).resolve().parents[1]
 SCENES = []
 ANIMATION_SAMPLE_MS = 50  # Match the runtime 20 Hz HUD and animation clock.
+BOOT_SWEEP_SAMPLES = tuple(range(0, 601, ANIMATION_SAMPLE_MS))
+BOOT_PRESETS = (
+    (0, 'factory', 'Factory default'),
+    (1, 'clio', 'Clio Orange'),
+    (2, 'megane', 'Megane Ivory'),
+    (3, 'scenic', 'Scenic Aqua'),
+    (4, 'laguna', 'Laguna Silver'),
+)
 TWEEN_STEPS = tuple(range(0, 351, ANIMATION_SAMPLE_MS))
 EXPLORE_SAMPLES = tuple(range(0, 568, ANIMATION_SAMPLE_MS))  # Include the first completed pose.
 BLUETOOTH_EVENTS = (
@@ -130,9 +138,9 @@ V216_COORDINATES_SAMPLES = sorted({at+step for at,_ in V216_COORDINATES_EVENTS f
 V216_HUD_SETTINGS_EVENTS = (
     (0, 'pref.glass=0;gps.mph10=0;ap_reset(&appearance_custom);ap_preset(&appearance,0);apply_palette(theme_resolved);menu_open(P_SETTINGS,1+settings_first_group(),hud_now_ms());'),
     (700, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD&&settings_row(sheet_page,sheet_focus)==26);'),
-    (1450, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_GLACIER);'),
-    (2550, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_AMBER);'),
-    (3600, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==10);'),
+    (1450, 'key_handle(K_RIGHT);assert(ap_mode_id(&appearance,0)==AP_CLIO_ORANGE);'),
+    (2550, 'key_handle(K_RIGHT);assert(ap_mode_id(&appearance,0)==AP_MEGANE);'),
+    (3600, 'key_handle(K_DOWN);key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==10);'),
     (4000, 'key_handle(K_RIGHT);assert(pref.top_swap);'),
     (4800, 'key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==11);'),
     (5200, 'key_handle(K_RIGHT);assert(pref.bottom_swap);'),
@@ -145,12 +153,12 @@ V216_HUD_SETTINGS_SAMPLES = sorted({at+step for at,_ in V216_HUD_SETTINGS_EVENTS
 PERSONALISATION_EVENTS = (
     (450, 'key_handle(K_MENU);for(int i=0;i<1+settings_first_group();i++)key_handle(K_DOWN);'),
     (950, 'key_handle(K_ENTER);assert(sheet_page==P_SET_HUD);'),
-    (1600, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_APEX);'),
-    (2300, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_VIRIDIAN);'),
-    (3000, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_PETROL);'),
-    (3550, 'key_handle(K_UP);assert(settings_row(sheet_page,sheet_focus)==GLASS_LEVEL&&pref.glass==0);'),
+    (1600, 'key_handle(K_DOWN);key_handle(K_RIGHT);assert(appearance_preset_index()==AP_MEGANE);'),
+    (2300, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_SCENIC);'),
+    (3000, 'key_handle(K_RIGHT);assert(appearance_preset_index()==AP_LAGUNA);'),
+    (3550, 'key_handle(K_UP);key_handle(K_UP);assert(settings_row(sheet_page,sheet_focus)==GLASS_LEVEL&&pref.glass==0);'),
     (4700, 'key_handle(K_DOWN);assert(sheet_focus==0);'),
-    (5200, 'for(int i=0;i<3;i++)key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS);'),
+    (5200, 'for(int i=0;i<4;i++)key_handle(K_DOWN);key_handle(K_ENTER);assert(sheet_page==P_SET_COLOURS);'),
     (5900, 'key_handle(K_DOWN);for(int i=0;i<AP_ACCENT;i++)key_handle(K_RIGHT);key_handle(K_DOWN);'),
     (6500, 'for(int i=0;i<6;i++)key_handle(K_LEFT);assert(!ap_equal(&appearance_draft,&appearance));'),
     (7100, 'for(int i=0;i<3;i++)key_handle(K_UP);key_handle(K_ENTER);assert(appearance_preset_index()==AP_CUSTOM);key_handle(K_DOWN);'),
@@ -422,6 +430,13 @@ def catalog(sender_receipts=None):
     for elapsed in (*range(0, 501, ANIMATION_SAMPLE_MS), 900):
         add('Overview', f'boot-fade-{elapsed:04d}', f'Boot to UI · {elapsed} ms',
             f'boot_preview({elapsed});gallery_motion=1;')
+    for preset_id, slug, label in BOOT_PRESETS:
+        for ms in BOOT_SWEEP_SAMPLES:
+            add('Overview', f'boot-{slug}-sweep-{ms:04d}', f'{label} startup sweep · {ms} ms',
+                f'ap_preset(&appearance,{preset_id});apply_palette(gallery_night);spl_background(gallery_night);spl_indicator({preset_id},gallery_night,spl_progress({ms}));gallery_raw_frame=1;')
+        for elapsed in (*range(0, 301, ANIMATION_SAMPLE_MS), 500, 900):
+            add('Overview', f'boot-{slug}-fade-{elapsed:04d}', f'{label} boot to UI · {elapsed} ms',
+                f'boot_preview_preset({preset_id},{elapsed});gallery_motion=1;')
 
     motion('Popup animations', 'preview-popups', 'Glass confirmations, animated choices, resizing and dismissal',
            'gps.mph10=0;auto_zoom_level=-1;preview_enter_explore();settle();', POPUP_EVENTS, POPUP_SAMPLES)
@@ -2667,11 +2682,11 @@ static void preview_personalisation_seed(void){
  hw_bluetooth_enabled=1;
  ap_reset(&appearance_custom);
  ap_library_reset(&appearance_library);appearance_slot=0;appearance_catalog_seen=1;
- ap_preset(&appearance,AP_GRAPHITE);
+ ap_preset(&appearance,AP_CLIO_ORANGE);
  pref.theme=THEME_NIGHT;pref.auto_solar=0;pref.auto_lights=0;
  vehicle_can.lights_valid=1;vehicle_can.lights_on=0;
  refresh_theme();apply_palette(theme_resolved);
- assert(theme_resolved==1&&appearance_preset_index()==AP_GRAPHITE);
+ assert(theme_resolved==1&&appearance_preset_index()==AP_CLIO_ORANGE);
 }
 static void demo_message(void){
  struct MsgStatus m={0};m.stamp=m.event=hud_now_ms();m.ready=1;
@@ -2683,7 +2698,7 @@ static void demo_message(void){
 }
 static void demo_phone_seed(void){
  gps.mph10=0;hw_bluetooth_enabled=1;pref.theme=THEME_NIGHT;pref.auto_solar=pref.auto_lights=0;
- ap_preset(&appearance,AP_GLACIER);apply_palette(1);
+ ap_preset(&appearance,AP_CLIO_ORANGE);apply_palette(1);
  pref.calls=pref.gps_hud=pref.right_pane=pref.top_swap=pref.bottom_swap=0;
  btui.connected=1;copystr(btui.device_addr,18,"02:00:00:00:00:01");
  voice_owner[0]=msg_peer[0]=book_peer[0]=0;messages_ready=0;directory_clear();
@@ -2967,7 +2982,8 @@ static void show_phone_connection(void){
  f=fopen(BT_DEVLIST_PATH,"w");assert(f);fputs("COUNT=1\nDEV=00:11:22:33:44:55|1|Example iPhone\n",f);fclose(f);
  bt_poll_status();assert(hud_connection.kind==HUD_CONNECTION);
 }
-static void boot_preview(unsigned elapsed){
+static void boot_preview_preset(int preset,unsigned elapsed){
+ ap_preset(&appearance,preset);apply_palette(gallery_night);render_background_dirty=1;
  spl_render(gallery_night);boot_image_save(fb);boot_fade_load();assert(boot_fade.image);
  gps.fix=0;gps.mph10=0;auto_zoom_level=-1;track_valid=1;trip.active=0;route_status=hud_observed_route=R_IDLE;
  route_n=0;memzero(&roadctx,sizeof(roadctx));
@@ -2975,6 +2991,7 @@ static void boot_preview(unsigned elapsed){
  btui.connected=btui.playing=0;bt_control_mode=0;memzero(&af,sizeof(af));
  hud_reset_animations();draw();hud_capture_ms+=elapsed;
 }
+static void boot_preview(unsigned elapsed){boot_preview_preset(AP_FACTORY,elapsed);}
 static void gallery_reset(int night){
  ni_notice_pending=0;ni_pref_schema=NI_PREF_SCHEMA;ni_notice_still=ni_notice_deferred=ni_notice_presented=ni_notice_startup_arm=0;ni_notice_seen=0;
  display_brightness[0]=display_brightness[1]=50;display_contrast[0]=display_contrast[1]=0;
