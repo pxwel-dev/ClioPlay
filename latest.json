@@ -1,6 +1,6 @@
 {
   "format": "clioplay-latest-1",
-  "updated_at": "2026-12-24T16:34:04+00:00",
+  "updated_at": "2026-12-24T16:41:01+00:00",
   "edition": "Global",
   "version": "5.3.3",
   "payload": "Source package, current binaries, legacy bootstrap, fresh-install and software-update tools; no vendor firmware, navigation packs or companion website",
@@ -1482,7 +1482,7 @@
     "docs/v5-trial.md": "168c3df0066bdf3fb28f15f7cf21b3f124fc7dd0f71e0f6aa7b638c179fa06a1",
     "docs/source-status.md": "0ddde90266827bf00a7d47741ea07fd08d07f1cb645e2fef494bd271b2999b98",
     "docs/camera-support.md": "37df73504a7d572d45abf7e50027fd8856ef2f09d0dcfd63e62ea6dbafbecdeb",
-    "docs/repository-readme.md": "039234e8dd9127dd00be5d06360b69f54cf0e158c0fab368177bf8bf4884419c",
+    "docs/repository-readme.md": "b9079a597afe74c70cab21faa4a6a12828848d0d430cb5addab545edc62975da",
     "docs/changelog.md": "e731d945104725e1a16e27fc9d2fbd8df53bda21be11d4e01a683fbe4b4f6a48",
     "docs/personalisation.md": "45134bfc0613e054050edfc63fae065043d63e3774f379bbe0a36a9950aa10bd",
     "docs/updating.md": "eb16a9237cc77ce13af51ad95031089615ea147924fdfcff52bf251631e1b7f4",
@@ -1557,7 +1557,7 @@
     "Install.command": "956d9a139ec9b098a4cb4db24c974a228e0fd01cb4574e1fddc830279a7969d8",
     "Install.sh": "f4e416ca671b89bbbf2fd780b4f86045de56f3560ca5ce04528375969bb673a1",
     "LICENSE": "b04ac8d0e455fe1b4c2f8b0e42531cd7b67add31f3b06c05d58e600feda6f464",
-    "README.md": "9ad3f6408da5a81f4a443978d67cbd09a4cd097f697739f9fb456c041267954d",
+    "README.md": "481cbc501993eb9bd978ff3ea80b7131b29a0d87e6943b0984c1d58bc5c2921b",
     "SOURCE_STATUS.md": "0ddde90266827bf00a7d47741ea07fd08d07f1cb645e2fef494bd271b2999b98",
     "THIRD_PARTY_NOTICES.md": "10705ef7b2959e883a8f98784f26fc2fcac7605eea6e18bd9643dca3da294638",
     "WINDOWS.md": "f9560bb6a3c3bda01293b0321b598a1fbd5a5e6b4e7c3a5d47a09b1f7033260f",
@@ -2750,7 +2750,7 @@
     "src/docs/personalisation.md": "45134bfc0613e054050edfc63fae065043d63e3774f379bbe0a36a9950aa10bd",
     "src/docs/predictive-intelligence.md": "dc291aa860bba453a0fa2258715994ac8e289873537ae16c155c6788246f29cd",
     "src/docs/release-workflow.md": "8407db7fadc0ef47c1d56ab9abfe4c82adce3dcc52e1618843e41d2ac782b964",
-    "src/docs/repository-readme.md": "039234e8dd9127dd00be5d06360b69f54cf0e158c0fab368177bf8bf4884419c",
+    "src/docs/repository-readme.md": "b9079a597afe74c70cab21faa4a6a12828848d0d430cb5addab545edc62975da",
     "src/docs/scenic-iii-hardware.md": "b19f481817b7529d5124eadbd3c82caba3c6cbddb09da20a42fdc7b4bcc058ae",
     "src/docs/source-status.md": "0ddde90266827bf00a7d47741ea07fd08d07f1cb645e2fef494bd271b2999b98",
     "src/docs/updating.md": "eb16a9237cc77ce13af51ad95031089615ea147924fdfcff52bf251631e1b7f4",
@@ -3094,7 +3094,7 @@
     "src/tools/verify_splash.py": "b4070f1f9dde63797bdaeb8f250bfddcfad8880fc11b2fa7f28736e52e1a2a5a",
     "src/tools/verify_text_cache.py": "aa5cad2c209ae1e03e8cf28b60e4b2d5888a484b6a25475d2c2efd4d90b1f80a",
     "src/tools/verify_unicode.py": "ee9416a59d936efa7a266a46b79622d1950a198fe4f7afb8ef922430159fda52",
-    "SHA256SUMS": "3fbd40dae65fcaa47eea3915e6a95e837417fdfc6cd532469346c96f83b3947b"
+    "SHA256SUMS": "f2b916103c13c086ef66f257a87edf18886c561bf2775ecc0642487f4d2eeacc"
   },
   "checks": {
     "publication": {

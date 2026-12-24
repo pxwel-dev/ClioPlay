@@ -182,7 +182,7 @@ Send a destination from [ClioPlay Link](https://pxwel-dev.github.io/ClioPlay-Lin
   </tr>
   <tr>
     <td valign="top">The map follows your HUD theme by default. In <strong>Map colours</strong>, choose <strong>Original</strong> or customise ten colours for Day and Night, including <strong>Future route</strong> for later legs of a trip. <a href="src/docs/personalisation.md#map-colours">Customise your theme</a></td>
-    <td valign="top">At startup, each built-in theme sweeps its Renault-inspired instrument artwork before fading into the matching driving map (with a white canvas by day). Custom HUD palettes also theme the splash. <a href="src/docs/personalisation.md#startup-screen">Startup settings</a></td>
+    <td valign="top">At startup, each built-in theme sweeps its Renault-inspired instrument artwork before fading into the matching driving map. Custom HUD palettes also theme the splash. <a href="src/docs/personalisation.md#startup-screen">Startup settings</a></td>
   </tr>
 </table>
 
