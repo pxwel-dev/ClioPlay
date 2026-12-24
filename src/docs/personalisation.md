@@ -88,10 +88,10 @@ The early splash retains its original colours.
 | Appearance | Character |
 | --- | --- |
 | Factory default | Original ClioPlay interface |
-| Clio Orange | Warm glass by day and warm pearl text with amber-orange accents at night |
-| Megane Ivory | Ivory instruments, graphite and yellow tachometer marks |
-| Scenic Aqua | Pale blue glass and a cyan digital display |
-| Laguna Silver | Cool silver, indigo shadows and red needles |
+| Clio Orange | Warm copper-espresso glass, pearl text and fiery amber-orange accents |
+| Megane Ivory | Matte carbon surround, champagne-ivory text and Renault Sport yellow marks |
+| Scenic Aqua | Serene glacier-aqua glass, crisp white TFT text and luminous cyan accents |
+| Laguna Silver | Brushed silver, deep graphite glass and crimson needles |
 
 While parked, use **Left / Right** or **OK** on **Day** and **Night** independently.
 For example, choose **Megane Ivory** for Day and **Clio Orange** for Night.
@@ -100,7 +100,7 @@ Switch periods there to preview the other choice. Restoring **Auto** keeps both 
 
 **Match theme** follows each period, using a white map background by day and theme-matched roads and Night colours. **Original** and **Custom** map overrides
 remain in effect when changing a HUD preset. The startup artwork follows the HUD, using a matching white canvas in Day mode across all five built-in themes.
-All five themes keep the icon and name centred in both modes, with a white vehicle icon by day and a dark cutout at night. Factory default and Clio Orange sweep a full-length tapered red needle around a central Clio dial behind the centred lockup, Laguna Silver sweeps a full-length red needle around a double-bezel central dial, Megane Ivory lights a segmented ring and Scenic Aqua lights a wide half-dial.
+All five themes keep the resized icon and name centred together as one lockup in both modes, with a white vehicle icon by day and a dark cutout at night. Factory default and Clio Orange sweep a full-length tapered red needle from a central pivot cap across the dial face and lockup, Laguna Silver sweeps a red needle from a brushed-silver pivot cap inside a double-bezel dial, Megane Ivory lights a segmented ring and Scenic Aqua lights a wide half-dial.
 
 On cold starts with the updated SD launcher, the sweep runs once for up to 600 ms alongside startup. If the launcher needs the screen sooner, it finishes the sweep immediately and passes the final image to the usual 250 ms map fade. A slower startup holds the completed dial. This is a timed effect and does not measure loading progress or vehicle data. Fast wake and older launchers use the completed frame directly.
 Custom palettes keep the static themed backdrop.

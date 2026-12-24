@@ -119,7 +119,7 @@ static void spl_stroke(int side,int cx,int cy,int radius,int angle,int len,int w
 }
 /* General anti-aliased radial tick or tapered needle around (cx, cy).
  * angle_q4 is clockwise from 12 o'clock in quarter-degree units (360 = 90 deg). */
-static void spl_taper(int cx,int cy,int angle_q4,int r0,int r1,int w0_q10,int w1_q10,u16 ink){
+static void spl_taper_a(int cx,int cy,int angle_q4,int r0,int r1,int w0_q10,int w1_q10,u16 ink,int alpha){
  int dx=spl_sin_q4(angle_q4),dy=-spl_cos_q4(angle_q4);
  int pad=(w0_q10>w1_q10?w0_q10:w1_q10)>>10;pad+=2;
  int x0=(r0*dx)>>10,x1=(r1*dx)>>10,y0=(r0*dy)>>10,y1=(r1*dy)>>10;
@@ -139,8 +139,15 @@ static void spl_taper(int cx,int cy,int angle_q4,int r0,int r1,int w0_q10,int w1
   int edge=hw+512-perp;
   if(end<edge)edge=end;
   if(start<edge)edge=start;
-  if(edge>0)px(xx,yy,edge>=1024?ink:ap_mix(ink,fb[yy*W+xx],edge>>6));
+  if(edge>0){
+   int cov=edge>=1024?16:(edge>>6);
+   int a=alpha>=16?cov:((cov*alpha+8)>>4);
+   if(a)px(xx,yy,a>=16?ink:ap_mix(ink,fb[yy*W+xx],a));
+  }
  }
+}
+static void spl_taper(int cx,int cy,int angle_q4,int r0,int r1,int w0_q10,int w1_q10,u16 ink){
+ spl_taper_a(cx,cy,angle_q4,r0,r1,w0_q10,w1_q10,ink,16);
 }
 /* Instrument faces and bezels use integer coverage.
  * Every boundary has a one-pixel transition in squared-radius space. */
@@ -159,7 +166,8 @@ static void spl_pointer(int cy,int radius,int angle,int length,int w,u16 colour)
  int left=angle<0;
  spl_stroke(left,239,cy,radius,(left?-angle:angle)-30,length,w,colour);
 }
-enum {SPL_DIAL_CX=240,SPL_DIAL_CY=136,SPL_DIAL_R=114};
+enum {SPL_DIAL_CX=240,SPL_DIAL_CY=136,SPL_DIAL_R=114,SPL_WORD_FACE=5,SPL_LOCKUP_GAP=16};
+static int spl_has_needle(int id){return id<AP_CUSTOM&&id!=AP_MEGANE&&id!=AP_SCENIC;}
 static void spl_round_scale(int id,int night){
  int clio=id==AP_CLIO_ORANGE||id==AP_FACTORY;
  u16 metal=ap_mix(spl_ink,spl_base,clio?8:10);
@@ -187,21 +195,40 @@ static void spl_round_scale(int id,int night){
   spl_taper(SPL_DIAL_CX,SPL_DIAL_CY,deg*4,r_out-len,r_out,hw,hw,ink);
  }
 }
-static void spl_lockup(int id,int night,int cabin,int halo){
+static void spl_hub(int clio,int night){
+ u16 shadow=night?0:rgb(30,36,44);
+ int sh_a=night?9:5;
+ for(int j=-10;j<=10;j++)for(int i=-10;i<=10;i++){
+  int d=i*i+j*j;if(d>100)continue;
+  int cov=8+((81-d)*910)/1024;
+  if(cov<=0)continue;if(cov>16)cov=16;
+  int a=(cov*sh_a+8)>>4;
+  if(a)px(SPL_DIAL_CX+1+i,SPL_DIAL_CY+2+j,ap_mix(shadow,fb[(SPL_DIAL_CY+2+j)*W+SPL_DIAL_CX+1+i],a));
+ }
+ u16 rim=clio?ap_mix(spl_ink,spl_base,night?7:9):(night?rgb(198,206,216):rgb(148,158,170));
+ u16 cap=clio?(night?rgb(26,30,38):rgb(42,48,58)):(night?rgb(30,36,46):rgb(48,54,64));
+ u16 core=clio?(night?rgb(14,18,24):rgb(28,33,42)):(night?rgb(18,22,30):rgb(32,38,48));
+ int r_cap=clio?7:6,s_cap=clio?1170:1365;
+ int r_core=clio?4:3,s_core=clio?2048:2731;
+ for(int j=-9;j<=9;j++)for(int i=-9;i<=9;i++){
+  int d=i*i+j*j;if(d>81)continue;
+  u16 bg=fb[(SPL_DIAL_CY+j)*W+SPL_DIAL_CX+i];
+  u16 c=spl_disc(bg,rim,d,8,1024);
+  c=spl_disc(c,cap,d,r_cap,s_cap);
+  c=spl_disc(c,core,d,r_core,s_core);
+  px(SPL_DIAL_CX+i,SPL_DIAL_CY+j,c);
+ }
+}
+static void spl_lockup(int id,int night,int cabin){
  /* Align the visible wordmark, excluding the font's side bearings. */
  const char*title="ClioPlay",*p=title;int pen=0,left_ink=W,right_ink=0,top_ink=H,bottom_ink=0;
- while(*p){const struct CpGlyph*g=&cp_glyphs[6*98+cp_slot(cp_code(&p))];
+ while(*p){const struct CpGlyph*g=&cp_glyphs[SPL_WORD_FACE*98+cp_slot(cp_code(&p))];
   if(g->w&&g->h){if(pen+g->left<left_ink)left_ink=pen+g->left;if(pen+g->left+g->w>right_ink)right_ink=pen+g->left+g->w;if(g->top<top_ink)top_ink=g->top;if(g->top+g->h>bottom_ink)bottom_ink=g->top+g->h;}pen+=g->advance;}
- int group_y=(H-(SPL_ICON_SIZE+22+bottom_ink-top_ink))/2;
- int tx=(W-(right_ink-left_ink))/2-left_ink,ty=group_y+SPL_ICON_SIZE+22-top_ink;
+ int group_y=(H-(SPL_ICON_SIZE+SPL_LOCKUP_GAP+bottom_ink-top_ink))/2;
+ int tx=(W-(right_ink-left_ink))/2-left_ink,ty=group_y+SPL_ICON_SIZE+SPL_LOCKUP_GAP-top_ink;
  if(cabin)spl_tile((W-SPL_ICON_SIZE)/2,group_y,spl_signal(id),1,night);
  else spl_icon((W-SPL_ICON_SIZE)/2,group_y,night);
- /* Keep the wordmark crisp when the full-length needle sweeps behind it. */
- if(halo){
-  static const s16 off[8][2]={{-1,0},{1,0},{0,-1},{0,1},{-1,-1},{1,-1},{-1,1},{1,1}};
-  for(int k=0;k<8;k++)label(tx+off[k][0],ty+off[k][1],6,title,spl_base,0);
- }
- label(tx,ty,6,title,cabin?(night?rgb(235,239,244):rgb(20,26,34)):spl_ink,0);
+ label(tx,ty,SPL_WORD_FACE,title,cabin?(night?rgb(235,239,244):rgb(20,26,34)):spl_ink,0);
 }
 static void spl_scenic(int night,u16 lamp){
  /* The wide TFT becomes a single half-scale and two short shoulders. */
@@ -260,13 +287,18 @@ static void spl_indicator(int id,int night,int q){
   for(int a=-28;a<=finish;a+=2)
    spl_pointer(177,134,a,12,2,night?colour:rgb(0,155,183));
  }else{
-  /* Full-length tapered needle from the dial centre out to the tick ring,
-   * layered cleanly behind the centred logo and wordmark. */
+  /* Full-length tapered needle gliding over the dial-face logo and wordmark,
+   * anchored by a central instrument pivot cap. */
   int clio=id==AP_CLIO_ORANGE||id==AP_FACTORY;
   int angle_q4=-600+((1200*q+128)>>8);
   u16 needle=night?rgb(240,24,34):rgb(216,24,36);
-  spl_taper(SPL_DIAL_CX,SPL_DIAL_CY,angle_q4,0,clio?107:105,clio?3600:2800,clio?620:540,needle);
-  spl_lockup(id,night,1,1);
+  u16 shadow=night?0:rgb(30,36,44);
+  int sh_a=night?9:5;
+  int tip=clio?107:105;
+  int w0=clio?3200:2650,w1=clio?720:620;
+  spl_taper_a(SPL_DIAL_CX+1,SPL_DIAL_CY+2,angle_q4,0,tip+1,w0+1100,w1+900,shadow,sh_a);
+  spl_taper_a(SPL_DIAL_CX,SPL_DIAL_CY,angle_q4,0,tip,w0,w1,needle,16);
+  spl_hub(clio,night);
  }
 }
 static void spl_background(int night){
@@ -295,7 +327,7 @@ static void spl_background(int night){
   else if(id==AP_MEGANE)spl_megane(night);
   else spl_round_scale(id,night);
  }else for(int y=0;y<H;y++)for(int x=0;x<W;x++)fb[y*W+x]=boot_colour(boot_backdrop(x,y,night),x,y);
- spl_lockup(id,night,cabin,0);
+ spl_lockup(id,night,cabin);
  if(spl_sd_boot())centered(W/2,244,0,CLIOPLAY_VERSION,ap_mix(spl_ink,spl_base,10));
 }
 static void spl_render(int night){

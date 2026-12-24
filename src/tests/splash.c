@@ -14,7 +14,7 @@ static void icon_checks(int night){
  u16 background=ui_canvas(night);fill(0,0,W,H,background);spl_icon(204,70,night);int soft_outer=0,soft_arrow=0;
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   u16 c=fb[y*W+x];
-  if(x<204||x>=276||y<70||y>=142){assert(c==background);continue;}
+  if(x<204||x>=204+SPL_ICON_SIZE||y<70||y>=70+SPL_ICON_SIZE){assert(c==background);continue;}
   int xx=x-204,yy=y-70,i=yy*SPL_ICON_SIZE+xx;
   assert(c==fb[y*W+204+SPL_ICON_SIZE-1-xx]); // Symmetric tile and mark.
   if(spl_icon_outer[i]&&spl_icon_outer[i]<64&&c!=background)soft_outer++;
@@ -91,40 +91,48 @@ int main(int argc,char**argv){
    spl_render(m);
    if(a.enabled)assert(spl_accent==a.color[m][AP_ACCENT]&&spl_ink==a.color[m][AP_TEXT]&&(id<AP_CUSTOM&&!m?spl_base==0xffff:spl_base==a.color[m][AP_HUD]));
    if(id<AP_CUSTOM){
-    /* Check the entire opaque tile against its day rendering, white Day canvas,
-     * and the wordmark silhouette against a single reference for all themes. */
-    static u16 tile[72*72];
-    static u8 letters[40*160];
+    /* Check the dial-face lockup before the indicator overlays it: identical
+     * universal placement, Day white canvas, Day/Night tile parity and wordmark. */
+    static u16 tile[SPL_ICON_SIZE*SPL_ICON_SIZE];
+    static u8 letters[32*128];
+    const int ix=(W-SPL_ICON_SIZE)/2,iy=90;
+    spl_background(m);spl_cache(1);
     int count=0;
     if(!m)assert(spl_base==0xffff&&fb[0]==0xffff&&fb[W-1]==0xffff&&fb[(H-1)*W]==0xffff);
-    for(int y=0;y<72;y++)for(int x=0;x<72;x++){
-     int k=y*72+x;
+    for(int y=0;y<SPL_ICON_SIZE;y++)for(int x=0;x<SPL_ICON_SIZE;x++){
+     int k=y*SPL_ICON_SIZE+x;
      if(spl_icon_outer[k]!=64)continue;
-     u16 c=fb[(73+y)*W+204+x];
+     u16 c=fb[(iy+y)*W+ix+x];
      if(spl_icon_arrow[k]==64)assert(c==(m?rgb(5,14,24):0xffff));
      else if(!spl_icon_arrow[k]){if(!m)tile[k]=c;else assert(c==tile[k]);}
     }
-    for(int y=0;y<40;y++)for(int x=0;x<160;x++){
-     int k=y*160+x;
-     u16 c=fb[(160+y)*W+160+x];
+    for(int y=0;y<32;y++)for(int x=0;x<128;x++){
+     int k=y*128+x;
+     u16 c=fb[(154+y)*W+176+x];
      int ink=c==(m?rgb(235,239,244):rgb(20,26,34));
      count+=ink;
      if(id==AP_FACTORY&&!m)letters[k]=ink;else assert(letters[k]==ink);
     }
-    assert(count>400);
-   }
-   if(id<AP_CUSTOM){
-    unsigned end=check();
-    spl_background(m);spl_cache(1);
-    unsigned first=0,mid=0;
+    assert(count>300);
+    unsigned end=0,first=0,mid=0;
+    spl_render(m);end=check();
+    int needle_over_icon=0,needle_over_word=0;
     for(int ms=0;ms<=SPL_SWEEP_MS;ms+=SPL_STEP_MS){
      spl_cache(0);spl_indicator(id,m,spl_progress(ms));
      if(!ms)first=check();
      if(ms==280)mid=check();
-     for(int y=73;y<145;y++)for(int x=204;x<276;x++)
-      if(spl_icon_outer[(y-73)*72+(x-204)]==64)assert(fb[y*W+x]==spl_clean[y-SPL_Y][x-SPL_X]);
+     if(spl_has_needle(id)){
+      if(ms==280||ms==320)for(int y=0;y<SPL_ICON_SIZE;y++)for(int x=0;x<SPL_ICON_SIZE;x++)
+       if(spl_icon_outer[y*SPL_ICON_SIZE+x]==64&&fb[(iy+y)*W+ix+x]!=spl_clean[iy+y-SPL_Y][ix+x-SPL_X])needle_over_icon++;
+      if(ms==SPL_SWEEP_MS)for(int y=0;y<32;y++)for(int x=0;x<128;x++)
+       if(fb[(154+y)*W+176+x]!=spl_clean[154+y-SPL_Y][176+x-SPL_X])needle_over_word++;
+     }else{
+      for(int y=0;y<SPL_ICON_SIZE;y++)for(int x=0;x<SPL_ICON_SIZE;x++)
+       if(spl_icon_outer[y*SPL_ICON_SIZE+x]==64)assert(fb[(iy+y)*W+ix+x]==spl_clean[iy+y-SPL_Y][ix+x-SPL_X]);
+     }
     }
     assert(check()==end&&first!=mid&&mid!=end&&first!=end);
+    if(spl_has_needle(id))assert(needle_over_icon>40&&needle_over_word>40);
    }
    if(id<AP_CUSTOM){char name[48];snprintf(name,sizeof(name),"boot-%d-%d",id,m);snapshot(argv[1],name);}
    if(id==AP_CUSTOM)snapshot(argv[1],m?"custom-night":"custom-day");

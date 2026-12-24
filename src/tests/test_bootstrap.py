@@ -89,7 +89,7 @@ exit 1
             script = script.replace('/tmp/clioplay-sweep', '"$SD/clioplay-sweep"')
             subprocess.run(['cc', '-O1', '-DHOST_TEST', f'-DCLIO_HOST_ROOT="{tmp}/"',
                             ROOT/'clio843/src/cliospl.c', '-o', card/'cliospl'], check=True)
-            (card/'prefs.ini').write_text('theme=1\nappearance=010178563412BDFFDEFF8118E549AEFD6018C0A92081EBA3200861107BFF73C50149BCFF25FCA3FBA68A\n')
+            (card/'prefs.ini').write_text('theme=1\nappearance=010178563412BDFFDEFF8118E55111FE601880A92091EBAB40086110BDFF72C52151DEFFE4FB62FBC59A\n')
             device = work/'splash.fb'
             device.touch()
             subprocess.run([card/'cliospl'], check=True, cwd=work)

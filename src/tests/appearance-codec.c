@@ -54,6 +54,18 @@ int main(void){struct Appearance p,q,r;ap_reset(&p);assert(ap_valid(&p));
   assert(ap_reset_retired(&r)==0);
  }
  for(int i=0;i<AP_CUSTOM;i++){ap_preset(&r,i);assert(ap_reset_retired(&r)==0&&ap_match_preset(&r)==i);}
+ /* Saved v5.3.3 built-in cabin palettes upgrade cleanly to their refreshed v5.3.4 counterparts. */
+ static const char*const v533_hex[]={
+  "010178563412BDFFDEFF8118E549AEFD6018C0A92081EBA3200861107BFF73C50149BCFF25FCA3FBA68A",
+  "010178563412BDF7FEFFC218064266FE6108E0592031EA8B400881107AFFD3C5804196FF66FEE3FD868B",
+  "010178563412DFE7FFF7E4002922FC6EE4004A028801313C410062009FB71A76E901FFDFBE36FF46D213",
+  "0101785634129FEFDFFFC5100B327EC6C51085806470B36B420083085FE79BA5AB29DFF72FFB8FFB335B"
+ };
+ for(int i=0;i<AP_CUSTOM-1;i++){
+  assert(ap_from_hex(&r,v533_hex[i]));
+  assert(ap_reset_retired(&r)==1&&r.enabled&&r.revision==0x12345678u&&ap_match_preset(&r)==i+1);
+  assert(ap_reset_retired(&r)==0);
+ }
  ap_preset(&r,AP_CLIO_ORANGE);r.color[1][AP_ACCENT]^=1;assert(ap_valid(&r)&&ap_reset_retired(&r)==0&&ap_mode_id(&r,1)==AP_CUSTOM);
  /* Already deployed factory bytes still load. */
  assert(ap_from_hex(&r,"010178563412FFFFFFFFA30867195CAEA3088B096880906383088308FFFF5EE7CA19FFFFFF8EDAFCD77C"));

@@ -1,4 +1,10 @@
-# ClioPlay 5.3.3 — vehicle verification checklist
+# ClioPlay 5.3.4 — vehicle verification checklist
+
+## Checks for v5.3.4
+
+- Cold start across Factory default, Clio Orange, Megane Ivory, Scenic Aqua and Laguna Silver in both Day and Night modes. Verify the resized centred lockup matches across all five instruments and that the red needle and pivot cap glide smoothly over the icon and wordmark on the three needle dials.
+- Sync Driving Insights to ClioPlay Link after a few drives and check that each road type displays its applied ETA pace with proportional bars, and expands to show the uncapped recorded pace, applied ETA adjustment and `(at limit)` indicator where applicable.
+- Confirm existing learned driving history loads cleanly after upgrading without resetting prior drives.
 
 ## Checks for v5.3.3
 

@@ -4,6 +4,7 @@ import struct, zlib
 R=1<<20
 Q=1<<16
 N=33
+OBS_RATIO_CAP=4
 
 def nearest(n,d):return (n+d//2)//d
 
@@ -21,14 +22,22 @@ class FixedA6:
                 total=o.moving_ms+o.slow_ms+o.stopped_ms
                 if o.unknown_ms or not 0<total<=3600000 or not 0<o.covered_u<=o.total_u:continue
                 low=o.stopped_ms+(o.slow_ms if self.kind==1 else 0)
-                row=(nearest(o.actual_ds*(total-low)*R,total*o.base_ds),Q if low else 0,nearest(o.actual_ds*low*Q,total))
-            else:row=(nearest(o.actual_ds*R,o.base_ds),0,0)
+                row=(nearest(o.actual_ds*(total-low)*R,total*o.base_ds),Q if low else 0,nearest(o.actual_ds*low*Q,total),1)
+            else:
+                actual=min(o.actual_ds,o.base_ds*OBS_RATIO_CAP)
+                row=(actual*R,0,0,o.base_ds)
             for k in keys(o.cls,o.base_ds):
                 if len(groups[k])<200:groups[k].append(row)
         for k,rows in enumerate(groups):
             if rows:
                 *old,count=self.nodes[k];w=min(count,32)
-                self.nodes[k]=(*[nearest(v*w+nearest(sum(x[i] for x in rows),len(rows)),w+1) for i,v in enumerate(old)],min(count+1,2**32-1))
+                denom=sum(x[3] for x in rows) if not self.kind else len(rows)
+                self.nodes[k]=(
+                    nearest(old[0]*w+nearest(sum(x[0] for x in rows),denom),w+1),
+                    nearest(old[1]*w+nearest(sum(x[1] for x in rows),len(rows)),w+1),
+                    nearest(old[2]*w+nearest(sum(x[2] for x in rows),len(rows)),w+1),
+                    min(count+1,2**32-1),
+                )
     def predict(self,cls,base):
         v=(R,0,0)
         for k,p in zip(keys(cls,base),(8,8,4)):

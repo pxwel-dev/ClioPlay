@@ -9,6 +9,7 @@
 #define A6_RATIO_ONE 1048576u
 #define A6_EVENT_ONE 65536u
 #define A6_RATIO_MAX (1800u*A6_RATIO_ONE)
+#define A6_OBS_RATIO_CAP 4u
 #define A6_DELAY_MAX (36000u*A6_EVENT_ONE)
 #define A6_BYTES (44u+16u*A6_NODES+4u)
 /* Semantic identity, NOT map identity: own CPR2 v5 builder, 8 road classes,
@@ -18,7 +19,7 @@
 static const uint8_t a6_compat[32]="CPR2-v5/A6-total/ds/8cls/r1";
 enum A6Kind { A6_TOTAL=0, A6_LOW=1, A6_STOP=2 };
 struct A6Moment { uint32_t ratio,event,delay,count; };
-struct A6Stage { uint64_t ratio,event,delay; uint32_t count; };
+struct A6Stage { uint64_t ratio,event,delay,weight; uint32_t count; };
 struct A6Model { uint8_t graph[32]; uint32_t kind; struct A6Moment nodes[A6_NODES]; };
 struct A6Journey { uint8_t graph[32]; uint32_t kind,active; struct A6Stage nodes[A6_NODES]; };
 struct A6Observation { uint32_t cls,base,actual,covered,total,moving,slow,stop,unknown; };
@@ -33,30 +34,35 @@ static inline int a6_init(struct A6Model*m,const uint8_t*g,uint32_t kind){
  for(unsigned i=0;i<A6_NODES;i++)m->nodes[i]=(struct A6Moment){0,0,0,0};
  return 1;
 }
-static inline void a6_abort(struct A6Journey*j){j->active=0;for(unsigned i=0;i<A6_NODES;i++)j->nodes[i]=(struct A6Stage){0,0,0,0};}
+static inline void a6_abort(struct A6Journey*j){j->active=0;for(unsigned i=0;i<A6_NODES;i++)j->nodes[i]=(struct A6Stage){0,0,0,0,0};}
 static inline void a6_begin(const struct A6Model*m,struct A6Journey*j){a6_abort(j);for(unsigned i=0;i<32;i++)j->graph[i]=m->graph[i];j->kind=m->kind;j->active=1;}
 static inline int a6_session_valid(const struct A6Model*m,const struct A6Journey*j,const uint8_t*g){return j->active&&j->kind==m->kind&&a6_graph_equal(j->graph,m->graph)&&a6_graph_equal(m->graph,g);}
 static inline void a6_keys(uint32_t cls,uint32_t base,unsigned*k){k[0]=0;k[1]=1+cls;k[2]=9+3*cls+(base<50?0:base<150?1:2);}
 static inline int a6_stage(const struct A6Model*m,struct A6Journey*j,const uint8_t*g,const struct A6Observation*o){
  if(!a6_session_valid(m,j,g)||o->cls>=8||o->base<20||o->base>36000||o->actual<10||o->actual>36000)return 0;
- uint32_t r,e=0,d=0;
- if(m->kind==A6_TOTAL)r=(uint32_t)a6_round((uint64_t)o->actual*A6_RATIO_ONE,o->base);
- else {
+ uint64_t r=0,wt=1;uint32_t e=0,d=0;
+ if(m->kind==A6_TOTAL){
+  /* Duration-weighted within-journey aggregation (sum(actual)/sum(base))
+   * with 4x single-arc Winsorization so one short stopped segment cannot
+   * hijack a class or journey ratio. */
+  uint32_t cap=o->base*A6_OBS_RATIO_CAP,actual=o->actual>cap?cap:o->actual;
+  r=(uint64_t)actual*A6_RATIO_ONE;wt=o->base;
+ }else {
   uint64_t duration=(uint64_t)o->moving+o->slow+o->stop;
   if(o->unknown||!duration||!o->covered||o->covered>o->total)return 0;
   uint64_t low=(uint64_t)o->stop+(m->kind==A6_LOW?o->slow:0u);
   /* Bound intermediate products even for malformed uint32 durations. Accepted
    * observations are <=3600 s; reject implausible wider input, not saturate. */
   if(duration>3600000u)return 0;
-  r=(uint32_t)a6_round((uint64_t)o->actual*(duration-low)*A6_RATIO_ONE,duration*o->base);
+  r=a6_round((uint64_t)o->actual*(duration-low)*A6_RATIO_ONE,duration*o->base);
   d=(uint32_t)a6_round((uint64_t)o->actual*low*A6_EVENT_ONE,duration);
   e=low?A6_EVENT_ONE:0;
  }
  unsigned k[3];a6_keys(o->cls,o->base,k);
- for(unsigned i=0;i<3;i++){struct A6Stage*s=&j->nodes[k[i]];if(s->count<200){s->ratio+=r;s->event+=e;s->delay+=d;s->count++;}}
+ for(unsigned i=0;i<3;i++){struct A6Stage*s=&j->nodes[k[i]];if(s->count<200){s->ratio+=r;s->event+=e;s->delay+=d;s->weight+=wt;s->count++;}}
  return 1;
 }
-static inline uint32_t a6_merge(uint32_t old,uint64_t sum,uint32_t samples,uint32_t n){return (uint32_t)a6_round((uint64_t)old*n+a6_round(sum,samples),n+1);}
+static inline uint32_t a6_merge(uint32_t old,uint64_t sum,uint64_t denom,uint32_t n){return (uint32_t)a6_round((uint64_t)old*n+a6_round(sum,denom),n+1);}
 /* Call only after an eligible completed journey; abort on any invalidation. */
 static inline int a6_commit(struct A6Model*m,struct A6Journey*j,const uint8_t*g){
  if(!a6_session_valid(m,j,g)){a6_abort(j);return 0;}
@@ -64,7 +70,8 @@ static inline int a6_commit(struct A6Model*m,struct A6Journey*j,const uint8_t*g)
   struct A6Stage*s=&j->nodes[i];struct A6Moment*n=&m->nodes[i];
   if(!s->count)continue;
   uint32_t w=a6_min(n->count,32);
-  n->ratio=a6_merge(n->ratio,s->ratio,s->count,w);n->event=a6_merge(n->event,s->event,s->count,w);n->delay=a6_merge(n->delay,s->delay,s->count,w);
+  uint64_t denom=m->kind==A6_TOTAL?s->weight:(uint64_t)s->count;
+  n->ratio=a6_merge(n->ratio,s->ratio,denom,w);n->event=a6_merge(n->event,s->event,s->count,w);n->delay=a6_merge(n->delay,s->delay,s->count,w);
   if(n->count<UINT32_MAX)n->count++;
  }
  a6_abort(j);return 1;

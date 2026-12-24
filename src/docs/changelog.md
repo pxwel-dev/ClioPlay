@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 5.3.4 - Dial-face startup lockup, refined cabin themes and balanced pace learning
+
+- Place the ClioPlay icon and wordmark behind the sweeping needle on Factory default, Clio Orange and Laguna Silver startup dials, adding a central pivot cap and subtle needle shadow so the branding sits as part of the instrument face.
+- Resize and centre the icon (`52 px`) and wordmark (`24 px`) as one unified lockup across all five built-in themes (including Megane Ivory and Scenic Aqua) and custom palettes.
+- Refine all four Renault cabin UI and map palettes for clearer visual separation and OEM fidelity (upgrading saved v5.3.3 selections automatically): **Clio Orange** (warm copper-espresso glass and fiery tangerine-orange), **Megane Ivory** (neutral matte carbon, champagne-ivory and bright Renault Sport yellow), **Scenic Aqua** (crisp glacier-white TFT text with luminous cyan and cohesive oceanic map colours) and **Laguna Silver** (brushed satin silver, obsidian-graphite glass, pure white LEDs and crimson needle highlights).
+- Weight within-journey road-pace observations by nominal segment duration (`sum(actual) / sum(base)`) with a `4×` single-arc outlier cap so one short stopped junction or car-park segment no longer skews an entire road class, while keeping existing learning history and the `2×` ETA ceiling intact.
+- Companion ClioPlay Link update shows the applied ETA pace on each road type, scales pace bars cleanly across slower speeds, and reveals the uncapped recorded pace alongside any `2×` limit status when expanded.
+
 ## Version 5.3.3 - Cabin themes
 
 - Select Day and Night themes independently in Personalisation, keeping Factory default alongside four Renault cabin themes: Clio Orange, Megane Ivory, Scenic Aqua and Laguna Silver.
