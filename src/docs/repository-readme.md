@@ -4,7 +4,7 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="src/docs/demo/README.md">Gallery</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## ClioPlay @@VERSION@@
+## ClioPlay 6 · Dashboard and Full Map
 
 <p align="center">
   <img src="src/docs/demo/Motion.gif" width="480" alt="Following a route through Manchester, expanding the map, comparing three routes in Trips and returning to the dashboard">
@@ -12,7 +12,7 @@
 
 Press **BACK** to expand the map, **MAP** to review your trip and **MENU** to change settings. ClioPlay calculates routes on the Carminat using OpenStreetMap data on your SD card. Leave the phone at home or connect it for music, calls and weather.
 
-[Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
+[What’s new in v6.0.0](CHANGELOG.md#version-600---dashboard-full-map-and-clioplay-link) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
 
 ## Navigation
 
@@ -76,6 +76,8 @@ Choose independent Day and Night presets under **Settings → Display**. Watch t
 <tr><td><img src="src/docs/demo/Pairing.gif" width="100%" alt="Bluetooth pairing and the QR code that opens Link"></td><td><img src="src/docs/demo/trip-summary.gif" width="100%" alt="Trip distance, driving time and speed beside the QR transfer and sync confirmation"></td></tr>
 </table>
 
+*v@@VERSION@@ fixes a jump in the pairing animation. The QR code stays in the Bluetooth menu as the phone connects.*
+
 [Tour the phone app](https://github.com/pxwel-dev/ClioPlay-Link/blob/main/demo/clioplay-link-tour.gif) · [Sync from Car](src/docs/demo/Sync.gif) · [Bluetooth update walkthrough](src/docs/demo/bluetooth-update.gif)
 
 *The recordings use the native 480 × 272 display renderer with a simulated drive, phone, weather and radio. Bluetooth features depend on [compatible hardware](#compatibility).*
@@ -86,7 +88,7 @@ Choose independent Day and Night presets under **Settings → Display**. Watch t
 
 ## Update from your phone
 
-Standard **v5.0.2 through v5.3.4** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
+Standard **v5.0.2 through v6.0.0** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
 
 Use the desktop software-only updater for earlier cards or the no-antialiasing build. [Update walkthrough, full download and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
 

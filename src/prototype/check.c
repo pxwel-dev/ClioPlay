@@ -528,8 +528,17 @@ int main(void){
  assert(sheet_page==P_SET_HISTORY);menu_close(hud_now_ms());frames(10);
  menu_open(P_GUIDANCE,2,hud_now_ms());snap("nav-guidance-settings");
  assert(sheet_page==P_GUIDANCE);menu_close(hud_now_ms());frames(10);
- motion=fopen("pairing.rgb565","wb");frames(6);menu_open(P_PHONE,0,hud_now_ms());frames(12);key(K_ENTER);snap("pair");
- assert(sheet_page==P_PAIR&&!menu_pair_connected&&dash_motion.side==-DASH_MENU_W);
+ motion=fopen("pairing.rgb565","wb");frames(6);menu_open(P_PHONE,0,hud_now_ms());frames(12);
+ struct HudBox phone_box=dash_qr_box(256);
+ int phone_cx=drive_cx;
+ demo_key(K_ENTER);
+ for(int i=0;i<16;i++){
+  frames(1);
+  assert(sheet_page==P_PAIR&&!menu_pair_connected&&dash_motion.side==-DASH_BALANCED);
+  assert(drive_cx==phone_cx&&hud_box_eq(dash_qr_box(256),phone_box));
+  assert(hud_box_eq(dash_presented_clock,dash_clock_box()));
+ }
+ capture("pair");
  key(306);frames(12);key(306);snap("connected");assert(menu_pair_connected);
  key(K_ENTER);menu_close(hud_now_ms());frames(12);key(K_ENTER);frames(10);fclose(motion);motion=0;
  editor(P_NAME,"keyboard");

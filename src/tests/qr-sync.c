@@ -381,6 +381,30 @@ int main(void){
  assert(!saw_04);
  qr_pill_dismiss();
 
+ /* Opening either Bluetooth QR from the menu must not resize the clock,
+  * move the driving camera, or widen the column on either map side. */
+ for(int side=0;side<2;side++)for(int wide=0;wide<2;wide++){
+  pref.map_right=side;pref.wide_map=wide;
+  u32 tick=hud_now_ms();
+  menu_open(P_PHONE,0,tick);
+  dash_sample_camera(tick,1);
+  struct HudBox menu=dash_qr_box(256);
+  assert(menu.w==DASH_BALANCED-2*DASH_MARGIN);
+  int cx=drive_cx;
+  int pages[]={P_PAIR,P_PHONE_ACTIONS};
+  for(int i=0;i<2;i++){
+   menu_push(pages[i],0,++tick);
+   for(int t=0;t<=320;t+=40){
+    dash_sample_camera(tick+t,0);
+    assert(drive_cx==cx&&hud_box_eq(menu,dash_qr_box(256)));
+    assert(hud_box_eq(menu,dash_body_pose(DASH_BALANCED,side,0)));
+   }
+   tick+=350;menu_back(tick);
+   assert(sheet_page==P_PHONE&&hud_box_eq(menu,dash_qr_box(256)));
+  }
+  menu_close(tick+350);
+ }
+ pref.map_right=pref.wide_map=0;
  /* 7. Verify P_PAIR stay-open on BT connect + auto-close on ClioPlay Link Ping! */
  u32 now = hud_now_ms();
  btui.connected = 0;
@@ -416,7 +440,7 @@ int main(void){
  menu_sync(now + 500u);
  assert(sheet_page == P_PHONE);
 
- /* 8. Verify P_PHONE_ACTIONS connected shows expanded QR card. */
+ /* 8. Verify P_PHONE_ACTIONS connected uses the docked QR card. */
  copystr(phone_addr, sizeof(phone_addr), btdev[0].addr);
  menu_push(P_PHONE_ACTIONS, 0, now + 600u);
  assert(dash_page(P_PHONE_ACTIONS));struct HudBox ab = dash_qr_box(256);

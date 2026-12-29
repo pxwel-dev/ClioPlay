@@ -1,5 +1,10 @@
 # ClioPlay vehicle verification checklist
 
+## Version 6.0.1
+
+- On both map sides, open Bluetooth → Pair new phone in Balanced and Wide. Check that opening the code leaves the menu, clock and map in place. Pair, scan and dismiss with Done or Back. Repeat from Full Map.
+- Update a backed-up v6.0.0 installation over Bluetooth and check the running version after a cold start.
+
 ## Version 6.0.0
 
 - Start with an existing 5.3.4 card backup. Check settings, favourites, history and navigation data after a software-only update. Confirm Dashboard appears just below Display.

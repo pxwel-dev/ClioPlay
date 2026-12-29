@@ -143,14 +143,10 @@ static void dash_time(char*b,unsigned size,u32 sec){
 
 enum { DASH_BALANCED=224,DASH_WIDE=194,DASH_MENU_W=254,DASH_FULL_WEATHER=152,DASH_FULL_JOURNEY=166,DASH_FULL_H=32,DASH_FULL_JOURNEY_H=22 };
 static int dash_column_width(void){return pref.wide_map?DASH_WIDE:DASH_BALANCED;}
-static int dash_wide_panel(void){
- return modal!=MOD_NONE||
-  sheet_page==P_PAIR||sheet_page==P_PHONE_ACTIONS;
-}
 static int dash_menu_docked(void){return sheet_page&&dash_page(sheet_page);}
 static int dash_panel_width(void){
  if(ts_active||qr_pill_presenting())return DASH_BALANCED;
- if(dash_wide_panel())return DASH_MENU_W;
+ if(modal!=MOD_NONE)return DASH_MENU_W;
  if(sheet_page)return DASH_BALANCED;
  return dash_column_width();
 }
@@ -343,19 +339,20 @@ static void dash_pair_panel(struct HudBox b){
  int linked=pair?menu_pair_connected:btdev[idx].connected;
  const char*name=pair?(linked?btui.device:bt_status_text()):bt_display_name(idx);
  int x=b.x+9,w=b.w-18,cx=b.x+b.w/2;
+ int bottom=b.y+b.h-6-29;
  if(pair&&linked){
   char title[193]="";copystr(title,sizeof(title),ui_tr("Connected"));
   if(*name){appendstr(title,sizeof(title)," · ");appendstr(title,sizeof(title),name);}
   call_text(x,b.y+1,w,28,1,title,C_WHITE);
  }else{
   call_text(x,b.y+2,w,25,3,pair?ui_tr("Pair new phone"):name,C_WHITE);
-  if(pair)call_text(x,b.y+27,w,17,1,name,dash_accent());
+  /* Reserve the Done row for status so connecting cannot move the code. */
+  if(pair)call_text(x,bottom,w,29,1,name,dash_accent());
  }
  int code=pair||linked;
  int buttons=pair?linked:2;
- int bottom=b.y+b.h-6-(buttons?29:0);
  if(code){
-  int top=b.y+(pair&&!linked?44:29);
+  int top=b.y+29;
   int h=bottom-top-16;
   if(qr_connect_ensure())qr_draw_matrix(&qr_connect_mat,cx,top+h/2,h,hud_ink_alpha);
   call_text(x,bottom-16,w,16,0,ui_tr("Scan for ClioPlay Link"),C_MUTED);
@@ -552,17 +549,20 @@ static void dash_settings_rows(struct HudBox b,u32 now){
 }
 
 static void dash_settings(struct HudBox b,u32 now){
- if(sheet_page==P_PAIR||sheet_page==P_PHONE_ACTIONS){
-  b=dash_qr_box(256);
- }
+ /* Keep pairing on the live menu glass, even during a rapid page change. */
  dash_glass(b,0);
  int ox=clip_x,orr=clip_right,oa=hud_ink_alpha;
  if(clip_x<b.x+4)clip_x=b.x+4;
  if(clip_right>b.x+b.w-4)clip_right=b.x+b.w-4;
  if(sheet_old_page!=sheet_page&&pref.dash_motion!=2){
   int q=frame_ease(now-menu_at,pref.dash_motion?100:190);
-  b.x+=hud_lerp(pref.map_right?-14:14,0,q);
-  hud_ink_alpha=6+q*10/256;
+  if(sheet_page==P_PAIR||sheet_page==P_PHONE_ACTIONS){
+   /* Fade in place like Sync to phone. Never translate the matrix. */
+   hud_ink_alpha=(q*16+128)>>8;
+  }else{
+   b.x+=hud_lerp(pref.map_right?-14:14,0,q);
+   hud_ink_alpha=6+q*10/256;
+  }
  }
  dash_settings_rows(b,now);
  clip_x=ox;clip_right=orr;hud_ink_alpha=oa;

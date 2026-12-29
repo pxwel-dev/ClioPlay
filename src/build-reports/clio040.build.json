@@ -2,29 +2,29 @@
   "machine": "ARM7TDMI / ARMv4T",
   "abi": "ELF32 EABI5 soft-float; Linux OABI syscalls",
   "entry": "0xcdfdc",
-  "bytes": 2089224,
-  "sha256": "00ab3a3a6da11a681df16b53bc0661f723292f1e8c1aad48ec45c5a7c230ea9b",
+  "bytes": 2089088,
+  "sha256": "6dd86985acc145017e9d7c89e4792dbb36065e9b9bfe582e8a2bdf03b1a23c0f",
   "sections": {
     ".text": {
       "address": "0xcdd7c",
-      "bytes": 1107856
+      "bytes": 1107764
     },
     ".rodata": {
       "address": "0x10108",
       "bytes": 711794
     },
     ".data": {
-      "address": "0x1ec510",
+      "address": "0x1ec4b0",
       "bytes": 1800
     },
     ".bss": {
-      "address": "0x1ecc40",
+      "address": "0x1ecbc0",
       "bytes": 13480000
     }
   },
-  "version": "6.0.0",
+  "version": "6.0.1",
   "source": "clio843/src/clio040.c",
-  "source_tree_sha256": "90328c492d35c49c9d5aea148772e13a09bb29a22eb756e2087672d4844bcf79",
+  "source_tree_sha256": "e290e4d4bd1368bbf8b90de22e0d319509f510111bc41c2f4de85d5aa5360679",
   "inputs": {
     "clio843/src/a6_estimator.h": "8e7426f1a11371665cb698d712f0c39d1fc198caf9395f61b0e7ace067f261ec",
     "clio843/src/a6_revoke.h": "031d4b4ade4360208ea6c379c0b45c24e77ec1c4363d62d62b13ee55f9ac2994",
@@ -57,7 +57,7 @@
     "clio843/src/cliospl.c": "a3d3628369c86b3001d0eba9431a9ab1a51f91fa5deb0dce23b53bbce382b4e8",
     "clio843/src/coordinates.h": "5c8b9a7295dfb3018cf890eab88ea2c745e9e219bbc8f9e5bbf4b1037d4a8560",
     "clio843/src/cswd.c": "707aa0a1fdcd8048d2fa252a14ce32176fae347d512e11869f2905a69380530c",
-    "clio843/src/dashboard.h": "edefd6080dd89a9715468e5eb1f24af0b5245438d754ac8828f9c38babfaa070",
+    "clio843/src/dashboard.h": "eac17fb18f47e99476fed4b2fdb9a99478d6d8172f33d991ffd9d2461a7c7fa2",
     "clio843/src/dashboard_controls.h": "90564dc62d6c13f72742789bbeed4a49aefcc539b863d7b8887f2769cd67dbc5",
     "clio843/src/dashboard_corner.h": "2b8896b9c4796af10841ec5b4f495b07b050638c2b8f0a86edca9ee2a9a793a0",
     "clio843/src/dashboard_deck.h": "36887c0add0942719c3af15c1fe00a3320e390a828f4be32b46f0e74a790aa10",
@@ -152,7 +152,7 @@
     "clio843/src/qr_encode.h": "1c82e77743832570314ba0efa3de6b955a8b7d357078c35b1035330f20cfcd4a",
     "clio843/src/qr_sync.h": "62c663c684e412eb096d1202c6ae0c61437aabc040ba21275765649395167911",
     "clio843/src/rca.h": "2452c7a297d86a195d4774a39d02bb40ebb1c4b57e4d54bd5ec46cf138b9b69e",
-    "clio843/src/release_version.h": "4ba58d7bcca8d26c0c1f389d1d1c8bfc114cd320ca26e9f68ce712af54ad66f5",
+    "clio843/src/release_version.h": "d33969eb89ddf77fa0a874eb069049092b6012a56f38955d026cecdc7054d258",
     "clio843/src/road_guidance.h": "b6adec1d99cba938505dafae0e19ab3bfa664ec9e6532438cd67d35450f33a6c",
     "clio843/src/road_layout.h": "a80fe8f1a22c65331ef0b2ded1473b080145a938f7cabbd655ce0f5f1c016935",
     "clio843/src/route_prediction.h": "3650632472e9edeee854dce7413f40caca84a2f765c5be0380bc6c0c7f74b23f",
@@ -175,7 +175,7 @@
     "clio843/src/unicode_support.c": "43a20e8dde712fbdb5e087062ad68d3ae5aec704c1ab864dec9c57a99fd54b77",
     "clio843/src/update/LICENCE.md": "5f8360e4c06ddcc584bdb4b210c6af824c4bb301e6a9a521869b6d90795ca4b3",
     "clio843/src/update/install.h": "4c25ac49e6e07612e76c9733b84ae911d2fbd26932d6253d7b042aac5b270c1f",
-    "clio843/src/update/launcher_payload.inc": "55d13b920f6965f80144e101374b2b85d4f673781a4a5211681ab2b832cbbd77",
+    "clio843/src/update/launcher_payload.inc": "4ea7bdfe2272b81cf708bcd3d5ed2d88f7524828e982f2860c998de37408f1b3",
     "clio843/src/update/monocypher-ed25519.c": "7c9b16056cbd27521919e8a6f56a228808b9e718afc42e3d33f28c08e5abdee2",
     "clio843/src/update/monocypher-ed25519.h": "bd546edcd468d64e28caa3dbf4b1d6bfad7435c0ce994723fd81aae26405121b",
     "clio843/src/update/monocypher.c": "afe2b098c8569577a84488e0b98d276d1fba6506adea68bb9241a52111734c59",
@@ -186,7 +186,7 @@
     "clio843/src/update/receive.h": "b9152fbd78f27c5b2029c08ea405baec3de9f65b5c3fc14cce25179606069cf2",
     "clio843/src/update/request.h": "330623514b200fdc5b0aa2c44783b830370cd22cdc74b738fcc164b987e4c5d9",
     "clio843/src/update/screen.h": "13a46e49cc594ba4be50823ffcd2c2be3b6818b96c718a4be9607090c1487c42",
-    "clio843/src/update/splash_payload.inc": "74d1fbb50dce30720772cf6b38f11728d37bae104e476f0a10824b43fc705dec",
+    "clio843/src/update/splash_payload.inc": "2ab034a7c020a6e221fd168569eebf1f53ba05c9e4feab15be28edfd1a352d33",
     "clio843/src/update/subband.h": "b50b2073fa9949954e831dd2828963e66ef0e2e0aa06a89ca9986f795f9a44e0",
     "clio843/src/update/subband_filters.h": "4bdcc83d3a5d5a794be0d5ccaa54fdfa30b0964aa59d298d8f8ea010f59ed891",
     "clio843/src/update/verify.h": "a4afa756e4459d93a37818ac0d029195c8e0ec0ac2766958deb219024b45a985",
@@ -1157,8 +1157,8 @@
     "clio843/src/weather_icons.h": "67e16b39477e2e2c2271efe95806d6d12bd7b7f0d2085b866a8db45ec70f1bf8",
     "clio843/src/workspace.h": "49dce1c4c502661042064ce56a864daeb3ad408061a3c166f73afe31d0682974",
     "tools/build_ui.py": "af625416546f8ab9805fd9893febcb2dc880fae875c03756518323f852da43f6",
-    "VERSION": "54ef76332b31df830699e9d4138396885ab72bae260a034a81ff02bf32d8e90a",
-    "card-template/ttn": "22a5e10227d1a74dd9e77f206ca28d32ab2c785047ffe5c3b33b176cbb839550",
+    "VERSION": "cf3701cb2416e87a99c0e77dbd0518fc4fc27e390f025c024e6ed1c389c928e0",
+    "card-template/ttn": "8fd0804021f734aaf927a481e6eff7f0764bdcacccef86540dd656a2a07a429b",
     "tools/release_version.py": "60af5fa9cfbd5fac724ae4f97d2b360517e37c365a966e5cbe789eb437e5871f",
     "tools/text_engine.py": "27a244e41899759de3ba647490d7e8d1971b2bf003a9ae608bbc3fb748910360",
     "tools/build_translations.py": "f0970483186937bbbc3b86f4bab877a2a6fe244830e99ee9ac82c2f58858e6f0",

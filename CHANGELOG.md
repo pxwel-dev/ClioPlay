@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 6.0.1 - Phone pairing
+
+- Fixed a jump when opening **Pair new phone**. The QR code stays in the Bluetooth menu column and remains in place when the phone connects.
+
+See [ClioPlay v6.0.0](https://github.com/pxwel-dev/ClioPlay/releases/tag/v6.0.0) for the new dashboard, Full Map and ClioPlay Link features.
+
 ## Version 6.0.0 - Dashboard, Full Map and ClioPlay Link
 
 - Added Drive Intel and Route Intel with traffic probability, ETA+ confidence and a journey breakdown. Nearby places can become an extra stop or a new route.
