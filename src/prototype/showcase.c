@@ -200,6 +200,196 @@ static void drive(void){
  press(K_DOWN,62);assert(rp_leg==1&&rp_view()->count&&!rp_loading());
  press(K_DOWN,45);assert(rp_leg==0&&rp_view()->count);press(K_MAP,27);finish();
 }
+static int intel_accept_reached(int idx,int kind,s32 saving_ds){
+ int n=1,guard=0;
+ traffic_path[0]=(struct TrafficPoint){route_lat[traffic_begin_idx],route_lon[traffic_begin_idx],route_node[traffic_begin_idx],0,ROUTE_NOARC,ROUTE_NOARC,0};
+ while(traffic_states[idx].next>=0){
+  if(++guard>TRAFFIC_SEARCH_MAX)return 0;
+  struct CprArc a;struct CprBase b;
+  if(!traffic_append_arc(idx,&a,&b,&n))return 0;
+  idx=traffic_states[idx].next;
+ }
+ if(!traffic_path_joins(n)||traffic_path_turns_back(n)||traffic_path_revisits_route(n))return 0;
+ if(route_n-(traffic_join_idx-traffic_begin_idx)+(n-1)>ROUTE_PATH_MAX)return 0;
+ traffic_offer_n=n;traffic_saving=saving_ds>0?(u32)saving_ds:0u;ml_offer_kind=kind;
+ traffic_warn=(kind==0);
+ if(kind==0){
+  /* Seed historical congestion on the bypassed section so ni_route_service
+   * keeps the offer valid during the approach to the fork. */
+  u32 ep=mob_time(s_now_ms());if(ep==MOB_UNKNOWN)ep=1767272400u;
+  u32 bk=mob_bucket(ep);
+  memzero(mob.road,sizeof(mob.road));
+  for(int i=traffic_begin_idx+1;i<=traffic_join_idx;){
+   u32 arc=route_seg_arc[i];while(i<=traffic_join_idx&&route_seg_arc[i]==arc)i++;
+   u32 full=0,key=traffic_key_for_arc(arc,&full);
+   if(!key||!full)continue;
+   for(int d=0;d<2;d++){
+    struct MobRoad*r=mob_road_find(key,(bk+(u32)d)%84u,1);
+    if(r){r->stamp=mob.serial;r->mean_ds=sat_add32(full*5u,600u);r->count=20;}
+   }
+  }
+ }
+ if(!traffic_prepare_offer()){traffic_offer_n=0;traffic_saving=0;ml_offer_kind=0;ni_offer_view.valid=0;return 0;}
+ u32 alt_cost=3000u,old_cost=(u32)((s32)alt_cost+saving_ds);
+ ni_offer_set_costs(old_cost,alt_cost);
+ render_background_dirty=1;
+ return 1;
+}
+static int intel_find_detour(int kind,s32 saving_ds){
+ /* Find a real legal street detour ahead of the car on the active Manchester
+  * route using the production turn-state A* search. */
+ u32 now=s_now_ms();
+ u32 ahead=0;
+ int from=-1;
+ for(int i=route_head+1;i<route_n-10;i++){
+  ahead=sat_add32(ahead,route_seg_m[i]);
+  if(ahead>=70u&&route_node[i]!=ROUTE_NOARC&&route_seg_arc[i+1]!=ROUTE_NOARC){from=i;break;}
+ }
+ if(from<0)return 0;
+ for(int try_off=0;try_off<=80&&!traffic_offer_valid();try_off+=2){
+  int f2=from+try_off;
+  if(f2>=route_n-15||route_node[f2]==ROUTE_NOARC||route_seg_arc[f2+1]==ROUTE_NOARC)continue;
+  u32 ba2=route_seg_arc[f2+1],raw2=0,span_m=0;
+  int j2=-1;
+  for(int k=f2+1;k<route_n;k++){
+   raw2=sat_add32(raw2,route_seg_cost[k]);
+   span_m=sat_add32(span_m,route_seg_m[k]);
+   if(span_m>=320u&&route_node[k]!=ROUTE_NOARC&&raw2>=240u){j2=k;break;}
+  }
+  if(j2<0)continue;
+  traffic_reset_offer();traffic_search_kind=0;
+  if(traffic_search_start(f2,j2,ba2,raw2,0,now)){
+   for(int step=0;step<2000&&traffic_searching;step++){
+    int b=traffic_heap_n?(int)traffic_heap[1]:-1;
+    if(b>=0&&!traffic_states[b].done&&traffic_states[b].node==route_node[traffic_begin_idx]){
+     if(intel_accept_reached(b,kind,saving_ds)){traffic_search_cancel();return 1;}
+    }
+    traffic_search_step(now);
+   }
+  }
+ }
+ return traffic_offer_valid();
+}
+static void intel(void){
+ /* 1. Familiar destinations: Full Map BACK-to-review handoff -> Dashboard
+  * Suggestion Card (Start / Preview / Dismiss, Now Playing stays below!) ->
+  * immediate Start, plus Intelligent auto-start with BACK to cancel. */
+ em_follow=0;em_speed=0;clear_trip();
+ em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
+ mob_session_begin(s_now_ms(),1,em_lat,em_lon);
+ cabin(AP_LAGUNA,1);pref.map_right=pref.wide_map=0;pref.dash_media_status=0;
+ pref.nav_autonomy=NI_ASSISTED;pref.learn_history=pref.destination_predictions=pref.diversions=1;
+ set_band("");btui.connected=btui.playing=1;dash_media_session=1;song=0;sample_song();widget(DASH_CARD_INTEL);
+ dash_expanded=1;wait_ticks(24);
+ mob_declined_n=0;mob_suggest_valid=1;mob_suggest_point=(struct MobPoint){5346320,-229100};
+ mob_suggest_score=92;if(!++mob_suggest_serial)mob_suggest_serial++;
+ ni_inv_reset(&hud_inv_book,mob_session_generation);
+ render_background_dirty=1;wait_ticks(12);
+ begin("intel-destination",34);
+ assert(dash_expanded&&hud_suggestion_shortcut_ready());
+ /* Press BACK in Full Map -> smooth handoff into Dashboard Suggestion Card! */
+ press(K_BACK,34);
+ assert(!dash_expanded&&dash_suggest_visible()&&dash_sug.kind==HUD_INV_SUGGESTION&&dash_stack.media==DASH_MEDIA_H);
+ /* Glide focus Start -> Preview -> Start, then press OK to start immediately. */
+ press(K_DOWN,22);assert(dash_sug.focus==1);
+ press(K_UP,20);assert(dash_sug.focus==0);
+ press(K_ENTER,46);
+ assert(trip.active&&!dash_suggest_visible());
+ /* Wait for Route started toast to clear, then show Intelligent auto-start with BACK to cancel. */
+ wait_ticks(40);
+ pref.nav_autonomy=NI_INTELLIGENT;
+ u32 now=s_now_ms();
+ ni_inferred=1;ni_inferred_ready=1;ni_inferred_point=(struct MobPoint){5346320,-229100};
+ ni_inferred_session=mob_session_generation;ni_inferred_notice_at=now;
+ if(!++ni_action_serial)ni_action_serial++;
+ render_background_dirty=1;wait_ticks(42);
+ assert(ni_cancel_shortcut_ready(s_now_ms()));
+ press(K_BACK,34);
+ assert(!trip.active&&!ni_inferred);
+ finish();
+
+ /* 2. Traffic diversion: live Manchester route in Dashboard + Route Intel +
+  * predicted congestion fork -> passive adoption without pressing a button. */
+ pref.nav_autonomy=NI_ASSISTED;
+ cabin(AP_CLIO_ORANGE,1);widget(DASH_CARD_INTEL);
+ em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
+ set_destination("Old Trafford",5346320,-229100);
+ drive_reset();drive_limit_mode=1;em_follow=1;
+ wait_ticks(135);assert(trip.active&&route_status==R_READY);
+ assert(intel_find_detour(0,2400)); /* ~4 min saving right ahead of the car */
+ begin("intel-traffic",52);
+ /* Drive toward the fork and adopt the alternative passively. */
+ for(int w=0;w<21;w++){traffic_scan_ms=s_now_ms();wait_ticks(2);}
+ if(traffic_offer_valid()){
+  int a=traffic_begin_idx,b=traffic_join_idx,n=traffic_offer_n;
+  u32 sav=traffic_saving;s32 dm=ni_offer_display_minutes();
+  if(traffic_splice_path(a,b,n,1)){
+   traffic_reset_offer();
+   ni_passive_notice.valid=1;ni_passive_notice.at=s_now_ms();
+   ni_passive_notice.kind=0;ni_passive_notice.saving=sav;ni_passive_notice.display_minutes=dm;
+   ni_passive_notice.revision=traffic_route_revision;ni_passive_notice.session=mob_session_generation;
+   render_background_dirty=1;
+  }
+ }
+ wait_ticks(68);
+ finish();
+
+ /* 3. Usual route: live Manchester route in Dashboard + familiar fork ->
+  * passive adoption ("Usual route selected") with zero button presses. */
+ memzero(mob.road,sizeof(mob.road));
+ cabin(AP_SCENIC,1);widget(DASH_CARD_INTEL);
+ em_follow=0;em_speed=0;clear_trip();
+ em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
+ set_destination("Old Trafford",5346320,-229100);
+ drive_reset();drive_limit_mode=1;em_follow=1;
+ wait_ticks(95);assert(trip.active&&route_status==R_READY);
+ assert(intel_find_detour(1,600)); /* ~1 min faster usual route right ahead */
+ begin("intel-usual-route",52);
+ for(int w=0;w<21;w++){traffic_scan_ms=s_now_ms();wait_ticks(2);}
+ if(traffic_offer_valid()){
+  int a=traffic_begin_idx,b=traffic_join_idx,n=traffic_offer_n;
+  if(traffic_splice_path(a,b,n,1)){
+   traffic_reset_offer();
+   ni_passive_notice.valid=1;ni_passive_notice.at=s_now_ms();
+   ni_passive_notice.kind=1;ni_passive_notice.saving=0;ni_passive_notice.display_minutes=0;
+   ni_passive_notice.revision=traffic_route_revision;ni_passive_notice.session=mob_session_generation;
+   render_background_dirty=1;
+  }
+ }
+ wait_ticks(68);
+ finish();
+
+ /* 4. Usual stop & usual parking: Dashboard Suggestion Card (Start / Preview /
+  * Dismiss) with Now Playing preserved below -> live Trips Preview -> accept! */
+ cabin(AP_LAGUNA,1);widget(DASH_CARD_GPS);
+ em_follow=0;em_speed=0;clear_trip();
+ em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
+ set_destination("Old Trafford",5346320,-229100);
+ drive_reset();drive_limit_mode=1;em_follow=0;
+ wait_ticks(80);assert(trip.active&&route_status==R_READY);
+ ml_stop_habit.stop=(struct MobPoint){5347710,-225550};
+ ml_stop_habit.dest=(struct MobPoint){5346320,-229100};
+ copystr(ml_stop_habit.name,sizeof(ml_stop_habit.name),"Science Museum");
+ ml_stop_valid=1;if(!++ml_stop_serial)ml_stop_serial++;
+ ni_inv_reset(&hud_inv_book,mob_session_generation);
+ begin("intel-stops-parking",32);
+ assert(dash_suggest_visible()&&dash_sug.kind==HUD_INV_STOP&&dash_stack.media==DASH_MEDIA_H);
+ press(K_DOWN,22);assert(dash_sug.focus==1);
+ press(K_ENTER,44);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP);
+ press(K_ENTER,38);assert(!rp_active&&trip.count==2);
+ /* Now present usual parking in the Dashboard Suggestion Card! */
+ ml_park_point=(struct MobPoint){5346480,-228850};
+ ml_park_for_target=(struct MobPoint){5346320,-229100};
+ ml_park_valid=1;if(!++ml_park_serial)ml_park_serial++;
+ ni_inv_reset(&hud_inv_book,mob_session_generation);
+ wait_ticks(30);
+ assert(dash_suggest_visible()&&dash_sug.kind==HUD_INV_PARKING&&dash_stack.media==DASH_MEDIA_H);
+ press(K_DOWN,20);assert(dash_sug.focus==1);
+ press(K_ENTER,42);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_PARKING);
+ press(K_ENTER,36);assert(!rp_active&&!ml_park_valid);
+ finish();
+ em_follow=0;em_speed=0;clear_trip();
+}
 int main(void){
  demo_init(1);assert(mapok&&routeok);wait_ticks(110);
  if(modal==MOD_INTELLIGENCE_NOTICE)press(K_ENTER,23);
@@ -208,6 +398,6 @@ int main(void){
  add_fave_place("Old Trafford",5346320,-229100);
  add_fave_place("Manchester Piccadilly",5347700,-223000);
  wait_ticks(175);
- startup();parked();audio();phone();drive();
+ startup();parked();audio();phone();drive();intel();
  return 0;
 }

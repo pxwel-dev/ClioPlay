@@ -36,25 +36,11 @@ explicitly promoted. **BACK to cancel** is shown for 30 seconds once guidance is
 ready. Manual trip commands always take precedence, and a contradictory
 trajectory can withdraw inferred guidance.
 
-Invitations show **OK to review** with a numeric countdown of up to 30 seconds,
-starting when the invitation is presented. Press **OK** to review, or leave it
-to expire cleanly without interaction. The same candidate cannot restart the
-timer in that session. Ignoring an invitation is not a rejection. Explicitly
-rejecting a reviewed suggestion suppresses that candidate for the session. A
-stale or changed suggestion cannot be applied.
+All timed suggestion reviews take place inside the **Dashboard** main widget card — keeping **Now Playing** visible below when music is playing — with a 30-second numeric countdown and draining progress bar. In **Full Map**, a compact top-corner pill shows **BACK to review** so **OK** remains free for Bluetooth playback; pressing **BACK** opens Dashboard straight to the active suggestion card with a grace window so it never expires mid-read. Pressing **BACK** or a soft key on the Dashboard card dismisses the popup early without rejecting the suggestion (it remains quietly available in **Drive Intel** / **Route Intel** and **Quick Go**). Explicitly choosing **Dismiss** (or **No**) suppresses that candidate for the session. A stale or changed suggestion cannot be applied.
 
-- **Familiar destinations:** review the suggested destination, then choose Yes
-  to start a normal trip or No to decline. Named nearby Favourites, Recents,
-  POIs, roads and settlements help identify the learned location; a name is not
-  a verified address.
-- **Frequent places:** a later stationary startup can offer to name and save a
-  frequently visited place as a Favourite. Saving is always explicit. It
-  requires five completed visits within 100 m on at least three arrival dates
-  in the last 90 days, and a fresh stationary GPS fix.
-- **Usual stops and parking:** review the proposed stop or parking location and
-  compare the current route with the proposed route. Follow the on-screen
-  controls to accept or decline. Neither is inserted automatically. **Nearby**
-  remains available for manual fuel, parking and hospital searches.
+- **Familiar destinations:** appear in the Dashboard suggestion card with **Start** (begin routing immediately), **Preview** (open Trips Preview to compare routes) and **Dismiss**. Named nearby Favourites, Recents, POIs, roads and settlements help identify the learned location; a name is not a verified address.
+- **Frequent places:** a later stationary startup can offer to name and save a frequently visited place as a Favourite with **Yes** and **No** directly inside the Dashboard suggestion card. Saving is always explicit. It requires five completed visits within 100 m on at least three arrival dates in the last 90 days, and a fresh stationary GPS fix.
+- **Usual stops and parking:** appear in the Dashboard suggestion card with **Start**, **Preview** (compare the current route with the proposed detour or parking leg on the map) and **Dismiss**. Neither is inserted automatically. **Nearby** remains available for manual fuel, parking and hospital searches.
 
 ## Passive and automatic route choices
 

@@ -404,9 +404,12 @@ can start guidance after confirmed departure. Inferred journeys are not saved
 to Recents or the trip-resume record unless explicitly promoted. Use the visible
 **BACK to cancel** hint to cancel. Familiar stops, parking and frequent-place
 Favourite invitations always require explicit approval. Invitations show a
-numeric countdown of up to 30 seconds, starting when actually presented. Press
-**OK** whenever **OK to review** is shown. Ignoring an invitation is not a
-rejection; an expired invitation disappears quietly.
+numeric countdown of up to 30 seconds, starting when actually presented. All
+reviews take place inside the Dashboard main widget card (with **Start**,
+**Preview** and **Dismiss**, or **Yes / No** for frequent places, while keeping
+**Now Playing** visible below). In Full Map, a compact top-corner pill shows
+**BACK to review** so **OK** stays free for Bluetooth playback. Ignoring an
+invitation is not a rejection; an expired invitation disappears quietly.
 
 **Route choices:** while driving with guidance, a dashed teal alternative can
 appear ahead of the vehicle. For historical traffic, the affected section is

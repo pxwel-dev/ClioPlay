@@ -65,15 +65,17 @@ int main(int argc,char**argv){assert(argc==3&&load_font()&&cliou_load(argv[1]));
   const char*nearby_cats[]={"Fuel","Parking","Hospital"};
   for(unsigned i=0;i<sizeof(nearby_cats)/sizeof(nearby_cats[0]);i++)assert(width(ui_tr(nearby_cats[i]),1)<=340);
   assert(streq(place_display_name("FUEL"),ui_tr("Fuel"))&&streq(place_display_name("PARKING"),ui_tr("Parking"))&&streq(place_display_name("HOSPITAL"),ui_tr("Hospital")));
-  /* The action hint must always fit an available status HUD column. */
-  assert(width(ui_tr("OK to review"),0)<=220);
+  /* The action hint and Dashboard Suggestion Card labels must fit across all 18 locales. */
+  assert(width(ui_tr("BACK to review"),0)<=220);
+  assert(width(ui_tr("Start"),1)<=160&&width(ui_tr("Preview"),1)<=160&&width(ui_tr("Dismiss"),1)<=160);
+  assert(width(ui_tr("Suggested trip"),1)<=170&&width(ui_tr("Usual parking"),1)<=170&&width(ui_tr("Usual stop"),1)<=170);
   assert(width(ui_tr("Traffic diversion available"),0)<=280&&width(ui_tr("Usual route available"),0)<=280);
   char traffic_line[112];traffic_saving=3600;diversion_saving_text(traffic_line,sizeof(traffic_line));whole_utf8(traffic_line);assert(width(traffic_line,0)+18<=164);
   const char*offer_titles[]={"Traffic diversion available","Usual route available"};
   for(unsigned k=0;k<2;k++){
-   const char*title=ui_tr(offer_titles[k]),*hint=ui_tr("OK to review");
+   const char*title=ui_tr(offer_titles[k]),*hint=ui_tr("BACK to review");
    whole_utf8(title);whole_utf8(hint);
-   assert(hud_diversion_line_width(title,hint)<=HUD_CLOCK_X-36);
+   assert(hud_diversion_line_width(title,hint)<=HUD_CLOCK_X-24);
   }
   kbd_language=lang;kbd_page=0;for(int i=36;i<40;i++){if(!keyboard_valid_focus(i))continue;char b[16];const char*key=key_label(i,b);int limit=101;if(width(key,0)>limit)fprintf(stderr,"Key overflow %s %d: %s (%d)\n",ui_language_codes[lang],i,key,width(key,0));assert(width(key,0)<=limit);}
   const char*states[]={"Ready","Calc","No data","No road","No route","Mem full","Error","Wait","Done","Wait"};int over=0;for(unsigned i=0;i<sizeof(states)/sizeof(states[0]);i++){int w=width(ui_tr(states[i]),0);if(w>104){fprintf(stderr,"Status overflow %s %s: %s (%d)\n",ui_language_codes[lang],states[i],ui_tr(states[i]),w);over++;}}if(over)return 1;assert(width(ui_tr("CTRL"),0)<=52);
@@ -107,10 +109,15 @@ int main(int argc,char**argv){assert(argc==3&&load_font()&&cliou_load(argv[1]));
   hw_bluetooth_enabled=btui.connected=1;set_band("CD");btui.playing=1;copystr(btui.title,sizeof(btui.title),"Bluetooth Sonata");
   for(int state=0;state<3;state++){
    hud_reset_animations();screen=SCR_MAP;dash_expanded=state==1;draw();hud_settle_for_capture(hud_now_ms());draw();
-   assert(hud_tween[HC_STATUS].target.suggestion_serial==mob_suggest_serial);
-   assert(streq(hud_tween[HC_STATUS].target.traffic_hint,ui_tr("OK to review")));
-   assert(hud_suggestion_shortcut_ready());
-   if(state==2){key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0);draw();menu_settle(hud_now_ms());draw();}
+   if(dash_expanded){
+    assert(hud_tween[HC_STATUS].target.suggestion_serial==mob_suggest_serial);
+    assert(streq(hud_tween[HC_STATUS].target.traffic_hint,ui_tr("BACK to review")));
+    assert(hud_suggestion_shortcut_ready());
+   }else{
+    assert(dash_suggest_visible()&&dash_sug.kind==HUD_INV_SUGGESTION&&dash_sug.count==3);
+    assert(hud_suggestion_shortcut_ready());
+    if(state==2){key_handle(K_DOWN);assert(dash_sug.focus==1);draw();hud_settle_for_capture(hud_now_ms());draw();}
+   }
    char file[640];snprintf(file,sizeof(file),"%s/%s-%s-suggestion-%d.rgb565",argv[2],ui_language_codes[lang],night?"night":"day",state);
    FILE*f=fopen(file,"wb");assert(f);fwrite(fb,1,sizeof(fb),f);fclose(f);frames++;
   }

@@ -5,7 +5,8 @@ static void dash_slide_begin(u32 now){
  int step=dash_slide.step;dash_slide.step=0;
  if(dash_expanded||dash_motion.active||qr_pill_presenting()||qr_returning(now)||ts_active||
     sheet_page||modal!=MOD_NONE||popup_pose(now).a||freecam_transition_active()||
-    dash_stack.active||dash_phone_overlay()||!dash_motion.side||!dash_eligible(now)){
+    dash_stack.active||dash_phone_overlay()||dash_suggest_visible()||dash_sug.trans_active||
+    !dash_motion.side||!dash_eligible(now)){
   dash_slide_reset();return;
  }
  int card=dash_active_card(),count=dash_dock_count();

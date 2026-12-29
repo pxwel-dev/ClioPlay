@@ -16,6 +16,12 @@ CHAPTERS = {
         ('sides', 'sides', 'Daytime guidance and music with the map on the right'),
         ('street', 'street', 'Street name entering and leaving Full Map'),
     ),
+    "Intelligent Navigation": (
+        ('intel-destination', 'intel-destination', 'Review a suggested destination in Dashboard and cancel automatic guidance'),
+        ('intel-traffic', 'intel-traffic', 'Avoid predicted traffic by following an alternative road'),
+        ('intel-usual-route', 'intel-usual-route', 'Follow a familiar route without pressing a button'),
+        ('intel-stops-parking', 'intel-stops-parking', 'Review familiar stops and usual parking from the Dashboard suggestion card'),
+    ),
     "Plan a journey": (
         ('quick-go', 'quick-go', 'Start guidance to a favourite with Quick Go'),
         ('alternatives', 'alternatives', 'Compare routes and inspect the itinerary'),

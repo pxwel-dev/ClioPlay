@@ -237,7 +237,7 @@ static int dashboard_overlay_active(void){
  return dash_change.active||dash_slide.active||dash_corner.active||dash_stack.active;
 }
 static int render_transition_active(u32 now){
- if(dashboard_overlay_active()||dash_track_sliding(now))return 1;
+ if(dashboard_overlay_active()||dash_track_sliding(now)||dash_sug_animating(now))return 1;
  if(rp_overlay_animating(now)||lg_hud_animating(now)||ts_animation_active(now)||boot_fade.image||renderer.camera_pending||hud_menu_animating(now)||popup_animating(now)||menu_animating(now)||qr_pill_animating(now))return 1;
  if(screen==SCR_MAP||bottom_pose(now)>0){
   for(int id=HC_SPEED;id<HC_COUNT;id++){
@@ -255,7 +255,7 @@ static int route_throttled;
 static int render_animation_active(u32 now){
  if(dash_motion.active||dash_controls_moving(menu_presented_at)||dash_notice_animating(menu_presented_at))return 1;
  if(render_transition_active(now)||
-    (screen==SCR_MAP&&(hud_inv_timed_card(&hud_tween[HC_STATUS].target)||ni_action_live(now)||ni_action_presented))||
+    (screen==SCR_MAP&&(hud_inv_timed_card(&hud_tween[HC_STATUS].target)||dash_suggest_visible()||ni_action_live(now)||ni_action_presented))||
     ((rp_active&&rp_countdown_active)||rp_loading())||
     (ts_active&&(ts_mode==1||ts_mode==2))||
     (screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&dash_controls.visible&&(dash_track.scroll||dash_controls.to||(hud_playback.valid&&(hud_playback.playing||now-hud_playback.at<320u))))||
@@ -271,7 +271,7 @@ static int render_animation_active(u32 now){
  return 0;
 }
 static void render_prepare(u32 now){
- hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);menu_prepare(now);rp_prepare(now);dash_corner_sample(now);dash_stack_sample(now);dash_controls_sample(now);
+ hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);menu_prepare(now);rp_prepare(now);dash_corner_sample(now);dash_stack_sample(now);dash_sug_sample(now);dash_controls_sample(now);
  if(menu_pending)renderer.model_pending=1;
 }
 #include "overlay_frames.h"
@@ -308,7 +308,7 @@ static int render_only_transport(u32 now){
  return dash_underlay.ready&&dash_controls.visible&&!renderer.model_pending&&
   !renderer.building&&!overlay.built&&!dash_motion.active&&!dash_expanded&&
   !sheet_page&&!rp_active&&!freecam&&!ts_active&&modal==MOD_NONE&&
-  !qr_pill_presenting()&&!dash_phone_overlay()&&!bt_link_stream&&
+  !qr_pill_presenting()&&!dash_phone_overlay()&&!dash_suggest_visible()&&!dash_sug_animating(now)&&!bt_link_stream&&
   !hud_camera_bar.valid&&!dash_guidance(dash_card(HC_STATUS))&&!dash_corner.progress&&!dash_notice_animating(menu_presented_at)&&
   !ni_action_live(now)&&!ni_action_presented&&!render_transition_active(now)&&
   !dash_tab_moving(menu_presented_at)&&
@@ -510,7 +510,7 @@ static void render_background(void){
 static void render_runtime_reset(u32 now){
  dash_ahead.ready=0;dash_change.ready=dash_change.active=0;
  dash_underlay.ready=0;dash_prepare_play_masks();memzero(&dash_controls,sizeof(dash_controls));
- dash_slide_reset();dash_track.slide_active=0;memzero(&dash_stack,sizeof(dash_stack));memzero(&dash_corner,sizeof(dash_corner));memzero(&dash_motion,sizeof(dash_motion));drive_cx=MAP_ANCHOR_X;drive_cy=DRIVE_ANCHOR_Y;
+ dash_slide_reset();dash_sug_reset();dash_track.slide_active=0;memzero(&dash_stack,sizeof(dash_stack));memzero(&dash_corner,sizeof(dash_corner));memzero(&dash_motion,sizeof(dash_motion));drive_cx=MAP_ANCHOR_X;drive_cy=DRIVE_ANCHOR_Y;
  explore_dispose();overlay_release();overlay.alloc_failed=0;overlay.paint_ms=0;overlay.attempt_end=0;overlay.attempt_input=overlay_input_serial-1u;
  explore.attempted_serial=freecam_anim_serial-1u;
  memzero(&renderer,sizeof(renderer));memzero(&render_stats,sizeof(render_stats));

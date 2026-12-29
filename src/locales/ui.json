@@ -2471,6 +2471,26 @@
     "Set as destination": [
       "Définir comme dest.",
       "Fijar como destino"
+    ],
+    "BACK to review": [
+      "RETOUR pour voir",
+      "ATRÁS para ver"
+    ],
+    "Preview": [
+      "Aperçu",
+      "Vista previa"
+    ],
+    "Suggested trip": [
+      "Trajet suggéré",
+      "Viaje sugerido"
+    ],
+    "Usual parking": [
+      "Parking habituel",
+      "Parking habitual"
+    ],
+    "Usual stop": [
+      "Étape habituelle",
+      "Parada habitual"
     ]
   },
   "language_names": {

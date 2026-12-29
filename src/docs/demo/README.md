@@ -14,6 +14,13 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 - [Daytime guidance and music with the map on the right](sides.gif) · 6.6 s
 - [Street name entering and leaving Full Map](street.gif) · 3.4 s
 
+## Intelligent Navigation
+
+- [Review a suggested destination in Dashboard and cancel automatic guidance](intel-destination.gif) · 10.9 s
+- [Avoid predicted traffic by following an alternative road](intel-traffic.gif) · 6.5 s
+- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 6.5 s
+- [Review familiar stops and usual parking from the Dashboard suggestion card](intel-stops-parking.gif) · 10.6 s
+
 ## Plan a journey
 
 - [Start guidance to a favourite with Quick Go](quick-go.gif) · 5.2 s

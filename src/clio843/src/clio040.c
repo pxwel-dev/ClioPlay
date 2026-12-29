@@ -4800,9 +4800,12 @@ static int dash_panel_width(void);
 static int dash_corner_room(void);
 static struct HudBox dash_clock_box(void);
 static int dash_call_interrupt(u32 now);
+static void dash_sug_reset(void);
+static void dash_sug_settle(void);
 #include "hud.h"
 static void dash_clock(struct HudBox b);
 static int dash_call_key(int code,u32 now);
+static int dash_suggest_key(int code,u32 now);
 static int dash_key(int code,u32 now);
 static void messages_poll(u32 now){
  static u32 seen;
@@ -6083,7 +6086,7 @@ static int phone_qr_start(u32 now){
 
 static void draw(void){
  u32 now=hud_now_ms();freecam_orientation_anim_update(now);clock_service();region_service();camera_service();refresh_theme();
- hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);menu_prepare(now);rp_prepare(now);dash_sample_camera(now,1);draw_map_background();
+ hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);menu_prepare(now);rp_prepare(now);dash_sample_camera(now,1);dash_sug_sample(now);draw_map_background();
  hud_glass_background_changed();
  hud_glass_frame_begin();menu_draw(hud_now_ms());draw_modal();ts_draw(hud_now_ms());hud_glass_frame_end();boot_fade_apply(hud_now_ms());if(fb_flush())ni_notice_note_presented(hud_now_ms());hud_inv_note_presented(hud_now_ms());
 }
@@ -6219,18 +6222,8 @@ static void key_handle(int code){
  }
  if(code==K_BACK&&ni_undo_shortcut_ready(hud_now_ms())){ni_undo_route(hud_now_ms());return;}
  if(code==K_BACK&&ni_cancel_shortcut_ready(hud_now_ms())){ni_cancel_active();return;}
- if(hud_inv_review_key(code)&&hud_suggestion_shortcut_ready()){
-  hud_suggestion_invited=0;menu_open_suggestion(hud_now_ms());return;
- }
-
- if(hud_inv_review_key(code)&&hud_parking_shortcut_ready()){
-  hud_parking_invited=0;menu_open_parking(hud_now_ms());return;
- }
- if(hud_inv_review_key(code)&&hud_favourite_shortcut_ready()){hud_favourite_invited=0;menu_open_frequent(hud_now_ms());return;}
- if(hud_inv_review_key(code)&&hud_stop_shortcut_ready()){
-  hud_stop_invited=0;menu_open_stop(hud_now_ms());return;
- }
  if(screen==SCR_MAP&&!rp_active&&!freecam&&modal==MOD_NONE){
+  if(dash_suggest_key(code,hud_now_ms()))return;
   if(dash_key(code,hud_now_ms()))return;
  }
  code=control_key(code);if(!code)return;

@@ -264,6 +264,12 @@ static void dash_card_intel(struct HudBox b,int page,int pages,u32 now){
     s32 sv=ni_offer_display_minutes();
     if(sv>0){appendstr(out,sizeof(out)," · -");append_int(out,sizeof(out),(int)sv);appendstr(out,sizeof(out),"m");}
     ocol=dash_accent();
+   }else if(ml_park_valid){
+    copystr(out,sizeof(out),ui_tr("Usual parking available"));
+    ocol=dash_accent();
+   }else if(ml_stop_valid){
+    copystr(out,sizeof(out),ui_tr("Usual stop available"));
+    ocol=dash_accent();
    }else if(wx_ok&&wx.outlook_kind!=WXR_NONE){
     forecast_format_alert(out,sizeof(out),wx.outlook_kind,wx.outlook_ds,wx.outlook_vis_10m,wx.outlook_gust_kmh,0);
     ocol=C_WARN;
@@ -274,12 +280,6 @@ static void dash_card_intel(struct HudBox b,int page,int pages,u32 now){
      append_miles_hud(out,sizeof(out),dash_intel_cache.nearest_hazard_m);
     }
     ocol=C_WARN;
-   }else if(ml_park_valid){
-    copystr(out,sizeof(out),ui_tr("Usual parking available"));
-    ocol=dash_accent();
-   }else if(ml_stop_valid){
-    copystr(out,sizeof(out),ui_tr("Usual stop available"));
-    ocol=dash_accent();
    }else{
     copystr(out,sizeof(out),ui_tr("Clear ahead"));
    }

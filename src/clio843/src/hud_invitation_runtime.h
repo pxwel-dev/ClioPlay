@@ -25,14 +25,24 @@ static u32 hud_inv_remaining(int kind,u32 now){
  if(hud_inv_book.session!=mob_session_generation)return NI_INV_DURATION_MS;
  return ni_inv_remaining(&hud_inv_book,&k,hud_inv_equal,now);
 }
+static void hud_inv_expire(int kind,u32 now){
+ struct NiInviteKey k;
+ hud_inv_service(now);
+ if(hud_inv_key(kind,&k))ni_inv_expire(&hud_inv_book,&k,hud_inv_equal,now);
+}
+static void hud_inv_extend(int kind,u32 now,u32 min_remaining_ms){
+ struct NiInviteKey k;
+ hud_inv_service(now);
+ if(hud_inv_key(kind,&k))ni_inv_extend(&hud_inv_book,&k,hud_inv_equal,now,min_remaining_ms);
+}
 static int hud_inv_timed_card(const struct HudCard*c){return c->suggestion_serial||c->parking_serial||c->stop_serial||c->favourite_serial;}
-static const char*hud_inv_hint(void){return ui_tr("OK to review");}
+static const char*hud_inv_hint(void){return ui_tr("BACK to review");}
 static void hud_inv_disarm(void){hud_suggestion_invited=hud_parking_invited=hud_stop_invited=hud_favourite_invited=0;}
-/* Both evdev remote and physical CSW console input go through key_handle.
- * Timed invitations always review on OK without pausing Bluetooth audio or
- * interrupting playback. */
+/* Reviews live in Dashboard mode; Full Map shows a non-blocking heads-up pill
+ * with BACK to open Dashboard while OK remains dedicated to BT playback. */
 static int hud_inv_review_key(int code){
- return code==K_ENTER&&streq(hud_tween[HC_STATUS].target.traffic_hint,hud_inv_hint());
+ (void)code;
+ return 0;
 }
 /* Called on successful framebuffer presentation, never while preparing a
  * speculative overlay frame. The existing rendered serials are the proof

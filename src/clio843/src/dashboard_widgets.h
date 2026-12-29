@@ -329,6 +329,7 @@ static struct HudBox dash_widget_content(struct HudBox b,int dots){
  b.h=DASH_BODY_H-(dash_stack.route?DASH_JOURNEY_H:0)-dash_media_space(dash_stack.target)-dots;
  return b;
 }
+#include "dashboard_suggest.h"
 static void dash_draw_side_card(struct HudBox body,u32 now){
  int card=dash_active_card();
  if(dash_phone_overlay()){
@@ -359,11 +360,59 @@ static void dash_draw_side_card(struct HudBox body,u32 now){
   clip_bottom=bottom;
  }
  struct ForecastPanelSnapshot wx=dash_weather(now);
+ int sug_live=dash_suggest_visible();
+ int sug_trans=dash_sug.trans_active&&!freecam_transition_active();
  int dots=dash_dock_count()>1?DASH_DOTS_H:0;
- body.h-=dots;
+ struct HudBox sug_box=dash_widget_content(body,0);
  if(clip_x<body.x+3)clip_x=body.x+3;
  if(clip_right>body.x+body.w-3)clip_right=body.x+body.w-3;
  if(clip_y<body.y+2)clip_y=body.y+2;
+ if(clip_bottom>body.y+body.h-2)clip_bottom=body.y+body.h-2;
+ if(sug_live&&!sug_trans){
+  dash_card_suggestion(sug_box,now);
+  clip_x=left;clip_right=right;clip_y=top;clip_bottom=bottom;
+  return;
+ }
+ if(sug_trans){
+  int q=frame_ease(now-dash_sug.trans_at,dash_sug.trans_ms);
+  int saved_a=hud_ink_alpha;
+  struct HudBox wbox=dash_widget_content(body,dots);
+  if(sug_live&&dash_sug.trans_entering){
+   int wa=((256-q)*saved_a+128)>>8,sa=(q*saved_a+128)>>8;
+   if(wa>0){
+    hud_ink_alpha=wa;
+    struct HudBox wb=wbox;wb.y+=(q*10+128)>>8;
+    dash_widget(wb,card,&wx,now);
+   }
+   if(sa>0){
+    hud_ink_alpha=sa;
+    struct HudBox sb=sug_box;sb.y-=((256-q)*10+128)>>8;
+    dash_card_suggestion(sb,now);
+   }
+   hud_ink_alpha=saved_a;
+   clip_x=left;clip_right=right;clip_y=top;clip_bottom=bottom;
+   if(dots&&wa>0){hud_ink_alpha=wa;dash_draw_deck_dots(glass,card,now);hud_ink_alpha=saved_a;}
+   return;
+  }
+  if(!sug_live&&!dash_sug.trans_entering){
+   int sa=((256-q)*saved_a+128)>>8,wa=(q*saved_a+128)>>8;
+   if(sa>0){
+    hud_ink_alpha=sa;
+    struct HudBox sb=sug_box;sb.y-=(q*10+128)>>8;
+    dash_card_suggestion_departing(sb,now);
+   }
+   if(wa>0){
+    hud_ink_alpha=wa;
+    struct HudBox wb=wbox;wb.y+=((256-q)*10+128)>>8;
+    dash_widget(wb,card,&wx,now);
+   }
+   hud_ink_alpha=saved_a;
+   clip_x=left;clip_right=right;clip_y=top;clip_bottom=bottom;
+   if(dots&&wa>0){hud_ink_alpha=wa;dash_draw_deck_dots(glass,card,now);hud_ink_alpha=saved_a;}
+   return;
+  }
+ }
+ body.h-=dots;
  if(clip_bottom>body.y+body.h-2)clip_bottom=body.y+body.h-2;
  body=dash_widget_content(body,dots);
  if(dash_slide.active&&dash_slide.widget&&card==dash_slide.key.card&&!freecam_transition_active()){

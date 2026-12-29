@@ -32,6 +32,56 @@ During guidance, **Quick Go** becomes **Journey** with a list of upcoming turns.
 
 [How Intelligent Navigation works](src/docs/intelligent-navigation.md) · [Map coverage and lane data](src/docs/updating.md) · [Turn guidance](src/docs/demo/Guidance.gif)
 
+## Intelligent Navigation 2.0
+
+ClioPlay learns from journeys on your SD card. On a familiar drive, it can recognise where you’re heading, suggest your usual route and flag delays you’ve encountered before. **ETA+** shows when your own driving history is helping estimate the arrival time.
+
+All timed suggestion reviews live inside the **Dashboard** widget card — keeping **Now Playing** visible below when music is playing — while **Full Map** shows a quiet top-corner notification (**BACK to review**) so **OK** stays free for Bluetooth playback.
+
+<table>
+  <tr>
+    <th width="50%">Guidance to familiar destinations</th>
+    <th width="50%">Avoid predicted traffic by choosing an alternative road</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/intel-destination.gif" width="100%" alt="Reviewing a suggested destination from Full Map into the Dashboard suggestion card with Start, Preview and Dismiss, plus automatic guidance with BACK to cancel"></td>
+    <td><img src="src/docs/demo/intel-traffic.gif" width="100%" alt="ClioPlay predicts traffic from previous journeys in Dashboard mode and offers an alternative road with estimated time savings"></td>
+  </tr>
+  <tr>
+    <td valign="top">ClioPlay learns where you regularly go. <strong>Assisted</strong> mode opens a Dashboard suggestion card with <strong>Start</strong>, <strong>Preview</strong> and <strong>Dismiss</strong> (or press <strong>BACK</strong> in Full Map to review). <strong>Intelligent</strong> mode can start guidance automatically, with <strong>BACK</strong> to cancel.</td>
+    <td valign="top">When past journeys suggest a delay ahead, ClioPlay highlights an alternative road and the estimated time saved in the top glass pill and <strong>Route Intel</strong>. Take the alternative fork to switch hands-free.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th width="50%">Follow your usual route without pressing a button</th>
+    <th width="50%">Review familiar stops and usual parking</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/intel-usual-route.gif" width="100%" alt="ClioPlay recognises preferred routes in Dashboard mode and updates guidance automatically when you follow the familiar road"></td>
+    <td><img src="src/docs/demo/intel-stops-parking.gif" width="100%" alt="Review familiar stop and usual parking cards in the Dashboard widget slot while Now Playing stays visible below, then preview on the map"></td>
+  </tr>
+  <tr>
+    <td valign="top">When two familiar routes split, take the road you prefer. ClioPlay recognises the choice and updates guidance as you drive.</td>
+    <td valign="top">Familiar stops and parking appear in the main Dashboard widget slot with <strong>Start</strong>, <strong>Preview</strong> and <strong>Dismiss</strong> while keeping music playback controls below. Choose <strong>Preview</strong> to inspect the detour on the map before confirming.</td>
+  </tr>
+</table>
+
+### Choose how much help you want
+
+Open **Settings → Intelligent Navigation** to choose a mode.
+
+| Mode | What happens on the road |
+| --- | --- |
+| **Manual** | ClioPlay keeps learning from your journeys and leaves route decisions to you. |
+| **Assisted (Passive)** | Review suggestions in the Dashboard card or follow a familiar road to select it. |
+| **Intelligent (Automatic)** | When confidence is high enough, ClioPlay can start guidance, choose a familiar route or avoid a predicted delay. |
+
+Intelligent mode is the default after the first stationary notice. Press **BACK** to cancel or undo an automatic action. Parking and familiar stops always need your approval.
+
+[How Intelligent Navigation works](src/docs/intelligent-navigation.md) · [Upgrading with existing driving history](#driving-history-on-upgrade)
+
 ## Dashboard
 
 In **Settings → Dashboard**, choose the map side and width, glass strength, motion, journey readout and widgets. Use the **soft keys** to browse widgets and their tabs. Scroll with **Up / Down**.
@@ -76,8 +126,6 @@ Choose independent Day and Night presets under **Settings → Display**. Watch t
 <tr><td><img src="src/docs/demo/Pairing.gif" width="100%" alt="Bluetooth pairing and the QR code that opens Link"></td><td><img src="src/docs/demo/trip-summary.gif" width="100%" alt="Trip distance, driving time and speed beside the QR transfer and sync confirmation"></td></tr>
 </table>
 
-*v6.0.2 fixes a jump in the pairing animation. The QR code stays in the Bluetooth menu as the phone connects.*
-
 [Tour the phone app](https://github.com/pxwel-dev/ClioPlay-Link/blob/main/demo/clioplay-link-tour.gif) · [Sync from Car](src/docs/demo/Sync.gif) · [Bluetooth update walkthrough](src/docs/demo/bluetooth-update.gif)
 
 *The recordings use the native 480 × 272 display renderer with a simulated drive, phone, weather and radio. Bluetooth features depend on [compatible hardware](#compatibility).*
@@ -88,7 +136,7 @@ Choose independent Day and Night presets under **Settings → Display**. Watch t
 
 ## Update from your phone
 
-Standard **v5.0.2 through v6.0.1** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
+Standard **v5.0.2 through v6.0.2** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
 
 Use the desktop software-only updater for earlier cards or the no-antialiasing build. [Update walkthrough, full download and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
 
@@ -100,7 +148,7 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
-Download the single **ClioPlay-6.0.2.zip** from the official release, verify its
+Download the single **ClioPlay-6.0.3.zip** from the official release, verify its
 SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.
@@ -138,12 +186,12 @@ Cards older than v5.0.3 archive previous driving logs once. [Preserve and restor
 
 | Control | Dashboard | Full Map |
 | --- | --- | --- |
-| BACK | Expand the map | Restore the dashboard |
+| BACK | Dismiss a suggestion card or expand the map | Restore the dashboard (and review a live suggestion) |
 | Left or right soft key | Previous or next tab or widget | Restore the current widget |
-| Up or down | Scroll the current widget | Restore the current widget |
+| Up or down | Scroll the current widget or suggestion buttons | Restore the current widget |
 | Left or right | Previous or next Bluetooth track | Previous or next Bluetooth track |
-| Turn the knob | Scroll Quick Go, Nearby, Phone or call actions, otherwise change tracks | Change tracks |
-| OK | Review a prompt, call a contact, select a destination or play and pause | Review a prompt or play and pause |
+| Turn the knob | Scroll Quick Go, Nearby, Phone, suggestion or call actions, otherwise change tracks | Change tracks |
+| OK | Confirm a suggestion, call a contact, select a destination or play and pause | Play and pause |
 | MAP | Open Trips | Open Trips |
 | MENU | Open Settings | Open Settings |
 

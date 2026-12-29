@@ -20,6 +20,14 @@ static int dash_preview_header_busy(void){
  return dash_idle_preview()&&dash_corner.top==DASH_MARGIN&&(dash_corner.to||dash_corner.active);
 }
 static int dash_corner_room(void){
+ if(dash_expanded&&!sheet_page&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()){
+  const struct HudCard*c=dash_card(HC_CLOCK);
+  int has_icon=c->kind!=0;
+  int has_temp=c->detail[0]!=0&&!streq(c->detail,"--");
+  int clock_w=has_icon&&has_temp?DASH_FULL_WEATHER:has_temp?122:has_icon?106:80;
+  if(dash_journey()&&clock_w<DASH_FULL_JOURNEY)clock_w=DASH_FULL_JOURNEY;
+  return W-clock_w-3*DASH_MARGIN;
+ }
  int panel=dash_panel_width();
  if(dash_journey()&&panel<DASH_FULL_JOURNEY+DASH_MARGIN)panel=DASH_FULL_JOURNEY+DASH_MARGIN;
  return W-panel-2*DASH_MARGIN;

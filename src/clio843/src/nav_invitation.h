@@ -38,4 +38,20 @@ static inline int ni_inv_present(struct NiInviteBook*b,const struct NiInviteKey*
 static inline void ni_inv_tick(struct NiInviteBook*b,unsigned now){
  for(unsigned i=0;i<b->count;i++)if(now-b->entries[i].shown_at>=NI_INV_DURATION_MS)b->entries[i].expired=1;
 }
+static inline void ni_inv_expire(struct NiInviteBook*b,const struct NiInviteKey*k,NiInviteEqual equal,unsigned now){
+ int i=ni_inv_index(b,k,equal);
+ if(i>=0){b->entries[i].expired=1;return;}
+ if(b->count>=NI_INV_CAPACITY)return;
+ struct NiInviteEntry *e=&b->entries[b->count++];
+ e->key=*k;e->shown_at=now;e->expired=1;
+}
+static inline void ni_inv_extend(struct NiInviteBook*b,const struct NiInviteKey*k,NiInviteEqual equal,unsigned now,unsigned min_remaining_ms){
+ int i=ni_inv_index(b,k,equal);
+ if(i<0||b->entries[i].expired)return;
+ unsigned age=now-b->entries[i].shown_at;
+ if(age>=NI_INV_DURATION_MS){b->entries[i].expired=1;return;}
+ unsigned rem=NI_INV_DURATION_MS-age;
+ unsigned want=min_remaining_ms>NI_INV_DURATION_MS?NI_INV_DURATION_MS:min_remaining_ms;
+ if(rem<want)b->entries[i].shown_at=now-(NI_INV_DURATION_MS-want);
+}
 #endif

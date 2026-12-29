@@ -1,16 +1,19 @@
 # Changelog
 
+## Version 6.0.3 - Intelligent Navigation for Dashboard & Full Map
+
+- Unified all timed Intelligent Navigation suggestion reviews (suggested destinations, usual parking, usual stops and frequent places) inside the main **Dashboard** widget slot while keeping **Now Playing** intact below whenever music is playing.
+- Added animated **Start**, **Preview** and **Dismiss** controls for route suggestions (and **Yes / No** for frequent places) with smooth card enter/exit transitions, gliding focus highlights, and a continuous countdown progress bar; **Left / Right** remain dedicated to Bluetooth track skipping, and **BACK** or soft keys dismiss the card early without rejecting the candidate.
+- Updated **Full Map** to show a compact, full-width **BACK to review** top-corner pill that hands off smoothly into the Dashboard suggestion card (with a review timer grace window) so **OK** is never hijacked from Bluetooth play/pause.
+- Aligned **Route Intel** footer priority with its **OK** action so active traffic, parking and stop offers always take priority over passive notices, and restored Intelligent Navigation showcase recordings and documentation for the v6.0 layout.
+
 ## Version 6.0.2 - Link settings sync
 
 - Fixed Bluetooth settings sync (`Settings v6`, 24-byte `CLP3:P` packets) in `clioa2dp` so changes made in ClioPlay Link apply to the car without timing out.
 
-See [ClioPlay v6.0.1](https://github.com/pxwel-dev/ClioPlay/releases/tag/v6.0.1) and [ClioPlay v6.0.0](https://github.com/pxwel-dev/ClioPlay/releases/tag/v6.0.0) for earlier v6 changes.
-
 ## Version 6.0.1 - Phone pairing
 
 - Fixed a jump when opening **Pair new phone**. The QR code stays in the Bluetooth menu column and remains in place when the phone connects.
-
-See [ClioPlay v6.0.0](https://github.com/pxwel-dev/ClioPlay/releases/tag/v6.0.0) for the new dashboard, Full Map and ClioPlay Link features.
 
 ## Version 6.0.0 - Dashboard, Full Map and ClioPlay Link
 

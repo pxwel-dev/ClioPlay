@@ -396,8 +396,7 @@ static void dash_settings_rows(struct HudBox b,u32 now){
   char detail[193]="",a[193],d[193];menu_confirmation_detail(detail);
   int w=b.w-20;
   const char*title=ui_tr(menu_title(P_CONFIRM));
-  int history=(confirm_kind==4&&menu_suggestion_current())||
-      (confirm_kind==6&&menu_parking_current())||(confirm_kind==7&&menu_stop_current());
+  int history=(confirm_kind==4&&menu_suggestion_current());
   if(width(title,2)>w&&hud_split_title(title,2,w,a,d)){
    box_text(b.x+10,b.y+14,w,22,2,a,C_WHITE);
    box_text(b.x+10,b.y+36,w,22,2,d,C_WHITE);
@@ -851,12 +850,16 @@ static struct DashMotion {
  int ready,from,to,side,y0,y1,cy,active,clock0,clock1,clock,sync;
  u32 at,duration;
 } dash_motion;
+static int dash_motion_from_full(void){
+ return dash_motion.active&&dash_motion.from==0;
+}
 
 /* Reserve a street name only when the dashboard is actually showing it. */
 static int dash_road_visible(void){
  if(!dash_motion.side||dash_expanded||sheet_page||modal!=MOD_NONE||
     freecam||rp_active||!gps.fix||!roadctx.valid||!roadctx.street[0])return 0;
  if(hw_bluetooth_enabled&&handset.state>=CALL_RING&&!dash_call_minimized)return 0;
+ if(dash_suggest_visible())return 0;
  return dash_active_card()==DASH_CARD_GPS&&!dash_pages[0];
 }
 static int dash_label_margin(void){
@@ -1165,6 +1168,10 @@ static int dash_key(int code,u32 now){
   dash_nearby_pick=0;return 1;
  }
  if(code==K_BACK||(dash_expanded&&(code==K_UP||code==K_DOWN||code==K_ESC||code==K_SR))){
+  if(dash_expanded){
+   int k=dash_suggest_live_kind(now);
+   if(k)hud_inv_extend(k,now,15000u);
+  }
   dash_nearby_pick=0;dash_expanded=!dash_expanded;render_background_dirty=1;return 1;
  }
  int phone=!dash_expanded&&card==DASH_CARD_PHONE;

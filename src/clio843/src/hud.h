@@ -345,7 +345,7 @@ static void hud_traffic_compose(struct HudCard*c,int map){
  }else copystr(c->traffic_detail,sizeof(c->traffic_detail),ui_tr("Based on driving history"));
 }
 static void hud_parking_compose(struct HudCard*c,int map){
- if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||!trip.active||route_status!=R_READY||!ni_history_enabled()||pref.nav_autonomy==NI_MANUAL||!pref.destination_predictions||!ml_park_valid||(c->flags&HUD_PROGRESS)||!hud_inv_remaining(HUD_INV_PARKING,hud_now_ms()))return;
+ if(!map||!dash_expanded||screen!=SCR_MAP||freecam||modal!=MOD_NONE||!trip.active||route_status!=R_READY||!ni_history_enabled()||pref.nav_autonomy==NI_MANUAL||!pref.destination_predictions||!ml_park_valid||(c->flags&HUD_PROGRESS)||!hud_inv_remaining(HUD_INV_PARKING,hud_now_ms()))return;
  const char*title=ui_tr("Usual parking available");
  if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=HUD_SUCCESS;}
  else copystr(c->traffic_title,sizeof(c->traffic_title),title);
@@ -353,7 +353,7 @@ static void hud_parking_compose(struct HudCard*c,int map){
  c->parking_serial=ml_park_serial;
 }
 static void hud_stop_compose(struct HudCard*c,int map){
- if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||!trip.active||trip.count!=1||route_status!=R_READY||!ni_history_enabled()||pref.nav_autonomy==NI_MANUAL||!pref.destination_predictions||!ml_stop_valid||(c->flags&HUD_PROGRESS)||!hud_inv_remaining(HUD_INV_STOP,hud_now_ms()))return;
+ if(!map||!dash_expanded||screen!=SCR_MAP||freecam||modal!=MOD_NONE||!trip.active||trip.count!=1||route_status!=R_READY||!ni_history_enabled()||pref.nav_autonomy==NI_MANUAL||!pref.destination_predictions||!ml_stop_valid||(c->flags&HUD_PROGRESS)||!hud_inv_remaining(HUD_INV_STOP,hud_now_ms()))return;
  const char*title=ui_tr("Usual stop available");
  if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=HUD_SUCCESS;}
  else copystr(c->traffic_title,sizeof(c->traffic_title),title);
@@ -362,7 +362,7 @@ static void hud_stop_compose(struct HudCard*c,int map){
 }
 static void hud_suggestion_compose(struct HudCard*c,int map){
  struct SavedPlace p;
- if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||(c->flags&HUD_PROGRESS)||!hud_inv_remaining(HUD_INV_SUGGESTION,hud_now_ms())||!suggested_place(&p))return;
+ if(!map||!dash_expanded||screen!=SCR_MAP||freecam||modal!=MOD_NONE||(c->flags&HUD_PROGRESS)||!hud_inv_remaining(HUD_INV_SUGGESTION,hud_now_ms())||!suggested_place(&p))return;
  char*title=c->kind?c->traffic_title:c->title;
  hud_suggestion_title(title,193,&p);
  if(!c->kind){c->kind=HUD_TRAFFIC;c->ink|=HUD_SUCCESS;}
@@ -371,7 +371,7 @@ static void hud_suggestion_compose(struct HudCard*c,int map){
 }
 static int hud_favourite_shortcut_ready(void){return screen==SCR_MAP&&!freecam&&modal==MOD_NONE&&ni_favourite_valid&&hud_favourite_invited&&hud_favourite_invited==ni_favourite_serial&&frequent_current(ni_favourite_point,hud_now_ms())&&hud_inv_remaining(HUD_INV_FAVOURITE,hud_now_ms());}
 static void hud_favourite_compose(struct HudCard*c,int map){
- if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||(c->flags&HUD_PROGRESS)||!ni_favourite_valid||!frequent_current(ni_favourite_point,hud_now_ms())||!hud_inv_remaining(HUD_INV_FAVOURITE,hud_now_ms()))return;
+ if(!map||!dash_expanded||screen!=SCR_MAP||freecam||modal!=MOD_NONE||(c->flags&HUD_PROGRESS)||!ni_favourite_valid||!frequent_current(ni_favourite_point,hud_now_ms())||!hud_inv_remaining(HUD_INV_FAVOURITE,hud_now_ms()))return;
  const char*title=ui_tr("Add to favourites?");
  if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=HUD_SUCCESS;}
  else copystr(c->traffic_title,sizeof(c->traffic_title),title);
@@ -562,7 +562,14 @@ static void hud_prepare(int z,u32 now,int map){
   int invitation_w=0;
   if(has_inv){invitation_w=hud_diversion_line_width(c.kind==HUD_TRAFFIC?c.title:c.traffic_title,c.traffic_hint)+hud_inv_timer_width()+21;if(w<invitation_w)w=invitation_w;}
   int x=8;
-  if(pref.map_right){
+  int guidance_pill=map&&(c.traffic_title[0]||c.traffic_detail[0]||has_inv||c.kind==HUD_TRAFFIC||
+     (c.flags&(HUD_MSG_DETAIL|HUD_MSG_CONNECTION)));
+  if(guidance_pill){
+   int room=dash_corner_room();
+   if(w>room)w=room;
+   if(w<120&&room>=120)w=120;
+   x=pref.map_right?W-DASH_MARGIN-w:DASH_MARGIN;y=DASH_MARGIN;
+  }else if(pref.map_right){
    int clock_right=hud_tween[HC_CLOCK].target.box.a?
      hud_tween[HC_CLOCK].target.box.x+hud_tween[HC_CLOCK].target.box.w:8;
    int left=map?clock_right+8:clock_right+HUD_MENU_GAP+hud_menu_title.w+HUD_MENU_GAP;
@@ -580,11 +587,6 @@ static void hud_prepare(int z,u32 now,int map){
    struct HudBox clock=hud_tween[HC_CLOCK].target.box;
    int right=(clock.a?clock.x:HUD_CLOCK_X+50)-HUD_MENU_GAP;
    if(w>right-left)w=right-left;
-  }
-  if(map&&(c.traffic_title[0]||c.traffic_detail[0]||has_inv||c.kind==HUD_TRAFFIC||
-     (c.flags&(HUD_MSG_DETAIL|HUD_MSG_CONNECTION)))){
-   w=dash_corner_room();
-   x=pref.map_right?W-DASH_MARGIN-w:DASH_MARGIN;y=DASH_MARGIN;
   }
   int invitation_min=c.suggestion_serial?width(ui_tr("Suggested: "),0)+width("…",0)+HUD_DIVERSION_GAP+width(c.traffic_hint,0)+hud_inv_timer_width()+21:invitation_w;
   if(has_inv&&w<invitation_min){c.flags|=HUD_INV_STACKED;h+=14;}
@@ -1021,7 +1023,7 @@ static void hud_reset_animations(void){
  rp_close();
  menu_reset(hud_now_ms());popup_reset();
  memzero(hud_tween,sizeof(hud_tween));hud_last_road[0]=0;hud_road_at=0;hud_road_live=0;lg_signboard_reset_hold();lg_hud_reset();
- hud_status_reset();hud_playback_reset();
+ hud_status_reset();hud_playback_reset();dash_sug_reset();
  hud_speed_over=hud_speed_from=0;hud_speed_at=0;
  hud_camera_over=hud_camera_from=0;hud_camera_at=0;memzero(&hud_camera_bar,sizeof(hud_camera_bar));
  hud_status_map=hud_status_page=-1;hud_status_frame_at=0;hud_suggestion_invited=hud_parking_invited=hud_stop_invited=hud_favourite_invited=0;
@@ -1034,5 +1036,6 @@ static void hud_settle_for_capture(u32 now){
  if(hud_camera_bar.valid)hud_camera_bar.at=now-320u;
  lg_hud_settle(now);
  rp_settle_for_capture(now);
+ dash_sug_settle();
 }
 #endif

@@ -148,18 +148,22 @@ static void predictor_quality(void){
  assert(mob_predict(now+1000)&&mob_suggest_point.lat==pred_south.lat);
  mob_clear();
 }
-/* Exercise the real invitation renderer on either side, with and without
- * the widget column. Merely having a candidate must never arm OK. */
+/* Exercise the real invitation renderer on either side, in both Dashboard
+ * (unified bay Suggestion Card) and Full Map (non-blocking BACK-to-review pill). */
 static void dashboard_invitation(int kind){
  u32 now=hud_now_ms();
-
-
  for(int i=0;i<4;i++){
   pref.map_right=i&1;dash_expanded=i>>1;
   hud_inv_disarm();hud_reset_animations();hud_prepare(5,now,1);
-  hud_settle_for_capture(now);dash_sample_camera(now,1);
-  struct HudBox a=dash_card(HC_STATUS)->box,b=dash_clock_box();
-  assert(a.a&&a.y==b.y&&(a.x+a.w+DASH_GAP<=b.x||b.x+b.w+DASH_GAP<=a.x));
+  hud_settle_for_capture(now);dash_sample_camera(now,1);dash_sug_sample(now);dash_sug_settle();
+  if(dash_expanded){
+   struct HudBox a=dash_card(HC_STATUS)->box;
+   assert(a.a&&streq(dash_card(HC_STATUS)->traffic_hint,ui_tr("BACK to review")));
+   assert(a.y==DASH_MARGIN&&a.x>=DASH_MARGIN&&a.x+a.w<=W-DASH_MARGIN);
+  }else{
+   assert(!hud_inv_timed_card(dash_card(HC_STATUS)));
+   assert(dash_suggest_visible()&&dash_sug.kind==kind);
+  }
   hud_glass_frame_begin();dashboard_paint(now);hud_glass_frame_end();
   assert(kind==HUD_INV_SUGGESTION?hud_suggestion_shortcut_ready():
     kind==HUD_INV_STOP?hud_stop_shortcut_ready():kind==HUD_INV_PARKING?hud_parking_shortcut_ready():hud_favourite_shortcut_ready());
@@ -167,7 +171,11 @@ static void dashboard_invitation(int kind){
  pref.map_right=dash_expanded=0;hud_reset_animations();
 }
 static void prediction_draw(void){
- hud_capture_ms+=600u;hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_guidance(hud_now_ms());hud_inv_note_presented(hud_now_ms());
+ hud_capture_ms+=600u;u32 now=hud_now_ms();
+ hud_prepare(5,now,1);hud_settle_for_capture(now);dash_sample_camera(now,1);
+ dash_stack_sample(now);dash_sug_sample(now);dash_sug_settle();
+ hud_glass_frame_begin();dashboard_paint(now);hud_glass_frame_end();
+ hud_inv_note_presented(now);
 }
 static void prediction_ui(void){
  u32 e=mob_epoch(2026,10,19,7,30,0);hud_capture_clock=1;hud_capture_ms=300000;
@@ -177,18 +185,17 @@ static void prediction_ui(void){
  pref.learn_history=pref.destination_predictions=1;trip.active=trip.count=0;route_status=R_IDLE;mapok=0;
  screen=SCR_MAP;modal=MOD_NONE;freecam=0;gps.fix=1;gps.lat=track_lat=pred_origin.lat;gps.lon=track_lon=pred_origin.lon;track_valid=1;
  nfaves=1;nrecents=0;faves[0].lat=pred_north.lat;faves[0].lon=pred_north.lon;copystr(faves[0].name,sizeof(faves[0].name),"Work");
- hw_bluetooth_enabled=btui.connected=1;set_band("CD");btui.playing=1;hud_reset_animations();
- assert(!hud_suggestion_shortcut_ready());dashboard_invitation(HUD_INV_SUGGESTION);prediction_draw();
+ hw_bluetooth_enabled=btui.connected=1;set_band("CD");btui.playing=1;copystr(btui.title,sizeof(btui.title),"Midnight City");hud_reset_animations();
+ assert(!hud_suggestion_shortcut_ready());dashboard_invitation(HUD_INV_SUGGESTION);
+ /* Full Map shows BACK to review pill with countdown; OK stays BT Play/Pause. */
+ dash_expanded=1;prediction_draw();
  u32 shown_at=hud_now_ms();
  assert(hud_inv_remaining(HUD_INV_SUGGESTION,shown_at)==30000u);
- /* Numeric countdown follows the existing presentation deadline exactly. */
  char seconds[12];hud_inv_seconds_text(seconds,sizeof(seconds),30000);assert(streq(seconds,"30s"));
  hud_inv_seconds_text(seconds,sizeof(seconds),29001);assert(streq(seconds,"30s"));
  hud_inv_seconds_text(seconds,sizeof(seconds),24000);assert(streq(seconds,"24s"));
  hud_inv_seconds_text(seconds,sizeof(seconds),1);assert(streq(seconds,"1s"));
  hud_inv_seconds_text(seconds,sizeof(seconds),0);assert(!seconds[0]);
- /* Draw two consecutive seconds over the same clean backdrop; only the
-  * countdown glyph region should change, never a navigation strip. */
  struct HudCard invite_card=hud_tween[HC_STATUS].target;
  struct HudBox ib=invite_card.box;int timer_x=ib.x+ib.w-10-hud_inv_timer_width();
  fill(0,0,W,H,0x1234);hud_draw_guidance(shown_at);u32 before=0,after=0;
@@ -196,31 +203,49 @@ static void prediction_ui(void){
  fill(0,0,W,H,0x1234);hud_draw_guidance(shown_at+1000);
  for(int y=ib.y;y<ib.y+ib.h;y++)for(int x=timer_x;x<ib.x+ib.w-10;x++)after=after*33u+fb[y*W+x];
  assert(before!=after&&hud_tween[HC_STATUS].target.box.h==ib.h);
-
  assert(hud_inv_remaining(HUD_INV_SUGGESTION,shown_at+29999u)==1u);
  assert(!hud_inv_remaining(HUD_INV_SUGGESTION,shown_at+30000u));
  assert(ni_mob_evidence.visits==5u&&ni_mob_evidence.days==5u);
- /* Timed invitations always review on OK without pausing Bluetooth audio or closing Bluetooth playback. */
- assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"OK to review"));assert(hud_suggestion_shortcut_ready());
+ assert(streq(hud_tween[HC_STATUS].target.traffic_hint,"BACK to review"));assert(hud_suggestion_shortcut_ready());
+ /* In Full Map, OK triggers BT Play/Pause rather than hijacking playback. */
  u32 bt_seq_before=bt_cmd_seq;
- console_key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0&&menu_suggestion_current()&&bt_controls_available()&&bt_cmd_seq==bt_seq_before);
- key_handle(K_BACK);assert(screen==SCR_MAP&&mob_suggest_valid&&!mob_declined_n&&!trip.active&&bt_controls_available());
- key_handle(K_BACK);assert(dash_expanded);prediction_draw();assert(hud_suggestion_shortcut_ready());
- key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&sheet_focus==0&&menu_suggestion_current());
- key_handle(K_BACK);assert(screen==SCR_MAP&&mob_suggest_valid&&!mob_declined_n&&!trip.active);
- prediction_draw();assert(hud_suggestion_shortcut_ready());key_handle(K_ENTER);
- /* Renamed saved place or replacement candidate cannot be accepted from a
-  * stale popup, even if the underlying raw endpoint did not change. */
- copystr(faves[0].name,sizeof(faves[0].name),"New work name");assert(!menu_suggestion_current());key_handle(K_ENTER);assert(!trip.active&&screen==SCR_MAP);
- prediction_draw();assert(hud_suggestion_shortcut_ready());key_handle(K_ENTER);key_handle(K_RIGHT);key_handle(K_ENTER);
- assert(!trip.active&&mob_declined_destination(pred_north)&&!mob_suggest_valid&&screen==SCR_MAP);
+ key_handle(K_ENTER);assert(dash_expanded&&!trip.active&&bt_cmd_seq==bt_seq_before+1);
+ /* Pressing BACK in Full Map hands off to Dashboard Suggestion Card with grace window. */
+ hud_capture_ms=shown_at+25000u;
+ key_handle(K_BACK);assert(!dash_expanded&&hud_inv_remaining(HUD_INV_SUGGESTION,hud_now_ms())>=15000u);
+ prediction_draw();
+ assert(dash_suggest_visible()&&dash_sug.kind==HUD_INV_SUGGESTION&&dash_sug.count==3&&dash_sug.focus==0&&dash_player_visible()&&dash_stack.media==DASH_MEDIA_H);
+ /* Left / Right keep skipping BT tracks while Suggestion Card is active! */
+ bt_seq_before=bt_cmd_seq;
+ key_handle(K_RIGHT);assert(bt_cmd_seq==bt_seq_before+1&&dash_suggest_visible());
+ /* Up / Down move across Start (0), Preview (1), Dismiss (2). */
+ key_handle(K_DOWN);assert(dash_sug.focus==1);
+ key_handle(K_DOWN);assert(dash_sug.focus==2);
+ key_handle(K_UP);assert(dash_sug.focus==1);
+ /* Preview opens Trips Preview cleanly. */
+ key_handle(K_ENTER);assert(rp_active&&!dash_suggest_visible());
+ key_handle(K_BACK);assert(!rp_active&&screen==SCR_MAP&&!trip.active&&mob_suggest_valid);
+ /* Fresh invitation: BACK dismisses card cleanly without declining destination. */
+ hud_reset_animations();prediction_draw();assert(dash_suggest_visible());
+ key_handle(K_BACK);prediction_draw();assert(!dash_suggest_visible()&&!dash_expanded&&mob_suggest_valid&&!mob_declined_n&&!trip.active);
+ /* Renamed saved place cannot be accepted from a stale card. */
+ hud_reset_animations();prediction_draw();assert(dash_suggest_visible()&&dash_sug.focus==0);
+ copystr(faves[0].name,sizeof(faves[0].name),"New work name");
+ key_handle(K_ENTER);assert(!trip.active&&screen==SCR_MAP);
+ /* Dismiss button (row 2) explicitly declines destination for the session. */
+ hud_reset_animations();prediction_draw();assert(dash_suggest_visible());
+ key_handle(K_DOWN);key_handle(K_DOWN);assert(dash_sug.focus==2);
+ key_handle(K_ENTER);assert(!trip.active&&mob_declined_destination(pred_north)&&!mob_suggest_valid&&screen==SCR_MAP);
  assert(!mob_predict(hud_capture_ms));
- mob_declined_n=0;assert(mob_predict(hud_capture_ms));prediction_draw();
- rp_open_hub(hud_now_ms());assert(rp_active&&rp_mode==RP_MODE_IDLE);key_handle(K_BACK);assert(screen==SCR_MAP&&!rp_active);
- prediction_draw();assert(hud_suggestion_shortcut_ready());key_handle(K_ENTER);mob_suggest_serial++;
- key_handle(K_ENTER);assert(!trip.active&&screen==SCR_MAP);prediction_draw();
- assert(hud_suggestion_shortcut_ready());key_handle(K_ENTER);assert(sheet_focus==0);key_handle(K_ENTER);
- assert(trip.active&&trip.count==1&&streq(trip.target[0].name,"New work name")&&trip.target[0].lat==pred_north.lat&&!mob_suggest_valid);
+ /* Replacement serial cannot be accepted from a stale card. */
+ mob_declined_n=0;assert(mob_predict(hud_capture_ms));hud_reset_animations();prediction_draw();
+ assert(dash_suggest_visible());mob_suggest_serial++;
+ key_handle(K_ENTER);assert(!trip.active&&screen==SCR_MAP);
+ /* Start button (row 0) starts routing immediately without pausing BT audio. */
+ hud_reset_animations();prediction_draw();assert(dash_suggest_visible()&&dash_sug.focus==0);
+ bt_seq_before=bt_cmd_seq;
+ console_key_handle(K_ENTER);
+ assert(trip.active&&trip.count==1&&streq(trip.target[0].name,"New work name")&&trip.target[0].lat==pred_north.lat&&!mob_suggest_valid&&bt_cmd_seq==bt_seq_before);
  assert(mob.n==5&&mob.serial==5);clear_trip();mob_clear();hud_reset_animations();
 }
 static void prediction_names(void){
@@ -247,10 +272,8 @@ static void frequent_tick(u32 now,u32 epoch,int speed){
 static void frequent_wait(u32 now,u32 e){for(unsigned i=1;i<=5;i++)frequent_tick(now+i*1000u,e+i,0);}
 static void frequent_review(void){
  assert(sheet_page==P_CLOSED&&ni_favourite_valid);dashboard_invitation(HUD_INV_FAVOURITE);
- hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_guidance(hud_now_ms());hud_inv_note_presented(hud_now_ms());
- assert(hud_favourite_shortcut_ready());
- key_handle(K_ENTER);
- assert(sheet_page==P_CONFIRM&&confirm_kind==5);
+ dash_expanded=0;prediction_draw();
+ assert(hud_favourite_shortcut_ready()&&dash_suggest_visible()&&dash_sug.kind==HUD_INV_FAVOURITE&&dash_sug.count==2&&dash_sug.focus==1);
 }
 static void frequent_places(void){
  u32 e=mob_epoch(2026,10,19,8,0,0),now=600000u;struct MobPoint out;
@@ -262,28 +285,28 @@ static void frequent_places(void){
  for(unsigned i=1;i<=5;i++)frequent_tick(now+i*1000,e+i,50);assert(sheet_page==P_CLOSED&&!mob_fave_prompted(pred_north));
  frequent_fixture(now,e,1);nfaves=1;faves[0].lat=pred_north.lat+10;faves[0].lon=pred_north.lon;
  frequent_wait(now,e);assert(sheet_page==P_CLOSED&&!mob_fave_prompted(pred_north));
- /* Startup frequent-place confirmation appears even with persistent Bluetooth playback on and preserves it. */
+ /* Startup frequent-place card appears in Dashboard bay even with persistent BT playback on. */
  frequent_fixture(now,e,1);frequent_wait(now,e);frequent_review();
- assert(sheet_page==P_CONFIRM&&confirm_kind==5&&sheet_focus==1&&bt_controls_available());
+ assert(dash_suggest_visible()&&dash_sug.focus==1&&bt_controls_available());
  key_handle(K_ENTER);assert(screen==SCR_MAP&&bt_controls_available()&&nfaves==0&&mob_fave_prompted(pred_north)&&mob.n==5&&mob.serial==5&&!trip.active);
 
  mob_fave_reset();assert(!mob_fave_prompted(pred_north));mob_fave_load();assert(mob_fave_prompted(pred_north));
  mob_session_begin(now+10000,1,pred_north.lat,pred_north.lon);frequent_arm_startup();frequent_wait(now+10000,e+10);assert(sheet_page==P_CLOSED);
  frequent_fixture(now,e,1);nrecents=1;recents[0].lat=pred_north.lat+20;recents[0].lon=pred_north.lon;copystr(recents[0].name,sizeof(recents[0].name),"Work");
- frequent_wait(now,e);frequent_review();assert(sheet_page==P_CONFIRM&&confirm_kind==5&&sheet_focus==1);
+ frequent_wait(now,e);frequent_review();assert(dash_suggest_visible()&&dash_sug.focus==1);
  /* A name is resolved only after consent; show the latest name, not a stale draft. */
  copystr(recents[0].name,sizeof(recents[0].name),"WORKS");
- key_handle(K_LEFT);key_handle(K_ENTER);assert(sheet_page==P_NAME&&keyboard_origin==KBD_NAME_FREQUENT&&streq(kbd_text,"WORKS")&&nfaves==0);
+ key_handle(K_UP);assert(dash_sug.focus==0);key_handle(K_ENTER);assert(sheet_page==P_NAME&&keyboard_origin==KBD_NAME_FREQUENT&&streq(kbd_text,"WORKS")&&nfaves==0);
  assert(streq(menu_title(P_NAME),"Rename"));
  key_handle(K_ESC);assert(streq(kbd_text,"WORK"));pk_focus=PK_SAVE;key_handle(K_ENTER);
  assert(screen==SCR_MAP&&nfaves==1&&streq(faves[0].name,"WORK")&&faves[0].lat==pred_north.lat&&faves[0].lon==pred_north.lon&&!trip.active&&mob.n==5);
- frequent_fixture(now,e,1);frequent_wait(now,e);frequent_review();assert(sheet_page==P_CONFIRM);
- key_handle(K_LEFT);key_handle(K_ENTER);assert(sheet_page==P_NAME&&kbd_place_lat==pred_north.lat&&nfaves==0&&!kbd_text[0]);
+ frequent_fixture(now,e,1);frequent_wait(now,e);frequent_review();assert(dash_suggest_visible());
+ key_handle(K_UP);key_handle(K_ENTER);assert(sheet_page==P_NAME&&kbd_place_lat==pred_north.lat&&nfaves==0&&!kbd_text[0]);
  pk_focus=PK_SAVE;key_handle(K_ENTER);assert(sheet_page==P_NAME&&nfaves==0);
  key_handle(K_BACK);assert(screen==SCR_MAP&&nfaves==0&&mob_fave_prompted(pred_north));
- frequent_fixture(now,e,1);frequent_wait(now,e);frequent_review();assert(sheet_page==P_CONFIRM);
- frequent_tick(now+6000,e+6,50);menu_sync(hud_now_ms());assert(sheet_page==P_CLOSED&&nfaves==0);
- frequent_fixture(now,e,1);frequent_wait(now,e);frequent_review();key_handle(K_LEFT);key_handle(K_ENTER);assert(sheet_page==P_NAME);
+ frequent_fixture(now,e,1);frequent_wait(now,e);frequent_review();assert(dash_suggest_visible());
+ frequent_tick(now+6000,e+6,50);dash_sug_sample(hud_now_ms());assert(!dash_suggest_visible()&&nfaves==0);
+ frequent_fixture(now,e,1);frequent_wait(now,e);frequent_review();key_handle(K_UP);key_handle(K_ENTER);assert(sheet_page==P_NAME);
  frequent_tick(now+6000,e+6,50);menu_sync(hud_now_ms());assert(sheet_page==P_CLOSED&&nfaves==0);
  mob_clear();mob_fave_load();assert(!mob_fave_prompted(pred_north));hud_reset_animations();frequent_boot_pending=0;gps.mph10=0;
 }
@@ -583,21 +606,22 @@ static void ml_features(void){
  set_destination("WORK",work.lat,work.lon);
  route_status=R_READY;screen=SCR_MAP;freecam=0;modal=MOD_NONE;
  assert(ml_stop_valid&&!ml_park_valid);dashboard_invitation(HUD_INV_STOP);
- hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_guidance(hud_now_ms());
- assert(streq(hud_tween[HC_STATUS].target.title,"Usual stop available")&&hud_stop_shortcut_ready());
+ dash_expanded=0;hud_reset_animations();prediction_draw();
+ assert(dash_suggest_visible()&&dash_sug.kind==HUD_INV_STOP&&dash_sug.focus==0&&hud_stop_shortcut_ready());
+ /* Preview (row 1) opens on-map Trips Preview; Back returns without declining. */
+ key_handle(K_DOWN);assert(dash_sug.focus==1);
  key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP&&rp_sug_focus==1&&freecam);
  key_handle(K_LEFT);assert(rp_sug_focus==0);
  key_handle(K_RIGHT);assert(rp_sug_focus==1);
- /* Back dismisses the on-map preview without declining the suggestion. */
  key_handle(K_BACK);assert(!rp_active&&!freecam&&ml_stop_valid&&trip.count==1);
- hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_guidance(hud_now_ms());
- key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP&&rp_sug_focus==1);
+ /* Start (row 0) adds the usual stop immediately in 1 press. */
+ hud_reset_animations();prediction_draw();assert(dash_suggest_visible()&&dash_sug.focus==0);
  key_handle(K_ENTER);assert(!rp_active&&!freecam&&screen==SCR_MAP&&trip.count==2&&streq(trip.target[0].name,"COFFEE SHOP"));
- /* Declining a usual stop (Current -> OK) suppresses it for the rest of the session. */
+ /* Dismiss (row 2) suppresses the usual stop for the rest of the session. */
  clear_trip();set_destination("WORK",work.lat,work.lon);route_status=R_READY;
- assert(ml_stop_valid);hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_guidance(hud_now_ms());
- key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_focus==1);
- key_handle(K_LEFT);assert(rp_sug_focus==0);
+ assert(ml_stop_valid);hud_reset_animations();prediction_draw();
+ assert(dash_suggest_visible()&&dash_sug.focus==0);
+ key_handle(K_DOWN);key_handle(K_DOWN);assert(dash_sug.focus==2);
  key_handle(K_ENTER);assert(!rp_active&&!freecam&&!ml_stop_valid&&trip.count==1);
  set_destination("WORK",work.lat,work.lon);assert(!ml_stop_valid);
  clear_trip();
@@ -639,19 +663,25 @@ static void ml_features(void){
  for(int i=0;i<3;i++)ml_record_parking(work,park);
  set_destination("WORK",work.lat,work.lon);route_status=hud_observed_route=R_READY;hud_navigation.kind=HUD_NONE;
  assert(ml_park_valid);dashboard_invitation(HUD_INV_PARKING);
- hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_guidance(hud_now_ms());
- assert(streq(hud_tween[HC_STATUS].target.title,"Usual parking available")&&hud_parking_shortcut_ready());
+ dash_expanded=0;hud_reset_animations();prediction_draw();
+ assert(dash_suggest_visible()&&dash_sug.kind==HUD_INV_PARKING&&dash_sug.focus==0&&hud_parking_shortcut_ready());
+ /* Preview (row 1) opens on-map parking preview and OK accepts. */
+ key_handle(K_DOWN);assert(dash_sug.focus==1);
  key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_PARKING&&rp_sug_focus==1&&freecam);
  key_handle(K_LEFT);assert(rp_sug_focus==0);
  key_handle(K_RIGHT);assert(rp_sug_focus==1);
  key_handle(K_ENTER);assert(!rp_active&&!freecam&&screen==SCR_MAP&&trip.target[0].lat==park.lat&&trip.target[0].lon==park.lon);
  clear_trip();
- /* Declining usual parking (Current -> OK) suppresses it for this destination. */
+ /* Start (row 0) reroutes to usual parking immediately in 1 press. */
  set_destination("WORK",work.lat,work.lon);route_status=hud_observed_route=R_READY;hud_navigation.kind=HUD_NONE;
- assert(ml_park_valid);
- hud_reset_animations();hud_prepare(5,hud_now_ms(),1);hud_settle_for_capture(hud_now_ms());hud_draw_guidance(hud_now_ms());
- key_handle(K_ENTER);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_PARKING&&rp_sug_focus==1);
- key_handle(K_LEFT);assert(rp_sug_focus==0);
+ assert(ml_park_valid);hud_reset_animations();prediction_draw();
+ assert(dash_suggest_visible()&&dash_sug.focus==0);
+ key_handle(K_ENTER);assert(!rp_active&&!freecam&&screen==SCR_MAP&&trip.target[0].lat==park.lat&&trip.target[0].lon==park.lon);
+ clear_trip();
+ /* Dismiss (row 2) suppresses usual parking for this destination. */
+ set_destination("WORK",work.lat,work.lon);route_status=hud_observed_route=R_READY;hud_navigation.kind=HUD_NONE;
+ assert(ml_park_valid);hud_reset_animations();prediction_draw();
+ key_handle(K_DOWN);key_handle(K_DOWN);assert(dash_sug.focus==2);
  key_handle(K_ENTER);assert(!rp_active&&!freecam&&!ml_park_valid&&trip.target[0].lat==work.lat&&trip.target[0].lon==work.lon);
  clear_trip();
  hud_navigation.kind=HUD_NONE;hud_observed_route=R_READY;
