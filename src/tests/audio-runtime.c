@@ -361,6 +361,10 @@ static void clp3_link_checks(void){
  reset(44100);avrcpfd=30;avrcp_state=2;mock_avrcp_tx_n=0;
  /* Suppress ClioPlay Link fallback title while silent transport activates. */
  feed_avrcp_meta("ClioPlay Link","","");
+ assert(meta_link_stream);
+ feed_avrcp_meta("","","");assert(meta_link_stream);
+ feed_avrcp_meta("Regular music","Artist","");assert(!meta_link_stream);
+ feed_avrcp_meta("ClioPlay Link","","");
  assert(meta_title[0]==0&&meta_album[0]==0);
  /* Establish real music playing prior to CLP3 transfer for smart resume. */
  meta_playing=1;feed_avrcp_meta("Midnight City","M83","Hurry Up");
@@ -546,7 +550,7 @@ static void call_discovery_checks(void){
 static int mock_pb_reply(int code,const char*body,u32 now){
  int n=strlen(body);
  unsigned char frame[512]={code,0,n+6,code==0x90?0x48:0x49,0,n+3};
- assert(n<249);memcpy(frame+6,body,n);
+ assert(n<=506);frame[1]=(n+6)>>8;frame[4]=(n+3)>>8;memcpy(frame+6,body,n);
  pb_rx=frame;pb_left=n+6;int status=PB_BUSY;
  while(pb_left&&status==PB_BUSY)status=pb_step(now);
  return status;
@@ -576,6 +580,23 @@ static void phonebook_checks(void){
  assert(mock_pb_reply(0xa0,"BEGIN:VCARD\nFN:Incomplete",180)==PB_ERROR);
  assert(pb_status.book_id==150&&pb_status.log_id==160);
  assert(pb_step(50000)==PB_ERROR);
+ /* Preserve duplicates at minute resolution and stop at the exact
+  * old sequence. A repeated probe must not republish the log. */
+ pb_close();pb.history=1;pb.phase=PB_GET;pb.started=pb.progress=200;
+ pb_fd=91;assert(pb_get(1)&&pb.page==PB_PROBE);
+ #define RECORD(t) "BEGIN:VCARD\nFN:Ana\nX-IRMC-CALL-DATETIME;TYPE=MISSED:20261215T1205" t "\nTEL:123456\nEND:VCARD\n"
+ #define FOUR RECORD("44") RECORD("33") RECORD("22") RECORD("11")
+ assert(mock_pb_reply(0xa0,FOUR,210)==PB_BUSY&&pb.offset==4);
+ assert(mock_pb_reply(0xa0,RECORD("00"),220)==PB_READY&&pb_log.count==5);
+ pb_close();pb.history=1;pb.phase=PB_GET;pb.started=pb.progress=230;pb_fd=91;
+ assert(pb_get(1)&&mock_pb_reply(0xa0,FOUR,240)==PB_READY);
+ assert(pb_status.log_id==220&&pb.data.count==5);
+ pb_close();pb.history=1;pb.phase=PB_GET;pb.started=pb.progress=250;pb_fd=91;
+ assert(pb_get(1)&&mock_pb_reply(0xa0,RECORD("55") RECORD("44") RECORD("33") RECORD("22"),260)==PB_READY);
+ assert(pb_status.log_id==260&&pb_log.count==6&&!strcmp(pb_log.stamp[5],"20261215T120500"));
+ pb_clear();assert(!pb_log.count&&!pb_status.log_id);
+ #undef FOUR
+ #undef RECORD
  pb_rx=0;pb_close();gateway_test=0;
 }
 static void phone_profile_checks(void){

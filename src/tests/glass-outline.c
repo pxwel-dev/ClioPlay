@@ -31,12 +31,12 @@ int main(void){
  assert(fb[(y0+20)*W+x0]&&fb[(y0+20)*W+x0+1]&&!fb[(y0+20)*W+x0+2]);
  assert(fb[y0*W+x0+60]&&fb[(y0+1)*W+x0+60]&&!fb[(y0+2)*W+x0+60]);
  /* The inset keeps the same occupied bounds, irrespective of rim thickness. */
- struct HudBox outer={8,221,128,43,256};
+ struct HudBox outer={8,DASH_PILL_Y,128,DASH_PILL_H,256};
  struct HudCard speed={0};copystr(speed.title,sizeof(speed.title),"8");copystr(speed.detail,sizeof(speed.detail),"30");
  for(int night=0;night<2;night++){
   apply_palette(night);fill(0,0,W,H,0);hud_glass(outer,0);
   u16 border[W];for(int x=0;x<outer.w;x++)border[x]=fb[outer.y*W+outer.x+x];
-  hud_draw_speed(outer,&speed);
+  speed.box=outer;dash_speed(outer,&speed,0);
   for(int x=0;x<outer.w;x++)assert(border[x]==fb[outer.y*W+outer.x+x]);
  }
  /* Same geometry and unchanged backdrop exercise the cache across settings. */

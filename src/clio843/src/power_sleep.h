@@ -13,8 +13,7 @@
 enum {
  SLEEP_TIMEOUT_MIN_M = 15,
  SLEEP_TIMEOUT_DEFAULT_M = 1440,
- SLEEP_TIMEOUT_MAX_M = 10080, /* 7 days hard cap (7 * 24 * 60) */
- SLEEP_ROUTE_RESUME_THRESHOLD_S = 1800
+ SLEEP_TIMEOUT_MAX_M = 10080 /* 7 days hard cap (7 * 24 * 60) */
 };
 
 /* Kernel ABI verified against Carminat TomTom Navcore 8.843 (Linux 2.6.13). */
@@ -219,13 +218,6 @@ static int sleep_rtc_to_epoch(const struct clio_rtc_time *t, u32 *out_sec){
  u32 sec = (u32)(t->tm_sec > 59 ? 59 : t->tm_sec);
  *out_sec = days * 86400u + (u32)t->tm_hour * 3600u + (u32)t->tm_min * 60u + sec;
  return 1;
-}
-
-/* Smart threshold: stay directly on active route if asleep < 30 min; show
- * "Resume saved trip?" prompt if >= 30 min or if RTC elapsed time is unknown. */
-static int sleep_should_prompt_resume_trip(int rtc_ok, u32 sleep_sec, u32 wake_sec){
- if(!rtc_ok || wake_sec < sleep_sec) return 1;
- return (wake_sec - sleep_sec) >= (u32)SLEEP_ROUTE_RESUME_THRESHOLD_S ? 1 : 0;
 }
 
 /* Reset samples the physical switch on model 29. A /proc/barcelona/onoff
@@ -634,7 +626,11 @@ static int sleep_enter_and_resume(int wdfd){
  s_unlink(SHUTDOWN_PATH);
  /* Verify the original card before either navigation or the stock services
   * can touch it. Restore the services from RAM while the map is opened. */
- if(sleep_run_cmd("resume-card",wdfd)!=0)return 0;
+ long card_pid=sleep_spawn_cmd("resume-card",wdfd);
+ if(card_pid<0)return 0;
+ /* The SD check runs concurrently with the cached instrument sweep. */
+ if(splash_shown)boot_wake_play(splash_at,wdfd);
+ if(sleep_wait_cmd((int)card_pid,wdfd)!=0)return 0;
  u32 card_at=s_now_ms();
  s_unlink(BT_CMD_PATH);
  s_unlink(BT_NAV_PATH);
@@ -675,19 +671,7 @@ static int sleep_enter_and_resume(int wdfd){
  coordinates_active = 0;
  screen = SCR_MAP;
 
- int prompt_trip = 0;
- if(trip.active){
-  prompt_trip = suspended && sleep_should_prompt_resume_trip(wake_rtc_ok, sleep_sec, wake_sec);
-  if(prompt_trip){
-   modal = MOD_RESUME_TRIP;
-   modal_choice = 0;
-  }else{
-   modal = MOD_NONE;
-   if(route_status != R_READY) trip_schedule_route();
-  }
- }else{
-  modal = MOD_NONE;
- }
+ trip_resume_driving();
  startup_timing.route_pending=trip.active;
 
  clock_next_ms = 0;
@@ -715,8 +699,8 @@ static int sleep_enter_and_resume(int wdfd){
  }else{
   appendstr(msg, sizeof(msg), "FAST WAKE RESUME OK SLEPT=");
   append_int(msg, sizeof(msg), wake_rtc_ok && wake_sec >= sleep_sec ? (int)(wake_sec - sleep_sec) : -1);
-  appendstr(msg, sizeof(msg), " PROMPT=");
-  append_int(msg, sizeof(msg), prompt_trip);
+  appendstr(msg, sizeof(msg), " ACTIVE_TRIP=");
+  append_int(msg, sizeof(msg), trip.active);
  }
  debug_log(STATE_LOG, msg);
  /* The next normal flush or suspend persists this diagnostic. Avoid a

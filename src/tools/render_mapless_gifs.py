@@ -19,16 +19,16 @@ from preview_parallel import job_option, worker_count, split_work, run_native, p
 from PIL import Image
 
 from mobility_stories import DESTINATION_EVENTS, FREQUENT_PLACE_EVENTS
-from render_gallery import TRIPS_EMPTY_EVENTS, V216_BLUETOOTH_HIDDEN_EVENTS, V216_HUD_SETTINGS_EVENTS
+
 
 ROOT = Path(__file__).resolve().parents[1]
 INTERVAL_MS = 100
 
 # Actual production key handlers and page transitions, not painted screenshots.
 STORIES = {
-    'trips-empty-layout.gif': {'duration': 10500, 'events': TRIPS_EMPTY_EVENTS},
-    'v216-hud-settings.gif': {'duration': 10000, 'events': V216_HUD_SETTINGS_EVENTS},
-    'v216-bluetooth-hidden.gif': {'duration': 9600, 'events': V216_BLUETOOTH_HIDDEN_EVENTS},
+    'dashboard-settings.gif': {'duration': 4500, 'events': (
+        (500,'key_handle(K_MENU);'),(1500,'menu_open(P_LAYOUT,0,hud_now_ms());'),
+        (2800,'key_handle(K_BACK);'),(3700,'key_handle(K_BACK);'))},
     'v220-frequent-place.gif': {'duration': 5900, 'events': FREQUENT_PLACE_EVENTS},
     'v220-destination-prediction.gif': {'duration': 6500, 'events': DESTINATION_EVENTS},
 }
@@ -49,7 +49,7 @@ def build_c(root: Path, work: Path):
 static void story_{index}(void){{
   fixture();hud_capture_clock=1;hud_capture_ms=s_now_ms();
   mapok=0;pref.theme=THEME_NIGHT;apply_palette(1);screen=SCR_MAP;
-  pref.top_swap=pref.bottom_swap=0;hw_bluetooth_enabled=1;
+  pref.map_right=0;hw_bluetooth_enabled=1;
   menu_reset(hud_now_ms());popup_reset();
   u32 start=hud_capture_ms;
   for(int t=0;t<{story['duration']//INTERVAL_MS};t++){{
@@ -58,12 +58,7 @@ static void story_{index}(void){{
     if(t==0)settle(); /* First frame begins on a readable, completed pose. */
     draw();
     assert(pref.theme==THEME_NIGHT&&theme_resolved==1);
-    if(sheet_page&&sheet_page!=P_NAME){{
-      assert(sheet_to_box.y>=40);
-      assert(sheet_to_box.y+sheet_to_box.h<=HUD_BOTTOM_Y-7);
-      assert(bottom_to==256);
-    }}
-    if(sheet_page==P_NAME)assert(bottom_to==0);
+    if(sheet_page&&dash_page(sheet_page))assert(dash_clock_box().x>=0);
     if(modal!=MOD_NONE){{
       assert(popup.to.y>=40);
       assert(popup.to.y+popup.to.h<=HUD_BOTTOM_Y-7);

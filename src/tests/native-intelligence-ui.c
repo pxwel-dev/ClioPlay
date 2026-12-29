@@ -25,7 +25,7 @@ int main(void){
  forecast_local.spread[6]=1;assert(forecast_local_condition_at(now)==-1);forecast_local.spread[6]=0;
  forecast_local.stale|=64;assert(forecast_local_condition_at(now)==-1);forecast_local.stale&=~64u;
  forecast_local.support_q8[6]=63;assert(forecast_local_condition_at(now)==-1);forecast_local.support_q8[6]=255;
- forecast_local.valid&=~1u;hud_clock_prepare(now);assert(hud_tween[HC_CLOCK].target.kind==4&&streq(hud_tween[HC_CLOCK].target.detail,"--"));forecast_local.valid|=1u;
+ forecast_local.valid&=~1u;hud_clock_prepare(now);assert(hud_tween[HC_CLOCK].target.kind==4&&!hud_tween[HC_CLOCK].target.detail[0]);forecast_local.valid|=1u;
  pref.weather_off=1;hud_clock_prepare(now);assert(!hud_tween[HC_CLOCK].target.kind&&!hud_tween[HC_CLOCK].target.detail[0]);pref.weather_off=0;
  /* Current H2 takes precedence over previous CLP3:W condition, then legacy
   * fallback when H2 is unavailable. The previous temperature fallback stays. */
@@ -102,15 +102,15 @@ int main(void){
   for(int l=0;l<UI_LANGUAGE_COUNT;l++){pref.language=l;
    rp_active=1;rp_mode=RP_MODE_ROUTE;rp_drawer_open=1;rp_drawer=RP_DRAWER_TRIP;rp_drawer_last=RP_DRAWER_TRIP;rp_drawer_from=256;rp_drawer_at=now-RP_DRAWER_MS;rp_drawer_rect_seen=0;rp_dock_seen=0;rp_draw_drawer(dock,now);}
   pref.language=0;forecast_query_service_at(now);
-  for(int pane=0;pane<2;pane++)for(int mode=0;mode<2;mode++)for(int side=0;side<2;side++){pref.right_pane=pane;pref.gps_hud=mode;pref.top_swap=side;hud_clock_prepare(now);hud_settle_for_capture(now);hud_draw_card(HC_CLOCK,now);}
+  for(int pane=0;pane<2;pane++)for(int mode=0;mode<2;mode++)for(int side=0;side<2;side++){pref.dash_card=pane;pref.gps_hud=mode;pref.top_swap=side;hud_clock_prepare(now);hud_settle_for_capture(now);dash_clock_view(dash_clock_box(),0,now,0);}
  }
  /* Blank/expired/empty/off Weather Panel states render cleanly without stale data. */
- pref.right_pane=0;pref.gps_hud=1;pref.top_swap=0;
+ pref.dash_card=0;pref.gps_hud=1;pref.top_swap=0;
  forecast_reset_clock();assert(forecast_panel_snapshot(now)->state==WX_PANEL_EXPIRED);
- hud_clock_prepare(now);hud_settle_for_capture(now);hud_draw_card(HC_CLOCK,now);
+ hud_clock_prepare(now);hud_settle_for_capture(now);dash_clock_view(dash_clock_box(),0,now,0);
  forecast_live.count=0;forecast_invalidate_local();assert(forecast_panel_snapshot(now)->state==WX_PANEL_EMPTY);
- hud_clock_prepare(now);hud_settle_for_capture(now);hud_draw_card(HC_CLOCK,now);
+ hud_clock_prepare(now);hud_settle_for_capture(now);dash_clock_view(dash_clock_box(),0,now,0);
  pref.weather_off=1;forecast_invalidate_local();assert(forecast_panel_snapshot(now)->state==WX_PANEL_OFF);
- hud_clock_prepare(now);hud_settle_for_capture(now);hud_draw_card(HC_CLOCK,now);
+ hud_clock_prepare(now);hud_settle_for_capture(now);dash_clock_view(dash_clock_box(),0,now,0);
  puts("Native H2 icon, sensor/units, legacy fallback, forecast sample/coverage, snapshot invalidation, learning status and Maps > Trip drawer rendering PASS");return 0;
 }

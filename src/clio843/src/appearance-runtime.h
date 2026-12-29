@@ -34,7 +34,7 @@ static int appearance_preset_index(void){return ap_mode_id(&appearance,theme_res
  * zoom thresholds, route alternatives and warning colours stay independent. */
 static void map_apply_palette(void){
  int m=theme_resolved;
- if(appearance.map.mode==MP_ORIGINAL||(!ap_active(&appearance,theme_resolved)&&appearance.map.mode==MP_MATCH))return;
+ if(!ap_active(&appearance,theme_resolved)&&appearance.map.mode!=MP_CUSTOM)return;
  u16 v[MP_ROLES];mp_resolve(&appearance,m,v);
  C_MAP_BG=v[MP_LAND];C_WATER=v[MP_WATER];C_GREEN=v[MP_GREEN];
  C_CAR=v[MP_CAR];C_ROUTE=v[MP_ROUTE];

@@ -5,6 +5,7 @@
 #define CLIO_HOST_ROOT "/tmp/clioplay-lane-guidance/"
 #endif
 #include <stdio.h>
+#include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -87,7 +88,7 @@ static void render_scene_frame(u32 now, const struct LgRecord *rec, u8 rec_mask)
  hud_settle_for_capture(now + 400);
  hud_glass_background_changed();
  hud_glass_frame_begin();
- hud_draw_all(now + 400, 1);
+ dash_sample_camera(now+400,1);dashboard_paint(now+400);
  hud_glass_frame_end();
 }
 
@@ -99,52 +100,16 @@ static void test_gps_lane_clearance(void){
   u32 now=60000u;
   seed_nav_scene(left,"GB",left,1);
   hud_reset_animations();
-  pref.top_swap=left;pref.gps_hud=1;nav_man_m=1201;
+  pref.map_right=left;nav_man_m=1201;
   lg_set_test_record(&rec,LG_LANE_SRIGHT);
-  hud_prepare(7,now,1);hud_driver_prepare(now);
-  if(gps_hud_mode()!=GPS_HUD_FULL||lg_hud_to)fail("full GPS is available before lane guidance");
-  now+=400;
-  nav_man_m=180;
-  hud_prepare(7,now,1);hud_driver_prepare(now);
-  if(gps_hud_mode()!=GPS_HUD_FULL||hud_tween[HC_CLOCK].target.box.h!=GPS_HUD_FULL_H||!lg_hud_to)
-   fail("full widget (126 px) must fit above lanes and full-size next-turn pill without collapsing");
-  for(u32 t=0;t<=320;t+=16){
-   struct HudBox clock=hud_pose(&hud_tween[HC_CLOCK],now+t),lane=lg_hud_pose(now+t);
-   struct HudBox next=hud_pose(&hud_tween[HC_TURN_NEXT],now+t);
-   if((left?clock.x:W-clock.x-clock.w)!=8)fail("GPS must keep its outer edge fixed");
-   if(lane.a&&(lane.y<clock.y+clock.h+LG_HUD_GAP||lane.y+lane.h+LG_HUD_GAP>next.y))
-    fail("lanes must clear the animated clock and next-turn pill");
-  }
-  if(lg_hud_pose(now+320).a!=256)fail("lanes must reach full opacity next to medium GPS");
-  now+=400;
-  nav_next_type=MAN_LEFT;
-  hud_prepare(7,now,1);hud_driver_prepare(now);
-  if(gps_hud_mode()!=GPS_HUD_FULL||!lg_hud_to)fail("full widget must also stay expanded above normal next-turn pill + lanes");
-  now+=400;
-  pref.top_swap=!left;
-  hud_prepare(7,now,1);hud_driver_prepare(now);
-  if(gps_hud_mode()!=GPS_HUD_FULL||lg_hud_pose(now+320).a!=256)
-   fail("opposite sides must accommodate full GPS and lanes");
-  now+=400;
-  pref.top_swap=left;nav_next_type=MAN_NONE;
-  hud_prepare(7,now,1);hud_driver_prepare(now);
-  if(gps_hud_mode()!=GPS_HUD_FULL||lg_hud_pose(now+320).a!=256)
-   fail("full GPS and lanes fit on the same side without a next turn");
-  now+=400;
-  nav_next_type=MAN_ROUNDABOUT;
-  hud_prepare(7,now,1);hud_driver_prepare(now);
-  now+=400;
-  nav_man_m=1201;
-  hud_prepare(7,now,1);hud_driver_prepare(now);
-  if(gps_hud_mode()!=GPS_HUD_FULL||lg_hud_to)fail("full GPS must return after lane guidance");
-  for(u32 t=0;t<=320;t+=16){
-   struct HudBox clock=hud_pose(&hud_tween[HC_CLOCK],now+t),lane=lg_hud_pose(now+t);
-   if(lane.a&&lane.y<clock.y+clock.h+LG_HUD_GAP)fail("fading lanes must clear the expanding GPS clock");
-  }
+  hud_prepare(7,now,1);hud_driver_prepare(now);assert(!lg_hud_to);
+  nav_man_m=100;now+=400;hud_driver_prepare(now);dash_sample_camera(now,1);
+  assert(lg_hud_to&&lg_hud_cache.valid&&drive_cy+20<=DASH_PILL_Y-LG_HUD_H-LG_HUD_GAP);
+  assert(lg_hud_alpha_raw(now+320)==256);
+  nav_man_m=1201;hud_driver_prepare(now+400);assert(!lg_hud_to);
+  lg_set_test_record(0,0);
  }
- pref.gps_hud=0;lg_set_test_record(0,0);
 }
-
 int main(int argc, char **argv){
  mkdir(CLIO_HOST_ROOT, 0755);
  mkdir(CLIO_HOST_ROOT "clio843", 0755);
@@ -278,6 +243,15 @@ int main(int argc, char **argv){
   pref.advance=2;
   if(lg_range(0,1)!=2500||lg_range(1,1)!=1500)fail("early distances");
   pref.advance=0;
+  /* Destinationless signboard shrinks to single-row height and strips shield prefix cleanly. */
+  if(!streq(lg_strip_shield_prefix("A560 Altrincham Road","A560"),"Altrincham Road"))fail("shield prefix strip");
+  if(lg_strip_shield_prefix("A560","A560")[0]!=0)fail("identical shield prefix must strip to empty");
+  struct LgRecord nodest=s2;nodest.dest[0]=0;nodest.flags=LG_FLAG_SIGN;nodest.lane_count=0;
+  lg_set_test_record(&nodest,0);
+  hud_driver_prepare(t0+HUD_ROAD_NAME_MS+700u);
+  if(hud_tween[HC_ROAD].target.kind!=HUD_ROAD_SIGNBOARD||hud_tween[HC_ROAD].target.title[0]!=0)fail("nodest sign prepare");
+  if(dash_alert_height()!=31)fail("single-row destinationless signboard should use compact 31px height");
+  lg_set_test_record(0,0);
  }
 
  test_gps_lane_clearance();

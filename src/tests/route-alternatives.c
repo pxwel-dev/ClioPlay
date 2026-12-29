@@ -51,8 +51,8 @@ static void test_unified_hub_and_smooth_transitions(void){
  /* Seed a full driving scene with EVERY nav-mode pill active simultaneously:
   * - HC_SPEED (with confirmed speed limit)
   * - HC_ROAD (speed camera alert + draining progress bar)
-  * - HC_TURN + HC_TURN_NEXT + lg_draw_hud (3-lane guidance strip)
-  * - HC_CLOCK (GPS_HUD_FULL, 148 px)
+  * - HC_TURN + HC_TURN_NEXT + lane arrows (3-lane guidance strip)
+  * - HC_CLOCK (dashboard clock)
   * - HC_STATUS (ETA card) */
  memzero(&trip,sizeof(trip));
  trip.active=1;trip.count=1;trip.active_idx=0;
@@ -75,36 +75,32 @@ static void test_unified_hub_and_smooth_transitions(void){
  hud_pulse_at(&hud_navigation,HUD_JOURNEY,now,4200);
  hud_prepare(7,now,1);hud_driver_prepare(now);hud_settle_for_capture(now+400u);
  now+=400u;hud_capture_ms=now;
- assert(gps_hud_mode()==GPS_HUD_FULL&&hud_pose(&hud_tween[HC_CLOCK],now).h==GPS_HUD_FULL_H);
+ assert(hud_pose(&hud_tween[HC_CLOCK],now).h==DASH_TOP_H);
  assert(hud_pose(&hud_tween[HC_SPEED],now).a==256);
  assert(hud_pose(&hud_tween[HC_ROAD],now).a==256&&hud_camera_bar.valid);
  assert(hud_pose(&hud_tween[HC_TURN],now).a==256&&hud_pose(&hud_tween[HC_TURN_NEXT],now).a==256);
  assert(lg_hud_alpha_raw(now)==256&&lg_hud_cache.valid);
- struct HudBox status_before=hud_status_pose(now);
- assert(status_before.a==256);
-
- /* 1. Driving: UP switches Right Pane (Weather <-> GPS) and does NOT enter Explore;
-  * direct Explore entry still fades ALL nav pills smoothly, collapses Right Pane 148 -> 27 px,
-  * and hands HC_STATUS off into rp_pill! */
- int pane_before=pref.right_pane;
+ assert(dash_journey());
+ /* Up scrolls within the selected widget. Explore retains the same clock. */
+ int pane_before=pref.dash_card;
  key_handle(K_UP);
- assert(!rp_active&&!freecam&&pref.right_pane!=pane_before);
- pref.right_pane=pane_before;
+ assert(!rp_active&&!freecam&&pref.dash_card==pane_before);
+ pref.dash_card=pane_before;
  rp_open_explore_direct(now);
  assert(rp_active&&rp_mode==RP_MODE_EXPLORE&&freecam);
  hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);rp_prepare(now);
- assert(gps_hud_mode()==GPS_HUD_MIN&&hud_tween[HC_CLOCK].target.box.h==27);
+ assert(hud_tween[HC_CLOCK].target.box.h==DASH_TOP_H);
  /* Mid-transition (now + 160 ms): every nav pill is partway through its smooth fade! */
  u32 mid=now+160u;
  struct HudBox clk_mid=hud_pose(&hud_tween[HC_CLOCK],mid);
- assert(clk_mid.h<GPS_HUD_FULL_H&&clk_mid.h>27);
+ assert(clk_mid.h==DASH_TOP_H);
  assert(hud_pose(&hud_tween[HC_SPEED],mid).a>0&&hud_pose(&hud_tween[HC_SPEED],mid).a<256);
  assert(hud_pose(&hud_tween[HC_ROAD],mid).a>0&&hud_pose(&hud_tween[HC_ROAD],mid).a<256);
  assert(hud_camera_bar.valid); /* Camera bar stays intact while fading out! */
  assert(hud_pose(&hud_tween[HC_TURN],mid).a>0&&hud_pose(&hud_tween[HC_TURN],mid).a<256);
  assert(hud_pose(&hud_tween[HC_TURN_NEXT],mid).a>0&&hud_pose(&hud_tween[HC_TURN_NEXT],mid).a<256);
  assert(lg_hud_alpha_raw(mid)>0&&lg_hud_alpha_raw(mid)<256);
- assert(rp_pill.handoff_active&&hud_box_eq(rp_pill.from,status_before));
+ assert(rp_pill.seen&&rp_pill.target.a);
  assert(rp_crosshair_alpha(mid)>0&&rp_crosshair_alpha(mid)<256);
  /* Render mid-transition frame cleanly with zero clip leaks. */
  fill(0,0,W,H,C_MAP_BG);hud_glass_background_changed();hud_glass_frame_begin();
@@ -113,16 +109,16 @@ static void test_unified_hub_and_smooth_transitions(void){
  /* At +320 ms: settled in Explore. */
  u32 end=now+360u;hud_capture_ms=end;
  hud_prepare(active_zoom(),end,1);hud_driver_prepare(end);rp_prepare(end);
- assert(hud_pose(&hud_tween[HC_CLOCK],end).h==27);
+ assert(hud_pose(&hud_tween[HC_CLOCK],end).h==DASH_TOP_H);
  assert(hud_pose(&hud_tween[HC_SPEED],end).a==0&&hud_pose(&hud_tween[HC_ROAD],end).a==0);
  assert(!hud_camera_bar.valid&&lg_hud_alpha_raw(end)==0);
  assert(rp_crosshair_alpha(end)==256&&streq(rp_pill.cur.seg[0].text,"Explore"));
 
  /* 2. Direct Explore -> Driving (MAP): smooth reverse transition of EVERY pill! */
  key_handle(K_MAP);
- assert(!rp_active&&!freecam&&rp_exit.active);
+ assert(!rp_active&&!freecam);
  u32 exit_mid=end+160u;
- assert(hud_pose(&hud_tween[HC_CLOCK],exit_mid).h>27&&hud_pose(&hud_tween[HC_CLOCK],exit_mid).h<GPS_HUD_FULL_H);
+ assert(hud_pose(&hud_tween[HC_CLOCK],exit_mid).h==DASH_TOP_H);
  assert(hud_pose(&hud_tween[HC_SPEED],exit_mid).a>0&&hud_pose(&hud_tween[HC_SPEED],exit_mid).a<256);
  assert(hud_pose(&hud_tween[HC_ROAD],exit_mid).a>0&&hud_pose(&hud_tween[HC_ROAD],exit_mid).a<256);
  assert(hud_pose(&hud_tween[HC_TURN],exit_mid).a>0&&hud_pose(&hud_tween[HC_TURN],exit_mid).a<256);
@@ -132,11 +128,11 @@ static void test_unified_hub_and_smooth_transitions(void){
  u32 exit_end=end+400u;hud_capture_ms=exit_end;
  freecam_orientation_anim_update(exit_end);
  hud_prepare(active_zoom(),exit_end,1);hud_driver_prepare(exit_end);rp_prepare(exit_end);
- assert(!rp_exit.active&&hud_pose(&hud_tween[HC_CLOCK],exit_end).h==GPS_HUD_FULL_H);
+ assert(hud_pose(&hud_tween[HC_CLOCK],exit_end).h==DASH_TOP_H);
  assert(hud_pose(&hud_tween[HC_SPEED],exit_end).a==256&&lg_hud_alpha_raw(exit_end)==256);
 
  /* 3. Mode 1 Idle Hub: drawers closed, horizontal drawer glide, place sub-popover,
-  * Hub <-> Explore zero-tilt alignment, and non-destructive MENU -> Settings overlay! */
+  * Hub <-> Explore zero-tilt alignment, and MENU exit through Settings. */
  clear_trip();camera_clear();lg_set_test_record(0,0);pref.gps_hud=0;pref.top_swap=0;
  nrecents=0;nfaves=0;
  add_recent("Manchester Airport",5335370,-227490);
@@ -144,7 +140,7 @@ static void test_unified_hub_and_smooth_transitions(void){
  now=exit_end+100u;hud_capture_ms=now;
  key_handle(K_MAP);rp_prepare(now);
  assert(rp_active&&rp_mode==RP_MODE_IDLE&&!rp_drawer_open&&freecam);
- assert(streq(rp_pill.cur.seg[0].text,"No active route"));
+ assert(!rp_pill.cur.count);
  freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
  assert(map_tilt_q8==0);
  /* Open Recents drawer -> live pin framing & top pill shows place + dist + Recent. */
@@ -156,12 +152,15 @@ static void test_unified_hub_and_smooth_transitions(void){
  /* Press OK -> compact place sub-popover opens; BACK steps back 1 level to drawer. */
  key_handle(K_ENTER);assert(rp_sub_open&&rp_sub==RP_SUB_PLACE);
  key_handle(K_BACK);assert(!rp_sub_open&&rp_drawer_open&&rp_drawer==RP_DRAWER_FAVES);
- /* Opening MENU folds drawer, opens P_SETTINGS on top with Bluetooth at row 0,
-  * preserving rp_active + freecam underneath! Pressing MENU again toggles closed. */
+ /* MENU from an open drawer exits Trips. A fresh MAP press opens a new hub. */
+ int full=dash_expanded;
  key_handle(K_MENU);
- assert(sheet_page==P_SETTINGS&&rp_active&&rp_mode==RP_MODE_IDLE&&freecam&&!rp_drawer_open);
+ assert(sheet_page==P_SETTINGS&&!rp_active&&!freecam&&!rp_drawer_open);
  key_handle(K_MENU);
- assert(sheet_page==P_CLOSED&&rp_active&&rp_mode==RP_MODE_IDLE&&freecam);
+ assert(sheet_page==P_CLOSED&&!rp_active&&!freecam&&dash_expanded==full);
+ hud_capture_ms+=600;freecam_orientation_anim_update(hud_capture_ms);
+ key_handle(K_MAP);hud_capture_ms+=600;freecam_orientation_anim_update(hud_capture_ms);
+ assert(rp_active&&rp_mode==RP_MODE_IDLE&&freecam);
  /* Select [ Explore ] from Idle Hub dock -> zero tilt reset (stays top-down)! */
  rp_idle_focus=RP_IDLE_EXPLORE;key_handle(K_ENTER);
  assert(rp_active&&rp_mode==RP_MODE_EXPLORE&&freecam&&map_tilt_q8==0);
@@ -253,8 +252,14 @@ static void test_preview_ui_and_flows(void){
   * chosen Alt 1 persistently drawn in purple while Leg 1 renders in magenta
   * and the camera frames Leg 1. */
  assert(rp_key(K_RIGHT,now+50u)&&rp_focus_zone==RP_ZONE_ROUTES&&rp_selected==1);
+ assert(freecam_anim_mode==FC_ANIM_FRAME_ROUTE);
+ struct FreecamPose alt_mid=freecam_sample_pose(FREECAM_ORIENT_ANIM_MS/2,map_course());
+ assert(alt_mid.lat!=freecam_frame_from_lat&&alt_mid.lat!=cam_lat);
+ freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
  rp_fill_future_primary(&rp_future[1],1);
  assert(rp_key(K_DOWN,now+60u)&&rp_leg==1);
+ struct FreecamPose leg_mid=freecam_sample_pose(FREECAM_ORIENT_ANIM_MS/2,map_course());
+ assert(leg_mid.lon!=freecam_frame_from_lon&&leg_mid.lon!=cam_lon);
  assert(freecam_anim_mode==FC_ANIM_FRAME_ROUTE);
  freecam_set_pose(freecam_sample_pose(FREECAM_ORIENT_ANIM_MS,map_course()));
  assert(cam_lon>-161000&&cam_lon<-154000);
@@ -281,27 +286,26 @@ static void test_preview_ui_and_flows(void){
  assert(rp_key(K_UP,now+70u)&&rp_leg==0&&rp_selected==1);
  assert(rp_key(K_LEFT,now+80u)&&rp_focus_zone==RP_ZONE_ROUTES&&rp_selected==0);
 
- /* Combined top-left 27 px pill shows "1/2 | City Centre | dist | Fastest",
-  * contracts smoothly on slower Route 1, and mirrors cleanly under pref.top_swap! */
+ /* Route alternatives retain a stable column opposite the clock. */
  assert(RP_DOCK_HEIGHT==43);
  assert(rp_focus_zone==RP_ZONE_ROUTES&&rp_selected==0);
  rp_prepare(now+RP_ENTER_MS);
  struct HudBox pill0=rp_pill_pose(now+RP_ENTER_MS+RP_PILL_POS_MS);
- assert(pill0.a==256&&pill0.x==RP_MARGIN&&pill0.y==RP_MARGIN&&pill0.h==RP_PILL_H);
+ assert(pill0.a==256&&pill0.x==DASH_MARGIN&&pill0.y==DASH_MARGIN&&pill0.h==DASH_TOP_H);
  assert(streq(rp_pill.cur.seg[0].text,"1/2")&&streq(rp_pill.cur.seg[1].text,"City Centre"));
- assert(streq(rp_pill.cur.seg[3].text,"Fastest"));
+ assert(streq(rp_pill.cur.seg[2].text,"Fastest"));
  u32 morph_at=now+RP_ENTER_MS+RP_PILL_POS_MS;
  assert(rp_key(K_RIGHT,morph_at)&&rp_focus_zone==RP_ZONE_ROUTES&&rp_selected==1);
- assert(rp_pill.cur.count==3&&rp_pill.target.w<pill0.w);
+ assert(rp_pill.cur.count==2&&rp_pill.target.w==pill0.w);
  struct HudBox pill_mid=rp_pill_pose(morph_at+RP_PILL_POS_MS/2);
  struct HudBox pill1=rp_pill_pose(morph_at+RP_PILL_POS_MS);
- assert(pill_mid.w<pill0.w&&pill_mid.w>pill1.w);
+ assert(pill_mid.w==pill0.w&&pill_mid.w==pill1.w);
  assert(rp_overlay_animating(morph_at+RP_PILL_POS_MS/2));
- /* LHD top_swap anchors combined pill right-aligned opposite left-side Clock! */
- pref.top_swap=1;hud_clock_prepare(morph_at+RP_PILL_POS_MS);
+ /* The preview mirrors with the dashboard. */
+ pref.map_right=1;hud_clock_prepare(morph_at+RP_PILL_POS_MS);
  rp_prepare(morph_at+RP_PILL_POS_MS);
- assert(rp_pill.target.y==RP_MARGIN&&rp_pill.target.x+rp_pill.target.w==W-RP_MARGIN);
- pref.top_swap=0;hud_clock_prepare(morph_at+RP_PILL_POS_MS);
+ assert(rp_pill.target.y==DASH_MARGIN&&rp_pill.target.x+rp_pill.target.w==W-DASH_MARGIN);
+ pref.map_right=0;hud_clock_prepare(morph_at+RP_PILL_POS_MS);
  rp_prepare(morph_at+RP_PILL_POS_MS);
 
  /* Route tabs confirm directly. The dock wraps through Trip and Options. */
@@ -348,7 +352,7 @@ static void test_preview_ui_and_flows(void){
  assert(rp_drawer_live_box(opt_at+250u).a<before_back.a);
  assert(!rp_drawer_live_box(opt_at+200u+RP_DRAWER_MS).a);
  /* BACK leaves the new trip intact even while recalculating. */
- assert(rp_key(K_BACK,opt_at+250u)&&!rp_active&&trip.active&&trip_need_route&&rp_exit.active);
+ assert(rp_key(K_BACK,opt_at+250u)&&!rp_active&&trip.active&&trip_need_route);
  pref.avoid_motorways=0;
 
  /* Test Add-Stop Preview -> BACK restores previous trip intact! */
@@ -388,8 +392,8 @@ static void test_preview_ui_and_flows(void){
  assert(rp_key(K_ENTER,now+11600u)&&rp_active&&trip.active&&rp_reason==RP_REASON_BROWSE);
  assert(rp_key(K_MAP,now+11700u)&&!rp_active&&trip.active);
 
- /* Verify Settings -> Navigation has 7 rows (Auto zoom retired) including all 3 Avoid toggles. */
- assert(settings_groups[2].count==7&&settings_row(P_SET_NAV,3)==19&&settings_row(P_SET_NAV,4)==20&&settings_row(P_SET_NAV,5)==21&&settings_row(P_SET_NAV,6)==LG_OPEN&&settings_row(P_GUIDANCE,1)==23);
+ /* Verify Settings -> Navigation has 7 rows including Trip summary, Road guidance, Route options (3 Avoid toggles), and Intelligent Navigation. */
+ assert(settings_groups[2].count==7&&settings_row(P_SET_NAV,3)==22&&settings_row(P_SET_NAV,4)==LG_OPEN&&settings_row(P_SET_NAV,5)==ROUTE_OPTS_OPEN&&settings_row(P_SET_NAV,6)==NI_OPEN&&settings_row(P_SET_ROUTE_OPTS,0)==19&&settings_row(P_SET_ROUTE_OPTS,1)==20&&settings_row(P_SET_ROUTE_OPTS,2)==21&&settings_row(P_GUIDANCE,1)==23);
  hud_capture_clock=0;
 }
 
@@ -1027,9 +1031,13 @@ static void test_suggest_preview_parking_and_stop(void){
  assert(rp_key(K_RIGHT,now)&&rp_sug_focus==1);
  assert(rp_key(K_ENTER,now)&&!rp_active&&!freecam&&!ml_park_valid);
  assert(trip.target[0].lat==5500500&&trip.target[0].lon==-164000);
- assert(streq(notice_text,"Usual parking selected")&&rp_exit.pill_handed_off&&
-  (streq(hud_tween[HC_STATUS].target.title,"Usual parking selected")||
-   streq(hud_tween[HC_STATUS].target.feedback,"Usual parking selected")));
+ hud_prepare(active_zoom(),now,1);
+ assert(streq(notice_text,"Usual parking selected"));
+ int queued=0;
+ for(int i=HUD_EVENT_ACTION;i<HUD_EVENT_COUNT;i++)
+  queued|=hud_events[i].left&&streq(hud_events[i].text,"Usual parking selected");
+ assert(queued||streq(hud_tween[HC_STATUS].target.title,"Usual parking selected")||
+        streq(hud_tween[HC_STATUS].target.feedback,"Usual parking selected"));
 
  /* 2. Usual Stop preview: 2-leg detour (car -> stop -> destination) vs direct route. */
  clear_trip();

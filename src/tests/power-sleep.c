@@ -375,21 +375,28 @@ int main(void){
  assert(sleep_rtc_to_epoch(&dec, &e0) && sleep_rtc_to_epoch(&t1, &e1));
  assert(e1 - e0 == 7u * 86400u);
 
- /* 6. Smart active-route threshold on wake (< 30m direct, >= 30m prompt). */
- assert(sleep_should_prompt_resume_trip(1, 100000u, 100000u) == 0);
- assert(sleep_should_prompt_resume_trip(1, 100000u, 100000u + 600u) == 0);
- assert(sleep_should_prompt_resume_trip(1, 100000u, 100000u + 1799u) == 0);
- assert(sleep_should_prompt_resume_trip(1, 100000u, 100000u + 1800u) == 1);
- assert(sleep_should_prompt_resume_trip(1, 100000u, 100000u + 7200u) == 1);
- /* Clock rollback or missing RTC safely defaults to prompting. */
- assert(sleep_should_prompt_resume_trip(1, 100000u, 99900u) == 1);
- assert(sleep_should_prompt_resume_trip(0, 100000u, 100010u) == 1);
+ /* Elapsed time and the RTC are deliberately absent from trip restore.
+  * Verify a cold reload, no-fix wait and the resident Fast Wake path. */
+ memzero(&trip,sizeof(trip));trip.active=1;trip.count=3;trip.active_idx=1;
+ trip.target[1].lat=5320000;trip.target[2].lat=5330000;
+ trip_leg_choices[1].path=17;save_trip();
+ memzero(&trip,sizeof(trip));load_trip();gps.fix=0;route_status=R_IDLE;
+ trip_resume_driving();
+ assert(!modal&&trip.active&&trip.active_idx==1&&trip_need_route&&trip_leg_choices[1].path==17);
+ trip_service();assert(trip_need_route&&trip.active_idx==1);
+ trip_need_route=0;route_status=R_READY;trip_resume_driving();
+ assert(!modal&&route_status==R_READY&&trip.active_idx==1&&!trip_need_route);
+ trip.paused=1;save_trip();load_trip();trip_resume_driving();
+ assert(!modal&&trip.active_idx==2&&!trip.paused&&trip_need_route);
+ trip.paused=1;trip_resume_driving();
+ assert(!trip.active&&!trip_need_route);
+ load_trip();trip_resume_driving();assert(!trip.active&&!modal&&!trip_need_route);
 
  /* 7. System Settings group layout, Trip Summary Suspend label & persistence round-trip. */
- assert(settings_groups[4].count == 8);
- assert(settings_row(P_SET_SYSTEM, 6) == DATE_OFFSET_ROW);
- assert(settings_row(P_SET_SYSTEM, 3) == 24);
- assert(settings_row(P_SET_SYSTEM, 4) == 25);
+ assert(settings_groups[4].count == 7);
+ assert(settings_row(P_SET_SYSTEM, 5) == DATE_OFFSET_ROW);
+ assert(settings_row(P_SET_SYSTEM, 2) == 24);
+ assert(settings_row(P_SET_SYSTEM, 3) == 25);
  pref.language = 0;
  pref.fast_wake = 0;
  assert(strcmp(ts_shutdown_action_label(), "Shut down") == 0);

@@ -42,7 +42,7 @@ static void fixture(void){
  copystr(recents[0].name,sizeof(recents[0].name),"Kareem's Grill");copystr(recents[1].name,sizeof(recents[1].name),"Olive & Bean");
  nbtdev=10;for(int i=0;i<10;i++){snprintf(btdev[i].name,sizeof(btdev[i].name),"Saved phone %02d",i+1);snprintf(btdev[i].addr,sizeof(btdev[i].addr),"00:11:22:33:44:%02d",i);btdev[i].connected=i==0;}
  copystr(btdev[0].name,sizeof(btdev[0].name),"Demo phone");
- modal=MOD_NONE;bt_control_mode=0;trip_need_route=0;notice_text[0]=0;
+ modal=MOD_NONE;trip_need_route=0;notice_text[0]=0;
 #ifdef HUD_TURN_ICON
  hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
  hud_observed_route=route_status;hud_reset_animations();
@@ -76,14 +76,14 @@ static void preview_frequent_refresh(void){
 }
 static void preview_frequent_seed(void){
  clear_trip();pref.nav_autonomy=NI_ASSISTED;pref.learn_history=pref.destination_predictions=1;pref.language=0;pref_keyboard_language=-1;
- mob_model_reset();mob_fave_reset();nfaves=0;nrecents=1;gps.fix=1;gps.mph10=0;bt_control_mode=0;freecam=0;
+ mob_model_reset();mob_fave_reset();nfaves=0;nrecents=1;gps.fix=1;gps.mph10=0;freecam=0;
  struct MobPoint p={car_lat(),car_lon()};gps.lat=track_lat=p.lat;gps.lon=track_lon=p.lon;
  recents[0].lat=p.lat;recents[0].lon=p.lon;copystr(recents[0].name,sizeof(recents[0].name),"Work 2");
  u32 now=hud_now_ms(),epoch=mob_epoch(2026,10,21,12,35,0);
  /* Earlier startup notices have already had their normal screen time.
   * Pre-roll the production event queue, so Save's own feedback is visible
   * during this short capture even if the host has no installed map. */
- hud_status_reset();hud_status_observe(1,now-10000u);
+ hud_status_reset();hud_status_observe(1);
  struct HudCard pre={0};hud_status_compose(&pre,now-10000u);
  memzero(&pre,sizeof(pre));hud_status_compose(&pre,now-5000u);
  memzero(&pre,sizeof(pre));hud_status_compose(&pre,now);
@@ -125,7 +125,7 @@ static void scenes(void){
  for(int i=0;i<2;i++){places_tab=i;menu_open(P_PLACES,24,hud_now_ms());settle();snapshot(i?"trip-favourites":"trip-last-place");}
  fixture();trip.active=trip.count=0;rp_open_itinerary(trip.active_idx,hud_now_ms());settle();snapshot("trip-empty");
  fixture();menu_open(P_PHONE,nbtdev,hud_now_ms());settle();snapshot("bluetooth-last");
- fixture();screen=SCR_MAP;bt_control_mode=1;settle();snapshot("driving-media");
+ fixture();screen=SCR_MAP;settle();snapshot("driving-media");
  fixture();screen=SCR_MAP;set_band("FM");copystr(af.station,sizeof(af.station),"BBC Radio 1");copystr(af.freq,sizeof(af.freq),"98.8");rebuild_source();settle();snapshot("driving-radio");
  fixture();screen=SCR_MAP;gps.fix=0;settle();snapshot("gps-lost");
  fixture();screen=SCR_MAP;route_status=R_CALC;settle();snapshot("calculating");
@@ -135,7 +135,7 @@ static void scenes(void){
 static void command_is(const char*expected){FILE*f=fopen(BT_CMD_PATH,"r");assert(f);char b[96];assert(fgets(b,sizeof(b),f));fclose(f);assert(strstr(b,expected));}
 static void remote_tests(void){
  fixture();screen=SCR_MAP;for(int i=0;i<3;i++){menu_open(P_HOME,i,hud_now_ms());key_handle(K_ENTER);int pages[]={P_CLOSED,P_PHONE,P_SETTINGS};assert(sheet_page==pages[i]&&(i!=0||rp_active));key_handle(K_MAP);assert(screen==SCR_MAP&&!freecam);}
- fixture();screen=SCR_MAP;key_handle(K_ESC);assert(bt_control_mode);key_handle(K_RIGHT);command_is(" NEXT");key_handle(K_LEFT);command_is(" PREV");key_handle(K_ENTER);command_is(" PAUSE");key_handle(K_ESC);assert(!bt_control_mode);
+ fixture();screen=SCR_MAP;key_handle(K_ESC);assert(bt_controls_available());key_handle(K_RIGHT);command_is(" NEXT");key_handle(K_LEFT);command_is(" PREV");key_handle(K_ENTER);command_is(" PAUSE");key_handle(K_ESC);assert(!dash_expanded);
  places_tab=0;menu_open(P_PLACES,0,hud_now_ms());for(int i=0;i<30;i++)key_handle(K_DOWN);assert(sheet_focus==24);key_handle(K_ENTER);assert(sheet_page==P_PLACE);key_handle(K_BACK);key_handle(K_RIGHT);assert(places_tab==1);key_handle(K_ENTER);assert(sheet_page==P_PLACE);key_handle(K_BACK);key_handle(K_MAP);
  fixture();screen=SCR_MAP;hud_capture_clock=1;hud_capture_ms=s_now_ms();key_handle(K_MAP);assert(freecam&&freecam_transition_active());for(int i=0;i<5;i++){explore_sample(100);draw();char name[64];snprintf(name,sizeof(name),"explore-enter-%02d",i);snapshot(name);}assert(!freecam_transition_active()&&map_tilt_q8==0);key_handle(K_MAP);for(int i=0;i<6;i++){explore_sample(100);draw();char name[64];snprintf(name,sizeof(name),"explore-leave-%02d",i);snapshot(name);}assert(!freecam_transition_active()&&map_tilt_q8==256);
  puts("Native remote workflows: overlay menus, saved places, Bluetooth transport and bidirectional Explore passed.");

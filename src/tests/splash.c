@@ -41,7 +41,8 @@ static void run_case(int mode,long utc,const char*saved,int night,int valid_fix)
  f=fopen(SPLASH_FB,"rb");assert(f);assert(fseek(f,0,SEEK_END)==0&&ftell(f)==sizeof(fb));fclose(f);
 }
 int main(int argc,char**argv){
- assert(argc==2);
+ assert(argc==2||argc==3);
+ FILE*tour=argc==3?fopen(argv[2],"wb"):NULL;assert(argc==2||tour);
  icon_checks(0);icon_checks(1);
  run_case(0,1793984400L,"1",0,1);snapshot(argv[1],"splash-day");
  unsigned plain=check();
@@ -91,14 +92,19 @@ int main(int argc,char**argv){
    spl_render(m);
    if(a.enabled)assert(spl_accent==a.color[m][AP_ACCENT]&&spl_ink==a.color[m][AP_TEXT]&&(id<AP_CUSTOM&&!m?spl_base==0xffff:spl_base==a.color[m][AP_HUD]));
    if(id<AP_CUSTOM){
-    /* Check the dial-face lockup before the indicator overlays it: identical
-     * universal placement, Day white canvas, Day/Night tile parity and wordmark. */
+    /* Check the lockup in the front-most layer: identical universal placement,
+     * Day white canvas, Day/Night tile parity, wordmark, and sweep behind logo. */
+    static u16 unlit[FB_PIX],lit[FB_PIX];
     static u16 tile[SPL_ICON_SIZE*SPL_ICON_SIZE];
     static u8 letters[32*128];
     const int ix=(W-SPL_ICON_SIZE)/2,iy=90;
     spl_background(m);spl_cache(1);
-    int count=0;
     if(!m)assert(spl_base==0xffff&&fb[0]==0xffff&&fb[W-1]==0xffff&&fb[(H-1)*W]==0xffff);
+    if(id==AP_SCENIC)memcpy(unlit,fb,sizeof(unlit));
+    spl_render(m);
+    if(id==AP_SCENIC)memcpy(lit,fb,sizeof(lit));
+    unsigned end=check(),first=0,mid=0;
+    int count=0;
     for(int y=0;y<SPL_ICON_SIZE;y++)for(int x=0;x<SPL_ICON_SIZE;x++){
      int k=y*SPL_ICON_SIZE+x;
      if(spl_icon_outer[k]!=64)continue;
@@ -114,25 +120,28 @@ int main(int argc,char**argv){
      if(id==AP_FACTORY&&!m)letters[k]=ink;else assert(letters[k]==ink);
     }
     assert(count>300);
-    unsigned end=0,first=0,mid=0;
-    spl_render(m);end=check();
-    int needle_over_icon=0,needle_over_word=0;
     for(int ms=0;ms<=SPL_SWEEP_MS;ms+=SPL_STEP_MS){
      spl_cache(0);spl_indicator(id,m,spl_progress(ms));
+     if(tour&&m)for(int i=0;i<(ms==SPL_SWEEP_MS?18:1);i++)
+      assert(fwrite(fb,sizeof(fb),1,tour)==1);
+     /* A tick can only have its unlit or final coverage, never grow. */
+     if(id==AP_SCENIC)for(int k=0;k<FB_PIX;k++)assert(fb[k]==unlit[k]||fb[k]==lit[k]);
      if(!ms)first=check();
      if(ms==280)mid=check();
-     if(spl_has_needle(id)){
-      if(ms==280||ms==320)for(int y=0;y<SPL_ICON_SIZE;y++)for(int x=0;x<SPL_ICON_SIZE;x++)
-       if(spl_icon_outer[y*SPL_ICON_SIZE+x]==64&&fb[(iy+y)*W+ix+x]!=spl_clean[iy+y-SPL_Y][ix+x-SPL_X])needle_over_icon++;
-      if(ms==SPL_SWEEP_MS)for(int y=0;y<32;y++)for(int x=0;x<128;x++)
-       if(fb[(154+y)*W+176+x]!=spl_clean[154+y-SPL_Y][176+x-SPL_X])needle_over_word++;
-     }else{
-      for(int y=0;y<SPL_ICON_SIZE;y++)for(int x=0;x<SPL_ICON_SIZE;x++)
-       if(spl_icon_outer[y*SPL_ICON_SIZE+x]==64)assert(fb[(iy+y)*W+ix+x]==spl_clean[iy+y-SPL_Y][ix+x-SPL_X]);
+     /* Logo and wordmark stay intact in the front-most layer throughout the sweep. */
+     for(int y=0;y<SPL_ICON_SIZE;y++)for(int x=0;x<SPL_ICON_SIZE;x++){
+      int k=y*SPL_ICON_SIZE+x;
+      if(spl_icon_outer[k]!=64)continue;
+      u16 c=fb[(iy+y)*W+ix+x];
+      if(spl_icon_arrow[k]==64)assert(c==(m?rgb(5,14,24):0xffff));
+      else if(!spl_icon_arrow[k])assert(c==tile[k]);
+     }
+     for(int y=0;y<32;y++)for(int x=0;x<128;x++){
+      if(!letters[y*128+x])continue;
+      assert(fb[(154+y)*W+176+x]==(m?rgb(235,239,244):rgb(20,26,34)));
      }
     }
     assert(check()==end&&first!=mid&&mid!=end&&first!=end);
-    if(spl_has_needle(id))assert(needle_over_icon>40&&needle_over_word>40);
    }
    if(id<AP_CUSTOM){char name[48];snprintf(name,sizeof(name),"boot-%d-%d",id,m);snapshot(argv[1],name);}
    if(id==AP_CUSTOM)snapshot(argv[1],m?"custom-night":"custom-day");
@@ -150,6 +159,7 @@ int main(int argc,char**argv){
  put(SPLASH_PREF,"appearance=010178563412DFEFDFF7A30867195CAEA3088B096880D263A408C408FFFF5EE7CA19FFFFFF8EDAFCD77C\n");
  spl_load_prefs();assert(!appearance.enabled&&ap_match_preset(&appearance)==AP_FACTORY);
  put(SPLASH_PREF,"appearance=12ad\n");spl_load_prefs();assert(!appearance.enabled);
+ if(tour)assert(!fclose(tour));
  puts("Native splash passed: soft Day/Night artwork, RAM handoff, antialiased icon, Solar astronomical dawn/dusk + custom AUTO schedule and saved UTC offset, GPS-independent startup, Day/Night overrides, brightness, exact framebuffer write and unchanged saved theme.");
  return 0;
 }

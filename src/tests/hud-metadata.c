@@ -15,7 +15,7 @@ int main(void){
  hud_capture_clock=1;hud_capture_ms=10000;gps.fix=mapok=track_valid=1;gps.hour=12;trip.active=1;
  mh.minlat=mh.minlon=-90000000;mh.maxlat=mh.maxlon=90000000;
  route_status=hud_observed_route=R_READY;screen=SCR_MAP;modal=MOD_NONE;
- hud_reset_animations();set_band("CD");hud_source.kind=HUD_NONE;
+ hud_reset_animations();dash_expanded=1;set_band("CD");hud_source.kind=HUD_NONE;
  file(BT_STATUS_PATH,"BT STREAMING\n");file(BT_DEVLIST_PATH,"COUNT=0\n");
  metadata("First track","First artist","Album",10);
  assert(hud_source.kind==HUD_TRACK);
@@ -24,19 +24,18 @@ int main(void){
  u32 until=hud_source.until;
  hud_capture_ms+=1000;metadata("First track","First artist","Album",11);
  assert(hud_source.until==until); /* playback clock is not a new song */
- hud_capture_ms=until;prepare();hud_capture_ms+=500;prepare();assert(c->box.a&&c->kind==HUD_JOURNEY&&c->box.h==27);
+ hud_capture_ms=until;prepare();hud_capture_ms+=500;prepare();assert(!c->box.a&&dash_journey());
  hud_capture_ms+=100;metadata("Second track","Second artist","Album",0);prepare();
  assert(c->kind==HUD_SOURCE&&streq(c->title,"Second track"));
  assert(hud_pose(&hud_tween[HC_STATUS],hud_capture_ms+160).a>0);
- hud_capture_ms+=500;bt_control_mode=1;set_volume(18);prepare();
+ dash_expanded=0;hud_capture_ms+=500;set_volume(18);
  hud_capture_ms+=500;metadata("Third track","Third artist","Album",0);prepare();
- assert(c->kind==HUD_MEDIA&&(c->flags&HUD_KEYS)&&streq(c->title,"Third track")&&streq(c->badge,"VOL 18"));
- assert(hud_tween[HC_STATUS].content_at==hud_capture_ms);
+ assert(dash_player_visible()&&c->kind==HUD_VOLUME&&streq(c->title,"VOL 18"));
  hud_capture_ms+=500;metadata("Third track","New artist","Album",1);prepare();
- assert(streq(c->detail,"New artist / Album"));
- assert(hud_tween[HC_STATUS].content_at==hud_capture_ms);
- bt_control_mode=0;hud_audio.kind=HUD_NONE;hud_capture_ms+=500;metadata("--","--","--",0);prepare();
- assert(hud_source.kind==HUD_NONE&&c->kind==HUD_JOURNEY); /* no placeholder update; returns to persistent ETA */
+ dash_stack_sample(hud_capture_ms);
+ assert(streq(dash_track.first,"Third track")&&strstr(dash_track.detail,"New artist"));
+ hud_audio.kind=HUD_NONE;hud_capture_ms+=500;metadata("--","--","--",0);prepare();
+ assert(hud_source.kind==HUD_NONE&&dash_journey()&&!dash_metadata());
 
  set_band("FM");copystr(af.station,sizeof(af.station),"STATION");copystr(af.freq,sizeof(af.freq),"98.8");rebuild_source();
  hud_source.kind=HUD_NONE;hud_capture_ms+=500;

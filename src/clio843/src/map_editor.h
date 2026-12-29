@@ -1,10 +1,10 @@
 /* Carminat map editor. Back discards the entire draft including mode. */
 enum {MAP_OPEN=110,MAP_STYLE,MAP_PERIOD,MAP_ELEMENT,MAP_RED,MAP_GREEN,MAP_BLUE,MAP_RESET,MAP_KEEP};
-static const char*const mp_styles[]={"Match theme","Original","Custom"};
+static const char*const mp_styles[]={"Match theme","Match theme","Custom"};
 static const char*const mp_elements[]={"Map background","Minor roads","Major roads","Motorways","Road outlines","Water","Green spaces","Navigation route","Vehicle marker","Future route"};
 static const char*const mp_fields[]={"Map colours","Palette","Colour","Red","Green","Blue","Reset this palette","Keep colours"};
 static const char*mp_value(int i,char*value){
- if(i==MAP_STYLE)return ui_tr(mp_styles[appearance_draft.map.mode]);
+ if(i==MAP_STYLE)return ui_tr(appearance_draft.map.mode==MP_CUSTOM?"Custom":"Match theme");
  if(i==MAP_PERIOD)return ui_tr(appearance_edit_mode?"Night":"Day");
  if(i==MAP_ELEMENT)return ui_tr(mp_elements[appearance_edit_role]);
  if(i<MAP_RED||i>MAP_BLUE)return "";
@@ -17,9 +17,8 @@ static void mp_adjust(int i,int code){
  if(i==MAP_ELEMENT){appearance_edit_role=(appearance_edit_role+MP_ROLES+d)%MP_ROLES;return;}
  if(gps.mph10>=50){notice_fail(ui_tr("Park to edit colours"));return;}
  if(i==MAP_STYLE){
-  int next=(appearance_draft.map.mode+d+3)%3;
-  if(next==MP_CUSTOM)mp_start_custom(&appearance_draft);
-  else appearance_draft.map.mode=next;
+  if(appearance_draft.map.mode==MP_CUSTOM)appearance_draft.map.mode=MP_MATCH;
+  else mp_start_custom(&appearance_draft);
   return;
  }
  if(i==MAP_RESET){

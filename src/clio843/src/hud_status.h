@@ -9,23 +9,23 @@ static u16 hud_status_colour(int level,u16 normal){
 }
 /* Small, allocation-free queue for state changes and action confirmations.
  * A message's lifetime is spent on screen, not while waiting behind controls.
- * GPS/map/idle-route slots coalesce to their latest state; actions retain order. */
-enum {HUD_EVENT_GPS,HUD_EVENT_MAP,HUD_EVENT_ROUTE,HUD_EVENT_WEATHER,HUD_EVENT_ACTION,HUD_EVENT_COUNT=9};
-struct HudEvent {char text[112],preview[96];int message;u32 order,left;int level;};
+ * Map events coalesce to their latest state; actions retain order. */
+enum {HUD_EVENT_MAP,HUD_EVENT_WEATHER,HUD_EVENT_ACTION,HUD_EVENT_COUNT=HUD_EVENT_ACTION+5};
+struct HudEvent {char text[112],preview[96];int message;u32 order,left,changed,shown;int level;};
 static struct HudEvent hud_events[HUD_EVENT_COUNT];
 static u32 hud_event_order,hud_event_at,hud_event_displayed_order;
-static int hud_event_visible=-1,hud_seen_gps=-1,hud_seen_map=-1,hud_seen_idle=-1;
+static int hud_event_visible=-1,hud_seen_map=-1;
 
 static void hud_status_reset(void){
  memzero(hud_events,sizeof(hud_events));hud_event_order=hud_event_at=hud_event_displayed_order=0;
- hud_event_visible=-1;hud_seen_gps=hud_seen_map=hud_seen_idle=-1;
+ hud_event_visible=-1;hud_seen_map=-1;
 }
 static void hud_event_set(int slot,const char*text,int level){
  struct HudEvent*e=&hud_events[slot];
  if(!text||!text[0]){e->left=0;return;}
  if(e->left&&streq(e->text,text))return;
  e->message=0;e->preview[0]=0;copystr(e->text,sizeof(e->text),text);e->level=level;
- e->left=4200;e->order=++hud_event_order;
+ e->left=4200;e->order=++hud_event_order;e->changed=hud_now_ms();e->shown=0;
 }
 static void hud_clear_messages(void){
  for(int i=HUD_EVENT_ACTION;i<HUD_EVENT_COUNT;i++)
@@ -38,7 +38,7 @@ static void hud_queue_notice(const char*text,int level,const char*preview){
   if(!hud_events[i].left&&slot<0)slot=i;
   if((s32)(hud_events[i].order-hud_events[oldest].order)<0)oldest=i;
  }
- /* A bounded burst drops the oldest action, never the GPS/map state slots. */
+ /* A bounded burst drops the oldest action, never the map status. */
  if(slot<0)slot=oldest;
  struct HudEvent*e=hud_events+slot;
  if(preview)e->left=0;
@@ -48,46 +48,42 @@ static void hud_queue_notice(const char*text,int level,const char*preview){
 static void hud_status_notice(const char*text,int level){
  hud_queue_notice(text,level,0);
 }
-static void hud_status_observe(int map,u32 now){
- int fix=gps.fix!=0;
- if(fix!=hud_seen_gps){
-  int first=hud_seen_gps<0;hud_seen_gps=fix;
-  hud_event_set(HUD_EVENT_GPS,!fix?ui_tr("Acquiring GPS"):first?0:ui_tr("GPS active"),fix?HUD_SUCCESS:HUD_WARNING);
- }
- if(trip.active||route_status!=R_IDLE){hud_events[HUD_EVENT_ROUTE].left=0;hud_seen_idle=0;}
+static void hud_status_observe(int map){
  if(!map)return;
  int state=!mapok?1:((gps.fix||freecam||track_valid)&&!map_view_covered(view_lat(),view_lon())?2:(mh.flags&1?3:0));
  if(state!=hud_seen_map){
   hud_seen_map=state;
   hud_event_set(HUD_EVENT_MAP,state==1?ui_tr("Map data missing"):state==2?ui_tr("Outside map area"):state==3?ui_tr("Test map"):0,state==1?HUD_ERROR:state==2?HUD_WARNING:HUD_INFO);
  }
- int idle=!trip.active&&route_status==R_IDLE;
- if(idle!=hud_seen_idle){
-  hud_seen_idle=idle;
-  hud_event_set(HUD_EVENT_ROUTE,idle?ui_tr("No active route"):0,HUD_INFO);
- }
- (void)now;
 }
 static void hud_status_compose(struct HudCard*c,u32 now){
- if(hud_event_visible>=0){
-  struct HudEvent*e=&hud_events[hud_event_visible];
-  if(e->order==hud_event_displayed_order){
+ for(int i=0;i<HUD_EVENT_COUNT;i++){
+  struct HudEvent*e=&hud_events[i];
+  if(e->left&&((i==hud_event_visible&&e->order==hud_event_displayed_order)||e->shown==e->order)){
+   e->shown=0;
    u32 elapsed=now-hud_event_at;e->left=elapsed>=e->left?0:e->left-elapsed;
    if(!e->left&&e->message)memzero(e,sizeof(*e));
   }
  }
  hud_event_at=now;hud_event_visible=-1;
  /* Action dialogs own the user's attention. Pending notifications wait. */
- if(modal!=MOD_NONE)return;
+ if(modal!=MOD_NONE||((dash_notice_blocked()||
+    (dash_expanded&&hw_bluetooth_enabled&&handset.state==CALL_ACTIVE))))return;
+ /* Safety alerts occupy the same corner as track info. They can preempt
+  * it without delaying or restarting the transport timer. */
+ if(c->kind==HUD_SOURCE&&streq(c->tag,"BT")&&!c->feedback[0]&&!c->connection[0]&&!c->badge[0]){
+  for(int i=0;i<HUD_EVENT_COUNT;i++)if(hud_events[i].left&&hud_events[i].level>=HUD_WARNING){
+   memzero(c,sizeof(*c));break;
+  }
+ }
+ /* Finish the current short confirmation before spending queued messages.
+  * The dashboard has one corner for notifications. */
+ if((c->feedback[0]||c->connection[0]||c->badge[0]||
+    c->kind==HUD_SOURCE||c->kind==HUD_VOLUME||c->kind==HUD_BT_FEEDBACK||c->kind==HUD_CONNECTION||
+    c->kind==HUD_FAILURE||c->kind==HUD_CONGESTION||c->kind==HUD_SLOWDOWN||c->kind==HUD_CALC))return;
  char*line=0;unsigned cap=0;int shift=0;
  if(!c->kind){line=c->title;cap=sizeof(c->title);shift=0;}
- else if(!c->feedback[0]){line=c->feedback;cap=sizeof(c->feedback);shift=6;}
- else if(!c->connection[0]){line=c->connection;cap=sizeof(c->connection);shift=4;}
- /* In BT CTRL the detail row belongs to media/navigation metadata, above
-  * transport. If both lower notice rows are occupied, leave the event queued
-  * rather than injecting it above the controls or spending its lifetime. */
- else if(!(c->flags&HUD_KEYS)&&!c->detail[0]){line=c->detail;cap=sizeof(c->detail);shift=2;}
- if(!line)return;
+ else{line=c->feedback;cap=sizeof(c->feedback);shift=6;}
  int selected=-1;
  for(int i=0;i<HUD_EVENT_COUNT;i++)if(hud_events[i].left){
   if(selected<0||((hud_events[i].level>=HUD_WARNING)>(hud_events[selected].level>=HUD_WARNING))||

@@ -481,8 +481,14 @@ static int fb_flush(void){long fd=s_open(FB_PATH,O_WRONLY_|O_CREAT_,0666);if(fd<
 #include "power_sleep.h"
 
 enum { THEME_DAY=0, THEME_NIGHT=1, THEME_AUTO=2 };
-struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,trip_summary,lane_guidance,fast_wake,sleep_timeout,bt_ctrl,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual,date_offset_days,weather_off,habitual_weather,habitual_epoch,right_pane,wx_hud_size,gps_hud_size,calls,reverse_knob,signs_off,passive_off,brief_signs,advance,glass;};
-static struct Prefs pref={50,0,0,1,0,THEME_AUTO,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,1,1,1,0,1,1,1,0,0,0,1,1,0,SLEEP_TIMEOUT_DEFAULT_M,0,2,1,1,1,0,0,0,0,0,4,4};
+enum { DASH_MARGIN=6, DASH_TOP_H=44, DASH_GAP=6 };
+enum { DASH_CARD_GPS=0, DASH_CARD_WEATHER, DASH_CARD_PHONE, DASH_PREF_RECENTS, DASH_CARD_NAV, DASH_CARD_TRIP, DASH_CARD_NEARBY, DASH_CARD_INTEL, DASH_CARD_COUNT };
+/* Preserve saved widget IDs. ID 3 now selects the second Phone tab. */
+enum { DASH_PHONE_BITS=(1<<DASH_CARD_PHONE)|(1<<DASH_PREF_RECENTS) };
+static int dash_widget_id(int id){return id==DASH_PREF_RECENTS?DASH_CARD_PHONE:id;}
+/* top_swap, bottom_swap and gps_hud are round-tripped for older Link clients only. */
+struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,trip_summary,lane_guidance,fast_wake,sleep_timeout,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual,date_offset_days,weather_off,habitual_weather,habitual_epoch,calls,reverse_knob,signs_off,passive_off,brief_signs,advance,glass,map_right,wide_map,dash_card,dash_motion,dash_arrival,dash_widgets_off,dash_media_status;};
+static struct Prefs pref={50,0,0,1,0,THEME_AUTO,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,1,1,1,0,1,1,1,0,0,0,1,1,0,SLEEP_TIMEOUT_DEFAULT_M,2,1,1,1,0,0,0,0};
 /* Independent migration marker; do not repurpose the packed Link settings.
  * The notice gates recording and history-derived assistance until acknowledged. */
 #include "date_offset.h"
@@ -572,6 +578,23 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  }
  return;
 }if(streq(ln,"daystart")){pref.day_start=clio_theme_time(eq,CLIO_DAY_START);return;}if(streq(ln,"nightstart")){pref.night_start=clio_theme_time(eq,CLIO_NIGHT_START);return;}if(streq(ln,"sleeptimeout")){int rw=0;pref.sleep_timeout=sleep_timeout_parse(eq,&rw);if(rw)pref_sleep_timeout_clamped=1;return;}int v=atoi0(eq);if(streq(ln,"bright"))pref.bright=v;else if(streq(ln,"hoff"))pref.hoff=v;else if(streq(ln,"moff"))pref.moff=v;else if(streq(ln,"autozoom"))pref.autozoom=1;else if(streq(ln,"debug"))pref.debug=v?1:0;else if(streq(ln,"theme"))pref.theme=v;else if(streq(ln,"units"))pref.units=v;else if(streq(ln,"cameras"))pref.cameras=v>=0&&v<=3?v:1;else if(streq(ln,"clockauto"))pref.clock_auto=v?1:0;else if(streq(ln,"language"))pref.language=v>=0&&v<UI_LANGUAGE_COUNT?v:0;else if(streq(ln,"manualzoom")){(void)v;}else if(streq(ln,"keyboardlanguage"))pref_keyboard_language=v>=0&&v<UI_LANGUAGE_COUNT?v:-1;
+ else if(streq(ln,"map_right"))pref.map_right=v==1;
+ else if(streq(ln,"wide_map"))pref.wide_map=v==1;
+ else if(streq(ln,"dash_motion"))pref.dash_motion=v>=0&&v<=2?v:0;
+ else if(streq(ln,"dash_media_status"))pref.dash_media_status=v==1;
+ else if(streq(ln,"dash_arrival"))pref.dash_arrival=v==1;
+ /* P1-P4 used 1 for Trip. Trips now lives exclusively on MAP. */
+ else if(streq(ln,"dash_card"))pref.dash_card=v==2?DASH_CARD_WEATHER:v==4?DASH_CARD_PHONE:DASH_CARD_GPS;
+ else if(streq(ln,"dash_main"))pref.dash_card=v==1?DASH_CARD_WEATHER:v==3?DASH_CARD_PHONE:DASH_CARD_GPS;
+ else if(streq(ln,"dash_widget"))pref.dash_card=v>=0&&v<DASH_CARD_COUNT?v:0;
+ else if(streq(ln,"dash_widgets_off")){
+  pref.dash_widgets_off=v&((1<<DASH_CARD_COUNT)-1);
+  /* Keep Phone if either of the previous lists was enabled. */
+  if((v&DASH_PHONE_BITS)!=DASH_PHONE_BITS)pref.dash_widgets_off&=~DASH_PHONE_BITS;
+ }
+ /* Early templates paired a primary Media card with a forecast. */
+ else if(streq(ln,"dash_aux")){if(v==2&&pref.dash_card==DASH_CARD_GPS)pref.dash_card=DASH_CARD_WEATHER;}
+ else if(streq(ln,"dash_gps")){if(v==1)pref.dash_card=DASH_CARD_GPS;}
  else if(streq(ln,"hudtopswap"))pref.top_swap=v?1:0;
  else if(streq(ln,"hudbottomswap"))pref.bottom_swap=v?1:0;
  else if(streq(ln,"navschema"))ni_pref_schema=v>0?v:0;
@@ -581,10 +604,6 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"diversions"))pref.diversions=v?1:0;
  else if(streq(ln,"phonecalls"))pref.calls=v==1;
  else if(streq(ln,"gpshud"))pref.gps_hud=v?1:0;
- else if(streq(ln,"rightpane"))pref.right_pane=v?1:0;
- else if(streq(ln,"wxsize"))pref.wx_hud_size=(v>=2&&v<=4)?v:4;
- else if(streq(ln,"gpssize"))pref.gps_hud_size=(v>=2&&v<=4)?v:4;
- else if(streq(ln,"btctrl"))pref.bt_ctrl=v?1:0;
  else if(streq(ln,"navautonomy"))pref.nav_autonomy=v>=0&&v<=2?v:1;
  else if(streq(ln,"navautodest"))pref.nav_auto_dest=!!v;
  else if(streq(ln,"navautotraffic"))pref.nav_auto_traffic=!!v;
@@ -604,7 +623,7 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"advance"))pref.advance=v>=0&&v<=2?v:0;
  else if(streq(ln,"reverseknob"))pref.reverse_knob=v==1;
  else if(streq(ln,"fastwake"))pref.fast_wake=v?1:0;}
-static void load_prefs(void){pref.signs_off=pref.passive_off=pref.brief_signs=pref.advance=pref.glass=0;pref.reverse_knob=0;voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;pref.right_pane=0;pref.wx_hud_size=4;pref.gps_hud_size=4;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;pref.bt_ctrl=0;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;pref_appearance_migrated=0;char b[4096],ln[192];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
+static void load_prefs(void){pref.map_right=pref.wide_map=pref.dash_card=pref.dash_motion=pref.dash_widgets_off=pref.dash_media_status=0;pref.dash_arrival=1;pref.signs_off=pref.passive_off=pref.brief_signs=pref.advance=pref.glass=0;pref.reverse_knob=0;voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;pref_appearance_migrated=0;char b[4096],ln[192];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
  for(int m=0;m<2;m++)if(display_brightness[m]<0)display_brightness[m]=pref.bright;
  pref.bright=display_brightness[theme_resolved?1:0];
  if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}appearance_remember();if(!appearance_catalog_seen&&appearance_custom.enabled&&!ap_present(&appearance_library.slot[0]))
@@ -624,6 +643,13 @@ static void save_prefs(void){char b[4096];b[0]=0;appendstr(b,sizeof(b),"version=
  appendstr(b,sizeof(b),"\nhoff=");append_int(b,sizeof(b),pref.hoff);appendstr(b,sizeof(b),"\nmoff=");append_int(b,sizeof(b),pref.moff);appendstr(b,sizeof(b),"\nautozoom=1\ndebug=");append_int(b,sizeof(b),pref.debug);appendstr(b,sizeof(b),"\ntheme=");append_int(b,sizeof(b),pref.theme);appendstr(b,sizeof(b),"\nunits=");append_int(b,sizeof(b),pref.units);appendstr(b,sizeof(b),"\ncameras=");append_int(b,sizeof(b),pref.cameras);appendstr(b,sizeof(b),"\nclockauto=");append_int(b,sizeof(b),pref.clock_auto);appendstr(b,sizeof(b),"\nlanguage=");append_int(b,sizeof(b),pref.language);appendstr(b,sizeof(b),"\ndaystart=");append_int(b,sizeof(b),pref.day_start);appendstr(b,sizeof(b),"\nnightstart=");append_int(b,sizeof(b),pref.night_start);appendstr(b,sizeof(b),"\nkeyboardlanguage=");append_int(b,sizeof(b),pref_keyboard_language);
  appendstr(b,sizeof(b),"\ndaycontrastpct=");append_int(b,sizeof(b),display_contrast_clamp(display_contrast[0]));
  appendstr(b,sizeof(b),"\nnightcontrastpct=");append_int(b,sizeof(b),display_contrast_clamp(display_contrast[1]));
+ appendstr(b,sizeof(b),"\nmap_right=");append_int(b,sizeof(b),pref.map_right);
+ appendstr(b,sizeof(b),"\nwide_map=");append_int(b,sizeof(b),pref.wide_map);
+ appendstr(b,sizeof(b),"\ndash_motion=");append_int(b,sizeof(b),pref.dash_motion);
+ appendstr(b,sizeof(b),"\ndash_media_status=");append_int(b,sizeof(b),pref.dash_media_status);
+ appendstr(b,sizeof(b),"\ndash_arrival=");append_int(b,sizeof(b),pref.dash_arrival);
+ appendstr(b,sizeof(b),"\ndash_widget=");append_int(b,sizeof(b),pref.dash_card);
+ appendstr(b,sizeof(b),"\ndash_widgets_off=");append_int(b,sizeof(b),pref.dash_widgets_off);
  appendstr(b,sizeof(b),"\nhudtopswap=");append_int(b,sizeof(b),pref.top_swap);
  appendstr(b,sizeof(b),"\nhudbottomswap=");append_int(b,sizeof(b),pref.bottom_swap);
  appendstr(b,sizeof(b),"\nhabitualweatherlink=");append_int(b,sizeof(b),pref.habitual_weather);
@@ -642,10 +668,6 @@ static void save_prefs(void){char b[4096];b[0]=0;appendstr(b,sizeof(b),"version=
  if(book_peer[0]){appendstr(b,sizeof(b),"\nbookpeer=");appendstr(b,sizeof(b),book_peer);}
  appendstr(b,sizeof(b),"\nphonecalls=");append_int(b,sizeof(b),pref.calls);
  appendstr(b,sizeof(b),"\ngpshud=");append_int(b,sizeof(b),pref.gps_hud);
- appendstr(b,sizeof(b),"\nrightpane=");append_int(b,sizeof(b),pref.right_pane);
- appendstr(b,sizeof(b),"\nwxsize=");append_int(b,sizeof(b),(pref.wx_hud_size>=2&&pref.wx_hud_size<=4)?pref.wx_hud_size:4);
- appendstr(b,sizeof(b),"\ngpssize=");append_int(b,sizeof(b),(pref.gps_hud_size>=2&&pref.gps_hud_size<=4)?pref.gps_hud_size:4);
- appendstr(b,sizeof(b),"\nbtctrl=");append_int(b,sizeof(b),pref.bt_ctrl);
  appendstr(b,sizeof(b),"\nnavautonomy=");append_int(b,sizeof(b),pref.nav_autonomy);
  appendstr(b,sizeof(b),"\nnavautodest=");append_int(b,sizeof(b),pref.nav_auto_dest);
  appendstr(b,sizeof(b),"\nnavautotraffic=");append_int(b,sizeof(b),pref.nav_auto_traffic);
@@ -963,7 +985,7 @@ static void poll_gps(u32 now){
 
 /* One current transient per domain; repeated knob events replace the value
  * without replaying the entrance animation. Millisecond subtraction wraps. */
-enum {HUD_NONE,HUD_SOURCE,HUD_VOLUME,HUD_JOURNEY,HUD_FAILURE,HUD_MEDIA,HUD_CALC,HUD_NOTICE,HUD_CONNECTION,HUD_BT_FEEDBACK,HUD_SYSTEM,HUD_TRACK,HUD_EXPLORE,HUD_TRAFFIC,HUD_SLOWDOWN,HUD_CONGESTION,HUD_CALL};
+enum {HUD_NONE,HUD_SOURCE,HUD_VOLUME,HUD_JOURNEY,HUD_FAILURE,HUD_CALC,HUD_NOTICE,HUD_CONNECTION,HUD_BT_FEEDBACK,HUD_SYSTEM,HUD_TRACK,HUD_EXPLORE,HUD_TRAFFIC,HUD_SLOWDOWN,HUD_CONGESTION,HUD_CALL};
 #ifdef HOST_TEST
 static int hud_capture_clock;
 static u32 hud_capture_ms;
@@ -1019,6 +1041,7 @@ static int reading_present(const char*s){
 struct AudioFeed {char band[8],freq[16],station[24];};static struct AudioFeed af,audio_presented;
 static int audio_source_live=0;
 static int bt_source_selected(void);
+static int dash_media_session,bt_link_stream;
 static int audio_source_detected(void){return audio_source_live&&reading_present(af.band);}
 static int audiofd=-1;static char audiobuf[4096],audioline[512];static unsigned audioused=0;
 static char upc(char c){return(c>='a'&&c<='z')?(char)(c-32):c;}
@@ -1034,6 +1057,7 @@ static int set_band(const char*b){
   if(!was_bt)hud_pulse(&hud_source,HUD_SOURCE,2300);
   return 0;
  }
+ if(!streq(b,"CD"))dash_media_session=0;
  int changed=setstrx(af.band,sizeof(af.band),b,1);
  if(!audio_source_live||changed)hud_pulse(&hud_source,HUD_SOURCE,2300);
  audio_source_live=1;
@@ -1044,13 +1068,13 @@ static int parse_uint_tail(const char*s){int v=-1,cur=0,seen=0;unsigned i=0;whil
 static int looks_tuning_label(const char*s){return s[0]=='<'||s[0]=='>'||s[0]=='[';}
 static void rebuild_source(void){
  if(!reading_present(af.band))return;
+ int radio=streq(af.band,"FM")||streq(af.band,"MW")||streq(af.band,"LW");
  char out[32];copystr(out,sizeof(out),af.band);
- if(streq(af.band,"FM")||streq(af.band,"MW")||streq(af.band,"LW")){
+ if(radio){
   const char*detail=reading_present(af.station)?af.station:af.freq;
   if(reading_present(detail)){appendstr(out,sizeof(out)," ");appendstr(out,sizeof(out),detail);}
  }
  int changed=setstrx(car.source,sizeof(car.source),out,0);
- int radio=streq(af.band,"FM")||streq(af.band,"MW")||streq(af.band,"LW");
  int metadata=radio&&((reading_present(af.freq)&&!streq(af.freq,audio_presented.freq))||
                      (reading_present(af.station)&&!streq(af.station,audio_presented.station)));
  audio_presented=af;
@@ -1076,9 +1100,9 @@ static int process_audio_source(const char*t){
   int v=parse_uint_tail(t);if(v>=0)set_volume(v);
   return 0;
  }
- if(streq(t,"FM RADIO")||streq(t,"RADIO FM"))return set_band("FM");
- if(streq(t,"MW RADIO")||streq(t,"RADIO MW"))return set_band("MW");
- if(streq(t,"LW RADIO")||streq(t,"RADIO LW"))return set_band("LW");
+ if(streq(t,"FM")||streq(t,"FM RADIO")||streq(t,"RADIO FM"))return set_band("FM");
+ if(streq(t,"MW")||streq(t,"MW RADIO")||streq(t,"RADIO MW"))return set_band("MW");
+ if(streq(t,"LW")||streq(t,"LW RADIO")||streq(t,"RADIO LW"))return set_band("LW");
  if(streq(t,"MONO CD")||streq(t,"<NO CD>")||streq(t,"CD"))return set_band("CD");
  if(streq(t,"AUX")||streq(t,"AUXILIARY"))return set_band("AUX");
  return 0;
@@ -1158,17 +1182,16 @@ static int bt_active_written=-1;
 static u32 bt_cmd_seq=1;
 static char bt_forget_addr[18];
 static u32 bt_forget_at;
-/* Persistent Bluetooth media-control toggle (saved as btctrl in prefs.ini);
+/* Physical transport is independent of the dashboard presentation and
  * steps aside during menus, Hub/Explore, modals, QR sync or non-BT audio
  * sources and resumes automatically on the live driving map. */
-#define bt_control_mode (pref.bt_ctrl)
 enum {BT_TRANSPORT_PREVIOUS=1,BT_TRANSPORT_PLAY_PAUSE,BT_TRANSPORT_NEXT};
-enum {BT_PRESS_MS=420,BT_PLAYBACK_REPLY_MS=1500};
+enum {BT_PRESS_MS=420,BT_PLAYBACK_REPLY_MS=1500,BT_TRACK_MS=4000,BT_ACTION_MS=2000};
 static struct HudPulse bt_transport_press;
 static int bt_playback_request=-1;
 static u32 bt_playback_requested_at;
-static void bt_ctrl_toggle(void){pref.bt_ctrl=!pref.bt_ctrl;bt_transport_press.kind=0;prefs_mark_dirty();render_background_dirty=1;}
 
+static int dash_idle_preview(void);
 static int bt_source_selected(void){
  return hw_bluetooth_enabled&&(!audio_source_detected()||streq(af.band,"CD"));
 }
@@ -1207,6 +1230,8 @@ static int bt_transport_playing(u32 now){
   return bt_playback_request;
  return btui.playing;
 }
+static struct HudPulse dash_transport;
+static int dash_expanded;
 static void bt_transport_command(int button){
  u32 now=hud_now_ms();
  hud_pulse_at(&bt_transport_press,button,now,BT_PRESS_MS);
@@ -1215,8 +1240,10 @@ static void bt_transport_command(int button){
   if(bt_command(play?"PLAY":"PAUSE")&&btui.connected){
    bt_playback_request=play;
    bt_playback_requested_at=now;
-  }
- }else bt_command(button==BT_TRANSPORT_PREVIOUS?"PREV":"NEXT");
+  }else return;
+ }else if(!bt_command(button==BT_TRANSPORT_PREVIOUS?"PREV":"NEXT"))return;
+ if(dash_expanded||pref.dash_media_status)hud_pulse_at(&dash_transport,button,now,BT_ACTION_MS);
+
 }
 static void bt_command_arg(const char*cmd,const char*arg){char b[80];b[0]=0;append_int(b,sizeof(b),(int)bt_cmd_seq++);appendstr(b,sizeof(b)," ");appendstr(b,sizeof(b),cmd);if(arg&&arg[0]){appendstr(b,sizeof(b)," ");appendstr(b,sizeof(b),arg);}appendstr(b,sizeof(b),"\n");bt_write_small(BT_CMD_PATH,b);if(pref.debug){char l[96];l[0]=0;appendstr(l,sizeof(l),"BT CMD ");appendstr(l,sizeof(l),cmd);if(arg&&arg[0]){appendstr(l,sizeof(l)," ");appendstr(l,sizeof(l),arg);}debug_log(STATE_LOG,l);}}
 static void bt_copy_value(char*d,unsigned cap,const char*s){char b[1024];unsigned i=0;while(s[i]&&s[i]!='\r'&&s[i]!='\n'&&i+1<sizeof(b)){b[i]=s[i];i++;}b[i]=0;copystr(d,cap,b);}
@@ -1239,6 +1266,7 @@ static int bt_media_seconds(const char*s){
 static void bt_parse_meta_line(char*ln){
   if(starts(ln,"DEVICE_ADDR=")){bt_copy_value(btui.device_addr,sizeof(btui.device_addr),ln+12);return;}
   if(starts(ln,"DEVICE=")){bt_copy_value(btui.device,sizeof(btui.device),ln+7);return;}
+  if(starts(ln,"LINK=")){bt_link_stream=ln[5]=='1';return;}
   if(starts(ln,"TITLE=")){bt_copy_value(btui.title,sizeof(btui.title),ln+6);return;}
   if(starts(ln,"ARTIST=")){bt_copy_value(btui.artist,sizeof(btui.artist),ln+7);return;}
   if(starts(ln,"ALBUM=")){bt_copy_value(btui.album,sizeof(btui.album),ln+6);return;}
@@ -1373,16 +1401,27 @@ static void bt_poll_status(void){
   if(!btui.connected)btui.device_addr[0]=btui.device[0]=0;
   u32 now=hud_now_ms();
   /* Hold the requested icon through stale reports, then trust the phone again. */
-  if(!btui.connected||now-bt_playback_requested_at>=BT_PLAYBACK_REPLY_MS||
-     (btui.playing!=was_playing&&btui.playing==bt_playback_request))bt_playback_request=-1;
+  int acknowledged=btui.playing!=was_playing&&btui.playing==bt_playback_request&&
+    now-bt_playback_requested_at<BT_PLAYBACK_REPLY_MS;
+  if(!btui.connected||now-bt_playback_requested_at>=BT_PLAYBACK_REPLY_MS||acknowledged)bt_playback_request=-1;
   bt_hud_status(before,now,devices_complete);
+  if(bt_link_stream){
+   dash_transport.kind=0;
+   if(hud_source.kind==HUD_TRACK)hud_source.kind=HUD_NONE;
+   return;
+  }
+  /* A delayed acknowledgement must not restart the button's two seconds
+   * or resurrect a paused notice over a new track. */
+  if((dash_expanded||pref.dash_media_status||dash_idle_preview())&&bt_controls_available()&&btui.playing!=was_playing&&
+     streq(old_title,btui.title)&&!acknowledged)
+   hud_pulse_at(&dash_transport,BT_TRANSPORT_PLAY_PAUSE,now,BT_ACTION_MS);
   /* Track identity is independent of connection and playback position. Never
    * announce blank placeholders or a phone playing while another source is on. */
   if(btui.connected&&bt_source_selected()&&reading_present(btui.title)&&
      (!streq(old_title,btui.title)||
       (reading_present(btui.artist)&&!streq(old_artist,btui.artist))||
       (reading_present(btui.album)&&!streq(old_album,btui.album))))
-   hud_pulse_at(&hud_source,HUD_TRACK,now,4200);
+   hud_pulse_at(&hud_source,HUD_TRACK,now,BT_TRACK_MS);
 }
 
 /* CPM5 global map header, index and tile-local road metadata. */
@@ -1592,8 +1631,14 @@ static int freecam_framing(void){
 static int freecam_returning(void){
  return freecam_anim_mode==FC_ANIM_TO_CAR||freecam_anim_mode==FC_ANIM_FRAME_CAR;
 }
+/* Approximate 2^fraction in Q8. Adjacent tile levels now share the
+ * same rate of change instead of doubling velocity on each boundary. */
+static int freecam_level_scale(int zoom_q8){
+ int f=zoom_q8&255;
+ return 256+(f*(178+((f*(57+((21*f+128)>>8))+128)>>8))+128)/256;
+}
 static int freecam_frame_scale(void){
- return freecam_framing()?256+(freecam_frame_zoom_q8&255):256;
+ return freecam_framing()?freecam_level_scale(freecam_frame_zoom_q8):256;
 }
 static int freecam_render_zoom(int z){
  return freecam_framing()?freecam_frame_zoom_q8>>8:z;
@@ -1674,13 +1719,21 @@ static void view_trig(int*ss,int*c){
 #define DRIVE_ANCHOR_Y 211
 /* Keep the car clear of the floating lower cards. The inverse coverage
  * calculation uses the same animated anchor. */
+/* Both raster passes and the inverse tile bounds use the same camera.
+ * Route framing keeps its own canonical centre and blends from the last
+ * driving pose with the existing native rotation/tilt clock. */
+static int drive_cx=MAP_ANCHOR_X,drive_cy=DRIVE_ANCHOR_Y;
+static int view_anchor_x(void){
+ if(freecam_anim_mode!=FC_ANIM_NONE)return MAP_ANCHOR_X+(drive_cx-MAP_ANCHOR_X)*map_tilt_q8/256;
+ return freecam?MAP_ANCHOR_X:drive_cx;
+}
 static int view_anchor_y(void){
   if(freecam_anim_mode!=FC_ANIM_NONE){
     int q=map_tilt_q8;
     if(q<0)q=0;if(q>256)q=256;
-    return FREECAM_ANCHOR_Y+((DRIVE_ANCHOR_Y-FREECAM_ANCHOR_Y)*q+128)/256;
+    return FREECAM_ANCHOR_Y+((drive_cy-FREECAM_ANCHOR_Y)*q+128)/256;
   }
-  return freecam?FREECAM_ANCHOR_Y:DRIVE_ANCHOR_Y;
+  return freecam?FREECAM_ANCHOR_Y:drive_cy;
 }
 /* A fixed-point flat-ground perspective: screen scale falls with forward
  * distance, but lines stay straight, so the existing roads and route overlays
@@ -1710,11 +1763,13 @@ static void perspective_scale_update(void){
   }
   perspective_lut_tilt=map_tilt_q8;
 }
-static int perspective_scale_for_forward(int d){
+static int perspective_scale_for_forward(long long d){
   if(d<=0||map_tilt_q8<=0)return 4096;
   perspective_scale_update();
   if(d<=PERSPECTIVE_LUT_MAX)return perspective_scale_q12[d/PERSPECTIVE_LUT_STEP];
-  return (int)udiv32(PERSPECTIVE_BASE*256u*4096u,PERSPECTIVE_BASE*256u+2u*(u32)map_tilt_q8*(u32)d);
+  unsigned long long base=(unsigned long long)PERSPECTIVE_BASE*256ull;
+  unsigned long long denom=base+2ull*(unsigned long long)map_tilt_q8*(unsigned long long)d;
+  return (int)((base*4096ull)/denom);
 }
 /* Exact floor(local*span/4095), for 16-bit local coordinates and spans
  * up to 16384. The shift estimate is at most one low; correct its remainder. */
@@ -1722,9 +1777,18 @@ static int map_tile_offset(u32 local,u32 span){
  u32 value=local*span,q=(value+(value>>12))>>12;
  return (int)(q+(value-((q<<12)-q)>=4095u));
 }
-static void world_to_screen_q4(s32 lat4,s32 lon4,int z,int*ox,int*oy){s32 vl4=display_view_lat4(),vo4=display_view_lon4();s32 dx4=lon_delta4(lon4-vo4),dy4=lat4-vl4;int cq=coslat_q15(view_lat());s32 wx4=(s32)(((long long)dx4*cq)>>15);int sh=18-z;int scale=freecam_frame_scale();long long xx=((long long)wx4*scale)>>sh,yy=-(((long long)dy4*scale)>>sh);s32 x=xx>16384?16384:xx< -16384?-16384:(s32)xx,y=yy>16384?16384:yy< -16384?-16384:(s32)yy;if(view_rotates()){int c,ss;view_trig(&ss,&c);int rx=(x*c+y*ss)>>15;int ry=(-x*ss+y*c)>>15;x=rx;y=ry;}
-  if(y<0&&map_tilt_q8>0){int q=perspective_scale_for_forward(-y);x=(x*q)>>12;y=(y*q)>>12;}
-  *ox=MAP_ANCHOR_X+x;*oy=view_anchor_y()+y;
+/* Exact Q4 (1/16 world-unit) tile offset from 12-bit local coordinate 0..4095.
+ * Keeps all four fractional bits at Z6 (span=256) matching draw_path() and
+ * eliminates coarse integer snapping on water/grass polygons, labels and POIs. */
+static s32 map_tile_offset_q4(u32 local,u32 span){
+ if(span==256u)return (s32)(local+(local>=2048u));
+ return (s32)(((unsigned long long)local*(unsigned long long)span*16ull+2047ull)/4095ull);
+}
+static void map_project_delta_q8(s32 dy,s32 dx,int z,int frac,int*ox,int*oy);
+static void world_to_screen_q4(s32 lat4,s32 lon4,int z,int*ox,int*oy){
+ int qx,qy;
+ map_project_delta_q8(lat4-display_view_lat4(),lon_delta4(lon4-display_view_lon4()),z,4,&qx,&qy);
+ *ox=(qx+128)>>8;*oy=(qy+128)>>8;
 }
 static void world_to_screen(s32 lat,s32 lon,int z,int*ox,int*oy){world_to_screen_q4(lat*16,lon*16,z,ox,oy);}
 /* PERSPECTIVE2: derive the exact visible world-space bounds from the inverse
@@ -1736,7 +1800,7 @@ static void world_to_screen(s32 lat,s32 lon,int z,int*ox,int*oy){world_to_screen
  * projection uses the same interpolated rotation as world_to_screen().
  * No floating point, dynamic allocations or per-road inverse calculations. */
 static void screen_to_world_coverage(int sx,int sy,int z,s32*lat,s32*lon){
-  int x=sx-MAP_ANCHOR_X,y=sy-view_anchor_y();
+  int x=sx-view_anchor_x(),y=sy-view_anchor_y();
   if(y<0&&map_tilt_q8>0){
     u32 base=PERSPECTIVE_BASE*256u;
     u32 ds=(u32)(-y),sub=2u*(u32)map_tilt_q8*ds;
@@ -1838,10 +1902,10 @@ static void map_project_delta_q8(s32 dy,s32 dx,int z,int frac,int*ox,int*oy){
  if(y<0&&map_tilt_q8>0){int q;long long forward=-y;
   perspective_scale_update();
   if(forward<(long long)PERSPECTIVE_LUT_MAX*256){int i=(int)(forward>>10),f=(int)(forward&1023);q=(perspective_scale_q12[i]*(1024-f)+perspective_scale_q12[i+1]*f+512)>>10;}
-  else q=perspective_scale_for_forward((int)(forward>>8));
+  else q=perspective_scale_for_forward(forward>>8);
   x=(x*q)>>12;y=(y*q)>>12;
  }
- if(x>4194304)x=4194304;if(x< -4194304)x=-4194304;if(y>4194304)y=4194304;if(y< -4194304)y=-4194304;*ox=MAP_ANCHOR_X*256+(int)x;*oy=view_anchor_y()*256+(int)y;
+ if(x>4194304)x=4194304;if(x< -4194304)x=-4194304;if(y>4194304)y=4194304;if(y< -4194304)y=-4194304;*ox=view_anchor_x()*256+(int)x;*oy=view_anchor_y()*256+(int)y;
 }
 static void map_project_q8_4(s32 lat4,s32 lon4,int z,int*ox,int*oy){
  if(!MAP_ANTIALIAS){world_to_screen_q4(lat4,lon4,z,ox,oy);*ox*=256;*oy*=256;return;}
@@ -1861,7 +1925,7 @@ static int nav_card_x=0,nav_card_y=0,nav_card_w=0,nav_card_h=0;
 #ifndef MAP_AREA_FILLS
 #define MAP_AREA_FILLS 1
 #endif
-struct MapAreaEdge {int first,last,x,step,smooth;};
+struct MapAreaEdge {int first,last,x,step,aa_step,smooth;};
 static void draw_closed_area(struct Tile*t,int span,int layer,int style,int np,const u8*p,int viewz){
   /* Only complete clipped polygons carry the area bit. */
   if(!(style&128))return;
@@ -1870,20 +1934,36 @@ static void draw_closed_area(struct Tile*t,int span,int layer,int style,int np,c
   if(rd16(p)!=rd16(p+(np-1)*4)||rd16(p+2)!=rd16(p+(np-1)*4+2))return;
   struct MapAreaEdge edges[254];int ne=0,lo=MAP_BOTTOM,hi=MAP_TOP;
   int x0=0,y0=0;
+  s32 base_dx=lon_delta4((s32)t->tx*span*16-display_view_lon4());
+  s32 base_dy=(s32)t->ty*span*16-display_view_lat4();
   for(int i=0;i<np;i++){
-    s32 lon=(s32)t->tx*span+map_tile_offset(rd16(p+i*4),(u32)span);
-    s32 lat=(s32)t->ty*span+map_tile_offset(rd16(p+i*4+2),(u32)span);
-    int x1,y1;world_to_screen(lat,lon,viewz,&x1,&y1);
+    s32 lx4=map_tile_offset_q4(rd16(p+i*4),(u32)span);
+    s32 ly4=map_tile_offset_q4(rd16(p+i*4+2),(u32)span);
+    int x1,y1;
+    map_project_delta_q8(base_dy+ly4,base_dx+lx4,viewz,4,&x1,&y1);
     if(i&&y0!=y1){
       int ax=x0,ay=y0,bx=x1,by=y1;
       if(ay>by){int tmp=ax;ax=bx;bx=tmp;tmp=ay;ay=by;by=tmp;}
-      int first=ay<MAP_TOP?MAP_TOP:ay,last=by>MAP_BOTTOM?MAP_BOTTOM:by;
+      /* Scanline y has pixel centre at y*256+128; exact [first,last) in Q8. */
+      int first=(ay+127)>>8,last=(by+127)>>8;
+      if(first<MAP_TOP)first=MAP_TOP;
+      if(last>MAP_BOTTOM)last=MAP_BOTTOM;
       if(first<last){
-        int dy=by-ay,dx=bx-ax,numerator=dx*(2*first+1-2*ay),denominator=2*dy;
-        int whole=numerator/denominator,remain=numerator%denominator;
+        long long dy=(long long)by-ay,dx=(long long)bx-ax;
+        long long yc=(long long)first*256+128;
+        long long x_q12=(long long)ax*16+(dx*16*(yc-ay))/dy;
+        long long step_q12=(dx*4096)/dy;
+        long long aa_q12=dy>=256?step_q12:(dx*16);
+        if(x_q12>268435456LL)x_q12=268435456LL;
+        if(x_q12<-268435456LL)x_q12=-268435456LL;
+        if(step_q12>268435456LL)step_q12=268435456LL;
+        if(step_q12<-268435456LL)step_q12=-268435456LL;
+        if(aa_q12>262144LL)aa_q12=262144LL;
+        if(aa_q12<-262144LL)aa_q12=-262144LL;
         edges[ne].first=first;edges[ne].last=last;
-        edges[ne].x=(ax+whole)*4096+(remain*4096)/denominator;
-        edges[ne].step=(dx*4096)/dy;
+        edges[ne].x=(int)x_q12;
+        edges[ne].step=(int)step_q12;
+        edges[ne].aa_step=(int)aa_q12;
         /* Tile clipping adds straight closure edges. Keep those hard so two
          * independently filled neighbours cannot leave a blended seam. */
         int ax0=rd16(p+(i-1)*4),ay0=rd16(p+(i-1)*4+2),ax1=rd16(p+i*4),ay1=rd16(p+i*4+2);
@@ -1898,11 +1978,11 @@ static void draw_closed_area(struct Tile*t,int span,int layer,int style,int np,c
     if(!(y&7))render_checkpoint();
     int cuts[254],steps[254],n=0;
     for(int i=0;i<ne;i++)if(y>=edges[i].first&&y<edges[i].last){
-      int x=edges[i].x,step=edges[i].step,k=n;
+      int x=edges[i].x,step=edges[i].aa_step,k=n;
       if(MAP_ANTIALIAS&&!edges[i].smooth){x=((x+2047)>>12)*4096;step=0;}
       while(k&&cuts[k-1]>x){cuts[k]=cuts[k-1];steps[k]=steps[k-1];k--;}
       cuts[k]=x;steps[k]=step;n++;
-      edges[i].x+=edges[i].step;
+      if(y+1<edges[i].last)edges[i].x+=edges[i].step;
     }
     for(int i=0;i+1<n;i+=2){
       if(MAP_ANTIALIAS)map_area_span(y,cuts[i],cuts[i+1],steps[i],steps[i+1],col);
@@ -1930,9 +2010,9 @@ static void draw_path(struct Tile*t,int span,int layer,int style,int np,const u8
  map_mask_select(layer==0?((style>=1&&style<=5)?6-style:0):(layer==1?0:(layer==2?1:2)));
  int x[255],y[255];
  s32 lon=(s32)t->tx*span,lat=(s32)t->ty*span;
- if(layer==0&&viewz>=6&&span==256){
+ if(viewz>=6&&span==256){
   /* Z6 stores 12-bit vertices over 256 world units. At close zooms keep
-   * all four fractional bits, including the shared tile-edge coordinate. */
+   * all four fractional bits across roads, water and green outlines. */
   s32 dx=lon_delta4(lon*16-display_view_lon4()),dy=lat*16-display_view_lat4();
   for(int i=0;i<np;i++,p+=4){
    u32 lx=rd16(p),ly=rd16(p+2);
@@ -2021,6 +2101,7 @@ static s32 label_track_vlat=0,label_track_vlon=0;
 static u32 label_track_now=0;
 static int drive_turn_valid=0,drive_turn_x=0,drive_turn_y=0;
 static int crop_car_valid,crop_car_x,crop_car_y;
+static void drive_label_offer_geo_q4(int x,int y,s32 lat4,s32 lon4,int has_geo,int kind,int prio,const char*name);
 static void drive_label_offer_geo(int x,int y,s32 lat,s32 lon,int has_geo,int kind,int prio,const char*name);
 static void drive_label_offer(int x,int y,int kind,int prio,const char*name);
 static void label_track_reset(void);
@@ -2033,12 +2114,19 @@ static struct LBox lbox[LABEL_BOXES];static int nlbox=0;
 static char ltxt[LABEL_TEXTS][113];static int nltxt=0;
 static int label_text_seen(const char*s){for(int i=0;i<nltxt;i++)if(streq(ltxt[i],s))return 1;return 0;}
 static void label_text_add(const char*s){if(nltxt<LABEL_TEXTS)copystr(ltxt[nltxt++],sizeof(ltxt[0]),s);}
+static int dash_label_margin(void);
+static int dash_road_visible(void);
+static int dash_label_top(int side);
+static int dash_label_blocked(int x0,int y0,int x1,int y1);
+static int map_label_left,map_label_right,map_label_top;
 static int label_space_free_ex(int x0,int y0,int x1,int y1,int avoid_status,int extra_pad){
+ if(map_label_right&&(x0<map_label_left||x1>map_label_right||y0<map_label_top||
+    dash_label_blocked(x0-extra_pad,y0-extra_pad,x1+extra_pad,y1+extra_pad)))return 0;
  if(x0-extra_pad<4||x1+extra_pad>W-4||y0-extra_pad<MAP_TOP+3||y1+extra_pad>MAP_BOTTOM-3)return 0;
- if(x1+extra_pad>=350&&y0-extra_pad<=38)return 0; /* clock and temperature */
+ if(!map_label_right&&x1+extra_pad>=350&&y0-extra_pad<=38)return 0; /* clock and temperature */
  if(!freecam&&y1+extra_pad>=HUD_BOTTOM_Y-2)return 0;
  if(freecam&&x1+extra_pad>=390&&y1+extra_pad>=HUD_BOTTOM_Y+5)return 0;
- if(avoid_status&&nav_card_w&&x1+extra_pad>=nav_card_x-3&&x0-extra_pad<=nav_card_x+nav_card_w+3&&y1+extra_pad>=nav_card_y-3&&y0-extra_pad<=nav_card_y+nav_card_h+3)return 0;
+ if(!map_label_right&&avoid_status&&nav_card_w&&x1+extra_pad>=nav_card_x-3&&x0-extra_pad<=nav_card_x+nav_card_w+3&&y1+extra_pad>=nav_card_y-3&&y0-extra_pad<=nav_card_y+nav_card_h+3)return 0;
  for(int i=0;i<nlbox;i++)if(!(x1+extra_pad<lbox[i].x0||x0-extra_pad>lbox[i].x1||y1+extra_pad<lbox[i].y0||y0-extra_pad>lbox[i].y1))return 0;
  if(nlbox<LABEL_BOXES){lbox[nlbox].x0=x0;lbox[nlbox].y0=y0;lbox[nlbox].x1=x1;lbox[nlbox].y1=y1;nlbox++;}
  return 1;
@@ -2103,7 +2191,7 @@ static void poi_reserve(void){
  }
 }
 static void poi_render(void){for(int i=0;i<poi_visible;i++)poi_icon_tinted(poi_labels[i].kind,poi_labels[i].x,poi_labels[i].y,poi_trip_tinted[i]);}
-static void draw_tile_labels(struct Tile*t,int viewz,int plo,int phi){if(!t)return;const u8*p=t->data,*end=t->data+t->len;int hs=8;if(t->len<(u32)hs)return;u16 ng=rd16(p),nl=rd16(p+2);p+=hs;for(u16 f=0;f<ng&&p+4<=end;f++){int np=p[2];p+=4+(unsigned)np*4;if(p>end)return;}int span=span_for_level((int)t->lvl);for(u16 i=0;i<nl&&p+8<=end;i++){if(!(i&15))render_checkpoint();int kind=p[0],prio=p[1];u16 lx=rd16(p+2),ly=rd16(p+4);int tl=p[6];p+=8;if(p+tl>end)return;if(((plo==256&&kind>=6)||(plo!=256&&kind<6&&prio>=plo&&prio<=phi))&&tl>0&&tl<113){char b[113];int n=tl;for(int j=0;j<n;j++)b[j]=(char)p[j];b[n]=0;s32 lon=(s32)t->tx*span+map_tile_offset(lx,(u32)span);s32 lat=(s32)t->ty*span+map_tile_offset(ly,(u32)span);int x,y;world_to_screen(lat,lon,viewz,&x,&y);if(kind>=6){if(plo==256)poi_offer_at(x,y,kind,prio,lat,lon,1);}else if(plo!=256){if(!freecam)drive_label_offer_geo(x,y,lat,lon,1,kind,prio,b);else{int w=textw(b,1),x0=x-w/2,y0=y-6;if(!label_text_seen(b)&&label_free(x0-2,y0-2,x0+w+2,y0+14)){u16 c=label_color(kind);text(x0+1,y0+1,b,C_BG,1);text(x0,y0,b,c,1);label_text_add(b);}}}}p+=tl;}}
+static void draw_tile_labels(struct Tile*t,int viewz,int plo,int phi){if(!t)return;const u8*p=t->data,*end=t->data+t->len;int hs=8;if(t->len<(u32)hs)return;u16 ng=rd16(p),nl=rd16(p+2);p+=hs;for(u16 f=0;f<ng&&p+4<=end;f++){int np=p[2];p+=4+(unsigned)np*4;if(p>end)return;}int span=span_for_level((int)t->lvl);for(u16 i=0;i<nl&&p+8<=end;i++){if(!(i&15))render_checkpoint();int kind=p[0],prio=p[1];u16 lx=rd16(p+2),ly=rd16(p+4);int tl=p[6];p+=8;if(p+tl>end)return;if(((plo==256&&kind>=6)||(plo!=256&&kind<6&&prio>=plo&&prio<=phi))&&tl>0&&tl<113){char b[113];int n=tl;for(int j=0;j<n;j++)b[j]=(char)p[j];b[n]=0;s32 lon4=(s32)t->tx*span*16+map_tile_offset_q4(lx,(u32)span);s32 lat4=(s32)t->ty*span*16+map_tile_offset_q4(ly,(u32)span);s32 lon=q4_to_unit_round(lon4),lat=q4_to_unit_round(lat4);int x,y;world_to_screen_q4(lat4,lon4,viewz,&x,&y);if(kind>=6){if(plo==256)poi_offer_at(x,y,kind,prio,lat,lon,1);}else if(plo!=256){if(!freecam)drive_label_offer_geo_q4(x,y,lat4,lon4,1,kind,prio,b);else{int w=textw(b,1),x0=x-w/2,y0=y-6;if(!label_text_seen(b)&&label_free(x0-2,y0-2,x0+w+2,y0+14)){u16 c=label_color(kind);text(x0+1,y0+1,b,C_BG,1);text(x0,y0,b,c,1);label_text_add(b);}}}}p+=tl;}}
 
 /* CPM5 directional speed/flag pairs and UTF-8 street names. */
 struct RoadCtx {int valid,speed,reverse_speed;u8 speed_flags,reverse_flags;char street[113];};static struct RoadCtx roadctx;
@@ -2223,19 +2311,17 @@ static void rp_fold_drawers_for_menu(u32 now);
 static void rp_on_sheet_closed(int submitted,int action,int focus_leg,u32 now);
 static void rp_route_ready(u32 now);
 static void rp_draw_routes(int z);
+static int rp_atlas_tail_points(const s32**out_lat,const s32**out_lon,s32 start_lat,s32 start_lon);
 static void rp_draw_map_pins(int z);
 static void rp_prepare(u32 now);
 static void rp_draw_overlay(u32 now);
-static void rp_draw_status_handoff_text(u32 now);
 static int rp_key(int code,u32 now);
-static int rp_exit_holding_nav(u32 now);
 static void rp_service(u32 now);
 static void rp_request_manual(u32 now);
 static void rp_leave_manual(u32 now,int failed);
 static void rp_close(void);
 static void rp_arm(int reason,int from_phone);
 static int rp_overlay_animating(u32 now);
-static int rp_exit_active(void);
 static int render_camera_follow_blocked(u32 now);
 #ifdef HOST_TEST
 static void rp_settle_for_capture(u32 now);
@@ -3316,7 +3402,10 @@ static void draw_route_overlay(int z){
  int s,e;route_draw_window(&s,&e);if(s>e)return;
  int offered=traffic_offer_valid();
  int rw4=route_width_q4(z),rcas4=z>=6?18:12;
- int passes=z>=5?2:1;
+ if(freecam_returning()&&rw4<56)rw4=56;
+ int passes=(z>=5||freecam_returning())?2:1;
+ const s32*atlas_la=0,*atlas_lo=0;
+ int atlas_pts=(z<=3||freecam_returning())?rp_atlas_tail_points(&atlas_la,&atlas_lo,route_lat[e],route_lon[e]):0;
  draw_future_trip_overlay(z,rw4,rcas4,passes);
  for(int pass=0;pass<passes;pass++){
   int is_cas=(passes==2&&pass==0);
@@ -3353,6 +3442,18 @@ static void draw_route_overlay(int z){
   if(n>1){
    u16 c=route_slot_colour(slot,is_cas);
    route_stroke_w4(x,y,n,c,is_cas?rw4+rcas4*2:rw4,z);
+  }
+  if(atlas_pts>=2){
+   u16 c=is_cas?C_ROUTE_CASING:C_ROUTE;
+   int wid=is_cas?rw4+rcas4*2:rw4;
+   int an=0;
+   for(int i=0;i<atlas_pts;i++){
+    if(!(i&31))render_checkpoint();
+    map_project_q8(atlas_la[i],atlas_lo[i],z,&x[an],&y[an]);
+    an++;
+    if(an==255){route_stroke_w4(x,y,an,c,wid,z);x[0]=x[an-1];y[0]=y[an-1];an=1;}
+   }
+   if(an>1)route_stroke_w4(x,y,an,c,wid,z);
   }
   if(!is_cas&&offered){
    int phase=0,px,py;map_mask_select(2);
@@ -3422,7 +3523,7 @@ static void drive_label_prepare(int z){
 static int drive_label_score(int x,int y,int kind,int prio){
   /* A one-step map-priority advantage always beats a position advantage.
    * Within equal priority, favour names nearer the useful driving area. */
-  int s=prio*1024 + drive_iabs(y-184)*2 + drive_iabs(x-MAP_ANCHOR_X);
+  int s=prio*1024 + drive_iabs(y-184)*2 + drive_iabs(x-view_anchor_x());
   if(kind==3)s-=34;else if(kind==4)s-=18;
   if(drive_turn_valid){
     /* Smooth linear ramp avoids a sudden 76-point jump at the turn box rim. */
@@ -3490,9 +3591,9 @@ static void drive_label_add_ex(int x,int y,s32 lat4,s32 lon4,int has_geo,
   d->was_active=(u8)was_active;
   d->anchor_locked=(u8)(anchor_locked!=0);
 }
-static void drive_label_offer_geo(int x,int y,s32 lat,s32 lon,int has_geo,int kind,int prio,const char*name){
+static void drive_label_offer_geo_q4(int x,int y,s32 lat4,s32 lon4,int has_geo,int kind,int prio,const char*name){
   if(freecam||!name||!name[0])return;
-  if(kind>=6){poi_offer_at(x,y,kind,prio,lat,lon,has_geo);return;}
+  if(kind>=6){poi_offer_at(x,y,kind,prio,q4_to_unit_round(lat4),q4_to_unit_round(lon4),has_geo);return;}
   if(roadctx.valid&&roadctx.street[0]&&drive_label_eq(name,roadctx.street))return;
   const struct LabelTrack*tr=label_track_find(name);
   int active=(tr&&tr->active);
@@ -3502,8 +3603,11 @@ static void drive_label_offer_geo(int x,int y,s32 lat,s32 lon,int has_geo,int ki
   int xpad=active?6:12,ytop=active?76:84,ybot=active?204:198;
   if(x0<xpad||x0+w>W-xpad||y<ytop||y>ybot)return;
   int car_x=active?26:33,car_y=active?24:31;
-  if(drive_iabs(x-MAP_ANCHOR_X)<car_x&&y>view_anchor_y()-car_y)return; /* car/near road */
-  drive_label_add_ex(x,y,lat*16,lon*16,has_geo,kind,prio,name,0,0,0,0,0,0);
+  if(drive_iabs(x-view_anchor_x())<car_x&&y>view_anchor_y()-car_y)return; /* car/near road */
+  drive_label_add_ex(x,y,lat4,lon4,has_geo,kind,prio,name,0,0,0,0,0,0);
+}
+static void drive_label_offer_geo(int x,int y,s32 lat,s32 lon,int has_geo,int kind,int prio,const char*name){
+  drive_label_offer_geo_q4(x,y,lat*16,lon*16,has_geo,kind,prio,name);
 }
 static void drive_label_offer(int x,int y,int kind,int prio,const char*name){
   drive_label_offer_geo(x,y,0,0,0,kind,prio,name);
@@ -3697,6 +3801,7 @@ static void drive_label_render(int z){
     char name[113];s32 lat4,lon4;s16 x,y;signed char side;u8 vertical,kind,prio,has_geo;
   } drawn[DRIVE_ROAD_LABELS];
   nltxt=0;
+  if(dash_road_visible())label_text_add(roadctx.street);
   for(int pass=0;pass<(cropped?1:2)&&road_count<DRIVE_ROAD_LABELS;pass++){
     /* Pass 0: unobtrusive & already-active names, ordered by priority/hysteresis.
      * Pass 1: only if under six, admit distant/minor names into free space. */
@@ -3815,7 +3920,6 @@ static void enter_freecam_at(s32 lat,s32 lon,int z){
  u32 now=hud_now_ms();
  freecam_orientation_anim_update(now);
  int framing=freecam_framing();
- int prev_z=freecam?freecam_zoom:active_zoom();
  freecam_frame_from_lat=freecam||framing?view_lat():q4_to_unit_round(display_car_lat4());
  freecam_frame_from_lon=freecam||framing?view_lon():lon_delta(q4_to_unit_round(display_car_lon4()));
  freecam_frame_from_zoom_q8=framing?freecam_frame_zoom_q8:active_zoom()*256;
@@ -3827,9 +3931,8 @@ static void enter_freecam_at(s32 lat,s32 lon,int z){
  freecam_frame_zoom_q8=freecam_frame_from_zoom_q8;
  freecam=1;freecam_zoom=z;
  cam_lat=lat;cam_lon=lon;
- /* Overview zoom levels (z < 0) span many regions; snap straight to the framed
-  * north-up overview so long-trip previews render once instead of re-streaming per tick. */
- if(z<0||prev_z<0||
+ /* A negative atlas level is still a valid point on the zoom path. */
+ if(pref.dash_motion==2||
     (freecam_anim_from==0&&freecam_anim_tilt_from==0&&
      freecam_frame_from_lat==lat&&freecam_frame_from_lon==lon&&
      freecam_frame_from_zoom_q8==z*256)){
@@ -3943,6 +4046,8 @@ static struct FreecamPose freecam_sample_pose(u32 elapsed,int heading){
  int target=returning?heading:0;
  if(target<0||target>=360){target=0;p.valid=0;}
  int d=target-freecam_anim_from;while(d>180)d-=360;while(d<-180)d+=360;
+ if(pref.dash_motion==2)elapsed=FREECAM_ORIENT_ANIM_MS;
+ else if(pref.dash_motion==1&&elapsed<FREECAM_ORIENT_ANIM_MS)elapsed*=2;
  int q=frame_ease(elapsed,FREECAM_ORIENT_ANIM_MS);
  if(elapsed<FREECAM_ORIENT_ANIM_MS&&q==256)q=255;
  p.course=(freecam_anim_from+(d*q+(d>=0?128:-128))/256+360)%360;
@@ -3950,10 +4055,25 @@ static struct FreecamPose freecam_sample_pose(u32 elapsed,int heading){
   s32 lat=returning?q4_to_unit_round(display_car_lat4()):cam_lat;
   s32 lon=returning?q4_to_unit_round(display_car_lon4()):cam_lon;
   int z=returning?active_zoom():freecam_zoom;
-  p.lat=route_lerp_q16(freecam_frame_from_lat,lat,(u32)q*256u);
-  p.lon=lon_delta(route_lerp_q16(freecam_frame_from_lon,
-   freecam_frame_from_lon+lon_delta(lon-freecam_frame_from_lon),(u32)q*256u));
   p.zoom_q8=freecam_frame_from_zoom_q8+(z*256-freecam_frame_from_zoom_q8)*q/256;
+  u32 pan=(u32)q*256u;
+  /* Linear geographic interpolation sends the car off screen at close
+   * zooms. Interpolate its projected distance from the overview centre.
+   * Use the same fractional level scale as world_to_screen_q4. */
+  if(freecam_frame_from_zoom_q8!=z*256){
+   int inward=z*256>freecam_frame_from_zoom_q8;
+   int far_zoom=inward?freecam_frame_from_zoom_q8:z*256;
+   int shift=(p.zoom_q8>>8)-(far_zoom>>8);
+   if(shift>=0&&p.zoom_q8>=far_zoom){
+    u32 away=inward?65536u-pan:pan;
+    away=udiv32(away*freecam_level_scale(far_zoom),freecam_level_scale(p.zoom_q8));
+    away=shift<17?away>>shift:0;
+    pan=inward?65536u-away:away;
+   }
+  }
+  p.lat=route_lerp_q16(freecam_frame_from_lat,lat,pan);
+  p.lon=lon_delta(route_lerp_q16(freecam_frame_from_lon,
+   freecam_frame_from_lon+lon_delta(lon-freecam_frame_from_lon),pan));
  }
  p.tilt=freecam_anim_tilt_from+(((returning?256:0)-freecam_anim_tilt_from)*q)/256;
  if(q==256){p.course=target;p.tilt=returning?256:0;
@@ -4267,7 +4387,7 @@ static void visual_snap_for_draw(int z){
  update_visual_snap(z,1);
 }
 static void display_car_screen_xy(int z,int*x,int*y){
- if(!freecam&&!freecam_framing()){*x=MAP_ANCHOR_X;*y=view_anchor_y();return;}
+ if(!freecam&&!freecam_framing()){*x=view_anchor_x();*y=view_anchor_y();return;}
  int qx,qy;map_project_q8_4(display_car_lat4(),display_car_lon4(),z,&qx,&qy);
  *x=(qx+128)>>8;*y=(qy+128)>>8;
 }
@@ -4278,7 +4398,7 @@ static void draw_car_marker(int z){
  int rel=map_course();if(view_rotates())rel-=view_course();
  vehicle_icon(cx,cy,rel);
 }
-static void draw_explore_crosshair(void){if(!freecam||rp_active||rp_exit_active())return;int x=240,y=160;map_line(x-12,y,x-4,y,C_DIM,1);map_line(x+4,y,x+12,y,C_DIM,1);map_line(x,y-12,x,y-4,C_DIM,1);map_line(x,y+4,x,y+12,C_DIM,1);rect(x-2,y-2,5,5,C_DIM);}
+static void draw_explore_crosshair(void){if(!freecam||rp_active)return;int x=240,y=160;map_line(x-12,y,x-4,y,C_DIM,1);map_line(x+4,y,x+12,y,C_DIM,1);map_line(x,y-12,x,y-4,C_DIM,1);map_line(x,y+4,x,y+12,C_DIM,1);rect(x-2,y-2,5,5,C_DIM);}
 /* Region-grouped streaming vector overview for negative preview zoom levels
  * (z = -1..-6): renders ocean coastlines, major highways, and primary city
  * labels across every visible pack without evicting the driving tile cache. */
@@ -4301,21 +4421,69 @@ static int overview_cell_has_land(s32 tx,s32 ty){
  }
  return 0;
 }
+/* Fill one Z0 land cell as its exact projected quadrilateral so rotated and
+ * 3D-tilted transition frames never produce axis-aligned ocean checkerboards. */
+static void draw_overview_land_quad(s32 blat,s32 blon,int z){
+ int px[4],py[4];
+ map_project_q8(blat,blon,z,&px[0],&py[0]);
+ map_project_q8(blat,blon+16384,z,&px[1],&py[1]);
+ map_project_q8(blat+16384,blon+16384,z,&px[2],&py[2]);
+ map_project_q8(blat+16384,blon,z,&px[3],&py[3]);
+ struct MapAreaEdge edges[4];
+ int ne=0,lo=MAP_BOTTOM,hi=MAP_TOP;
+ for(int i=0;i<4;i++){
+  int j=(i+1)&3;
+  if(py[i]==py[j])continue;
+  int ax=px[i],ay=py[i],bx=px[j],by=py[j];
+  if(ay>by){int t=ax;ax=bx;bx=t;t=ay;ay=by;by=t;}
+  int first=(ay+127)>>8,last=(by+127)>>8;
+  if(first<MAP_TOP)first=MAP_TOP;
+  if(last>MAP_BOTTOM)last=MAP_BOTTOM;
+  if(first>=last)continue;
+  long long dy=(long long)by-ay,dx=(long long)bx-ax;
+  long long yc=(long long)first*256+128;
+  long long x_q12=(long long)ax*16+(dx*16*(yc-ay))/dy;
+  long long step_q12=(dx*4096)/dy;
+  if(x_q12>268435456LL)x_q12=268435456LL;
+  if(x_q12<-268435456LL)x_q12=-268435456LL;
+  if(step_q12>268435456LL)step_q12=268435456LL;
+  if(step_q12<-268435456LL)step_q12=-268435456LL;
+  edges[ne].first=first;edges[ne].last=last;
+  edges[ne].x=(int)x_q12;edges[ne].step=(int)step_q12;
+  ne++;
+  if(first<lo)lo=first;
+  if(last>hi)hi=last;
+ }
+ for(int y=lo;y<hi;y++){
+  int cuts[4],n=0;
+  for(int i=0;i<ne;i++)if(y>=edges[i].first&&y<edges[i].last){
+   int x=edges[i].x,k=n;
+   while(k&&cuts[k-1]>x){cuts[k]=cuts[k-1];k--;}
+   cuts[k]=x;n++;
+   if(y+1<edges[i].last)edges[i].x+=edges[i].step;
+  }
+  for(int i=0;i+1<n;i+=2){
+   int left=(cuts[i]+2047)>>12,right=(cuts[i+1]+2047)>>12;
+   if(left<0)left=0;if(right>W)right=W;
+   if(left<right)fill(left,y,right-left,1,C_MAP_BG);
+  }
+ }
+}
 static void draw_overview_pack(int z,int tx0,int tx1,int ty0,int ty1,int pass,int max_road_cls,int max_prio,int ocean_bg){
  int rx0=tile_div(mh.minlon,0)-1,rx1=tile_div(mh.maxlon,0)+1;
  int ry0=tile_div(mh.minlat,0)-1,ry1=tile_div(mh.maxlat,0)+1;
  if(rx0>tx0)tx0=rx0;if(rx1<tx1)tx1=rx1;
  if(ry0>ty0)ty0=ry0;if(ry1<ty1)ty1=ry1;
  if(tx0>tx1||ty0>ty1)return;
- if(pass==0){
+ if(pass<=0){
   if(!MAP_AREA_FILLS||!(mh.flags&4))return;
   /* At national scale (z <= -4), skip tiny offshore packs (<300 total tiles,
    * e.g. stray offshore buoys or sub-pixel outer islets) that would otherwise
    * leave 2-3 px dark blocks in open water. */
   if(ocean_bg&&z<=-4&&mh.count<2000u)return;
   for(int ty=ty0;ty<=ty1;ty++)for(int tx=tx0;tx<=tx1;tx++){
-   if(ocean_bg){
-    if(!overview_cell_has_land(tx,ty))continue;
+   if(pass<0){
+    if(!ocean_bg||!overview_cell_has_land(tx,ty))continue;
     if(z<=-4){
      struct CpmIndex e8;
      if(find_index(8,tx,ty,0,&e8)){
@@ -4325,19 +4493,12 @@ static void draw_overview_pack(int z,int tx0,int tx1,int ty0,int ty1,int pass,in
       if(!nbr)continue;
      }
     }
-    int x0,y1,x1,y0;
-    s32 blon=(s32)tx*16384,blat=(s32)ty*16384;
-    world_to_screen(blat+map_tile_offset(0,16384u),blon+map_tile_offset(0,16384u),z,&x0,&y1);
-    world_to_screen(blat+map_tile_offset(4095,16384u),blon+map_tile_offset(4095,16384u),z,&x1,&y0);
-    if(x0>x1){int t=x0;x0=x1;x1=t;}
-    if(y0>y1){int t=y0;y0=y1;y1=t;}
-    if(x0<0)x0=0;if(x1>W)x1=W;
-    if(y0<MAP_TOP)y0=MAP_TOP;if(y1>MAP_BOTTOM)y1=MAP_BOTTOM;
-    if(x1>x0&&y1>y0)fill(x0,y0,x1-x0,y1-y0,C_MAP_BG);
-   }
-   for(int page=0;page<256;page++){
-    if(!overview_read_tile_raw(8,tx,ty,(u8)page,&overview_scratch_tile))break;
-    draw_tile_geometry_lod(&overview_scratch_tile,z,MAP_DRAW_OCEAN,0);
+    draw_overview_land_quad((s32)ty*16384,(s32)tx*16384,z);
+   }else{
+    for(int page=0;page<256;page++){
+     if(!overview_read_tile_raw(8,tx,ty,(u8)page,&overview_scratch_tile))break;
+     draw_tile_geometry_lod(&overview_scratch_tile,z,MAP_DRAW_OCEAN,0);
+    }
    }
   }
  }else if(pass==1){
@@ -4371,8 +4532,9 @@ static void draw_map_overview_passes(int z,int p0,int p1){
  }
  int ocean_bg=(MAP_AREA_FILLS&&(mh.flags&4))?1:0;
  if(p0==0&&ocean_bg)fill(0,MAP_TOP,W,MAP_BOTTOM-MAP_TOP,C_WATER);
+ int first_pass=(p0==0&&ocean_bg)?-1:p0;
  int savefd=mapfd;struct CpmHeader save=mh;
- for(int pass=p0;pass<=p1;pass++){
+ for(int pass=first_pass;pass<=p1;pass++){
   if(pass==1)road_pass_begin(z);
   for(u32 r=0;r<atlas_nr;r++){
    const struct AtlasRegion*rg=&atlas_regions[r];
@@ -4582,8 +4744,8 @@ static const char*trip_preview_status(void){
 
 /* All Yes/No confirmations share the established popup font face. */
 enum {CONFIRMATION_FACE=1};
-enum {MOD_NONE=0,MOD_ROUTE_POINT=1,MOD_ARRIVED_STOP=7,MOD_ARRIVED_DEST=8,MOD_RESUME_TRIP=9,MOD_INTELLIGENCE_NOTICE=11};
-static int modal=MOD_NONE,modal_choice=0;static s32 pending_lat=0,pending_lon=0;static int pending_point_stop=0;
+enum {MOD_NONE=0,MOD_INTELLIGENCE_NOTICE=11};
+static int modal=MOD_NONE;
 enum {DEST_PICK_NONE=0,DEST_PICK_ADD_STOP=1,DEST_PICK_CHANGE_DEST=2};
 
 struct PhoneDestination {
@@ -4614,11 +4776,8 @@ static void trip_stage_clear(void){memzero(&trip_stage,sizeof(trip_stage));}
 static int phone_qr_command(char sub,u32 arg);
 static int phone_qr_start(u32 now);
 static int qr_pill_presenting(void);
-static void qr_pill_draw(u32 now);
 static void qr_pill_dismiss(void);
 static void qr_pill_service(u32 now);
-#define ARRIVAL_MODAL_MS 5000u
-static u32 arrival_modal_deadline=0;
 #define NOTICE_MS 1800u
 static char notice_text[96]; /* Latest action, also used by native checks. */
 
@@ -4630,7 +4789,21 @@ static struct MobPoint ni_favourite_point;
 #include "trip_plan.h"
 #include "route_prediction.h"
 #include "call_ui.h"
+static int dash_playing(void);
+static int dash_player_visible(void);
+struct HudBox;
+static void dash_glass(struct HudBox b,int alert);
+static void dash_card_glass(struct HudBox b,int alert,int role);
+static int dash_notice_blocked(void);
+static int dash_menu_docked(void);
+static int dash_panel_width(void);
+static int dash_corner_room(void);
+static struct HudBox dash_clock_box(void);
+static int dash_call_interrupt(u32 now);
 #include "hud.h"
+static void dash_clock(struct HudBox b);
+static int dash_call_key(int code,u32 now);
+static int dash_key(int code,u32 now);
 static void messages_poll(u32 now){
  static u32 seen;
  struct MsgStatus s;
@@ -4651,6 +4824,7 @@ static void messages_poll(u32 now){
  }
 }
 static int crop_label_hits_hud(int x0,int y0,int x1,int y1){
+  if(map_label_right)return dash_label_blocked(x0,y0,x1,y1);
   static const u8 cards[]={HC_CLOCK,HC_SPEED,HC_ROAD,HC_TURN,HC_TURN_NEXT};
   u32 now=hud_now_ms();
   for(unsigned i=0;i<sizeof(cards);i++){
@@ -4662,6 +4836,7 @@ static int crop_label_hits_hud(int x0,int y0,int x1,int y1){
   return 0;
 }
 static int crop_road_hud_shown(u32 now){
+  if(dash_label_margin())return dash_road_visible();
   return !freecam&&hud_road_live&&roadctx.valid&&now-hud_road_at<HUD_ROAD_NAME_MS;
 }
 static int crop_label_repeats_hud(const char*name){
@@ -4804,12 +4979,15 @@ static void draw_camera_marker(int z){
  }
 }
 static void draw_map_at_zoom(int z){
+ int side=dash_label_margin();
+ map_label_left=side>0?side+4:4;map_label_right=side?(side<0?W+side-4:W-4):0;
+ map_label_top=dash_label_top(side);
  z=freecam_render_zoom(z);
  perspective_scale_update();
  visual_snap_for_draw(z);
  if(!freecam||z>6)drive_label_prepare(z);
  draw_map_geometry(z);draw_route_overlay(z);draw_map_labels(z);if(!freecam||z>6)drive_label_render(z);poi_trip_prepare(z);poi_render();draw_diversion_markers(z);draw_trip_markers(z);rp_draw_map_pins(z);draw_camera_marker(z);
- draw_car_marker(z);draw_explore_crosshair();
+ draw_car_marker(z);draw_explore_crosshair();map_label_right=0;
 }
 static void draw_map_background(void){draw_map_at_zoom(active_zoom());}
 
@@ -5004,7 +5182,7 @@ static void load_trip(void){
    memzero(trip_leg_choices,sizeof(trip_leg_choices));
   s_close((int)fd);
   if(!ok||saved.count>TRIP_MAX_TARGETS||saved.active>1||saved.paused>1||(!saved.count&&saved.active)||(saved.count&&saved.active_idx>=saved.count))return;
-  trip=saved;for(int i=0;i<trip.count;i++)trip.target[i].name[160]=0;trip.paused=0;
+  trip=saved;for(int i=0;i<trip.count;i++)trip.target[i].name[160]=0;
  }else if(magic==0x34525443u){
   struct TripStateV4 saved;
   int ok=s_read((int)fd,&saved,sizeof(saved))==(long)sizeof(saved);
@@ -5396,24 +5574,29 @@ static void phone_destination_apply(void){
   phone_destination_clear();return;
  }
  if(act=='P'){
-  u8 raw[19];unsigned hlen=slen(phone_dest.hex);
-  int nbytes=hlen==24u?12:hlen==26u?13:hlen==38u?19:0,ok=nbytes>0;
+  u8 raw[24];unsigned hlen=slen(phone_dest.hex);
+  int nbytes=hlen==24u?12:hlen==26u?13:hlen==38u?19:hlen==48u?24:0,ok=nbytes>0;
   for(int i=0;ok&&i<nbytes;i++){
    int hi=hex_nibble(phone_dest.hex[i*2]),lo=hex_nibble(phone_dest.hex[i*2+1]);
    if(hi<0||lo<0)ok=0;else raw[i]=(u8)((hi<<4)|lo);
   }
   if(ok&&nbytes>=13&&(raw[12]&3)>2)ok=0;
-  if(ok&&nbytes==19){
+  if(ok&&nbytes>=19){
    u16 st=(u16)raw[17]|((u16)raw[18]<<8);
    if(raw[13]<10||raw[13]>100||raw[14]<10||raw[14]>100||raw[15]>100||raw[16]>100||st<SLEEP_TIMEOUT_MIN_M||st>SLEEP_TIMEOUT_MAX_M)ok=0;
   }
-  ok=ok&&clio_prefs_unpack_ex(raw,streq(phone_dest.name,"Settings v4")||streq(phone_dest.name,"Settings v5"));
+  if(ok&&nbytes==24){
+   int non_phone_mask=((1<<DASH_CARD_COUNT)-1)&~DASH_PHONE_BITS;
+   if(((raw[19]>>6)&3)>2||((raw[21]>>3)&3)>2||(raw[21]&128)||raw[22]||raw[23])ok=0;
+   if((raw[20]&non_phone_mask)==non_phone_mask)ok=0;
+  }
+  ok=ok&&clio_prefs_unpack_ex(raw,streq(phone_dest.name,"Settings v4")||streq(phone_dest.name,"Settings v5")||streq(phone_dest.name,"Settings v6"));
   if(ok&&nbytes>=13){
    pref.nav_autonomy=raw[12]&3;
    pref.nav_auto_dest=(raw[12]&4)?1:0;
    pref.nav_auto_traffic=(raw[12]&8)?1:0;
    pref.nav_auto_usual=(raw[12]&16)?1:0;
-   if(nbytes==19){
+   if(nbytes>=19){
     pref.fast_wake=(raw[12]&32)?1:0;
     display_brightness[0]=display_brightness_clamp((int)raw[13]);
     display_brightness[1]=display_brightness_clamp((int)raw[14]);
@@ -5422,6 +5605,23 @@ static void phone_destination_apply(void){
     pref.bright=display_brightness[theme_resolved?1:0];
     pref.sleep_timeout=sleep_timeout_clamp((int)((u16)raw[17]|((u16)raw[18]<<8)));
     apply_brightness();
+   }
+   if(nbytes==24){
+    int woff=raw[20]&((1<<DASH_CARD_COUNT)-1);
+    if((woff&DASH_PHONE_BITS)!=DASH_PHONE_BITS)woff&=~DASH_PHONE_BITS;
+    pref.map_right=(raw[19]&1)?1:0;
+    pref.wide_map=(raw[19]&2)?1:0;
+    pref.dash_arrival=(raw[19]&4)?1:0;
+    pref.dash_media_status=(raw[19]&8)?1:0;
+    pref.glass=(raw[19]>>4)&3;
+    pref.dash_motion=(raw[19]>>6)&3;
+    pref.dash_widgets_off=woff;
+    pref.signs_off=(raw[21]&1)?1:0;
+    pref.passive_off=(raw[21]&2)?1:0;
+    pref.brief_signs=(raw[21]&4)?1:0;
+    pref.advance=(raw[21]>>3)&3;
+    pref.calls=(raw[21]&32)?1:0;
+    pref.reverse_knob=(raw[21]&64)?1:0;
    }
    traffic_invalidate();
    prefs_mark_dirty();
@@ -5540,12 +5740,34 @@ static void trip_remove_stop(int idx){
 static void trip_move_stop(int idx,int dir){
  struct TripState edit=*trip_itinerary();
  int next=idx+dir;
- if(!edit.active||idx<edit.active_idx||idx>=edit.count-1||next<edit.active_idx||next>=edit.count-1)return;
+ if(!edit.active||idx<edit.active_idx||idx>=edit.count||next<edit.active_idx||next>=edit.count)return;
  struct TripTarget stop=edit.target[idx];edit.target[idx]=edit.target[next];edit.target[next]=stop;
+ edit.target[edit.count-1].flags&=~TRIP_TGT_VIA;
+ trip_itinerary_apply(&edit,0);
+ if(!trip_draft_valid)notice_success(ui_tr("Stop moved"));
+}
+static void trip_promote_destination(int idx){
+ struct TripState edit=*trip_itinerary();
+ if(!edit.active||idx<edit.active_idx||idx>=edit.count-1)return;
+ struct TripTarget stop=edit.target[idx];
+ for(int i=idx+1;i<edit.count;i++)edit.target[i-1]=edit.target[i];
+ stop.flags&=~TRIP_TGT_VIA;
+ edit.target[edit.count-1]=stop;
  trip_itinerary_apply(&edit,0);
  if(!trip_draft_valid)notice_success(ui_tr("Stop moved"));
 }
 static void trip_continue_after_stop(void){if(!trip.active||trip.active_idx+1>=trip.count)return;trip_discard_draft();trip.active_idx++;trip.paused=0;arrival_ticks=0;save_trip();trip_schedule_route();}
+/* Resume committed guidance on every startup. The RTC controls the
+ * sleep alarm, never the lifetime of a trip. A paused CTR5 leg has
+ * already reached its stop, so continue to the next unvisited target. */
+static void trip_resume_driving(void){
+ modal=MOD_NONE;
+ if(!trip.active)return;
+ if(trip.paused){
+  if(trip_current_is_destination())clear_trip();
+  else trip_continue_after_stop();
+ }else if(route_status!=R_READY)trip_schedule_route();
+}
 #include "predictive_receipt.h"
 static void trip_service(void){
  u32 now=hud_now_ms();
@@ -5568,9 +5790,19 @@ static void trip_service(void){
   if(pass){trip_continue_after_stop();return;}
  }
  if(d<=ARRIVAL_RADIUS_M&&gps.mph10<=100){if(arrival_ticks<ARRIVAL_TICKS)arrival_ticks++;}else arrival_ticks=0;
- if(arrival_ticks>=ARRIVAL_TICKS){predictive_receipt_arrival(now);arrival_ticks=0;trip.paused=1;route_cancel();save_trip();if(trip_current_is_destination())ts_finalize_receipt(s_now_ms(),1);nav_chime_emit(0x10000u+(u32)trip.active_idx,5u);modal_choice=0;modal=trip_current_is_destination()?MOD_ARRIVED_DEST:MOD_ARRIVED_STOP;arrival_modal_deadline=s_now_ms()+ARRIVAL_MODAL_MS;}
+ if(arrival_ticks>=ARRIVAL_TICKS){
+  predictive_receipt_arrival(now);arrival_ticks=0;route_cancel();
+  nav_chime_emit(0x10000u+(u32)trip.active_idx,5u);
+  if(trip_current_is_destination()){
+   ts_finalize_receipt(s_now_ms(),1);
+   clear_trip();screen=SCR_MAP;recenter_map();
+   notice_success(ui_tr("Destination reached"));
+  }else{
+   trip_continue_after_stop();screen=SCR_MAP;recenter_map();
+   notice_success(ui_tr("Arrived at stop"));
+  }
+ }
 }
-static void arrival_modal_service(void){if(modal!=MOD_ARRIVED_STOP&&modal!=MOD_ARRIVED_DEST){arrival_modal_deadline=0;return;}if(!arrival_modal_deadline)arrival_modal_deadline=s_now_ms()+ARRIVAL_MODAL_MS;if(time_before_u32(s_now_ms(),arrival_modal_deadline))return;arrival_modal_deadline=0;if(modal==MOD_ARRIVED_STOP){modal=MOD_NONE;trip_continue_after_stop();screen=SCR_MAP;recenter_map();}else{modal=MOD_NONE;clear_trip();screen=SCR_MAP;recenter_map();}}
 
 
 #include "coordinates.h"
@@ -5581,7 +5813,7 @@ static const char*bt_status_text(void){if(pref.debug&&reading_present(btui.statu
 
 enum {AP_DAY_ROW=26,AP_NIGHT_ROW=32,SETTING_COUNT=33};
 static int theme_time_part;
-static const char* setting_names[]={"Brightness","Theme","Units","Reverse knob","Camera alerts","Clock","Debug log","Language","Day starts","Night starts","Top pill order","Bottom pill order","Learn driving history","Destination suggestions","Intelligent diversions","Clear driving history","Navigation chimes","Auto schedule","Headlight night","Avoid motorways","Avoid tolls","Avoid ferries","Trip summary","Lane guidance","Fast wake","Sleep timeout","Day","Edit palette","Colour role","Red","Green","Blue","Night"};
+static const char* setting_names[]={"Brightness","Theme","Units","Reverse knob","Camera alerts","Clock","Debug log","Language","Day starts","Night starts","","","Learn driving history","Destination suggestions","Intelligent diversions","Clear driving history","Navigation chimes","Auto schedule","Headlight night","Avoid motorways","Avoid tolls","Avoid ferries","Trip summary","Lane guidance","Fast wake","Sleep timeout","Day","Edit palette","Colour role","Red","Green","Blue","Night"};
 static const char* units_value(void){return pref.units==1?ui_tr("Metric"):pref.units==2?ui_tr("Imperial"):ui_tr("Auto");}
 #include "appearance-settings.h"
 #include "map_editor.h"
@@ -5677,8 +5909,6 @@ static const char* setting_value(int row,char b[96]){
   append_int(b,96,mins%60);if(ui_language_rtl())appendstr(b,96,"\xe2\x81\xa9");return b;
  }
  case 6:return ui_tr(pref.debug?"On":"Off");
- case 10:return ui_tr(pref.top_swap?"Clock left":"Status left");
- case 11:return ui_tr(pref.bottom_swap?"Direction left":"Speed left");
   case 12:return ui_tr(pref.learn_history?"On":"Off");
   case 13:return ui_tr(pref.destination_predictions?"On":"Off");
   case 14:return ui_tr(pref.diversions?"On":"Off");
@@ -5737,8 +5967,6 @@ static void settings_key(int row,int code){
   }
   case 6:pref.debug=!pref.debug;debug_state_write();if(!pref.debug)remove_stale_logs();break;
   case 7:pref.language=(pref.language+d+UI_LANGUAGE_COUNT)%UI_LANGUAGE_COUNT;break;
-  case 10:pref.top_swap=!pref.top_swap;break;
-  case 11:pref.bottom_swap=!pref.bottom_swap;break;
    case 12:pref.learn_history=!pref.learn_history;if(!pref.learn_history){(void)forecast_habitual_revoke();mob_stop_recording();traffic_invalidate();traffic_learning_reset();ml_park_valid=ml_stop_valid=0;ml_route_var_ds=0;ml_offer_kind=0;}break;
    case 13:pref.destination_predictions=!pref.destination_predictions;if(!pref.destination_predictions){mob_suggest_valid=0;ml_park_valid=ml_stop_valid=0;}mob_predict_ms=0;break;
    case 14:pref.diversions=!pref.diversions;traffic_invalidate();break;
@@ -5793,10 +6021,10 @@ static enum UpdateState update_state;
 #include "trip_summary.h"
 #include "live_weather.h"
 #include "lane_guidance.h"
-static void call_draw(struct HudBox b,int target_mode,int prev_mode,int body_a);
 #include "gps_panel.h"
 #include "call_widget.h"
 #include "nav_actions.h"
+#include "dashboard.h"
 
 /* A stationary RMC observation window, independent of mobility recording.
  * Do not infer a stopped vehicle from a saved position or missing GPS. */
@@ -5822,7 +6050,7 @@ static void ni_notice_service(u32 now){
  if(!ni_notice_still||ni_notice_last_fix-ni_notice_still_at<3000u)return;
  if(ni_notice_deferred&&now-ni_notice_deferred_at<30000u)return;
  if(!ni_ui_idle()||trip.active||trip.count||boot_fade.image||popup_pose(now).a||menu_pose(now).a)return;
- ni_notice_deferred=0;ni_notice_presented=0;modal=MOD_INTELLIGENCE_NOTICE;modal_choice=0;hud_inv_disarm();render_background_dirty=1;
+ ni_notice_deferred=0;ni_notice_presented=0;modal=MOD_INTELLIGENCE_NOTICE;hud_inv_disarm();render_background_dirty=1;
 }
 /* Arm acknowledgement only after a fully visible notice frame is presented. */
 static void ni_notice_note_presented(u32 at){
@@ -5843,26 +6071,21 @@ static int ni_notice_key(int code,u32 now){
 static int phone_qr_start(u32 now){
  if(!phone_qr_command('S',0))return 0;
  if(ts_active){ts_synced_at=0;return 1;}
- struct HudBox clock=hud_pose(&hud_tween[HC_CLOCK],now);
- int closing=menu_pose(now).a||popup_pose(now).a||rp_drawer_open||rp_sub_open||
-  rp_drawer_progress(now)||rp_sub_progress(now)||rp_explore_confirm||
-  (clock.a&&clock.y+clock.h>qr_pill_box(256).y);
  if(sheet_page)menu_close(now);
  rp_fold_drawers_for_menu(now);
  if(rp_active&&rp_mode==RP_MODE_EXPLORE&&rp_explore_confirm)rp_key(K_BACK,now);
- if(modal==MOD_ROUTE_POINT)modal=MOD_NONE;
  screen=SCR_MAP;
  popup_prepare(now);
- if(closing)qr_pill_started_ms=now+320u;
+ qr_pill_started_ms=now;
  render_background_dirty=1;
  return 1;
 }
 
 static void draw(void){
  u32 now=hud_now_ms();freecam_orientation_anim_update(now);clock_service();region_service();camera_service();refresh_theme();
- hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);menu_prepare(now);rp_prepare(now);draw_map_background();
+ hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);menu_prepare(now);rp_prepare(now);dash_sample_camera(now,1);draw_map_background();
  hud_glass_background_changed();
- hud_glass_frame_begin();menu_draw(hud_now_ms());draw_modal();qr_pill_draw(hud_now_ms());ts_draw(hud_now_ms());hud_glass_frame_end();boot_fade_apply(hud_now_ms());if(fb_flush())ni_notice_note_presented(hud_now_ms());hud_inv_note_presented(hud_now_ms());
+ hud_glass_frame_begin();menu_draw(hud_now_ms());draw_modal();ts_draw(hud_now_ms());hud_glass_frame_end();boot_fade_apply(hud_now_ms());if(fb_flush())ni_notice_note_presented(hud_now_ms());hud_inv_note_presented(hud_now_ms());
 }
 
 struct input_event16 {s32 sec,usec;u16 type,code;s32 value;};
@@ -5882,38 +6105,8 @@ static void scan_inputs(void){char p[]=INPUT_EVENT_PATH;for(int i=0;i<INPUT_MAX;
 static void open_inputs(void){for(int i=0;i<INPUT_MAX;i++)infd[i]=-1;input_lock=-1;if(pref.debug)log_append(KEY_LOG,"--- CLIOPLAY GLOBAL " CLIOPLAY_VERSION " MEDIA INPUT ---");scan_inputs();}
 static void keydiag(int code){if(!pref.debug)return;char b[48]="KEY code=";append_int(b,sizeof(b),code);log_append(KEY_LOG,b);}
 static void key_handle_state(int code){render_background_dirty=1;keydiag(code);
-/* Arrival/resume prompts cannot be silently escaped with MAP/BACK. */
-if(code==K_MAP&&screen!=SCR_MAP&&modal!=MOD_RESUME_TRIP&&modal!=MOD_ARRIVED_STOP&&modal!=MOD_ARRIVED_DEST){coordinates_active=0;modal=MOD_NONE;screen=SCR_MAP;recenter_map();return;}
-if(modal!=MOD_NONE){
-  int yesno=modal==MOD_ROUTE_POINT||modal==MOD_RESUME_TRIP;
-  if(code==K_BACK&&modal!=MOD_ARRIVED_STOP&&modal!=MOD_ARRIVED_DEST&&modal!=MOD_RESUME_TRIP){modal=MOD_NONE;return;}
-  int count=yesno?2:0;
-  if(count&&(code==K_LEFT||code==K_RIGHT||code==K_UP||code==K_DOWN)){
-   modal_choice=wrap_focus(modal_choice,code==K_LEFT||code==K_UP?-1:1,count);return;
-  }
-  if(code==K_ENTER){
-    if(modal==MOD_ROUTE_POINT){
-      if(modal_choice==0){
-        int accepted=1;
-        if(pending_point_stop&&trip.active){
-          accepted=trip_add_stop("MAP POINT",pending_lat,pending_lon);
-          if(accepted)add_recent("MAP POINT",pending_lat,pending_lon);else notice_fail(ui_tr("Stop not added"));
-        }else set_destination("MAP POINT",pending_lat,pending_lon);
-        if(accepted){
-
-          screen=SCR_MAP;leave_freecam();
-          if(hud_navigation.kind==HUD_EXPLORE)hud_navigation.kind=HUD_NONE;
-        }
-      }
-      modal=MOD_NONE;return;
-    }
-    if(modal==MOD_RESUME_TRIP){if(modal_choice==0){trip.paused=0;trip_need_route=1;trip_route_defer=1;notice_success(ui_tr("Trip resumed"));}else if(trip.active){clear_trip();notice_success(ui_tr("Route cancelled"));}modal=MOD_NONE;return;}
-    if(modal==MOD_ARRIVED_STOP){arrival_modal_deadline=0;modal=MOD_NONE;trip_continue_after_stop();screen=SCR_MAP;recenter_map();return;}
-    if(modal==MOD_ARRIVED_DEST){arrival_modal_deadline=0;modal=MOD_NONE;clear_trip();screen=SCR_MAP;recenter_map();return;}
-
-  }
-  return;
-}
+if(code==K_MAP&&screen!=SCR_MAP){coordinates_active=0;modal=MOD_NONE;screen=SCR_MAP;recenter_map();return;}
+if(modal!=MOD_NONE)return;
 /* All non-map input is dispatched by menu_dispatch before reaching here.
  * Modal actions above may still transition through a shared sheet import. */
 if(screen!=SCR_MAP)return;
@@ -5924,7 +6117,11 @@ if(screen==SCR_MAP){
     leave_freecam();return;
   }
   if(freecam){
-    if(code==K_ENTER){pending_lat=cam_lat;pending_lon=cam_lon;pending_point_stop=trip.active?1:0;modal=MOD_ROUTE_POINT;modal_choice=0;return;}
+    /* A standalone camera can outlive its preview. Re-enter Explore at
+     * the same coordinates and use the normal point action dock. */
+    if(code==K_ENTER){
+      u32 now=hud_now_ms();rp_open_explore_direct(now);rp_key(code,now);return;
+    }
     if(code==K_ESC||code==K_SR){
       freecam_stop_framing();
       int z=active_zoom(),up=code==K_SR,lo=mapok?(int)mh.minlvl:0;
@@ -5934,53 +6131,16 @@ if(screen==SCR_MAP){
     }
     return;
   }
-  /* Unified driving-map controls (identical on remote and physical console):
-   *   Soft keys follow the status and clock pills, including swapped layouts.
-   *   UP (K_UP)          -> Cycle Weather, GPS, Favourites and Recent calls
-   *   DOWN (K_DOWN)      -> Cycle active widget size (Full -> Medium -> Compact) & persist per widget
-   *   LEFT / RIGHT       -> Previous / Next track while BT CTRL is open
-   *   OK (K_ENTER)       -> Play / Pause while BT CTRL is open (invitations handled upstream) */
-  if(code==(pref.top_swap?K_SR:K_ESC)){
-    if(bt_control_mode||bt_controls_available()){hud_inv_disarm();bt_ctrl_toggle();}
-    return;
-  }
-  if(code==(pref.top_swap?K_ESC:K_SR)){gps_hud_toggle();return;}
-  if(code==K_UP){
-    if((pref.gps_hud||call_clock_pane())&&hw_bluetooth_enabled){
-      int from_call=call_clock_pane();
-      call_auto=call_actions=call_row=call_hidden=call_compact=0;
-      if(from_call){call_recents=recent_refresh=recent_index=0;call_show=0;pref.gps_hud=1;pref.right_pane=0;}
-      else if(pref.calls&&pref.right_pane){contact_index=call_recents=0;call_show=1;call_guard=hud_now_ms();}
-      else pref.right_pane=!pref.right_pane;
-      prefs_mark_dirty();render_background_dirty=1;}
-    return;
-  }
-  if(code==K_DOWN){
-    if(pref.gps_hud){
-      int *sz=gps_hud_effective_pane()?&pref.gps_hud_size:&pref.wx_hud_size;
-      int cur=(*sz>=GPS_HUD_COMPACT&&*sz<=GPS_HUD_FULL)?*sz:GPS_HUD_FULL;
-      *sz=(cur==GPS_HUD_FULL)?GPS_HUD_MEDIUM:(cur==GPS_HUD_MEDIUM?GPS_HUD_COMPACT:GPS_HUD_FULL);
-      prefs_mark_dirty();render_background_dirty=1;
-    }
-    return;
-  }
-  if(bt_control_mode&&bt_controls_available()){
-    if(code==K_LEFT){bt_transport_command(BT_TRANSPORT_PREVIOUS);return;}
-    if(code==K_RIGHT){bt_transport_command(BT_TRANSPORT_NEXT);return;}
-    if(code==K_ENTER){bt_transport_command(BT_TRANSPORT_PLAY_PAUSE);return;}
-  }
-  return;}
+  return;
+ }
 }
-
 
 /* Popup-only input changes presentation, not the underlying map/menu image. */
 static int control_key(int code){
  if(code!=K_ROTCW&&code!=K_ROTCCW)return code;
  int forward=code==K_ROTCW;
- if(modal!=MOD_NONE){int choice=modal==MOD_ROUTE_POINT||modal==MOD_RESUME_TRIP;return choice?(forward?K_RIGHT:K_LEFT):(forward?K_DOWN:K_UP);}
  /* Non-modal menu and route hub rotary input is consumed upstream. */
  if(freecam)return forward?K_SR:K_ESC;
- if(!rp_active&&bt_control_mode&&bt_controls_available())return forward?K_RIGHT:K_LEFT;
  return 0;
 }
 static void key_handle(int code){
@@ -6019,20 +6179,31 @@ static void key_handle(int code){
     }
     if(sheet_page)menu_close(now);
    }else rp_leave_manual(now,0);
-  }else if(code==K_MENU)rp_leave_manual(hud_now_ms(),0);
+  }else if(code==K_MENU){
+   u32 now=hud_now_ms();
+   rp_leave_manual(now,0);
+   menu_open(P_SETTINGS,0,now);
+  }
   return;
  }
+ dash_call_interrupt(hud_now_ms());
  menu_sync(hud_now_ms());
  if(sheet_page!=P_CLOSED&&modal==MOD_NONE){
+  if(sheet_page==P_LAYOUT)dash_expanded=0;
   keydiag(code);menu_dispatch(code,hud_now_ms());return;
  }
  if(rp_active&&modal==MOD_NONE){
   if(rp_key(code,hud_now_ms()))return;
  }
+ if(screen==SCR_MAP&&modal==MOD_NONE&&!freecam&&!rp_active&&hw_bluetooth_enabled&&handset.state==CALL_RING){
+  if(dash_call_key(code,hud_now_ms()))return;
+ }
  if(modal==MOD_NONE&&(code==K_MENU||screen!=SCR_MAP)){
   keydiag(code);if(code==K_MENU&&screen==SCR_MAP){menu_open(P_SETTINGS,0,hud_now_ms());}else menu_dispatch(code,hud_now_ms());return;
  }
- if(screen==SCR_MAP&&modal==MOD_NONE&&!freecam&&!rp_active&&call_key(code,hud_now_ms()))return;
+ if(screen==SCR_MAP&&modal==MOD_NONE&&!freecam&&!rp_active){
+  if(dash_call_key(code,hud_now_ms()))return;
+ }
  if(screen==SCR_MAP&&modal==MOD_NONE&&!freecam&&phone_undo_active(hud_now_ms())){
   if(code==K_BACK){
    trip=phone_undo_trip;phone_undo_clear();
@@ -6059,14 +6230,11 @@ static void key_handle(int code){
  if(hud_inv_review_key(code)&&hud_stop_shortcut_ready()){
   hud_stop_invited=0;menu_open_stop(hud_now_ms());return;
  }
+ if(screen==SCR_MAP&&!rp_active&&!freecam&&modal==MOD_NONE){
+  if(dash_key(code,hud_now_ms()))return;
+ }
  code=control_key(code);if(!code)return;
- int dirty=render_background_dirty,old_screen=screen,old_popup=popup_requested_key();
  key_handle_state(code);
- int new_popup=popup_requested_key();
- /* Opening a keyboard picker can commit a live Pinyin composition. */
- int popup_only=old_screen==screen&&((!old_popup&&new_popup&&screen!=SCR_KEY)||
-  (old_popup&&(code==K_LEFT||code==K_RIGHT||code==K_UP||code==K_DOWN||code==K_BACK||code==K_ESC)));
- if(popup_only)render_background_dirty=dirty;
 }
 
 
@@ -6431,7 +6599,7 @@ static void runtime_track_gps(u32 now){
  ts_track_gps(now);update_smooth_track();update_display_course();update_visual_snap(active_zoom(),0);
 }
 static void runtime_route_interactions(u32 now){
- phone_destination_apply();qr_pill_service(now);rp_service(now);trip_service();lg_passive_service(now);arrival_modal_service();
+ phone_destination_apply();qr_pill_service(now);rp_service(now);trip_service();lg_passive_service(now);
 }
 /* The same ordering is used by the physical loop and the host laboratory.
  * Refresh context before applying a destination or servicing the route hub. */
@@ -6441,13 +6609,13 @@ static void runtime_route_context(u32 tick){
  runtime_route_interactions(s_now_ms());
 }
 static void runtime_prepare_services(u32 tick){
- if(bt_transport_press.kind&&(screen!=SCR_MAP||modal!=MOD_NONE||freecam||rp_active||!bt_control_mode||!bt_controls_available()))bt_transport_press.kind=0;
+ if(bt_transport_press.kind&&(screen!=SCR_MAP||modal!=MOD_NONE||freecam||rp_active||!bt_controls_available()))bt_transport_press.kind=0;
  prefs_service();ui_anim_tick=tick;
 }
 #include "diagnostic_state.h"
 static void runtime_model_services(u32 now){
  a6_runtime_prepare(route_data_generation,atlas_route_region);
- forecast_date_service();forecast_habitual_service(now);forecast_query_service();clock_service();region_service();camera_service();refresh_theme();ni_notice_service(now);prediction_engine_service(now);predictive_receipt_service(now);mobility_service(now);diagnostic_state_service(now);
+ forecast_date_service();forecast_habitual_service(now);forecast_query_service();clock_service();region_service();camera_service();refresh_theme();dash_call_interrupt(now);ni_notice_service(now);prediction_engine_service(now);predictive_receipt_service(now);mobility_service(now);diagnostic_state_service(now);
 }
 
 #ifndef HOST_TEST
@@ -6495,7 +6663,8 @@ static void run(void){
   startup_timing_mark("UI_ENTER",started);
   load_last_audio();
   load_trip();
-  if(trip.active){modal=MOD_RESUME_TRIP;modal_choice=0;startup_timing.route_pending=1;}
+  trip_resume_driving();
+  startup_timing.route_pending=trip.active;
   startup_present_map(-1,0);
   startup_load_navigation();
 
@@ -6525,7 +6694,16 @@ static void run(void){
   for(;;){
     u32 now=s_now_ms();int model_due=frame_due(now,next_model);
     int power_edge=0;
-    if(ts_mode!=TS_SHUTDOWN&&power_requested()){
+    int request=ts_mode!=TS_SHUTDOWN&&power_requested();
+    int summary=pref.trip_summary&&(ts_active||ts_live_meaningful());
+    int power_mode=TS_NONE;
+    if(request&&(!summary||update_state||ts_active))power_mode=TS_SHUTDOWN;
+    else if(request||model_due)power_mode=ts_power_sample(now,request,vehicle_can.user_off_edge&&summary&&!ts_standby_shown&&!ts_active);
+    if(request||model_due)vehicle_can.user_off_edge=0;
+    if(power_mode==TS_STANDBY&&!ts_active&&summary){
+      shutdown_flush_all(now);(void)ts_open(TS_STANDBY,now);
+    }
+    if(power_mode==TS_SHUTDOWN){
       if(update_state)update_end(UPD_OFF);
       power_edge=1;
       boot_fade_cancel();debug_log(STATE_LOG,"POWER REQUEST");
@@ -6559,10 +6737,6 @@ static void run(void){
       int had_fix=gps.fix;poll_gps(now);if(gps.fix){if(!had_fix){track_valid=0;track_q4_valid=0;track_was_moving=0;track_settling=0;track_course=-1;visual_snap_reset();}remember_live_fix();}
       runtime_track_gps(now);
       if((tick%2)==0){poll_audio();poll_car();poll_vehicle();bt_source_service();}
-      if(vehicle_can.user_off_edge){
-        vehicle_can.user_off_edge=0;
-        if(!ts_active&&!ts_standby_shown&&pref.trip_summary&&ts_live_meaningful()){shutdown_flush_all(now);(void)ts_open(TS_STANDBY,now);}
-      }
       if((tick%5)==0){bt_poll_status();call_poll(now);directory_poll(now);recent_service(now);messages_poll(now);}
       runtime_route_context(tick);
       if(ts_active){
@@ -6614,7 +6788,7 @@ int main(void){memzero(&gps,sizeof(gps));gps.fix=1;gps.sats=8;gps.lat=5498200;gp
 #else
  seed_boot_theme();
 #endif
- load_map();nrecents=read_places(RECENT_PATH,recents,RECENT_MAX);nfaves=read_places(FAVES_PATH,faves,FAVE_MAX);load_trip();load_route_data();update_smooth_track();update_visual_snap(active_zoom(),1);update_road_context();if(trip.active){modal=MOD_RESUME_TRIP;modal_choice=0;}copystr(af.band,sizeof(af.band),"FM");copystr(af.station,sizeof(af.station),"BBC R1");copystr(af.freq,sizeof(af.freq),"98.8");
+ load_map();nrecents=read_places(RECENT_PATH,recents,RECENT_MAX);nfaves=read_places(FAVES_PATH,faves,FAVE_MAX);load_trip();load_route_data();update_smooth_track();update_visual_snap(active_zoom(),1);update_road_context();trip_resume_driving();copystr(af.band,sizeof(af.band),"FM");copystr(af.station,sizeof(af.station),"BBC R1");copystr(af.freq,sizeof(af.freq),"98.8");
 #ifdef PREVIEW_DEMO
  nrecents=10;recents[0].lat=5496810;recents[0].lon=-161770;copystr(recents[0].name,sizeof(recents[0].name),"NEWCASTLE CENTRAL");recents[1].lat=5501450;recents[1].lon=-169420;copystr(recents[1].name,sizeof(recents[1].name),"KINGSTON PARK");recents[2].lat=5499000;recents[2].lon=-160000;copystr(recents[2].name,sizeof(recents[2].name),"HOME");recents[3].lat=5497700;recents[3].lon=-161100;copystr(recents[3].name,sizeof(recents[3].name),"QUAYSIDE");recents[4].lat=5497400;recents[4].lon=-162900;copystr(recents[4].name,sizeof(recents[4].name),"ELDON SQUARE");recents[5].lat=5499500;recents[5].lon=-159500;copystr(recents[5].name,sizeof(recents[5].name),"JESMOND");recents[6].lat=5500200;recents[6].lon=-165000;copystr(recents[6].name,sizeof(recents[6].name),"GOSFORTH");recents[7].lat=5496400;recents[7].lon=-158400;copystr(recents[7].name,sizeof(recents[7].name),"GATESHEAD");recents[8].lat=5497200;recents[8].lon=-157900;copystr(recents[8].name,sizeof(recents[8].name),"BALTIC CENTRE");recents[9].lat=5498300;recents[9].lon=-163500;copystr(recents[9].name,sizeof(recents[9].name),"LEAZES PARK");
  nfaves=8;faves[0]=recents[2];faves[1]=recents[0];faves[2]=recents[1];faves[3]=recents[5];faves[4]=recents[3];faves[5]=recents[6];faves[6]=recents[4];faves[7]=recents[9];
@@ -6630,7 +6804,6 @@ copystr(af.band,sizeof(af.band),"CD");copystr(btui.title,sizeof(btui.title),"Hot
 copystr(af.band,sizeof(af.band),"CD");btui.connected=1;btui.paired=1;btui.playing=1;copystr(btui.device,sizeof(btui.device),"JOHN'S IPHONE");
 #endif
 #ifdef PREVIEW_BTCTRL
-bt_control_mode=1;
 #endif
 
 #ifdef PREVIEW_PHONE_DEST

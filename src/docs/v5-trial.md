@@ -1,4 +1,26 @@
-# ClioPlay 5.3.4 — vehicle verification checklist
+# ClioPlay vehicle verification checklist
+
+## Version 6.0.0
+
+- Start with an existing 5.3.4 card backup. Check settings, favourites, history and navigation data after a software-only update. Confirm Dashboard appears just below Display.
+- While parked, switch map sides and widths, change the cabin palette, cycle motion settings and compare Full Map and Trips. Start in Dashboard, press MAP, open a drawer, then press MENU and BACK. Check that the preview closes and Dashboard returns. Repeat from Full Map, including while Trips is zooming.
+- Start a multi-stop trip, choose a route and shut down. Verify the same leg resumes without a prompt after a short stop, an overnight stop, and a full cold start. Repeat without GPS and confirm guidance starts when a fix returns. Check that cancelled and completed trips stay closed.
+- With the engine off, turn on the unit, then start the engine. Check for a continuous driving view and no trip summary. Check a real key-off after driving still gives the normal summary. Verify the sweep on Fast Wake with each built-in theme.
+- With music paused, send data through Link. Check that the player disappears until the phone supplies music metadata. Remove GPS reception and verify that the corner shows the fix status whenever higher-priority messages clear.
+- Open Trips during navigation. Follow the car through zoom and rotation in both directions. Change alternatives and legs. Reverse the transition halfway through and check for stale labels or map jumps.
+- Try both soft keys from Full Map. The first press must restore the selected widget. Try the knob with and without a contact list and with Reverse knob enabled.
+- Test Bluetooth playback and pause, disconnect and reconnect the same phone, then connect another phone. Check the source, station and frequency for FM, MW and LW. Test AUX separately.
+- Scan the pairing and sync codes on both sides of the screen. Check incoming and outgoing calls, active-call actions and the Full Map call timer.
+- Compare cold start and wake, memory use, compositor cadence and map performance against a known working card. Inspect DASH_READY, OVERLAY_READY and OVERLAY_ABORT in the debug profile. Check for missed inputs while recalculating.
+- Have a passenger check road labels, manoeuvres, speed limits, cameras, motorway signs, lane arrows, suggestions, message timing and arrival notifications on a drive.
+
+- Compare the five startup sweeps in Day and Night. Verify the Scenic Aqua ticks light without changing length, the logo is unobstructed and Fast wake matches the cold screen.
+- In Explore, press OK at a map point. Check Route here, Cancel, Add as stop and Change destination. Confirm the action bar leaves the map visible.
+- On a backed-up standard card, test both a changes-only transfer and **Use full update**. Check the signed version, promotion, restart and Link rescan. Repeat a cancelled trial and check recovery.
+
+## Historical checks
+
+The sections below describe older releases. Their control assignments and pill layouts are retained for historical reference.
 
 ## Checks for v5.3.4
 
@@ -56,7 +78,7 @@ Back up the card first. Perform these checks while parked.
 - While parked, try incoming and outgoing calls. Confirm both directions, mute the external source to check routing, test simultaneous speech and listen for echo or gaps. Try the gain and filter controls. Switch to Phone only, end the call and confirm music resumes. Check that a different paired phone does not inherit microphone permission.
 - Enable **Message alerts**, grant phone permission and receive a text while listening to music. Check the sender and short preview, including under BT CTRL. Check the **New message** fallback with restricted sharing. Turn alerts off and repeat. Switch phones and check that permissions do not transfer.
 - Compare clock and GPS recovery with a cold start over repeated short and long fast-wake cycles, including a second shutdown during recovery. Check the remote and vehicle state.
-- Enable contact sharing. From the first favourite, press Up to open Recent calls. Verify time, scrolling, soft-key return to top, dialling and refresh after a call. Disconnect and check that names disappear.
+- Enable contact sharing. Use a soft key to switch from Favourites to Recents. Verify time, scrolling and dialling. Reopen Recents and check that the list is still present. End a call and check that only new entries are added. Disconnect and check that names disappear.
 - Compare Match theme on Scenic Aqua and Clio Orange in both modes. Confirm later legs change colour. Set distinct **Navigation route** and **Future route** colours in both Day and Night. Save, restart, sync with Link and preview a three-stop trip. Check the next leg uses the current route colour when you advance.
 
 ## Checks for v5.1.4

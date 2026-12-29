@@ -4,10 +4,7 @@ In Settings, chevrons around a value mean **Left / Right** changes it. This also
 
 If the armrest knob scrolls backwards, as reported on the Renault Laguna III, turn on **Settings → System → Reverse knob** with Left, Right or OK. This swaps the two rotation directions immediately and remembers the setting after restart. Leave it off if the knob already works or you have corrected it in `cswmap.ini`. Both SD and Bluetooth updates preserve custom mappings.
 
-Open **Settings → Personalisation** on the Carminat to choose an appearance,
-edit Day and Night colours, change HUD pill order or manage saved themes.
-Link can sync the colour pair under **Settings → Car → Personalisation**. Its preset list depends on the app version.
-Route geometry, warning colours and motorway sign text stay the same.
+Select Day and Night presets under **Settings → Display**. Open **Display → Personalisation** for HUD colours, map colours and saved themes. Change the layout in **Settings → Dashboard**. In Link, use **Settings → Car** to preview changes before sending them.
 
 Clear skies show a sun by day and a crescent moon from solar dusk until dawn, independent of headlights and theme. Hourly forecasts and trip stops use the forecast hour or arrival time at that location.
 
@@ -15,11 +12,21 @@ Day and Night HUD colours also apply to POI badges on the map and in menus, the 
 
 ## Startup screen
 
-The splash uses the active Day or Night palette, with a white canvas by day across built-in themes and dark theme-matched artwork at night. Change **Day** or **Night** under **Personalisation**, load a saved palette or apply custom HUD colours to see the result at the next cold start. Automatic mode follows the saved schedule and available location information. If the palette cannot be read, startup uses Factory colours.
+The icon and name sit directly on the Day or Night background. Each instrument lights around them. Scenic Aqua keeps the same tick spacing and shape throughout its sweep.
+
+| Cabin | Startup animation |
+| --- | --- |
+| Factory default | Blue index and illuminated scale |
+| Clio Orange | Red pointer over warm amber graduations |
+| Megane Ivory | Segmented yellow tachometer |
+| Scenic Aqua | Cyan arch with curved horizontal light guides |
+| Laguna Silver | Red pointer inside a double silver bezel |
+
+The sweep takes up to 600 ms and ends early if the launcher needs the screen. The map fades in over 250 ms. Fast wake prepares the same sweep before suspend. Custom palettes and legacy launchers show the completed image. [Watch all five](demo/boot-night.gif)
 
 ## Frosted glass
 
-Open **Settings → Personalisation → Frosted glass** on Carminat. Press **Left**, **Right** or **OK** to see the change immediately.
+Open **Settings → Dashboard → Frosted glass** on Carminat. Press **Left**, **Right** or **OK** to see the change immediately.
 
 - **Off** makes the panels opaque.
 - **Subtle** shows less of the map behind the panels.
@@ -54,7 +61,7 @@ Applying a preset, loading a saved theme or syncing colours refreshes the parked
 
 ## Calibrate the display
 
-Open **Settings → Display**. The first four rows are **Day brightness**,
+Open **Settings → Display → Brightness & contrast**. The four rows are **Day brightness**,
 **Night brightness**, **Day contrast**, and **Night contrast**, in that order.
 Left / Right adjust the selected mode by 10 percentage points. Brightness is
 the physical backlight (10–100%). Contrast is software shadow correction
@@ -100,11 +107,6 @@ Switch periods there to preview the other choice. Restoring **Auto** keeps both 
 
 **Match theme** follows each period, using a white map background by day and theme-matched roads and Night colours. **Original** and **Custom** map overrides
 remain in effect when changing a HUD preset. The startup artwork follows the HUD, using a matching white canvas in Day mode across all five built-in themes.
-All five themes keep the resized icon and name centred together as one lockup in both modes, with a white vehicle icon by day and a dark cutout at night. Factory default and Clio Orange sweep a full-length tapered red needle from a central pivot cap across the dial face and lockup, Laguna Silver sweeps a red needle from a brushed-silver pivot cap inside a double-bezel dial, Megane Ivory lights a segmented ring and Scenic Aqua lights a wide half-dial.
-
-On cold starts with the updated SD launcher, the sweep runs once for up to 600 ms alongside startup. If the launcher needs the screen sooner, it finishes the sweep immediately and passes the final image to the usual 250 ms map fade. A slower startup holds the completed dial. This is a timed effect and does not measure loading progress or vehicle data. Fast wake and older launchers use the completed frame directly.
-Custom palettes keep the static themed backdrop.
-
 Retired presets from earlier releases reset automatically to **Factory default** on upgrade. User-edited custom palettes and saved theme slots remain readable.
 Save any pair you want to keep in **Saved themes** before editing. The Custom
 shortcut remembers the latest custom colours for that period.
@@ -122,21 +124,9 @@ The editor protects text contrast on both glass surfaces. Selection uses the
 chosen fill and text colours without an inset side marker. Choose a selection
 box colour that stands apart from the glass so focused items are easy to find.
 
-## Top pill order and soft keys
+## Dashboard
 
-On the driving map, each soft key controls the top HUD pill on its side.
-Choose **Settings → Personalisation → Top pill order** on the Carminat.
-In Link, use **Settings → Car → Personalisation → Swap top pills** and
-then **Sync to Car**.
-
-| Top pill order | Left soft key | Right soft key |
-| --- | --- | --- |
-| Status left (default) | BT CTRL | Weather / GPS / optional Phone |
-| Clock left (swapped) | Weather / GPS / optional Phone | BT CTRL |
-
-This applies to the remote and the physical console. Swapping the bottom
-pills has no effect on the keys. In Explore, left still zooms out and
-right zooms in. Keyboard and menu controls stay the same.
+Choose map side and width, arrival time or time left, frost, motion, visible widgets and Now Playing. **Reduced** shortens large transitions while keeping playback and focus feedback. The map side also determines where speed appears in Full Map. [Controls and widgets](../README.md#driving-and-map-browsing)
 
 ## Save multiple themes on the Carminat
 
@@ -191,7 +181,7 @@ libraries.
 
 ## Compatibility
 
-The standard settings packet `CLP3:P` is unchanged. With Match theme and no stored custom map, `CLP3:A` carries the
+Link uses a 24-byte settings profile for v6, including dashboard, guidance and system preferences. It retains the shorter profiles for older cars. With Match theme and no stored custom map, `CLP3:A` carries the
 42-byte active appearance profile as 84 hexadecimal characters: schema byte,
 enabled byte, little-endian 32-bit revision and nine little-endian RGB565
 colours for each of Day and Night. Older profiles use Match theme. Map overrides use schema 2 (79 bytes) with a mode byte (bit 7 indicates a stored custom pair) and 18 little-endian RGB565 values in Day then Night order. The same active profile is included in
@@ -262,14 +252,14 @@ Neither modification is required. Use **Phone only** or **RCA / AUX mic**. There
 1. While parked, connect your paired music phone. Enable **Auto-sync contacts** and grant contact sharing on the phone if prompted. ClioPlay remembers one approved Bluetooth address and fetches a fresh phonebook each time that phone reconnects. Selecting another phone for automatic sync replaces that permission. Calls can stay off.
 2. Use **Refresh contacts** after editing your phonebook or changing sharing permissions. Your phone must accept Bluetooth Phone Book Access Profile (PBAP) requests over RFCOMM.
 3. Open **Contacts**. Up, Down and the dial scroll one number at a time. Left and Right jump five entries. Choose a number and press **OK → Add to favourites**. A contact with two numbers can appear twice. ClioPlay accepts up to 1,024 numbers from a maximum of 2,048 cards, with up to eight numbers per card.
-4. **Recent calls** requests up to 40 combined call log entries when opened. Missed, received and dialled calls show the type and time if the phone provides them. Select an entry to save its number or call it.
+4. **Recent calls** loads up to 40 combined call log entries the first time you open it on an approved connection. Settings and the dashboard share this list. After a call, ClioPlay reads four entries at a time until it recognises the saved sequence. If call events are unavailable, reopening the list after 30 seconds checks for changes. Missed, received and dialled calls show the type and time if the phone provides them. Select an entry to save its number or call it.
 5. **Favourites** lists the numbers available in the widget. Select a row and press **Left / Right** to move it. Choose **OK → Remove favourite** to remove the shortcut. Changes are saved immediately.
 
 The synced contacts and call log are temporary. Disconnecting or switching phones clears them. Disabling sync also forgets the automatic sync permission. Selected favourites are shared across phones and stay on the SD card until removed. Remove them before sharing the card. The contact list and recent calls both require contact sharing. Calls additionally require the separate **Calls** switch.
 
 ### After restarting
 
-Your favourites and their order are saved in `clio843/phone.txt`. When the approved phone reconnects, ClioPlay requests a fresh contact list if **Auto-sync contacts** is on. Open **Recent calls** to fetch the latest log. Before sync finishes, an incoming call can show a saved favourite’s name or the caller’s number.
+Your favourites and their order are saved in `clio843/phone.txt`. When the approved phone reconnects, ClioPlay requests a fresh contact list if **Auto-sync contacts** is on. Open **Recent calls** to see the shared call log. Before sync finishes, an incoming call can show a saved favourite’s name or the caller’s number.
 
 ### Troubleshooting phone sync
 
@@ -285,12 +275,14 @@ If the problem persists, turn on **Settings → System → Debug log**, reproduc
 
 While parked, connect your usual paired music phone. Turn on **Settings → Phone → Calls**. This is a global setting for the connected phone. Keep it off if another hands-free system handles calls. It requires working Bluetooth and a phone that accepts a Hands-Free Profile control connection.
 
-Open the clock-side pill and press **Up** to cycle through Weather, GPS, Favourites and Recent calls. Recent calls appears with Calls enabled and contact sharing approved for the connected phone. It refreshes on entry and after a call, and displays the time when supplied. Both lists use the same controls. The soft keys follow the clock and BT CTRL even when swapped. The phone panel stays full size. Guidance and menus take priority.
+When ClioPlay Link sends data to the car, the music card stays hidden until the phone sends normal track information again. While the receiver acquires a GPS fix, **Waiting for GPS** appears opposite the clock. Other notifications temporarily take priority.
+
+Use either soft key to select Favourites or Recents. Recents uses the connected phone’s contact permission and keeps the current list visible while checking for changes after a call. Both widgets disappear on disconnect.
 
 - For manual favourites without contact sync, create a plain UTF-8 file named `clio843/phone.txt` on the SD card. Use one number and name per line, for example `+442079460123|Office`. Use 5–15 digits with an optional leading +, no spaces or punctuation, and short names (55 UTF-8 bytes maximum). The first 20 valid entries in a file up to 2 KiB are shown in order. Restart or toggle Calls off and on to reload. Anyone using the card can read and dial these numbers. The editor refuses to overwrite a malformed or oversized file.
-- **Down** moves to the next favourite and wraps to the first. **Up** moves back one favourite. The dial scrolls in either direction. Press the **clock-side soft key** to jump to the first favourite. From there, press it again to close Phone or press **Up** to switch widgets. **OK immediately calls** the selected number. If BT CTRL is open, Phone takes priority for OK. Close Phone to return to music controls.
+- Move through the list with Up, Down or the knob. **OK calls the selected number immediately.**
 - On an incoming call the panel opens on the map. **Answer** is above **Decline**. Press Down to change selection, then OK. An exact number match shows the favourite name first, then the synced contact name. Use the phone for additional or held calls.
 - **OK → Phone only** asks Bluetooth to release the call audio link and returns to the live call display. You can still end the call from the widget. When the call ends, favourites and incoming calls work as usual. This is a one-way action. Choose the audio output on the phone if you want to switch again.
-- During a call, OK opens actions. Choose **End call** to hang up. Back exits actions. From the main call screen (outside **OK: Actions**), press **Down** or close the widget to compact it into a single-line **In call** and elapsed-time strip directly underneath the clock; press **Down** or the clock-side soft key to expand back to full size. When the clock widget is switched to Weather or GPS, or while a menu is open, **In call** stays visible in the status corner alongside ETA, BT CTRL and temporary notices. Signal and battery appear when reported.
+- During a call, OK opens actions. Select **End call** to hang up. Press **BACK** to keep the call available in Full Map with an elapsed-time indicator. Press it again to return. A soft key lets you browse other widgets during an active call.
 
 Calls are off by default. Test with a consenting caller while parked before relying on it. Switch Calls off if your phone routes calls incorrectly.

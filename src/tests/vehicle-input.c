@@ -51,7 +51,7 @@ static void console_protocol(void){
  /* Laguna III detents are reversed relative to the Scenic defaults.
   * The local setting survives restart without rewriting the mapping. */
  reset_console();assert(!pref.reverse_knob);
- menu_open_setting(3,1000);assert(sheet_page==P_SET_SYSTEM&&sheet_focus==7);
+ menu_open_setting(3,1000);assert(sheet_page==P_SET_SYSTEM&&sheet_focus==4);
  key_handle(K_RIGHT);assert(pref.reverse_knob);
  save_prefs();pref.reverse_knob=0;load_prefs();assert(pref.reverse_knob);
  record(b,0,5,1,0,2);csw_record(b,1100);assert(csw_next()==K_ROTCW&&csw_next()==K_ROTCW&&!csw_next());
@@ -82,47 +82,32 @@ static void console_protocol(void){
 }
 static void console_ui(void){
  modal=MOD_NONE;menu_open(P_HOME,0,hud_now_ms());key_handle(K_ROTCW);assert(sheet_focus==1);key_handle(K_ROTCCW);assert(sheet_focus==0);
- modal=MOD_ROUTE_POINT;modal_choice=0;key_handle(K_ROTCW);assert(modal_choice==1);key_handle(K_ROTCCW);assert(modal_choice==0);
  modal=MOD_NONE;pref.language=0;keyboard_open_fave_name(1,2);menu_open(P_NAME,0,hud_now_ms());pk_reset();pk_prepare();pk_focus=5;key_handle(K_ROTCW);assert(pk_focus==6);pk_focus=PK_LANGUAGE;key_handle(K_ROTCW);assert(pk_focus==PK_MODE);
  pk_focus=PK_LANGUAGE;key_handle(K_ENTER);key_handle(K_ROTCW);assert(kbd_pick==1);key_handle(K_BACK);
  screen=SCR_COORDINATES;coordinates.step=COORD_LAT;coordinates.focus=2;key_handle(K_ROTCW);assert(coordinates.focus==3);
  screen=SCR_MAP;freecam=0;route_status=R_READY;
  gps.fix=track_valid=roadctx.valid=1;gps.lat=track_lat=5497100;gps.lon=track_lon=-161367;
  copystr(roadctx.street,sizeof(roadctx.street),"Quayside");
- /* Unified driving-map controls on console == remote:
-  * SOFT-RIGHT (K_SR) toggles Right Pane; UP flips Weather <-> GPS; DOWN resizes active widget; SOFT-LEFT (K_ESC) toggles BT CTRL. */
- pref.gps_hud=0;pref.right_pane=0;pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
- console_key_handle(K_SR);assert(pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_FULL&&pref.right_pane==0);
- console_key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==0&&pref.wx_hud_size==GPS_HUD_MEDIUM&&gps_hud_mode()==GPS_HUD_MEDIUM);
- console_key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_FULL&&gps_hud_mode()==GPS_HUD_FULL);
- console_key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_MEDIUM);
- console_key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_COMPACT&&gps_hud_mode()==GPS_HUD_COMPACT);
- console_key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==0&&gps_hud_mode()==GPS_HUD_MEDIUM);
- console_key_handle(K_SR);assert(!pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_OFF);
- pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
- console_key_handle(K_ENTER);assert(!pref.gps_hud);
- console_key_handle(K_ENTER);assert(!pref.gps_hud);
- hw_bluetooth_enabled=btui.connected=1;set_band("CD");bt_control_mode=0;
- console_key_handle(K_ESC);assert(bt_control_mode&&pref.bt_ctrl);
- console_key_handle(K_BACK);assert(bt_control_mode);
- /* Both BT CTRL and Right Pane can stay open simultaneously without input conflict. */
- console_key_handle(K_SR);assert(bt_control_mode&&pref.gps_hud);
- console_key_handle(K_UP);assert(bt_control_mode&&pref.gps_hud&&pref.right_pane==1);
- console_key_handle(K_SR);assert(bt_control_mode&&!pref.gps_hud);
- /* Persistent BT CTRL survives Settings, MAP hub, modals and FM/AUX transitions, and round-trips through prefs.ini. */
- console_key_handle(K_MENU);assert(sheet_page==P_SETTINGS&&bt_control_mode);
- console_key_handle(K_BACK);assert(sheet_page==P_CLOSED&&screen==SCR_MAP&&bt_control_mode);
- console_key_handle(K_MAP);assert(rp_active&&bt_control_mode);
- console_key_handle(K_MAP);assert(!rp_active&&screen==SCR_MAP&&bt_control_mode);
- set_band("FM");assert(!bt_controls_available()&&bt_control_mode);
- set_band("CD");assert(bt_controls_available()&&bt_control_mode);
- save_prefs();pref.bt_ctrl=0;load_prefs();assert(pref.bt_ctrl==1&&bt_control_mode==1);
- console_key_handle(K_ESC);assert(!bt_control_mode);
- save_prefs();pref.bt_ctrl=1;load_prefs();assert(pref.bt_ctrl==0);
+ menu_close(hud_now_ms());pref.dash_card=DASH_CARD_GPS;
+ console_key_handle(K_SR);assert(dash_active_card()==DASH_CARD_NAV);
+ console_key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_GPS);
+ hw_bluetooth_enabled=btui.connected=1;set_band("CD");
+ console_key_handle(K_ROTCW);assert(bt_transport_press.kind==BT_TRANSPORT_NEXT);
+ console_key_handle(K_BACK);assert(dash_expanded);
+ console_key_handle(K_ROTCCW);assert(bt_transport_press.kind==BT_TRANSPORT_PREVIOUS);
+ console_key_handle(K_DOWN);assert(!dash_expanded);
+ console_key_handle(K_MENU);assert(sheet_page==P_SETTINGS);
+ console_key_handle(K_BACK);assert(!sheet_page);
+ console_key_handle(K_MAP);assert(rp_active);console_key_handle(K_MAP);assert(!rp_active);
+ set_band("FM");assert(!bt_controls_available());
+ set_band("CD");assert(bt_controls_available());
  gps.fix=track_valid=roadctx.valid=0;
- modal=MOD_RESUME_TRIP;key_handle(K_SR);assert(modal==MOD_RESUME_TRIP&&!pref.gps_hud);modal=MOD_NONE;
- modal=MOD_RESUME_TRIP;key_handle(K_ESC);assert(modal==MOD_RESUME_TRIP&&!bt_control_mode);modal=MOD_NONE;
- modal=MOD_RESUME_TRIP;key_handle(K_MAP);assert(modal==MOD_RESUME_TRIP&&screen==SCR_MAP);modal=MOD_NONE;
+ freecam=1;key_handle(K_ENTER);
+ assert(rp_explore_confirm&&rp_active&&modal==MOD_NONE);
+ key_handle(K_ROTCW);assert(rp_explore_focus==1);key_handle(K_ROTCCW);assert(rp_explore_focus==0);
+ key_handle(K_SR);assert(rp_explore_confirm&&!pref.gps_hud);
+ key_handle(K_ESC);assert(rp_explore_confirm&&!dash_expanded);
+ key_handle(K_MAP);assert(!rp_active&&!freecam&&screen==SCR_MAP);
  /* An evdev remote stays usable while the independent console queue runs. */
  int fds[2];assert(pipe(fds)==0);fcntl(fds[0],F_SETFL,O_NONBLOCK);
  for(int i=0;i<INPUT_MAX;i++)infd[i]=-1;infd[0]=fds[0];input_lock=-1;

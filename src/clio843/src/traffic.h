@@ -924,7 +924,7 @@ static void traffic_unguided_congestion_service(u32 now){
  s32 dlat=(s32)((200*cv)/32767);
  s32 dlon_m=(s32)((200*sv)/32767);
  int cq=coslat_q15(clat);
- s32 dlon=cq>1024?(s32)(((long long)dlon_m<<15)/cq):dlon_m;
+ s32 dlon=cq>1024?(s32)(((long long)dlon_m*32768LL)/cq):dlon_m;
  struct RouteSnapCandidate c[8];
  int n=route_snap_candidates(clat+dlat,clon+dlon,625u,0,0,c,8);
  int best=-1;u32 bd=0xffffffffu;

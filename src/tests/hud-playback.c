@@ -12,11 +12,11 @@ static void baseline(u32 now){
  trip.active=1;route_status=hud_observed_route=R_READY;screen=SCR_MAP;modal=MOD_NONE;freecam=0;
  hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
  set_band("CD");hud_source.kind=HUD_NONE;btui.connected=btui.playing=1;btui.pos=30;btui.dur=120;
- copystr(btui.title,sizeof(btui.title),"Track one");copystr(btui.artist,sizeof(btui.artist),"Artist");bt_control_mode=1;
+ copystr(btui.title,sizeof(btui.title),"Track one");copystr(btui.artist,sizeof(btui.artist),"Artist");
  hud_reset_animations();
 }
 int main(void){
- baseline(10000);struct HudCard*c=prepare(10000);assert(c->flags&HUD_PLAYBACK);int height=c->box.h;
+ baseline(10000);struct HudCard*c=prepare(10000);assert(hud_playback.valid);int height=c->box.h;
  assert(!hud_playback_fraction(10000));
  u32 middle=hud_playback_fraction(10160),full=hud_playback_fraction(10320);
  assert(middle>0&&middle<full&&full>16384);
@@ -47,13 +47,13 @@ int main(void){
  const char*bad[]={"-1","--","", "30bad","4294968","99999999999999999999999"};
  for(unsigned i=0;i<sizeof(bad)/sizeof(bad[0]);i++){
   assert(bt_media_seconds(bad[i])<0);char line[96];snprintf(line,sizeof(line),"POS=%s",bad[i]);bt_parse_meta_line(line);
-  prepare(24000+i*400);assert(!(c->flags&HUD_PLAYBACK)&&c->box.h==height);
+  prepare(24000+i*400);assert(!hud_playback.valid&&c->box.h==height);
  }
- bt_parse_meta_line("POS=0");bt_parse_meta_line("DUR=0");prepare(28000);assert(!(c->flags&HUD_PLAYBACK));
+ bt_parse_meta_line("POS=0");bt_parse_meta_line("DUR=0");prepare(28000);assert(!hud_playback.valid);
  bt_parse_meta_line("DUR=--");assert(!btui.dur);
- btui.dur=120;btui.pos=121;prepare(28500);assert(!(c->flags&HUD_PLAYBACK));
+ btui.dur=120;btui.pos=121;prepare(28500);assert(!hud_playback.valid);
  btui.pos=120;prepare(29000);assert(hud_playback_fraction(29320)==65536);
- btui.connected=0;prepare(29500);assert(!hud_playback.valid&&(!c->box.a||!(c->flags&HUD_PLAYBACK)));
+ btui.connected=0;prepare(29500);assert(!hud_playback.valid&&(!c->box.a||!hud_playback.valid));
  /* Full-range ratios and wrapped monotonic time remain safe without floats. */
  assert(hud_playback_ratio(2147483500u,4294967000u)==32768);
  assert(hud_playback_ratio(4294967000u,4294967000u)==65536);
@@ -70,7 +70,7 @@ int main(void){
  baseline(30000);route_status=R_CALC;
  copystr(hud_connected_name,sizeof(hud_connected_name),"Phone");hud_pulse_at(&hud_connection,HUD_CONNECTION,30000,4200);
  copystr(hud_bt_text,sizeof(hud_bt_text),"Reconnecting");hud_pulse_at(&hud_bt_feedback,HUD_BT_FEEDBACK,30000,2500);
- set_volume(18);prepare(30000);assert(c->box.h<=96&&(c->flags&HUD_PLAYBACK)&&(c->flags&HUD_PROGRESS));
- for(u32 t=30000;t<=30320;t+=64){fill(0,0,W,H,0x1234);hud_draw_card(HC_STATUS,t);}
+ set_volume(18);prepare(30000);assert(c->box.h<=96&&(hud_playback.valid)&&(c->flags&HUD_PROGRESS));
+ for(u32 t=30000;t<=30320;t+=64){fill(0,0,W,H,0x1234);hud_draw_guidance(t);}
  puts("Playback bar: progress/seek easing, pause/resume, track changes, stale/unknown data, subpixel AA, wraparound and busy pill bounds passed.");
 }

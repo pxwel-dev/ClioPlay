@@ -22,7 +22,7 @@ static void check_view_coverage(int covered){
 }
 int main(int argc,char**argv){
  assert(argc==2||argc==3);out=argv[1];assert(load_font());assert(cliou_load(CLIO_HOST_ROOT "clio843/maps/fonts.cpf"));
- memzero(&gps,sizeof(gps));gps.hour=-1;pref.language=0;pref.autozoom=0;pref.theme=THEME_NIGHT;manual_zoom=6;apply_palette(1);
+ memzero(&gps,sizeof(gps));gps.hour=-1;pref.language=0;pref.autozoom=0;pref.theme=THEME_NIGHT;gps.mph10=350;auto_zoom_level=6;apply_palette(1);
  lastfix_valid=1;lastfix_lat=5497548;lastfix_lon=-164050;lastfix_course=0;
  assert(startup_present_map(-1,0)&&atlas_ready&&atlas_nr>1);struct CpmHeader boot_header=mh;
  assert(renderer.valid&&render_stats.presents==1&&!routeok);
@@ -55,7 +55,7 @@ int main(int argc,char**argv){
 
  /* Live GPS must also work without changing the initially opened region. */
  gps.fix=1;position(lastfix_lat,lastfix_lon);update_road_context();assert(roadctx.valid);
- for(int night=0;night<2;night++){pref.theme=night?THEME_NIGHT:THEME_DAY;apply_palette(night);for(int z=4;z<=9;z++){freecam=z>6;map_tilt_q8=freecam?0:256;assert(!outside_frame(z));}freecam=0;map_tilt_q8=256;manual_zoom=6;draw();shot(night?"newcastle-night":"newcastle-day");}
+ for(int night=0;night<2;night++){pref.theme=night?THEME_NIGHT:THEME_DAY;apply_palette(night);for(int z=4;z<=9;z++){freecam=z>6;map_tilt_q8=freecam?0:256;assert(!outside_frame(z));}freecam=0;map_tilt_q8=256;gps.mph10=350;auto_zoom_level=6;draw();shot(night?"newcastle-night":"newcastle-day");}
  unsigned frames=0;
  for(u32 i=0;i<atlas_nr;i++){
   struct AtlasRegion*r=&atlas_regions[i];position(r->south+(r->north-r->south)/2,r->west+(r->east-r->west)/2);assert(atlas_owner(gps.lat,gps.lon)==(int)i);check_view_coverage(1);frames++;

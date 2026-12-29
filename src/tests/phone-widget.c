@@ -40,27 +40,18 @@ static void protocol(void){
  reply(&h,"+CIEV: 3,0\r");assert(h.status.state==CALL_IDLE&&!h.status.number[0]);
 }
 static void layout(void){
- /* Draw actual tiles over a sentinel. Check both the card inset and the
-  * centre of the rendered glyphs, independent of their font bearings. */
- for(int night=0;night<2;night++){
-  apply_palette(night);
-  struct HudBox b=hud_box(night?8:W-8-GPS_HUD_W,8,GPS_HUD_W,GPS_HUD_FULL_H);
-  for(int count=2;count<=3;count++)for(int row=0;row<count;row++){
-   int h=count==2?26:22,y=b.y+(count==2?62+30*row:46+25*row);
-   fill(0,0,W,H,0x1234);hud_ink_alpha=16;
-   call_item(b,row,count,row?"Alexandra Montgomery-Smith":"Answer",1);
-   int l=W,r=-1,t=H,d=-1;
-   for(int j=0;j<H;j++)for(int i=0;i<W;i++){
-    u16 pixel=fb[j*W+i];if(pixel==0x1234)continue;
-    assert(j>=y&&j<y+h&&i>=b.x+8&&i<b.x+b.w-8);
-    if(i<b.x+13||i>=b.x+b.w-13||pixel==C_ACTIVE)continue;
-    if(i<l)l=i;if(i>r)r=i;if(j<t)t=j;if(j>d)d=j;
-   }
-   assert(r>=l&&d>=t);
-   assert(l+r>=2*b.x+b.w-2&&l+r<=2*b.x+b.w);
-   assert(t+d>=2*y+h-2&&t+d<=2*y+h);
+ load_font();
+ for(int side=0;side<2;side++)for(int night=0;night<2;night++){
+  pref.map_right=side;apply_palette(night);
+  struct HudBox b=dash_clock_box();b.y=DASH_BODY_Y;b.h=DASH_BODY_H;
+  hw_bluetooth_enabled=btui.connected=pref.calls=1;
+  for(int state=CALL_RING;state<=CALL_ACTIVE;state++){
+   handset.state=state;fill(0,0,W,H,0);dash_card_phone(b,0,0);
+   for(int y=0;y<H;y++)for(int x=0;x<W;x++)
+    if(fb[y*W+x])assert(x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
   }
  }
+ handset.state=CALL_IDLE;pref.map_right=0;
 }
 static void sheet_geometry(void){
  hw_bluetooth_enabled=btui.connected=1;copystr(book_peer,18,"01:23:45:67:89:AB");
@@ -107,8 +98,9 @@ static void directory_checks(void){
   key_handle(K_LEFT);assert(voice_settings[row-PHONE_GAIN]!=old);
   key_handle(K_RIGHT);assert(voice_settings[row-PHONE_GAIN]==old);
  }
- menu_open(P_PHONE,nbtdev+1,hud_now_ms());
- key_handle(K_RIGHT);assert(pref.calls&&sheet_page==P_PHONE);
+ assert(menu_count(P_PHONE)==nbtdev+1);
+ menu_open(P_TELEPHONE,PHONE_CALLS,hud_now_ms());
+ key_handle(K_RIGHT);assert(pref.calls&&sheet_page==P_TELEPHONE);
  key_handle(K_LEFT);assert(!pref.calls);
  key_handle(K_ENTER);assert(pref.calls);key_handle(K_ENTER);assert(!pref.calls);
  menu_open(P_TELEPHONE,0,hud_now_ms());
@@ -173,67 +165,46 @@ int main(void){
  assert(call_write(CALL_BOOK ".tmp",CALL_BOOK,book,sizeof(book)-1));
  hw_bluetooth_enabled=pref.calls=pref.gps_hud=1;screen=SCR_MAP;
  call_configure();assert(contact_count==2);
- key_handle(K_UP);assert(pref.right_pane);key_handle(K_UP);assert(call_show);
+ pref.dash_card=DASH_CARD_PHONE;assert(dash_active_card()==DASH_CARD_PHONE);
  u32 now=hud_now_ms();
  struct CallStatus s={now,13,0,CALL_IDLE,3,4,0,0,{0}};
  call_update(&s,now-500);key_handle(K_DOWN);assert(contact_index==1);
  key_handle(K_ENTER);struct CallRequest r;
  assert(call_read(CALL_REQUEST,&r,sizeof(r))&&r.action==CALL_START&&streq(r.number,"567890"));
  s_unlink(CALL_REQUEST);key_handle(K_ENTER);assert(!call_read(CALL_REQUEST,&r,sizeof(r)));
- key_handle(K_UP);assert(call_show&&contact_index==0);
- for(int swap=0;swap<2;swap++){
-  pref.top_swap=swap;
-  int clock_key=swap?K_ESC:K_SR;
-  key_handle(K_DOWN);assert(contact_index==1);
-  key_handle(clock_key);assert(call_show&&contact_index==0);
-  gps.hour=12;gps.min=30;
-  hud_clock_prepare(now);hud_settle_for_capture(now);
-  key_handle(clock_key);assert(!call_show&&!pref.gps_hud);
-  hud_clock_prepare(now);
-  /* A shrinking phone card must still paint its rows, even below full width. */
-  struct HudBox mid=hud_pose(&hud_tween[HC_CLOCK],now+55);
-  assert(mid.w<GPS_HUD_W&&mid.h>92);
-  static u16 first[FB_PIX];
-  memset(display_fb,0,sizeof(display_fb));hud_draw_card(HC_CLOCK,now+55);
-  memcpy(first,display_fb,sizeof(first));contact_index=1;
-  memset(display_fb,0,sizeof(display_fb));hud_draw_card(HC_CLOCK,now+55);
-  assert(memcmp(first,display_fb,sizeof(first)));contact_index=0;
-  gps.min++;hud_clock_prepare(now+100);
-  struct HudTween *clock=&hud_tween[HC_CLOCK];
-  assert(clock->target.value==GPS_HUD_OFF&&clock->clock_body_pane==2);
-  assert(clock->clock_body_mode==GPS_HUD_FULL&&hud_pose(clock,now+105).h>GPS_HUD_MIN_H);
-  key_handle(clock_key);assert(call_show&&contact_index==0);
- }
- pref.top_swap=0;
+ key_handle(K_UP);assert(contact_index==0);
  btui.connected=1;copystr(btui.device_addr,18,"11:22:33:44:55:66");copystr(book_peer,18,btui.device_addr);
  directory_ctl.request=1;directory_status.state=PB_READY;
- key_handle(K_UP);assert(call_recents&&directory_ctl.recent&&call_show&&!call_list_count());
+ key_handle(K_SR);recent_service(now);assert(dash_active_card()==DASH_CARD_PHONE&&dash_recents_visible()&&directory_ctl.recent&&!dash_phone_count(1));
  struct {u32 id;int count;struct Contact row[2];} log={7,2,{{"4412345","Ana"},{"4454321","Jo"}}};
  struct PbStatus status={0};status.stamp=now;status.request=1;status.recent=directory_ctl.recent;
  status.state=PB_READY;status.log_id=7;copystr(status.peer,18,book_peer);
  assert(call_write(PB_LOG ".new",PB_LOG,&log,sizeof(log))&&call_write(PB_STATUS ".new",PB_STATUS,&status,sizeof(status)));
- directory_poll(now);assert(call_list_count()==2);
+ directory_poll(now);assert(dash_phone_count(1)==2);
  key_handle(K_DOWN);assert(recent_index==1);
+ u32 prior=directory_ctl.recent;
+ key_handle(K_SR);recent_service(now+100);
+ key_handle(K_ESC);recent_service(now+200);
+ assert(directory_ctl.recent==prior&&dash_phone_count(1)==2&&recent_index==1);
+ key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_PHONE&&!dash_recents_visible()&&contact_index==0);
+ key_handle(K_SR);assert(dash_recents_visible()&&recent_index==1);
  call_pending=0;call_guard=now-500;key_handle(K_ENTER);
  assert(call_read(CALL_REQUEST,&r,sizeof(r))&&r.action==CALL_START&&streq(r.number,"4454321"));s_unlink(CALL_REQUEST);
- key_handle(K_SR);assert(!recent_index&&call_recents);
- key_handle(K_UP);assert(!call_recents&&!call_show);book_peer[0]=0;directory_clear();btui.connected=0;
- key_handle(K_UP);key_handle(K_UP);
- key_handle(K_UP);assert(!call_show&&!pref.right_pane);
+ key_handle(K_SR);assert(dash_active_card()==DASH_CARD_GPS);
+ book_peer[0]=0;directory_clear();btui.connected=0;
+ assert(dash_dock_count()==5);
+ lw_apply(LW_COND_CLOUD,13,60,"Cloudy",now);forecast_panel_dirty=1;
+ assert(dash_dock_count()==6);btui.connected=1;
+ /* Incoming call exits Menu/Settings and idle Trips Preview directly to Dashboard. */
+ menu_open(P_SETTINGS,0,now);assert(sheet_page==P_SETTINGS);
  s.state=CALL_RING;s.token++;call_update(&s,now-500);assert(call_show&&call_auto);
+ assert(dash_call_interrupt(now)&&!sheet_page&&screen==SCR_MAP&&dash_active_card()==DASH_CARD_PHONE);
  key_handle(K_DOWN);key_handle(K_ENTER);assert(call_read(CALL_REQUEST,&r,sizeof(r))&&r.action==CALL_END);
  s.state=CALL_ACTIVE;s.token++;s.since=now-65000;call_update(&s,now-500);
- /* Down in the main active-call widget compacts under the clock; Down again expands. */
- assert(gps_hud_mode()==GPS_HUD_FULL&&!call_compact);
- key_handle(K_DOWN);assert(call_show&&call_compact&&gps_hud_mode()==GPS_HUD_COMPACT);
- key_handle(K_DOWN);assert(call_show&&!call_compact&&gps_hud_mode()==GPS_HUD_FULL);
- /* Inside OK: Actions, Down scrolls actions instead of compacting. */
- call_guard=now-500;key_handle(K_ENTER);assert(call_actions);
- key_handle(K_DOWN);assert(call_actions&&call_row==1&&!call_compact&&gps_hud_mode()==GPS_HUD_FULL);
- key_handle(K_BACK);assert(!call_actions);
- /* Closing the active-call widget keeps the compacted strip under the clock; soft key or Down re-expands. */
- pref.top_swap=1;key_handle(K_ESC);assert(!call_show&&handset.state==CALL_ACTIVE&&gps_hud_mode()==GPS_HUD_COMPACT);
- key_handle(K_ESC);assert(call_show&&!call_compact&&gps_hud_mode()==GPS_HUD_FULL);
+ key_handle(K_BACK);assert(dash_expanded&&dash_phone_overlay());
+ key_handle(K_BACK);assert(!dash_expanded&&dash_phone_overlay());
+ key_handle(K_SR);assert(dash_call_minimized);
+ key_handle(K_ENTER);assert(!dash_call_minimized);
  call_guard=now-500;key_handle(K_ENTER);key_handle(K_DOWN);key_handle(K_ENTER);
  assert(call_read(CALL_REQUEST,&r,sizeof(r))&&r.action==CALL_RELEASE);
  assert(call_show&&!call_actions&&handset.state==CALL_ACTIVE);

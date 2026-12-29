@@ -77,7 +77,7 @@ static void hud_set_card(int id,struct HudCard target,u32 now){
  struct HudBox here=hud_pose(t,now);
  if(!here.a){
   t->from=target.box;t->from.a=0;t->position_at=now;
-  t->pos_delay=(id>=HC_SPEED&&rp_exit_holding_nav(now))?80u:0u;
+  t->pos_delay=0;
   t->from.y+=dy;
   t->previous=target;t->content_at=now-220u;
  }else{
@@ -196,7 +196,7 @@ static inline __attribute__((always_inline)) u16 hud_glass_quantize_row(struct H
 #define HUD_GLASS_STEP 8
 #define HUD_GLASS_RADIUS 12
 #define HUD_GLASS_COLS (W/HUD_GLASS_STEP+2)
-#define HUD_GLASS_ROWS (H/HUD_GLASS_STEP+1)
+#define HUD_GLASS_ROWS (H/HUD_GLASS_STEP+2)
 static struct HudGlassColour hud_glass_grid[HUD_GLASS_ROWS][HUD_GLASS_COLS];
 static struct HudGlassColour hud_glass_row_a[W],hud_glass_row_b[W];
 struct HudGlassSum {u32 rb,g;};
@@ -207,11 +207,15 @@ static struct HudGlassSum hud_glass_blur[3][HUD_GLASS_COLS];
  * still sample their current parent glass. Legacy/direct draws stay uncached. */
 #define HUD_GLASS_CACHE_COUNT 8
 static struct {
- struct HudBox box;u32 background;u16 tint;unsigned frost;
+ struct HudBox box;u32 background,bay_sig;u16 tint;unsigned frost;
  struct HudGlassColour grid[HUD_GLASS_ROWS][HUD_GLASS_COLS];
 } hud_glass_cache[HUD_GLASS_CACHE_COUNT];
+static struct {
+ int x,w;u32 background;u16 tint;unsigned frost;
+ struct HudGlassColour grid[HUD_GLASS_ROWS][HUD_GLASS_COLS];
+} hud_glass_bay_cache;
 static struct HudBox hud_glass_painted[HUD_GLASS_CACHE_COUNT];
-static u32 hud_glass_background=1;
+static u32 hud_glass_background=1,hud_glass_bay_sig=0;
 static unsigned hud_glass_calls;
 static int hud_glass_frame_active;
 static void hud_glass_background_changed(void){
@@ -219,9 +223,10 @@ static void hud_glass_background_changed(void){
  if(!++hud_glass_background){
   hud_glass_background=1;
   for(unsigned i=0;i<HUD_GLASS_CACHE_COUNT;i++)hud_glass_cache[i].background=0;
+  hud_glass_bay_cache.background=0;
  }
 }
-static void hud_glass_frame_begin(void){hud_glass_calls=0;hud_glass_frame_active=1;}
+static void hud_glass_frame_begin(void){hud_glass_calls=0;hud_glass_bay_sig=0;hud_glass_frame_active=1;}
 static void hud_glass_frame_end(void){hud_glass_frame_active=0;}
 static int hud_glass_cache_slot(struct HudBox b,int rows,int cols){
  if(!hud_glass_frame_active||hud_glass_calls>=HUD_GLASS_CACHE_COUNT)return -1;
@@ -310,6 +315,7 @@ static void hud_glass_surface_round(struct HudBox b,u16 tint,u16 edge,unsigned f
  unsigned rim_strength=10u+(5u*(unsigned)alert+128u)/256u;
  int slot=hud_glass_cache_slot(b,rows,cols);
  int reuse=slot>=0&&hud_glass_cache[slot].background==hud_glass_background&&
+  hud_glass_cache[slot].bay_sig==hud_glass_bay_sig&&
   hud_glass_cache[slot].box.x==b.x&&hud_glass_cache[slot].box.y==b.y&&
   hud_glass_cache[slot].box.w==b.w&&hud_glass_cache[slot].box.h==b.h&&
   hud_glass_cache[slot].tint==tint&&hud_glass_cache[slot].frost==frost;
@@ -318,7 +324,8 @@ static void hud_glass_surface_round(struct HudBox b,u16 tint,u16 edge,unsigned f
  }else{
   hud_glass_sample(b,tint,frost,rows,cols);
   if(slot>=0){
-   hud_glass_cache[slot].background=hud_glass_background;hud_glass_cache[slot].box=b;
+   hud_glass_cache[slot].background=hud_glass_background;hud_glass_cache[slot].bay_sig=hud_glass_bay_sig;
+   hud_glass_cache[slot].box=b;
    hud_glass_cache[slot].tint=tint;hud_glass_cache[slot].frost=frost;
    for(int j=0;j<rows;j++)for(int i=0;i<cols;i++)hud_glass_cache[slot].grid[j][i]=hud_glass_grid[j][i];
   }
@@ -392,6 +399,191 @@ static void hud_glass_role_accent(struct HudBox b,int role,u16 accent){
  u16 base=appearance_role(AP_BORDER,theme_resolved?rgb(125,152,184):rgb(128,151,174));
  u16 edge=hud_mix16(base,accent,8u);
  hud_glass_surface(b,tint,edge,theme_resolved?12u:11u,0);
+}
+static void hud_glass_bay(int x,int w,u16 tint,u16 edge,unsigned frost,int left_side,int fade_q8,int night,int spread){
+ if(w<=0||fade_q8<=0)return;
+ if(x<0){w+=x;x=0;}
+ if(x+w>W)w=W-x;
+ if(w<=0)return;
+ /* The receipt extends the same sample across both columns. Keep
+  * the bevel at the dashboard split and blur the map only once. */
+ int seam=left_side?x+w-1:x,in_dir=left_side?-1:1;
+ if(spread){x=0;w=W;}
+ overlay_mark_rows(0,H);
+ struct HudBox b={x,0,w,H,256};
+ int cols=(w-1)/HUD_GLASS_STEP+2,rows=(H-1)/HUD_GLASS_STEP+2;
+ int reuse=hud_glass_frame_active&&hud_glass_bay_cache.background==hud_glass_background&&
+  hud_glass_bay_cache.x==x&&hud_glass_bay_cache.w==w&&
+  hud_glass_bay_cache.tint==tint&&hud_glass_bay_cache.frost==frost;
+ if(reuse){
+  for(int j=0;j<rows;j++)for(int i=0;i<cols;i++)hud_glass_grid[j][i]=hud_glass_bay_cache.grid[j][i];
+ }else{
+  hud_glass_sample(b,tint,frost,rows,cols);
+  if(hud_glass_frame_active){
+   hud_glass_bay_cache.background=hud_glass_background;hud_glass_bay_cache.x=x;hud_glass_bay_cache.w=w;
+   hud_glass_bay_cache.tint=tint;hud_glass_bay_cache.frost=frost;
+   for(int j=0;j<rows;j++)for(int i=0;i<cols;i++)hud_glass_bay_cache.grid[j][i]=hud_glass_grid[j][i];
+  }
+ }
+ /* Stamp the bay signature so elevated pills drawn on top still hit their
+  * own backdrop cache whenever neither the map nor bay changed. */
+ hud_glass_bay_sig=((u32)x<<20)^((u32)w<<10)^((u32)tint<<4)^frost^0x5a3cu^((u32)seam<<12)^((u32)fade_q8<<22)^((u32)spread*2654435761u);
+ struct HudGlassColour*row_a=hud_glass_row_a,*row_b=hud_glass_row_b;
+ int oldj=-1;
+ unsigned q_bay=(16u*(unsigned)fade_q8+128u)>>8;
+ for(int sy=0;sy<H;sy++){
+  if(sy<clip_y||sy>=clip_bottom)continue;
+  int j=sy/HUD_GLASS_STEP;
+  if(j!=oldj){
+   if(oldj>=0&&j==oldj+1){struct HudGlassColour*swap=row_a;row_a=row_b;row_b=swap;hud_glass_scan(row_b,j+1,w);}
+   else{hud_glass_scan(row_a,j,w);hud_glass_scan(row_b,j+1,w);}
+   oldj=j;
+  }
+  const u32*bias_row=hud_glass_bias_row(sy);
+  unsigned fy=(sy&(HUD_GLASS_STEP-1))*(16u/HUD_GLASS_STEP);
+  int first=clip_x>x?clip_x-x:0,last=clip_right<x+w?clip_right-x:w;
+  if(first>=last)continue;
+  u16*dest=&fb[sy*W+x+first];
+  if(spread&&spread<256){
+   unsigned alpha=((unsigned)spread*16u+128u)>>8;
+   for(int i=first;i<last;i++,dest++){
+    struct HudGlassColour glass=hud_glass_mix(row_a[i],row_b[i],fy);
+    if(left_side?i>seam:i<seam)glass=hud_glass_mix(hud_glass_expand(*dest),glass,alpha);
+    *dest=hud_glass_quantize_row(glass,bias_row,i);
+   }
+  }else if(q_bay==16u){
+   for(int i=first;i<last;i++,dest++)*dest=hud_glass_quantize_row(hud_glass_mix(row_a[i],row_b[i],fy),bias_row,x+i);
+  }else if(q_bay){
+   for(int i=first;i<last;i++,dest++)*dest=hud_glass_quantize_row(hud_glass_mix(hud_glass_expand(*dest),hud_glass_mix(row_a[i],row_b[i],fy),q_bay),bias_row,x+i);
+  }
+ }
+ /* Cut-glass architectural seam: crisp luminous edge, soft 4px inner bevel
+  * sheen inside the bay, and a 5px soft shadow inside the 6px map gap. */
+ static const u8 in_a[4]={6,4,2,1},in_a_day[4]={6,3,2,1},out_a[5]={10,7,4,2,1};
+ u16 sheen=night?edge:0xffffu,shadow=night?0u:hud_mix16(edge,0u,7u);
+ unsigned seam_a=(13u*(unsigned)fade_q8+128u)>>8;
+ for(int sy=clip_y;sy<clip_bottom;sy++){
+  u16*row=&fb[sy*W];
+  if(seam>=clip_x&&seam<clip_right&&seam_a)row[seam]=hud_mix16(row[seam],edge,seam_a);
+  for(int d=0;d<4;d++){
+   int sx=seam+in_dir*(d+1);
+   if(sx<x||sx>=x+w||sx<clip_x||sx>=clip_right)continue;
+   unsigned a=((unsigned)(night?in_a[d]:in_a_day[d])*(unsigned)fade_q8+128u)>>8;
+   if(a)row[sx]=hud_mix16(row[sx],sheen,a);
+  }
+  for(int d=0;d<5;d++){
+   int sx=seam-in_dir*(d+1);
+   if(sx<clip_x||sx>=clip_right)continue;
+   unsigned a=((unsigned)out_a[d]*(unsigned)fade_q8+128u)>>8;
+   if(a)row[sx]=hud_mix16(row[sx],shadow,a);
+  }
+ }
+}
+/* Soft overhead 3D drop shadow following the pill's exact rounded bottom
+ * contour (zero straight side bars, theme-native shadow tone in Day mode),
+ * plus an interior top-edge specular catchlight and subtle inner bottom lip. */
+static void hud_glass_pill_shadow(struct HudBox b,u16 rim,int r,int night){
+ if(b.a<=0||b.w<16||b.h<12)return;
+ if(r*2>b.w)r=b.w/2;
+ if(r*2>b.h)r=b.h/2;
+ overlay_mark_rows(b.y,b.y+b.h+4);
+ u16 sh=night?0u:hud_mix16(rim,0u,8u);
+ static const u8 bot_n[3]={13,8,3},bot_d[3]={5,3,1};
+ const u8*bot=night?bot_n:bot_d;
+ int x_mid0=b.x+r,x_mid1=b.x+b.w-r;
+ for(int k=0;k<3;k++){
+  int sy=b.y+b.h+k;
+  if(sy<clip_y||sy>=clip_bottom)continue;
+  unsigned a=((unsigned)bot[k]*(unsigned)b.a+128u)>>8;
+  if(!a)continue;
+  int x0=x_mid0<clip_x?clip_x:x_mid0,x1=x_mid1>clip_right?clip_right:x_mid1;
+  u16*row=&fb[sy*W];
+  for(int sx=x0;sx<x1;sx++)row[sx]=hud_mix16(row[sx],sh,a);
+ }
+ /* Bottom-left and bottom-right rounded corner contours: shadow hugs the
+  * lower arc and tapers smoothly to zero at the horizontal side tangent. */
+ int cy_p=b.y+b.h-1-r,cy_s=cy_p+1;
+ int r_in=(r-1)*(r-1),t0=r*r+r,t1=(r+1)*(r+1)+r,t2=(r+2)*(r+2)+r;
+ int sy0=cy_p+1,sy1=b.y+b.h+3;
+ if(sy0<clip_y)sy0=clip_y;if(sy1>clip_bottom)sy1=clip_bottom;
+ for(int sy=sy0;sy<sy1;sy++){
+  int dy_p=sy-cy_p,dy_s=sy-cy_s;if(dy_s<0)dy_s=0;
+  int ramp=dy_p>=r?r:dy_p;
+  u16*row=&fb[sy*W];
+  for(int side=0;side<2;side++){
+   int cx=side?b.x+b.w-1-r:b.x+r;
+   int sx0=side?x_mid1:b.x-1,sx1=side?b.x+b.w+1:x_mid0;
+   if(sx0<clip_x)sx0=clip_x;if(sx1>clip_right)sx1=clip_right;
+   for(int sx=sx0;sx<sx1;sx++){
+    int dx=sx<cx?cx-sx:sx-cx;
+    if(dx*dx+dy_p*dy_p<r_in)continue;
+    int d2=dx*dx+dy_s*dy_s;
+    unsigned base_a=d2<=t0?bot[0]:d2<=t1?bot[1]:d2<=t2?bot[2]:0u;
+    if(!base_a)continue;
+    unsigned a=((base_a*(unsigned)ramp+(unsigned)(r/2))/(unsigned)r);
+    a=(a*(unsigned)b.a+128u)>>8;
+    if(a)row[sx]=hud_mix16(row[sx],sh,a);
+   }
+  }
+ }
+}
+static void hud_glass_top_bevel(struct HudBox b,u16 edge,int r,int night){
+ if(b.a<=0||b.w<8||b.h<12)return;
+ if(r*2>b.w)r=b.w/2;
+ if(r*2>b.h)r=b.h/2;
+ u16 hi=night?hud_mix16(edge,0xffffu,6u):0xffffu;
+ u16 lo=night?0u:hud_mix16(edge,0u,6u);
+ unsigned a0=night?((4u*(unsigned)b.a+128u)>>8):0u;
+ unsigned a1=((unsigned)(night?3:10)*(unsigned)b.a+128u)>>8;
+ unsigned a2=((unsigned)(night?1:4)*(unsigned)b.a+128u)>>8;
+ unsigned ab=((unsigned)(night?3:2)*(unsigned)b.a+128u)>>8;
+ /* Follow the pill's actual top rounded contour across corners with a smooth
+  * cosine-squared falloff so the catchlight blends seamlessly into the side rims. */
+ int bx0=b.x+r,bx1=b.x+b.w-r;
+ int mid0=bx0<clip_x?clip_x:bx0,mid1=bx1>clip_right?clip_right:bx1;
+ unsigned top_a[3]={a0,a1,a2};
+ for(int k=0;k<3;k++){
+  int sy=b.y+k;
+  if(!top_a[k]||sy<clip_y||sy>=clip_bottom||mid0>=mid1)continue;
+  u16*row=&fb[sy*W];
+  for(int sx=mid0;sx<mid1;sx++)row[sx]=hud_mix16(row[sx],hi,top_a[k]);
+ }
+ if(r>=2&&(a0||a1||a2)){
+  unsigned den=(unsigned)((r-1)*(r-1));
+  for(int yy=0;yy<r;yy++){
+   int sy=b.y+yy;if(sy<clip_y||sy>=clip_bottom)continue;
+   int t=r-1-yy;
+   unsigned curve=(unsigned)(t*t);
+   if(!curve)continue;
+   u16*row=&fb[sy*W];
+   for(int side=0;side<2;side++){
+    int cx0=side?bx1:b.x,cx1=side?b.x+b.w:bx0;
+    if(cx0<clip_x)cx0=clip_x;if(cx1>clip_right)cx1=clip_right;
+    for(int sx=cx0;sx<cx1;sx++){
+     int dx=side?(b.x+b.w-1-sx):(sx-b.x);
+     unsigned outer=hud_corner(dx,yy,r);if(!outer)continue;
+     unsigned inner=dx&&yy?hud_corner(dx-1,yy-1,r-1):0u;
+     unsigned inner2=dx>=2&&yy>=2?hud_corner(dx-2,yy-2,r-2):0u;
+     unsigned inner3=dx>=3&&yy>=3?hud_corner(dx-3,yy-3,r-3):0u;
+     unsigned w_sum=(outer-inner)*a0+(inner-inner2)*a1+(inner2-inner3)*a2;
+     if(!w_sum)continue;
+     unsigned qa=(w_sum*curve+den*8u)/(den*16u);
+     if(qa)row[sx]=hud_mix16(row[sx],hi,qa);
+    }
+   }
+  }
+ }
+ /* Soft bottom inner shadow lip with generous corner feathering. */
+ int by=b.y+b.h-2;
+ if(ab&&by>=clip_y&&by<clip_bottom&&mid0<mid1){
+  u16*row=&fb[by*W];
+  int feather=12;
+  for(int sx=mid0;sx<mid1;sx++){
+   int d=sx-bx0,dr=bx1-1-sx;if(dr<d)d=dr;
+   unsigned qa=d<feather?(ab*(unsigned)(d+1)+(unsigned)(feather/2))/(unsigned)feather:ab;
+   if(qa)row[sx]=hud_mix16(row[sx],lo,qa);
+  }
+ }
 }
 static void hud_glass(struct HudBox b,int alert){hud_glass_role(b,alert,AP_HUD);}
 static void hud_menu_glass(struct HudBox b,int alert){hud_glass_role(b,alert,AP_MENU);}

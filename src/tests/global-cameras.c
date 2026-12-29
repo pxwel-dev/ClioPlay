@@ -135,7 +135,7 @@ int main(int argc,char**argv){
  puts("Cameras: speed-scaled horizon, curved corridor, marker policy gate, high-speed avg entry, divergence auto-clear, along-route distance, overspeed parity, two-tier/overspeed audio and GPS-loss cancel passed.");
  if(argc==2){
   load_map();gps.mph10=500;gps.lat=4041570;gps.lon=-370380;tick();
-  track_lat=gps.lat;track_lon=gps.lon;pref.autozoom=0;manual_zoom=6;
+  track_lat=gps.lat;track_lon=gps.lon;pref.autozoom=0;gps.mph10=350;auto_zoom_level=6;
   gps.hour=12;gps.min=35;car.tempok=1;car.temp=18;set_band("FM");
   copystr(af.station,sizeof(af.station),"Radio");screen=SCR_MAP;pref.theme=THEME_DAY;
   draw();FILE*out=fopen(argv[1],"wb");assert(out);fwrite(fb,1,sizeof(fb),out);fclose(out);

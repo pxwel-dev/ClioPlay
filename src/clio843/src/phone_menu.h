@@ -1,6 +1,7 @@
 /* Keep navigation and phone favourites distinct. A detail sheet captures
  * the displayed number so an asynchronous refresh cannot retarget OK. */
 enum {PHONE_CALLS,PHONE_VOICE,PHONE_GAIN,PHONE_ECHO,PHONE_NOISE,PHONE_MESSAGES,PHONE_SYNC,PHONE_REFRESH,PHONE_RECENTS,PHONE_CONTACTS,PHONE_FAVOURITES,PHONE_OPTIONS};
+static int recent_menu_visible(void){return sheet_page==P_CALL_LOG;}
 static const char*phone_menu_title(int p){
  return p==P_DIRECTORY?"Contacts":p==P_CALL_LOG?"Recent calls":p==P_SPEED_DIAL?"Favourites":"Phone";
 }
@@ -101,11 +102,11 @@ static void phone_menu_key(int code,int delta,u32 now){
   if(i==PHONE_SYNC){phone_toggle_sync(now);return;}
   if(i==PHONE_FAVOURITES){menu_push(P_SPEED_DIAL,0,now);return;}
   if(!directory_enabled()){notice_fail(ui_tr("Auto-sync contacts"));return;}
-  if(i==PHONE_REFRESH||i==PHONE_RECENTS){
+  if(i==PHONE_REFRESH||(i==PHONE_RECENTS&&recent_due(now)&&directory_status.state!=PB_BUSY)){
    if(directory_status.state==PB_BUSY){notice_fail(ui_tr("Syncing"));return;}
    if(!directory_request(i==PHONE_RECENTS,now)){notice_fail(ui_tr("Sync failed"));return;}
    if(i==PHONE_REFRESH)return;
-   recent_index=recent_count=0;recent_id=0;
+   recent_refresh=0;
   }
   menu_push(i==PHONE_RECENTS?P_CALL_LOG:P_DIRECTORY,0,now);return;
  }

@@ -68,7 +68,3 @@ static void hud_playback_strip(int x,int y,int width_q8,u16 ink){
   if(a)blend_pixel(x+i,y+j,ink,(a*15+8)>>4);
  }
 }
-static void hud_draw_playback(int x,int y,int width,u32 now){
- hud_playback_strip(x,y,width*256,C_BORDER);
- hud_playback_strip(x,y,(int)(hud_playback_fraction(now)*(u32)width>>8),C_CYAN);
-}

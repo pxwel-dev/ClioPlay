@@ -73,6 +73,19 @@ int main(void){
  pref.nav_auto_traffic = 1;
  pref.nav_auto_usual = 0;
  pref.bright = 75;
+ pref.map_right = 1;
+ pref.wide_map = 1;
+ pref.dash_arrival = 0;
+ pref.dash_media_status = 1;
+ pref.glass = 3;
+ pref.dash_motion = 1;
+ pref.dash_widgets_off = (1 << DASH_CARD_NEARBY);
+ pref.signs_off = 1;
+ pref.passive_off = 0;
+ pref.brief_signs = 1;
+ pref.advance = 2;
+ pref.calls = 1;
+ pref.reverse_knob = 1;
 
  /* Set map coverage & region ISO. */
  mapok = 1;
@@ -190,7 +203,7 @@ int main(void){
  assert(memcmp(reassembled + 17, exp_prefs, 12) == 0);
 
  int pos = 29, payload_end = rlen - 2;
- int seen_faves = 0, seen_trip = 0, seen_recents = 0, seen_insights = 0, seen_calendar=0, seen_nav_v5=0, seen_cold=0;
+ int seen_faves = 0, seen_trip = 0, seen_recents = 0, seen_insights = 0, seen_calendar=0, seen_nav_v5=0, seen_cold=0, seen_v6=0;
  while(pos + 3 <= payload_end){
   u8 tag = reassembled[pos];
   u16 blen = rd_u16(reassembled + pos + 1);
@@ -244,11 +257,18 @@ int main(void){
     if(cc >= 3 && rq == 290) any_cold = 1;
    }
    assert(any_cold);
+  }else if(tag == 0x11){
+   seen_v6 = 1;
+   assert(blen == 6 && body[0] == 1);
+   assert(body[1] == (u8)(1 | 2 | 8 | (3 << 4) | (1 << 6)));
+   assert(body[2] == (u8)(1 << DASH_CARD_NEARBY));
+   assert(body[3] == (u8)(1 | 4 | (2 << 3) | 32 | 64));
+   assert(body[4] == 0 && body[5] == 0);
   }
   pos += 3 + blen;
  }
  assert(pos == payload_end);
- assert(seen_faves && seen_trip && seen_recents && seen_insights && seen_calendar && seen_nav_v5 && seen_cold);
+ assert(seen_faves && seen_trip && seen_recents && seen_insights && seen_calendar && seen_nav_v5 && seen_cold && seen_v6);
  pref.date_offset_days=0;
 
  /* Optional visual + CoreImage PPM dump of floating pill! */
@@ -259,7 +279,7 @@ int main(void){
   assert(phone_qr_command('S', 0) == 1);
   qr_pill_started_ms = hud_now_ms() - 500u;
   memset(fb, 0x10, sizeof(fb));
-  qr_pill_draw(hud_now_ms());
+  dash_sync_draw(dash_qr_box(256),hud_now_ms());
   snprintf(path, sizeof(path), "%s/qr_pill_frame0.ppm", dump_dir);
   dump_fb_ppm(path);
   printf("PILL_FRAME0=%s\n", qr_pill_frame_text);
@@ -298,24 +318,19 @@ int main(void){
  assert(qr_pill_idx == 1);
  qr_pill_service(f1 + 2250u);
  assert(qr_pill_idx == (2 % qr_pill_total));
- /* Verify floating QR pill never overlaps HC_TURN, HC_TURN_NEXT (even 43 px roundabout), or HC_SPEED! */
- for(int swap = 0; swap <= 1; swap++){
-  pref.bottom_swap = swap;
-  struct HudBox qb = qr_pill_box(256);
-  int turn_x = swap ? HUD_BOTTOM_MARGIN : HUD_TURN_X;
-  int speed_x = swap ? HUD_TURN_X : HUD_BOTTOM_MARGIN;
-  /* Vertically clear above HUD_BOTTOM_Y (220) -> zero overlap with HC_TURN and HC_SPEED. */
-  assert(qb.y + qb.h <= HUD_BOTTOM_Y - 4);
-  /* Horizontally clear of HC_TURN and HC_TURN_NEXT stacked above it! */
-  assert(qb.x + qb.w <= turn_x || qb.x >= turn_x + HUD_SIDE_W);
-  /* Also clear of HC_SPEED vertically. */
-  assert(qb.y + qb.h < HUD_BOTTOM_Y && speed_x >= 0);
+ /* Sync occupies the widget column on either side, clear of driving cues. */
+ for(int side=0;side<=1;side++){
+  pref.map_right=side;
+  struct HudBox qb=dash_qr_box(256);
+  assert(qb.y==DASH_BODY_Y&&qb.h==DASH_BODY_H&&qb.w==DASH_BALANCED-2*DASH_MARGIN);
+  assert(qb.x==dash_clock_box().x&&qb.w==dash_clock_box().w);
+  assert(qb.x>=0&&qb.x+qb.w<=W&&qb.y+qb.h<=H);
  }
- pref.bottom_swap = 0;
+ pref.map_right=0;
  key_handle(K_BACK);
  assert(qr_pill_active == 0);
 
- /* A phone request preserves MAP and gives open drawers and Settings time to close. */
+ /* Sync takes ownership of the dashboard immediately, including over a closing drawer. */
  hud_capture_clock=1;hud_capture_ms=80000;
  gps.fix=1;
  rp_begin_session(RP_MODE_IDLE,hud_capture_ms);enter_freecam();
@@ -326,7 +341,7 @@ int main(void){
  phone_destination_apply();
  assert(qr_pill_presenting()&&qr_pill_idx==0&&rp_active&&freecam);
  assert(!rp_drawer_open&&cam_lat==sync_lat&&cam_lon==sync_lon);
- assert(qr_pill_started_ms==hud_capture_ms+320u&&qr_pill_animating(hud_capture_ms+320u));
+ assert(qr_pill_started_ms==hud_capture_ms&&qr_pill_animating(hud_capture_ms));
  key_handle(K_BACK);
  assert(!qr_pill_active&&rp_active&&freecam);
 
@@ -336,19 +351,22 @@ int main(void){
  hud_capture_ms+=500u;
  phone_dest.valid=1;phone_dest.action='Q';phone_dest.sub='S';
  phone_destination_apply();
- assert(screen==SCR_MAP&&sheet_page==P_CLOSED&&rp_active&&freecam);
- assert(menu_pose(hud_capture_ms+160u).a>0&&menu_pose(qr_pill_started_ms).a==0);
+ assert(screen==SCR_MAP&&sheet_page==P_CLOSED&&!rp_active&&!freecam&&qr_pill_presenting());
+ assert(qr_pill_started_ms==hud_capture_ms&&qr_pill_animating(hud_capture_ms));
+ assert(!qr_pill_animating(hud_capture_ms+qr_transition_ms()));
  key_handle(K_BACK);
  rp_close();recenter_map();menu_settle(hud_capture_ms+500u);
 
- /* A required resume decision returns when sync is dismissed. */
- hud_capture_ms+=750u;modal=MOD_RESUME_TRIP;
+ /* An active intelligence notice returns cleanly when sync is dismissed. */
+ hud_capture_ms+=750u;modal=MOD_INTELLIGENCE_NOTICE;
  popup_prepare(hud_capture_ms);hud_capture_ms+=500u;
- assert(phone_qr_start(hud_capture_ms)&&modal==MOD_RESUME_TRIP);
- assert(!popup_requested_key()&&popup_pose(qr_pill_started_ms).a==0);
+ assert(phone_qr_start(hud_capture_ms)&&modal==MOD_INTELLIGENCE_NOTICE);
+ assert(!popup_requested_key()&&qr_pill_started_ms==hud_capture_ms);
+ memset(fb,0x31,sizeof(display_fb));popup_paint(hud_capture_ms+50u);
+ for(int i=0;i<FB_PIX;i++)assert(fb[i]==0x3131);
  assert(qr_pill_presenting()&&qr_pill_animating(qr_pill_started_ms));
- key_handle(K_ENTER);assert(modal==MOD_RESUME_TRIP&&qr_pill_active);
- key_handle(K_BACK);assert(!qr_pill_active&&popup_requested_key()==MOD_RESUME_TRIP);
+ key_handle(K_ENTER);assert(modal==MOD_INTELLIGENCE_NOTICE&&qr_pill_active);
+ key_handle(K_BACK);assert(!qr_pill_active&&popup_requested_key()==MOD_INTELLIGENCE_NOTICE);
  modal=MOD_NONE;popup_reset();hud_capture_clock=0;
 
  /* 6. Verify privacy guard: learn_history=0 omits Section 0x04. */
@@ -401,8 +419,8 @@ int main(void){
  /* 8. Verify P_PHONE_ACTIONS connected shows expanded QR card. */
  copystr(phone_addr, sizeof(phone_addr), btdev[0].addr);
  menu_push(P_PHONE_ACTIONS, 0, now + 600u);
- struct HudBox ab = menu_box(P_PHONE_ACTIONS);
- assert(ab.w == 384 && ab.h == 166);
+ assert(dash_page(P_PHONE_ACTIONS));struct HudBox ab = dash_qr_box(256);
+ assert(ab.w==dash_clock_box().w && ab.h==DASH_BODY_H);
  assert(menu_count(P_PHONE_ACTIONS)==2);
  assert((reassembled[3]&240u)==(MAP_ANTIALIAS?208u:240u));
  if(dump_dir && dump_dir[0]){
@@ -414,16 +432,15 @@ int main(void){
   dump_fb_ppm(path);
  }
 
- /* An expanded GPS clock folds before a QR opens on the same side. */
- hud_capture_clock=1;hud_capture_ms=now+2000u;
- menu_close(hud_capture_ms);hud_capture_ms+=750u;
- pref.gps_hud=1;pref.top_swap=1;
- hud_prepare(active_zoom(),hud_capture_ms,1);hud_settle_for_capture(hud_capture_ms);
- assert(gps_hud_mode()==GPS_HUD_FULL);
- assert(phone_qr_start(hud_capture_ms)&&gps_hud_mode()==GPS_HUD_MIN);
- assert(qr_pill_started_ms==hud_capture_ms+320u);
- key_handle(K_BACK);assert(gps_hud_mode()==GPS_HUD_FULL);
-
+ /* Sync occupies the widget column and never covers the time. */
+ hud_capture_clock=1;hud_capture_ms=now+2000u;menu_close(hud_capture_ms);
+ for(int side=0;side<2;side++){
+  pref.map_right=side;hud_capture_ms+=750u;
+  assert(phone_qr_start(hud_capture_ms));
+  struct HudBox clock=dash_clock_box(),qr=dash_qr_box(256);
+  assert(qr.x==clock.x&&qr.w==clock.w&&qr.y==clock.y+clock.h+DASH_GAP);
+  key_handle(K_BACK);assert(!qr_pill_active);
+ }
  printf("qr-sync: ALL PASS (sync=%dB, frames=%d, connect_ver=V%d)\n",
         qr_sync_len, qr_pill_total, qr_connect_mat.version);
  return 0;

@@ -2,15 +2,33 @@
 /* Measurement and painting use the same localised labels and values. */
 static const char*menu_group_label(int i){
  if(settings_has_bt()&&i<2)return ui_tr(i?"Phone":"Bluetooth");
- return ui_tr(settings_groups[i-settings_first_group()].title);
+ return ui_tr(settings_groups[settings_group(settings_root[i-settings_first_group()])].title);
 }
 static const char*menu_setting_text(int i,const char**name,char buf[96]){
  *name="";
+ if(i==LAYOUT_MEDIA){*name=ui_tr("Now Playing");return ui_tr(pref.dash_media_status?"Status":"Widget");}
+ if(i==LAYOUT_MOTION){*name=ui_tr("Motion");return ui_tr(pref.dash_motion==1?"Quick":pref.dash_motion==2?"Reduced":"Smooth");}
+ if(i==LAYOUT_ARRIVAL){*name=ui_tr("Journey");return ui_tr(pref.dash_arrival?"Arrival time":"Time left");}
+ if(i==LAYOUT_WIDGETS){*name=ui_tr("Widgets");return "";}
+ if(i>=WIDGET_GPS&&i<=WIDGET_PHONE){
+  static const char*const wnames[]={"GPS","Weather","Quick Go","Drive Intel","Trip computer","Nearby","Phone"};
+  int card=widget_setting_card(i);
+  *name=ui_tr(wnames[i-WIDGET_GPS]);
+  return ui_tr(card>=0&&!(pref.dash_widgets_off&(1<<card))?"On":"Off");
+ }
+ if(i==LAYOUT_RESET){*name=ui_tr("Reset dashboard");return "";}
+ if(i==LAYOUT_SIDE){*name=ui_tr("Map side");return ui_tr(pref.map_right?"Right":"Left");}
+ if(i==LAYOUT_SIZE){*name=ui_tr("Map width");return ui_tr(pref.wide_map?"Wide":"Balanced");}
  if(i==GLASS_LEVEL){
   *name=ui_tr("Frosted glass");
   return ui_tr(pref.glass==1?"Strong":pref.glass==2?"Off":pref.glass==3?"Subtle":"Standard");
  }
  if(i==LG_OPEN){*name=ui_tr("Road guidance");return "";}
+ if(i==BRIGHT_OPEN){*name=ui_tr("Brightness & contrast");return "";}
+ if(i==AUTO_THEME_OPEN){*name=ui_tr("Auto theme");return "";}
+ if(i==COLOURS_OPEN){*name=ui_tr("Personalisation");return "";}
+ if(i==ROUTE_OPTS_OPEN){*name=ui_tr("Route options");return "";}
+ if(i==NI_OPEN){*name=ui_tr("Intelligent Navigation");return "";}
  if(i>=LG_SIGNS&&i<=LG_ADVANCE){
   const char*names[]={"Motorway signs","Free-driving signs","Sign duration","Advance warning"};
   *name=ui_tr(names[i-LG_SIGNS]);
@@ -18,7 +36,7 @@ static const char*menu_setting_text(int i,const char**name,char buf[96]){
     i==LG_ADVANCE?(pref.advance==1?"Short":pref.advance==2?"Early":"Automatic"):
     (i==LG_SIGNS?pref.signs_off:pref.passive_off)?"Off":"On");
  }
- if(i==MAP_OPEN){*name=ui_tr("Map colours");return ui_tr(mp_styles[appearance.map.mode]);}
+ if(i==MAP_OPEN){*name=ui_tr("Map colours");return ui_tr(appearance.map.mode==MP_CUSTOM?"Custom":"Match theme");}
  if(i>=MAP_STYLE&&i<=MAP_KEEP){*name=ui_tr(mp_fields[i-MAP_STYLE]);return mp_value(i,buf);}
  if(display_calibration_row(i)){*name=display_calibration_label(i);return display_calibration_value(i,buf);}
  if(i>=NI_SET_MODE&&i<=NI_SET_USUAL){*name=ni_setting_name(i);return ni_setting_value(i);}
@@ -71,9 +89,7 @@ static int menu_text_width(int page,int original){
    int need=menu_row_width(label,value,phone_adjustable(page,j));if(need>w)w=need;
   }
  }else if(page==P_PHONE){
-  int need=menu_row_width(ui_tr("Calls"),ui_tr(pref.calls?"On":"Off"),1);
-  if(need>w)w=need;
-  need=width(ui_tr("Pair new phone"),1)+48;if(need>w)w=need;
+  int need=width(ui_tr("Pair new phone"),1)+48;if(need>w)w=need;
   for(int j=0;j<nbtdev;j++){need=width(bt_display_name(j),1)+74;if(need>w)w=need;}
  }else if(page==P_HOME||page==P_SOURCE||page==P_PLACE||page==P_PHONE_ACTIONS){
   const char*options[6]={0};int count=menu_options(page,options);

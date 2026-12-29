@@ -1,9 +1,8 @@
-/* Shutdown-Initiated & On-Demand Trip Summary Screen with Instant Frame-0 QR
- * Sync (ClioPlay v4.0).
+/* Trip receipts, optical sync and shutdown / standby timing.
  *
  * Hardware safety (Carminat TomTom Model 29, verified via Ghidra decompilation):
  * - PAC03700 item 1 (UserPerceivedState: 1 -> 0) indicates radio On/Off standby
- *   while 12 V / screen stay alive -> soft 20 s auto-dismiss summary.
+ *   while 12 V / screen stay alive -> soft 30 s auto-dismiss summary.
  * - /proc/barcelona/onoff bit 0 is the separate kernel switch-off latch whose
  *   hardware input stays asserted and re-latches on ~200 ms kernel polls even
  *   after writing "0". Therefore we NEVER treat re-assertion as a second press,
@@ -288,15 +287,11 @@ static int ts_open(int mode,u32 now){
   if(ts_live_meaningful())ts_finalize_receipt(now,ts_last.completed);
   if(!ts_last.valid)return 0;
  }
- int arrived_dest=(modal==MOD_ARRIVED_DEST);
  ts_active=1;ts_mode=mode;ts_focus=0;ts_exit_now=0;
  ts_saw_user_off=(vehicle_can.user_valid&&vehicle_can.user_state!=1)?1:0;
  if(rp_active)rp_exit_to_driving(now);
  else{rp_close();leave_freecam();}
- if(mode!=TS_REVIEW){
-  trip_discard_draft();
-  if(arrived_dest)clear_trip();
- }
+ if(mode!=TS_REVIEW)trip_discard_draft();
 
  if(sheet_page)menu_close(now);
  coordinates_active=0;
@@ -323,7 +318,33 @@ static int ts_begin_shutdown(u32 now){
  return 1;
 }
 
+/* The starter can briefly drop both UserPerceivedState and the kernel
+ * power line. Confirm an edge before saving a receipt or closing a menu.
+ * A real shutdown supersedes standby. Keep shutdown without a summary
+ * on its existing immediate path. */
+enum {TS_POWER_SETTLE_MS=1200};
+static struct {int mode,saw_off,clearing;u32 since,clear;} ts_edge;
+static int ts_power_sample(u32 now,int request,int standby){
+ int off=vehicle_can.user_valid&&vehicle_can.user_state!=1;
+ if(request&&ts_edge.mode!=TS_SHUTDOWN){
+  ts_edge.mode=TS_SHUTDOWN;ts_edge.since=now;ts_edge.saw_off=off;
+ }else if(!ts_edge.mode&&standby&&off){
+  ts_edge.mode=TS_STANDBY;ts_edge.since=now;ts_edge.saw_off=1;
+ }
+ if(!ts_edge.mode)return TS_NONE;
+ ts_edge.saw_off|=off;
+ if(request)ts_edge.clearing=0;
+ else if(!ts_edge.clearing){ts_edge.clearing=1;ts_edge.clear=now;}
+ int mode=ts_edge.mode;
+ if((ts_edge.saw_off&&vehicle_can.user_valid&&!off)||
+    (mode==TS_SHUTDOWN&&ts_edge.clearing&&now-ts_edge.clear>=TS_CANCEL_CLEAR_MS)){
+  mode=TS_NONE;
+ }else if(now-ts_edge.since<TS_POWER_SETTLE_MS||(mode==TS_SHUTDOWN&&!request))return TS_NONE;
+ memzero(&ts_edge,sizeof(ts_edge));
+ return mode;
+}
 static void ts_reset_for_wake(void){
+ memzero(&ts_edge,sizeof(ts_edge));
  ts_close();
  memzero(&ts_live,sizeof(ts_live));
  ts_standby_shown=0;
@@ -437,126 +458,15 @@ static void ts_format_duration(char*out,unsigned cap,u32 sec){
  }
 }
 
+static u32 ts_transition_ms(void){
+ return pref.dash_motion==2?0u:pref.dash_motion?150u:300u;
+}
 static int ts_animation_active(u32 now){
- return ts_active&&now-ts_opened_ms<320u;
+ return ts_active&&now-ts_opened_ms<ts_transition_ms();
 }
 
 static const char* ts_shutdown_action_label(void){
  return ui_tr(pref.fast_wake?"Suspend":"Shut down");
-}
-
-static void ts_draw(u32 now){
- if(!ts_active)return;
- const struct TripReceipt*r=ts_current_receipt();
- if(!r)return;
- int progress=hud_ease(now-ts_opened_ms,320u);
- if(!progress)return;
- int alpha=(progress+8)/16;
- struct HudBox b={14,hud_lerp(27,18,progress),452,236,progress};
- hud_menu_glass(b,0);
- int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,oa=hud_ink_alpha;
- clip_x=b.x+2;clip_y=b.y+2;clip_right=b.x+b.w-2;clip_bottom=b.y+b.h-2;
- hud_ink_alpha=alpha;
-
- int left_x=b.x+14,left_w=254;
- int sep_x=left_x+left_w+10;
- int right_x=sep_x+8,right_w=b.x+b.w-right_x-10;
-
- /* Subtle vertical divider between stats and QR column. */
- round_rect(sep_x,b.y+14,1,b.h-28,0,C_BORDER,(8*alpha+8)/16);
-
- /* Header + destination subtitle. */
- box_text(left_x,b.y+10,left_w,22,2,ui_tr("Trip summary"),C_WHITE);
- const char*sub=r->dest_name[0]?place_display_name(r->dest_name):ui_tr("Drive summary");
- box_text(left_x,b.y+34,left_w,15,0,sub,C_CYAN);
-
- /* 2x2 grid of frosted stat tiles. */
- char v_dist[32]="",v_dur[32]="",v_avg[32]="",v_max[32]="";
- append_miles(v_dist,sizeof(v_dist),r->dist_m);
- ts_format_duration(v_dur,sizeof(v_dur),r->dur_s);
- ts_format_speed(v_avg,sizeof(v_avg),r->avg_mph10);
- ts_format_speed(v_max,sizeof(v_max),r->max_mph10);
- const char*lbls[4]={"Distance","Duration","Avg speed","Top speed"};
- const char*vals[4]={v_dist,v_dur,v_avg,v_max};
- int tw=(left_w-8)/2,th=50;
- for(int i=0;i<4;i++){
-  int col=i&1,row=i>>1;
-  int tx=left_x+col*(tw+8),ty=b.y+56+row*(th+8);
-  menu_tile(tx,ty,tw,th,0,alpha);
-  hud_ink_alpha=alpha;
-  box_text(tx+6,ty+6,tw-12,13,0,ui_tr(lbls[i]),C_MUTED);
-  box_text(tx+6,ty+22,tw-12,22,3,vals[i],C_WHITE);
- }
-
- /* Bottom action button (single sleek full-width button — no +30s needed). */
- int by=b.y+178,bh=30;
- if(ts_mode==TS_SHUTDOWN){
-  char sd_lbl[48]="";
-  copystr(sd_lbl,sizeof(sd_lbl),ts_shutdown_action_label());
-  if(!ts_scan_paused&&qr_pill_active!=2&&time_before_u32(now,ts_deadline_ms)){
-   u32 rem_s=udiv32(ts_deadline_ms-now+999u,1000u);
-   appendstr(sd_lbl,sizeof(sd_lbl)," (");append_int(sd_lbl,sizeof(sd_lbl),(int)rem_s);appendstr(sd_lbl,sizeof(sd_lbl),"s)");
-  }
-  menu_tile(left_x,by,left_w,bh,1,alpha);
-  hud_ink_alpha=alpha;
-  box_text(left_x+4,by,left_w-8,bh,1,sd_lbl,C_ACTIVE_TEXT);
- }else{
-  menu_tile(left_x,by,left_w,bh,1,alpha);
-  hud_ink_alpha=alpha;
-  box_text(left_x+4,by,left_w-8,bh,1,ui_tr("Done"),C_ACTIVE_TEXT);
- }
-
- /* Slim countdown / sync progress bar under button for timed shutdown/standby modes. */
- if(ts_mode==TS_SHUTDOWN||ts_mode==TS_STANDBY){
-  int py=b.y+217;
-  round_rect(left_x,py,left_w,5,2,C_PANEL2,(10*alpha+8)/16);
-  u32 total_ms=ts_mode==TS_SHUTDOWN?TS_SHUTDOWN_MS:TS_STANDBY_MS;
-  int fill_w=0;
-  if(qr_pill_active==2){
-   fill_w=left_w;
-  }else if(ts_scan_paused&&qr_pill_total>0){
-   /* Show live optical frame sync progress cleanly while shutdown timer is paused. */
-   u32 done=(u32)(qr_pill_idx+1);
-   if(done>(u32)qr_pill_total)done=(u32)qr_pill_total;
-   fill_w=(int)udiv32(done*(u32)left_w,(u32)qr_pill_total);
-   if(fill_w<16)fill_w=16;
-  }else{
-   u32 rem_ms=ts_scan_paused?ts_scan_paused_rem:(time_before_u32(now,ts_deadline_ms)?(ts_deadline_ms-now):0u);
-   if(rem_ms>total_ms)rem_ms=total_ms;
-   fill_w=total_ms?(int)udiv32(rem_ms*(u32)left_w,total_ms):0;
-  }
-  if(fill_w>0)round_rect(left_x,py,fill_w,5,2,(qr_pill_active==2||ts_scan_paused)?C_CYAN:C_ACTIVE,(15*alpha+8)/16);
- }
-
- /* Right half: live Frame-0 CS1 QR code or Synced confirmation checkmark. */
- int qcx=right_x+right_w/2,qcy=b.y+106;
- if(qr_pill_active==2){
-  round_rect(qcx-28,qcy-28,56,56,28,C_CYAN,(15*alpha+8)/16);
-  for(int t=0;t<=9;t++)for(int d=-1;d<=1;d++)blend_pixel(qcx-12+t,qcy+t+d,0xffff,(15*alpha+8)/16);
-  for(int t=0;t<=18;t++)for(int d=-1;d<=1;d++)blend_pixel(qcx-3+t,qcy+9-t+d,0xffff,(15*alpha+8)/16);
-  box_text(right_x,qcy+44,right_w,20,1,ui_tr("Synced"),C_CYAN);
- }else{
-  box_text(right_x,b.y+10,right_w,16,0,ui_tr("Sync to phone"),C_WHITE);
-  qr_draw_matrix(&qr_pill_mat,qcx,qcy+6,144,alpha);
-  if(qr_pill_bt_ack&&qr_pill_total>1){
-   int dy=b.y+b.h-18;
-   if(qr_pill_total<=10){
-    int span=qr_pill_total*10-4,sx=qcx-span/2;
-    for(int i=0;i<qr_pill_total;i++){
-     u16 col=(i==qr_pill_idx)?C_CYAN:(i<qr_pill_idx?C_WHITE:C_BORDER);
-     round_rect(sx+i*10,dy-3,6,6,3,col,(15*alpha+8)/16);
-    }
-   }else{
-    char prog[16]="";
-    append_int(prog,sizeof(prog),qr_pill_idx+1);appendstr(prog,sizeof(prog)," / ");append_int(prog,sizeof(prog),qr_pill_total);
-    box_text(right_x,b.y+b.h-24,right_w,14,0,prog,C_CYAN);
-   }
-  }else{
-   box_text(right_x,b.y+b.h-24,right_w,14,0,ui_tr("Scan to sync"),C_MUTED);
-  }
- }
-
- clip_x=ox;clip_y=oy;clip_right=orr;clip_bottom=ob;hud_ink_alpha=oa;
 }
 
 #endif

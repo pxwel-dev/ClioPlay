@@ -1,5 +1,28 @@
 # Changelog
 
+## Version 6.0.0 - Dashboard, Full Map and ClioPlay Link
+
+- Added Drive Intel and Route Intel with traffic probability, ETA+ confidence and a journey breakdown. Nearby places can become an extra stop or a new route.
+- Updated Link with dashboard and guidance settings, three theme previews and the option to make any stop the destination.
+- Redesigned all five startup instruments around the ClioPlay mark. Scenic Aqua now lights a fixed scale along the curved digital cluster.
+- Unified map point selection in the compact Explore action bar, including adding a stop and replacing the destination.
+- Added signed full and differential updates from standard v5.0.2 through v5.3.4.
+
+- Replaced the two driving interfaces with a single themed dashboard. The exposed map follows the car as the widget column opens, closes or changes sides.
+- Added a compact Full Map clock, journey details, animated road names and shared space for lane guidance, signs, camera alerts and turns.
+- Integrated Trips, Settings, call controls, pairing, optical sync and notifications. MENU closes Trips and opens Settings over the original driving view. Closing Settings keeps that view.
+- Moved **Waiting for GPS** to the notification corner. The GPS widget shows reception and available trip readings while waiting for a fix.
+- Kept recent calls in memory for the approved connection. After a call the phone supplies small pages until ClioPlay finds the existing history. Opening the same list again reuses it.
+- Hid the Bluetooth player during a ClioPlay Link transfer until music metadata returns.
+- Active trips now resume after any length of time on both cold start and Fast Wake. A stop you already reached advances to the next leg.
+- Added **Settings → Dashboard → Now Playing** with Widget and Status options. The 52-pixel player scrolls long titles and artists. Bluetooth controls remain available in either mode and Full Map uses Status.
+- Combined volume, source and short updates in one animated glass pill. Idle Trips shares the pill. Incoming calls during route review open the dashboard caller controls.
+- Animated playback indicators, skip feedback, playback bars and phone highlights across all motion settings. Between model updates, playback can repaint only its changing controls.
+- Filtered brief power changes before showing a trip summary. Fast Wake replays the cold-start sweep on built-in themes.
+- Added GPS, Weather, Quick Go, Drive Intel, Trip computer, Nearby and Phone widgets with a compact, fixed-height player. Each widget has one round position marker. Reconnecting a known phone restores the paused session. FM, MW and LW share the same radio display.
+- Changed the controls. Soft keys step through Nearby categories and Phone lists before moving to the next widget. Left and Right change tracks, and OK follows the current action. From Full Map either soft key returns to the same widget.
+- Prepared Trips and overlay frames ahead of playback. Moving route maps update separately and menu steps can interrupt transitions. Existing maps and driving history can be kept through a software-only update.
+
 ## Version 5.3.4 - Dial-face startup lockup, refined cabin themes and balanced pace learning
 
 - Place the ClioPlay icon and wordmark behind the sweeping needle on Factory default, Clio Orange and Laguna Silver startup dials, adding a central pivot cap and subtle needle shadow so the branding sits as part of the instrument face.

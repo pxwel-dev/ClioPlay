@@ -13,27 +13,14 @@ static void write_nav(const char*body){
 }
 
 static void test_collapsed_clock(u32 now){
- int old_freecam=freecam,old_swap=pref.top_swap,old_theme=theme_resolved;
- freecam=1;
- for(int night=0;night<=1;night++)for(int left=0;left<=1;left++){
-  apply_palette(night);pref.top_swap=left;pref.gps_hud=0;
-  hud_clock_prepare(now);
-  struct HudCard standard=hud_tween[HC_CLOCK].target;
-  pref.gps_hud=1;
-  hud_clock_prepare(now);
-  struct HudCard collapsed=hud_tween[HC_CLOCK].target;
-  assert(collapsed.value==GPS_HUD_MIN&&standard.value==GPS_HUD_OFF);
-  assert(collapsed.kind==standard.kind&&streq(collapsed.detail,standard.detail));
-  assert(collapsed.title[5]==':'&&slen(collapsed.title)==8&&!memcmp(collapsed.title,standard.title,5));
-  assert(collapsed.box.y==standard.box.y&&collapsed.box.h==standard.box.h);
-  assert(collapsed.box.w==standard.box.w+HUD_CLOCK_SECONDS_W);
-  assert((left?collapsed.box.x:collapsed.box.x+collapsed.box.w)==
-         (left?standard.box.x:standard.box.x+standard.box.w));
-  hud_settle_for_capture(now+400u);
-  fill(0,0,W,H,C_MAP_BG);hud_draw_card(HC_CLOCK,now+400u);
+ int side=pref.map_right,theme=theme_resolved;
+ for(int night=0;night<2;night++)for(int left=0;left<2;left++){
+  apply_palette(night);pref.map_right=left;hud_clock_prepare(now);
+  struct HudBox b=dash_clock_box();assert(hud_box_eq(b,hud_tween[HC_CLOCK].target.box));
+  dash_clock_view(b,0,now,0);assert(dash_presented_clock.h==DASH_TOP_H);
+  dash_clock_view(b,0,now,256);assert(dash_presented_clock.h==32);
  }
- pref.gps_hud=0;freecam=old_freecam;pref.top_swap=old_swap;apply_palette(old_theme);
- hud_clock_prepare(now);
+ pref.map_right=side;apply_palette(theme);
 }
 
 static void test_weather_and_banners(void){
@@ -114,10 +101,10 @@ static void test_weather_and_banners(void){
  /* Render HC_CLOCK + Integrated HC_STATUS Weather Hazard in Day & Night (verify zero OOB/UBSan). */
  screen=SCR_MAP;modal=MOD_NONE;ts_active=0;rp_active=0;
  apply_palette(0);fill(0,0,W,H,C_MAP_BG);
- hud_prepare(7,t2+1000u,1);hud_draw_card(HC_CLOCK,t2+1000u);hud_draw_card(HC_STATUS,t2+1000u);
+ hud_prepare(7,t2+1000u,1);dash_clock_view(dash_clock_box(),0,t2+1000u,0);hud_draw_guidance(t2+1000u);
  assert((hud_tween[HC_STATUS].target.flags&HUD_WEATHER_ICON)!=0);
  apply_palette(1);fill(0,0,W,H,C_MAP_BG);
- hud_prepare(7,t2+1000u,1);hud_draw_card(HC_CLOCK,t2+1000u);hud_draw_card(HC_STATUS,t2+1000u);
+ hud_prepare(7,t2+1000u,1);dash_clock_view(dash_clock_box(),0,t2+1000u,0);hud_draw_guidance(t2+1000u);
  lw_reset();
 }
 

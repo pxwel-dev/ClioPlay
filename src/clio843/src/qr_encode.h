@@ -279,7 +279,7 @@ static int qr_encode_text(struct QrMatrix* q, const char* s){
  * centered inside [x..x+box_w, y..y+box_h] with >= 3-module white quiet zone. */
 static void qr_draw_matrix(const struct QrMatrix* q, int cx, int cy, int max_px, int opacity){
  if(!q || q->size <= 0 || opacity <= 0) return;
- int quiet = 3;
+ int quiet = 4;
  int total_mods = q->size + quiet * 2;
  int scale = max_px / total_mods;
  if(scale < 2) scale = 2;
@@ -297,16 +297,16 @@ static void qr_draw_matrix(const struct QrMatrix* q, int cx, int cy, int max_px,
    if(alpha >= 16){
     for(int dy = 0; dy < scale; dy++){
      int py = py0 + dy;
-     if(py < 0 || py >= H) continue;
+     if(py < clip_y || py >= clip_bottom) continue;
      for(int dx = 0; dx < scale; dx++){
       int px = px0 + dx;
-      if(px >= 0 && px < W) fb[py * W + px] = 0x0000;
+      if(px >= clip_x && px < clip_right) fb[py * W + px] = 0x0000;
      }
     }
    }else{
     for(int dy = 0; dy < scale; dy++)
      for(int dx = 0; dx < scale; dx++)
-      blend_pixel(px0 + dx, py0 + dy, 0x0000, alpha);
+      blend_pixel(px0 + dx, py0 + dy, 0x0000, 15);
    }
   }
  }

@@ -1,5 +1,7 @@
 # Source status
 
+The v6 dashboard, Trips, widgets and compositor are in `clio843/src/`. The [macOS simulator](../prototype/README.md) uses these same sources with simulated phone and vehicle inputs. See the [vehicle checklist](v5-trial.md) for the checks that require a Carminat.
+
 Paths below are relative to the project source root (`src/` in the publication folder).
 
 Current UI (`clio040.c`), splash (`cliospl.c`), phone-audio receiver

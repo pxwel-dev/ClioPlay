@@ -17,6 +17,10 @@ static struct {
  u32 frame_at[EXPLORE_FRAME_COUNT];
  u32 suggestion[EXPLORE_FRAME_COUNT],parking[EXPLORE_FRAME_COUNT],stop[EXPLORE_FRAME_COUNT],favourite[EXPLORE_FRAME_COUNT];
  struct SavedPlace place[EXPLORE_FRAME_COUNT];
+ struct HudBox clock[EXPLORE_FRAME_COUNT];
+#ifdef HOST_TEST
+ struct HudBox shown_clock[EXPLORE_FRAME_COUNT],road[EXPLORE_FRAME_COUNT];
+#endif
  struct RenderMapScene scene;
  struct ExploreView view;
  u32 attempted_serial,at,hud_at,input_serial,qr;
@@ -72,10 +76,15 @@ static int explore_sync(u32 now,int calculating,const struct RenderMapScene*scen
   }else return 1;
  }
  if(!freecam_transition_active()||explore.attempted_serial==freecam_anim_serial)return 0;
+ /* Trips and the return to driving sample the same camera and HUD clock.
+  * Reduced motion needs no frame queue. */
+ if(pref.dash_motion==2)return 0;
  explore.attempted_serial=freecam_anim_serial;
  if(calculating||!renderer.valid||renderer.theme!=theme_resolved||boot_fade.image)return 0;
  if(start_ms>=FREECAM_ORIENT_ANIM_MS)return 0;
- u32 rem=FREECAM_ORIENT_ANIM_MS-start_ms;
+ u32 duration=pref.dash_motion==1?FREECAM_ORIENT_ANIM_MS/2:FREECAM_ORIENT_ANIM_MS;
+ if(start_ms>=duration)return 0;
+ u32 rem=duration-start_ms;
  unsigned count=(rem+FRAME_UI_MS-1u)/FRAME_UI_MS;
  if(count<1u)count=1u;
  if(count>EXPLORE_FRAME_COUNT)count=EXPLORE_FRAME_COUNT;
@@ -112,10 +121,10 @@ static void explore_build_frame(void){
  renderer.building=1;visual_snap_frozen=1;render_fb=&explore.frames[i];
  draw_map_at_zoom(explore.scene.zoom);
  visual_snap_frozen=0;renderer.building=0;
- if(i==explore.count-1u){
-  render_copy(*render_work,explore.frames[i]);
-  explore.home_ready=1;
- }
+ /* Blend the outgoing UI against the clean map at this exact pose.
+  * The last unpainted map also becomes the new driving background. */
+ if(i==explore.count-1u||dash_change.active)render_copy(*render_work,explore.frames[i]);
+ if(i==explore.count-1u)explore.home_ready=1;
  u32 sample=explore.hud_at+(i+1u)*FRAME_UI_MS;
  explore.frame_at[i]=sample;
  memzero(explore.rows[i],sizeof(explore.rows[i]));
@@ -124,7 +133,23 @@ static void explore_build_frame(void){
  struct SavedPlace place=hud_suggestion_place;
  clip_x=clip_y=0;clip_right=W;clip_bottom=H;hud_ink_alpha=16;
  hud_glass_background_changed();
+ struct HudBox clock=dash_clock_footprint;
+#ifdef HOST_TEST
+ struct HudBox shown=dash_presented_clock,road=dash_presented_road;
+#endif
  render_paint_overlay(sample,explore.rows[i]);
+ if(dash_change.active){
+  u16 (*front)[FB_PIX]=render_front;
+  int action=ni_action_drawn;
+  render_front=render_work;
+  dash_change_paint(sample,explore.rows[i]);
+  dash_change.active=1;render_front=front;ni_action_drawn=action;
+ }
+ explore.clock[i]=dash_clock_footprint;dash_clock_footprint=clock;
+#ifdef HOST_TEST
+ explore.shown_clock[i]=dash_presented_clock;explore.road[i]=dash_presented_road;
+ dash_presented_clock=shown;dash_presented_road=road;
+#endif
  explore.suggestion[i]=hud_suggestion_invited;
  explore.parking[i]=hud_parking_invited;explore.stop[i]=hud_stop_invited;explore.favourite[i]=hud_favourite_invited;
  explore.place[i]=hud_suggestion_place;
@@ -142,7 +167,10 @@ static void explore_build_frame(void){
 }
 static void explore_show_frame(void){
  unsigned i=explore.shown++;
- freecam_set_pose(explore.pose[i]);
+ freecam_set_pose(explore.pose[i]);dash_clock_footprint=explore.clock[i];
+#ifdef HOST_TEST
+ dash_presented_clock=explore.shown_clock[i];dash_presented_road=explore.road[i];
+#endif
  render_front=&explore.frames[i];
  explore.presenting=(int)(i+1u);
  renderer.pending=1;

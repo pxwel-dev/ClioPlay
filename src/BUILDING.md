@@ -17,6 +17,10 @@ rebuilds, GIFs, publication checks and Git, see the
 
 The [intelligent navigation guide](docs/intelligent-navigation.md) describes the bounded native learning model, private files, local history inspector and mobility and Intelligent Navigation regression tests. No new navigation format or map rebuild is needed for current packs.
 
+## Dashboard and Trips checks
+
+Use the [native simulator instructions](prototype/README.md) for a drive on a local UK atlas. The host drive exercises both map orientations, the reduced clock, route selection, controller input, phone reconnects and the two optical panels. The regression runner tests the compositor with a controlled clock. Validate performance on the head unit using the [vehicle checklist](docs/v5-trial.md).
+
 ## ARM programs
 
 Requires Python **3.12+**, Clang with the ARM backend, LLD ELF linker and an archive

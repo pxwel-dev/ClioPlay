@@ -68,10 +68,6 @@
       "Itinéraire annulé",
       "Ruta cancelada"
     ],
-    "Trip resumed": [
-      "Trajet repris",
-      "Viaje reanudado"
-    ],
     "Keyboard language": [
       "Langue du clavier",
       "Idioma del teclado"
@@ -352,14 +348,6 @@
       "avec ClioPlay Link",
       "con ClioPlay Link"
     ],
-    "Add point as stop?": [
-      "Ajouter ce point comme étape ?",
-      "¿Añadir punto como parada?"
-    ],
-    "Route to point?": [
-      "Aller à ce point ?",
-      "¿Ir a este punto?"
-    ],
     "Cancel current route?": [
       "Annuler le trajet actuel ?",
       "¿Cancelar la ruta actual?"
@@ -367,10 +355,6 @@
     "Remove stop?": [
       "Supprimer cette étape ?",
       "¿Eliminar parada?"
-    ],
-    "Resume saved trip?": [
-      "Reprendre le trajet enregistré ?",
-      "¿Reanudar viaje guardado?"
     ],
     "Recent trip": [
       "Trajet récent",
@@ -820,6 +804,14 @@
       "Trajets : ",
       "Trayectos: "
     ],
+    "Paused": [
+      "En pause",
+      "En pausa"
+    ],
+    "Compass": [
+      "Boussole",
+      "Brújula"
+    ],
     "History paused": [
       "Historique suspendu",
       "Historial en pausa"
@@ -876,14 +868,6 @@
       "Déviation",
       "Desvío"
     ],
-    "Top pill order": [
-      "Ordre des panneaux du haut",
-      "Orden de paneles superiores"
-    ],
-    "Bottom pill order": [
-      "Ordre des panneaux du bas",
-      "Orden de paneles inferiores"
-    ],
     "Learn driving history": [
       "Apprendre les trajets",
       "Aprender trayectos"
@@ -899,22 +883,6 @@
     "Clear driving history": [
       "Effacer l'historique de conduite",
       "Borrar historial de conducción"
-    ],
-    "Clock left": [
-      "Horloge à gauche",
-      "Reloj a la izquierda"
-    ],
-    "Status left": [
-      "État à gauche",
-      "Estado a la izquierda"
-    ],
-    "Direction left": [
-      "Direction à gauche",
-      "Dirección a la izquierda"
-    ],
-    "Speed left": [
-      "Vitesse à gauche",
-      "Velocidad a la izquierda"
     ],
     "Phone destination": [
       "Destination du téléphone",
@@ -2203,6 +2171,306 @@
     "Subtle": [
       "Léger",
       "Suave"
+    ],
+    "Dashboard": [
+      "Tableau de bord",
+      "Panel"
+    ],
+    "Phone connected": [
+      "Téléphone connecté",
+      "Teléfono conectado"
+    ],
+    "OK: Phone": [
+      "OK : téléphone",
+      "OK: Teléfono"
+    ],
+    "Waiting for GPS": [
+      "Attente du GPS",
+      "Buscando GPS"
+    ],
+    "Left": [
+      "Gauche",
+      "Izquierda"
+    ],
+    "Right": [
+      "Droite",
+      "Derecha"
+    ],
+    "Map side": [
+      "Côté carte",
+      "Lado del mapa"
+    ],
+    "Map width": [
+      "Largeur carte",
+      "Ancho del mapa"
+    ],
+    "Wide": [
+      "Large",
+      "Amplio"
+    ],
+    "Balanced": [
+      "Équilibrée",
+      "Equilibrado"
+    ],
+    "Journey": [
+      "Trajet",
+      "Viaje"
+    ],
+    "Arrival time": [
+      "Arrivée",
+      "Llegada"
+    ],
+    "Time left": [
+      "Temps restant",
+      "Tiempo restante"
+    ],
+    "Motion": [
+      "Animation",
+      "Animación"
+    ],
+    "Quick": [
+      "Rapide",
+      "Rápida"
+    ],
+    "Reduced": [
+      "Réduite",
+      "Reducida"
+    ],
+    "Smooth": [
+      "Fluide",
+      "Fluida"
+    ],
+    "Reset dashboard": [
+      "Réinitialiser",
+      "Restablecer panel"
+    ],
+    "Reset dashboard?": [
+      "Réinitialiser l’affichage ?",
+      "¿Restablecer panel?"
+    ],
+    "Layout restored": [
+      "Affichage rétabli",
+      "Panel restablecido"
+    ],
+    "Map left, GPS, arrival time, smooth motion": [
+      "Carte à gauche, GPS, arrivée, animation fluide",
+      "Mapa a la izquierda, GPS, llegada y animación fluida"
+    ],
+    "Brightness & contrast": [
+      "Luminosité & contraste",
+      "Brillo y contraste"
+    ],
+    "Auto theme": [
+      "Thème auto",
+      "Tema automático"
+    ],
+    "Widgets": [
+      "Widgets",
+      "Widgets"
+    ],
+    "Quick Go": [
+      "Accès rapide",
+      "Ir rápido"
+    ],
+    "Trip computer": [
+      "Ordinateur de bord",
+      "Ordenador de viaje"
+    ],
+    "Along route": [
+      "Sur le trajet",
+      "En la ruta"
+    ],
+    "Max speed": [
+      "Vitesse max",
+      "Velocidad máx."
+    ],
+    "Suggested": [
+      "Suggéré",
+      "Sugerido"
+    ],
+    "Upcoming turns": [
+      "Prochains virages",
+      "Próximos giros"
+    ],
+    "Remaining": [
+      "Restant",
+      "Restante"
+    ],
+    "Moving": [
+      "En marche",
+      "En marcha"
+    ],
+    "Stopped": [
+      "À l’arrêt",
+      "Detenido"
+    ],
+    "Sunrise": [
+      "Lever",
+      "Amanecer"
+    ],
+    "Sunset": [
+      "Coucher",
+      "Atardecer"
+    ],
+    "No saved places": [
+      "Aucun lieu enregistré",
+      "Sin lugares guardados"
+    ],
+    "No previous trip": [
+      "Aucun trajet précédent",
+      "Sin viaje anterior"
+    ],
+    "No places nearby": [
+      "Aucun lieu à proximité",
+      "Sin lugares cercanos"
+    ],
+    "MAP: Trips": [
+      "MAP : Trajets",
+      "MAP: Viajes"
+    ],
+    "Media": [
+      "Média",
+      "Multimedia"
+    ],
+    "Add second widget": [
+      "Ajouter un 2e widget",
+      "Añadir segundo widget"
+    ],
+    "Remove widget": [
+      "Retirer le widget",
+      "Quitar widget"
+    ],
+    "Now Playing": [
+      "Lecture en cours",
+      "En reproducción"
+    ],
+    "Widget": [
+      "Widget",
+      "Widget"
+    ],
+    "Status": [
+      "État",
+      "Estado"
+    ],
+    "Drive Intel": [
+      "Aide conduite",
+      "Info ruta"
+    ],
+    "Route Intel": [
+      "Info trajet",
+      "Info ruta"
+    ],
+    "Route breakdown": [
+      "Détail trajet",
+      "Detalle ruta"
+    ],
+    "Driving profile": [
+      "Profil conduite",
+      "Perfil conducción"
+    ],
+    "Traffic risk": [
+      "Risque trafic",
+      "Riesgo tráfico"
+    ],
+    "Low": [
+      "Faible",
+      "Bajo"
+    ],
+    "Moderate": [
+      "Modéré",
+      "Moderado"
+    ],
+    "High": [
+      "Élevé",
+      "Alto"
+    ],
+    "Pace": [
+      "Allure",
+      "Ritmo"
+    ],
+    "On pace": [
+      "Dans les temps",
+      "A tiempo"
+    ],
+    "Confidence": [
+      "Fiabilité",
+      "Confianza"
+    ],
+    "Variable": [
+      "Variable",
+      "Variable"
+    ],
+    "Learning": [
+      "Apprentissage",
+      "Aprendiendo"
+    ],
+    "Map ETA": [
+      "ETA carte",
+      "ETA mapa"
+    ],
+    "Clear ahead": [
+      "Voie libre",
+      "Despejado"
+    ],
+    "Caution spot": [
+      "Zone prudence",
+      "Punto cautela"
+    ],
+    "Caution spots": [
+      "Zones prudence",
+      "Puntos cautela"
+    ],
+    "No hazards ahead": [
+      "Aucun danger",
+      "Sin peligros"
+    ],
+    "Predicted": [
+      "Prédit",
+      "Previsto"
+    ],
+    "Trips learned": [
+      "Trajets appris",
+      "Viajes aprend."
+    ],
+    "Known roads": [
+      "Routes connues",
+      "Vías conocidas"
+    ],
+    "Autonomy": [
+      "Autonomie",
+      "Autonomía"
+    ],
+    "ETA+ ready": [
+      "ETA+ prêt",
+      "ETA+ listo"
+    ],
+    "Familiar area": [
+      "Zone familière",
+      "Zona conocida"
+    ],
+    "Building history": [
+      "Apprentissage",
+      "Creando historial"
+    ],
+    "Dry roads": [
+      "Routes sèches",
+      "Calzada seca"
+    ],
+    "Cold roads": [
+      "Routes froides",
+      "Calzada fría"
+    ],
+    "Ask": [
+      "Demander",
+      "Preguntar"
+    ],
+    "Faster route": [
+      "Trajet plus rapide",
+      "Ruta más rápida"
+    ],
+    "Set as destination": [
+      "Définir comme dest.",
+      "Fijar como destino"
     ]
   },
   "language_names": {

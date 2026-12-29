@@ -16,7 +16,7 @@ static void test_clock_temperature(void){
  hud_reset_animations();pref.units=1;gps.hour=12;
  write_fixture(CAR_PATH,"source=radio\ntemp=999\n");poll_car();assert(!car.tempok);
  struct HudTween*clock=&hud_tween[HC_CLOCK];
- hud_clock_prepare(100);assert(clock->target.box.w==68&&!clock->target.detail[0]);
+ hud_clock_prepare(100);assert(clock->target.box.w==dash_clock_box().w&&!clock->target.detail[0]);
  const char*invalid[]={"temp=--","temp=18bad","temp=-999","not_temp=18","temp=","temp=2147483647"};
  for(unsigned i=0;i<sizeof(invalid)/sizeof(invalid[0]);i++){
   car_read_temperature(invalid[i]);assert(!car.tempok);
@@ -24,15 +24,15 @@ static void test_clock_temperature(void){
  write_fixture(CAR_PATH,"source=radio\ntemp=-7\r\nice=1\n");poll_car();
  assert(car.tempok&&car.temp==-7);
  hud_clock_prepare(500);assert(streq(clock->target.detail,"-7°C"));
- assert(hud_pose(clock,500).w==68&&hud_pose(clock,660).w>68&&hud_pose(clock,660).w<118);
- assert(hud_pose(clock,820).w==118);
+ assert(hud_pose(clock,500).w==hud_pose(clock,660).w);
+ assert(hud_pose(clock,820).w==dash_clock_box().w);
  car_read_temperature("temp=0");assert(car.tempok&&car.temp==0);
  car_read_temperature("temp=--");hud_clock_prepare(900);
- assert(hud_pose(clock,1060).w>68&&hud_pose(clock,1220).w==68&&!clock->target.detail[0]);
+ assert(hud_pose(clock,1060).w==hud_pose(clock,1220).w&&!clock->target.detail[0]);
  gps.hour=-1;hud_clock_prepare(1300);
- assert(hud_pose(clock,1620).a==0);
+ assert(hud_pose(clock,1620).a==256);
  car_read_temperature("temp=18");hud_clock_prepare(1700);
- assert(!clock->target.title[0]&&streq(clock->target.detail,"18°C"));
+ assert(streq(clock->target.title,"--:--:--")&&streq(clock->target.detail,"18°C"));
  s_unlink(CAR_PATH);
 }
 
@@ -44,17 +44,17 @@ static void test_clock_page_changes(void){
  struct HudTween*clock=&hud_tween[HC_CLOCK];
  u32 boot=hud_capture_ms;
  struct HudBox first=hud_pose(clock,boot);
- assert(first.a==0&&first.y==4);
+ assert(first.a==0&&first.y==DASH_MARGIN-4);
  for(u32 elapsed=80;elapsed<320;elapsed+=80){
   hud_prepare(5,boot+elapsed,1);
   struct HudBox entering=hud_pose(clock,boot+elapsed);
-  assert(entering.a>0&&entering.a<256&&entering.y>=4&&entering.y<=8);
+  assert(entering.a>0&&entering.a<256&&entering.y>=DASH_MARGIN-4&&entering.y<=DASH_MARGIN);
   assert(clock->position_at==boot);
  }
  hud_capture_ms=boot+320;hud_prepare(5,hud_capture_ms,1);
  struct HudBox expected=hud_pose(clock,hud_capture_ms);
  u32 position_at=clock->position_at;
- assert(expected.a==256&&expected.y==8);
+ assert(expected.a==256&&expected.y==DASH_MARGIN);
  const int pages[]={SCR_MENU,SCR_SHEET,SCR_BT,SCR_SET,SCR_KEY,SCR_MAP};
  for(unsigned i=0;i<sizeof(pages)/sizeof(pages[0]);i++){
   screen=pages[i];hud_capture_ms+=400;
@@ -75,12 +75,18 @@ static void test_ui_coverage(void){
   assert(interior!=background&&edge!=background&&edge!=interior);
   assert(fb[30*W+20]==background&&fb[30*W+40]==interior);
  }
- fill(0,0,W,H,background);bt_control_mode=1;
+ fill(0,0,W,H,background);
+ dash_prepare_play_masks();screen=SCR_MAP;modal=MOD_NONE;freecam=rp_active=dash_expanded=0;
+ sheet_page=P_CLOSED;dash_stack.target=DASH_MEDIA_H;
  hud_pulse_at(&bt_transport_press,BT_TRANSPORT_PREVIOUS,100,BT_PRESS_MS);
- hud_draw_transport(40,240,60,150,0,256);
- u16 centre=fb[60*W+86],edge=fb[54*W+79];
- assert(centre!=background&&edge!=background&&edge!=centre);
- bt_control_mode=0;
+ dash_controls_sample(100);assert(dash_press_light(0,150)>0);
+ dash_card_media(hud_box(40,10,240,DASH_MEDIA_H),150);
+ int changed=0;
+ for(int j=11;j<10+DASH_MEDIA_H;j++)for(int i=250;i<275;i++)changed+=fb[j*W+i]!=background;
+ assert(changed>12); /* Transient skip indicator, no permanent button row. */
+ assert(dash_marquee_offset(120,130,3100,0)==0&&dash_marquee_offset(175,130,1000,0)==0);
+ assert(dash_marquee_offset(175,130,3000,0)>0&&dash_marquee_offset(175,130,3000,1)==45);
+
  for(int selected=0;selected<=1;selected++){
   fill(0,0,W,H,0);keyboard_surface(20,30,60,26,selected);
   u16 dark=fb[42*W+48];
@@ -102,7 +108,7 @@ static void test_speed_limit_glass(void){
  };
  gps.fix=1;gps.mph10=240;roadctx.valid=1;pref.units=2;
  freecam=0;camera_visible=0;
- int sample=(HUD_BOTTOM_Y+9)*W+HUD_BOTTOM_MARGIN+HUD_SIDE_W-30;
+ int sample=(HUD_BOTTOM_Y+12)*W+HUD_BOTTOM_MARGIN+HUD_SIDE_W-29;
  for(unsigned i=0;i<sizeof(limits)/sizeof(limits[0]);i++){
   u16 backing[2];
   roadctx.speed=limits[i].speed;roadctx.speed_flags=limits[i].flags;
@@ -114,36 +120,34 @@ static void test_speed_limit_glass(void){
    assert(speed->flags==(i==0));
    fill(0,0,W,H,0);hud_glass(speed->box,0);
    u16 outer=fb[sample];
-   fill(0,0,W,H,0);hud_draw_card(HC_SPEED,1320);
+   fill(0,0,W,H,0);dash_speed(speed->box,speed,1320);
    backing[night]=fb[sample];
    assert(backing[night]!=outer);
-   fill(0,0,W,H,0xffff);hud_draw_card(HC_SPEED,1320);
-   assert(fb[sample]!=backing[night]);
+   fill(0,0,W,H,0xffff);dash_speed(speed->box,speed,1320);
+   assert(((fb[sample]>>5)&63)>((backing[night]>>5)&63)); /* Translucent glass lens lets pill frost show through. */
   }
   assert(((backing[0]>>5)&63)>((backing[1]>>5)&63));
  }
 }
 
 static void test_status_motion(void){
+ pref.dash_card=DASH_CARD_GPS;dash_expanded=0;
  hud_reset_animations();screen=SCR_MAP;modal=MOD_NONE;freecam=0;
  route_status=hud_observed_route=R_IDLE;route_dest_idx=0;
  hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
  copystr(af.band,sizeof(af.band),"CD");audio_source_live=btui.connected=btui.playing=1;
  copystr(btui.title,sizeof(btui.title),"Night Drive");copystr(btui.artist,sizeof(btui.artist),"Demo artist");
- bt_control_mode=0;hud_capture_clock=1;hud_capture_ms=70000;
+ hud_capture_clock=1;hud_capture_ms=70000;
  set_volume(16);hud_prepare(5,hud_capture_ms,1);
  struct HudTween*status=&hud_tween[HC_STATUS];
  struct HudBox volume=status->target.box;
- hud_capture_ms+=400;key_handle(K_ESC);hud_prepare(5,hud_capture_ms,1);
- u32 enter=hud_capture_ms;
- assert(status->target.flags&HUD_KEYS);
- struct HudBox half=hud_pose(status,enter+160);
- assert(half.h>volume.h&&half.h<status->target.box.h&&half.w>volume.w);
+ hud_capture_ms+=400;key_handle(K_SR);hud_prepare(5,hud_capture_ms,1);
+ assert(bt_controls_available()&&dash_player_visible());
+ assert(hud_box_eq(volume,status->target.box));
  hud_capture_ms+=160;set_volume(17);hud_prepare(5,hud_capture_ms,1);
- assert(hud_status_layout.at==enter&&streq(status->target.badge,"VOL 17"));
+ assert(streq(status->target.title,"VOL 17")&&hud_box_eq(volume,status->target.box));
  hud_capture_ms+=400;key_handle(K_ESC);hud_prepare(5,hud_capture_ms,1);
- half=hud_pose(status,hud_capture_ms+160);
- assert(status->target.box.h==volume.h&&half.h>volume.h&&half.h<status->from.h);
+ assert(dash_active_card()==DASH_CARD_GPS&&streq(btui.title,"Night Drive"));
 
  hud_capture_ms+=400;route_status=R_CALC;hud_prepare(5,hud_capture_ms,1);
  u32 start=hud_capture_ms;
@@ -152,7 +156,7 @@ static void test_status_motion(void){
  for(u32 elapsed=440;elapsed<=660;elapsed+=220){
   hud_capture_ms=start+elapsed;hud_prepare(5,hud_capture_ms,1);
   assert(hud_progress_at==start);
-  fill(0,0,W,H,0);hud_draw_card(HC_STATUS,hud_capture_ms);
+  fill(0,0,W,H,0);hud_draw_guidance(hud_capture_ms);
   struct HudBox box=status->target.box;
   int y=box.y+box.h-5,x=box.x+10;
   while(x<box.x+box.w-10&&fb[y*W+x]!=C_CYAN)x++;
@@ -180,12 +184,12 @@ static void test_missing_readings(void){
  write_fixture(BT_STATUS_PATH,"--\n");
  write_fixture(BT_META_PATH,"DEVICE=Old phone\nCONNECTED=1\nPLAYING=1\n");bt_poll_status();
  process_decoded_line("SOURCE_STATUS text=\"CD\"");key_handle(K_ESC);hud_prepare(5,hud_capture_ms,1);
- assert(!btui.connected&&!bt_control_mode&&hud_kind==HUD_SOURCE&&streq(hud_tween[HC_STATUS].target.tag,"BT")&&!hud_tween[HC_STATUS].target.title[0]);
+ assert(!btui.connected&&!dash_expanded&&hud_kind==HUD_SOURCE&&streq(hud_tween[HC_STATUS].target.tag,"BT")&&!hud_tween[HC_STATUS].target.title[0]);
  write_fixture(BT_STATUS_PATH,"BT CONNECTED\n");
  write_fixture(BT_META_PATH,"DEVICE=--\nCONNECTED=1\nTITLE=--\nARTIST=--\nALBUM=--\n");
  bt_poll_status();assert(btui.connected&&!hud_connection.kind);
  key_handle(K_ESC);hud_prepare(5,hud_capture_ms,1);
- assert(bt_control_mode&&hud_kind==HUD_MEDIA);
+ assert(bt_controls_available()&&!dash_player_visible());
  assert(!hud_tween[HC_STATUS].target.title[0]&&!hud_tween[HC_STATUS].target.detail[0]);
  s_unlink(BT_STATUS_PATH);s_unlink(BT_META_PATH);
 }
@@ -196,16 +200,16 @@ static void test_menu_states(void){
  screen=SCR_SET;modal=MOD_NONE;
  hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
  hud_reset_animations();
- /* Verify the real four-row Display layout, not the former flat row order. */
+ /* Verify the four-row Brightness & contrast subpage under Display. */
  apply_palette(0);display_brightness[0]=pref.bright=100;display_brightness[1]=50;
  menu_open_setting(DISPLAY_DAY_BRIGHT,hud_now_ms());
- assert(sheet_page==P_SET_DISPLAY&&settings_row(sheet_page,sheet_focus)==DISPLAY_DAY_BRIGHT);
+ assert(sheet_page==P_SET_BRIGHT&&settings_row(sheet_page,sheet_focus)==DISPLAY_DAY_BRIGHT);
  key_handle(K_RIGHT);assert(pref.bright==100&&display_brightness[0]==100);
  key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==DISPLAY_NIGHT_BRIGHT);
  key_handle(K_RIGHT);assert(display_brightness[1]==60&&pref.bright==100);
  key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==DISPLAY_DAY_CONTRAST);
  key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==DISPLAY_NIGHT_CONTRAST);
- key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==1);
+ key_handle(K_DOWN);assert(settings_row(sheet_page,sheet_focus)==DISPLAY_DAY_BRIGHT);
  display_brightness[0]=display_brightness[1]=pref.bright=50;
  for(int i=0;i<8;i++){
   char b[96],before[96];copystr(before,sizeof(before),setting_value(i,b));
@@ -229,7 +233,7 @@ static void test_menu_states(void){
  assert(rp_drawer==RP_DRAWER_TRIP&&rp_drawer_open&&!sheet_page);
  rp_trip_footer_focus=2;key_handle(K_ENTER);assert(rp_sub==RP_SUB_CANCEL&&rp_sub_focus==1);
  key_handle(K_LEFT);key_handle(K_ENTER);assert(!trip.active&&streq(notice_text,"Route cancelled"));
- hud_prepare(0,hud_capture_ms,0);assert(hud_kind==HUD_SYSTEM);
+ hud_prepare(0,hud_capture_ms,1);assert(rp_active&&hud_event_visible<0);
  /* The modern cancel action returns to the idle hub; leave it through Map. */
  key_handle(K_MAP);assert(!rp_active&&!freecam&&screen==SCR_MAP);
 }
@@ -267,40 +271,37 @@ static void test_bluetooth_feedback(void){
  hud_capture_ms+=500;write_fixture(BT_META_PATH,"DEVICE_ADDR=00:11:22:33:44:55\nDEVICE=Pawel's phone\nCONNECTED=1\n");
  bt_poll_status();assert(streq(hud_connected_name,"Pawel's phone"));
  struct HudTween*status=&hud_tween[HC_STATUS];
- header();assert(streq(status->target.title,"Connected to Pawel's phone")&&!status->target.detail[0]);
+ hud_prepare(active_zoom(),hud_now_ms(),0);assert(streq(status->target.title,"Connected to Pawel's phone")&&!status->target.detail[0]);
  assert(hud_pose(status,hud_capture_ms).a==0);
  u32 until=hud_connection.until;
  hud_capture_ms+=500;write_fixture(BT_STATUS_PATH,"BT STREAMING\n");bt_poll_status();
  assert(hud_connection.until==until);
  // A full map card can carry route progress, transport, volume and a named connection.
- screen=SCR_MAP;set_band("CD");hud_source.kind=HUD_NONE;bt_control_mode=1;
+ screen=SCR_MAP;set_band("CD");hud_source.kind=HUD_NONE;
  copystr(btui.title,sizeof(btui.title),"Example track");
  route_status=R_CALC;set_volume(18);hud_prepare(5,hud_capture_ms,1);
- assert(status->target.flags==(HUD_KEYS|HUD_PROGRESS)&&streq(status->target.badge,"VOL 18"));
- assert(streq(status->target.detail,"Example track")&&streq(status->target.connection,"Connected to Pawel's phone"));
- assert(status->target.box.h>MENU_BODY_Y);
+ assert(status->target.flags==(HUD_PROGRESS)&&streq(status->target.badge,"VOL 18"));
+ assert(streq(btui.title,"Example track")&&streq(status->target.connection,"Connected to Pawel's phone"));
+ assert(status->target.box.h>27);
  // Opening a menu restarts at its centred anchor with the same stacked notices and volume.
- screen=SCR_SET;hud_pulse(&hud_source,HUD_SOURCE,2300);header();
- assert(!(status->target.flags&HUD_KEYS)&&streq(status->target.connection,"Connected to Pawel's phone"));
+ screen=SCR_SET;hud_pulse(&hud_source,HUD_SOURCE,2300);hud_prepare(active_zoom(),hud_now_ms(),0);
+ assert(screen==SCR_SET&&streq(status->target.connection,"Connected to Pawel's phone"));
  assert(streq(status->target.badge,"VOL 18"));
  struct HudBox mid=hud_pose(status,hud_capture_ms+160);
  assert(mid.a>0&&mid.a<256&&mid.y+mid.h<H);
  hud_capture_ms+=320;
- car_read_temperature("temp=--");header();
+ car_read_temperature("temp=--");hud_prepare(active_zoom(),hud_now_ms(),0);
  struct HudBox without_temp=hud_status_pose(hud_capture_ms);
- car_read_temperature("temp=18");header();
+ car_read_temperature("temp=18");hud_prepare(active_zoom(),hud_now_ms(),0);
  for(u32 elapsed=0;elapsed<=320;elapsed+=64){
   struct HudBox pill=hud_status_pose(hud_capture_ms+elapsed);
   struct HudBox clock=hud_pose(&hud_tween[HC_CLOCK],hud_capture_ms+elapsed);
-  int left=HUD_MENU_TITLE_X+hud_menu_title.w+HUD_MENU_GAP,right=clock.x-HUD_MENU_GAP;
-  assert(pill.x>=left&&pill.x+pill.w<=right);
-  assert(2*pill.x+pill.w>=left+right-1&&2*pill.x+pill.w<=left+right);
-  fill(0,0,W,H,0x1234);hud_draw_all(hud_capture_ms+elapsed,0);
-  for(int i=(pill.y+pill.h)*W;i<W*H;i++)assert(fb[i]==0x1234);
+  assert(pill.x>=0&&pill.x+pill.w<=W&&clock.x==dash_clock_box().x);
+  fill(0,0,W,H,0x1234);dashboard_paint(hud_capture_ms+elapsed);
+  assert(clip_x==0&&clip_right==W);
  }
  struct HudBox with_temp=hud_status_pose(hud_capture_ms+320);
- assert(2*without_temp.x+without_temp.w-(2*with_temp.x+with_temp.w)>=49);
- assert(status->target.box.h>MENU_BODY_Y&&status->target.box.h<=96);
+ assert(hud_box_eq(without_temp,with_temp)&&status->target.box.h<=96);
  hud_capture_ms=until;hud_prepare(5,hud_capture_ms,1);assert(!status->target.connection[0]);
  screen=SCR_BT;bt_forget_device("00:11:22:33:44:55");bt_poll_status();assert(bt_forget_addr[0]);
  write_fixture(BT_STATUS_PATH,"BT DEVICE FORGOTTEN\n");
@@ -316,8 +317,8 @@ static void test_bluetooth_feedback(void){
  write_fixture(BT_META_PATH,"DEVICE=Another phone\nCONNECTED=1\n");bt_poll_status();
  assert(streq(hud_connected_name,"Another phone"));
 
- screen=SCR_MAP;freecam=0;modal=MOD_NONE;bt_control_mode=0;
- key_handle(K_ESC);assert(bt_control_mode);
+ screen=SCR_MAP;freecam=0;modal=MOD_NONE;
+ pref.dash_card=DASH_CARD_GPS;assert(bt_controls_available());
  key_handle(K_LEFT);assert(bt_transport_press.kind==BT_TRANSPORT_PREVIOUS);
  key_handle(K_RIGHT);assert(bt_transport_press.kind==BT_TRANSPORT_NEXT);
  assert(hud_pulse_live(&bt_transport_press,hud_capture_ms+BT_PRESS_MS-1));
@@ -331,7 +332,7 @@ static void test_bluetooth_feedback(void){
  assert(bt_transport_playing(hud_capture_ms+BT_PLAYBACK_REPLY_MS));
  write_fixture(BT_META_PATH,"CONNECTED=1\nPLAYING=0\n");bt_poll_status();
  assert(bt_playback_request<0&&!bt_transport_playing(hud_capture_ms+BT_PLAYBACK_REPLY_MS));
- key_handle(K_ESC);assert(!bt_control_mode&&!bt_transport_press.kind);
+ key_handle(K_SR);assert(!dash_expanded&&dash_active_card()==DASH_CARD_NAV);
  s_unlink(BT_STATUS_PATH);s_unlink(BT_META_PATH);s_unlink(BT_DEVLIST_PATH);
 }
 
@@ -345,8 +346,8 @@ int main(void){
  }
  // Menu headers have no permanent audio content.
  screen=SCR_SET;copystr(af.band,sizeof(af.band),"CD");audio_source_live=1;btui.connected=1;
- copystr(btui.title,sizeof(btui.title),"Example track");car.tempok=1;gps.hour=12;
- header();assert(!nav_card_w);
+ copystr(btui.title,sizeof(btui.title),"Example track");btui.playing=1;car.tempok=1;gps.hour=12;
+ hud_prepare(active_zoom(),hud_now_ms(),0);assert(!nav_card_w);
  // One capsule with real enter/exit poses and burst coalescing.
  screen=SCR_MAP;route_status=R_IDLE;set_volume(12);u32 t=hud_audio.since;
  struct HudTween*status=&hud_tween[HC_STATUS];
@@ -356,13 +357,13 @@ int main(void){
  hud_pulse_at(&hud_audio,HUD_VOLUME,t+500,1800);assert(hud_audio.since==t);
  hud_prepare(5,t+2300,1);assert(hud_kind==HUD_NONE&&hud_pose(status,t+2460).a>0&&hud_pose(status,t+2620).a==0);
  // Route progress, media keys and volume can all occupy the same capsule.
- bt_control_mode=1;route_status=R_CALC;hud_pulse_at(&hud_audio,HUD_VOLUME,t+3000,1800);
+ route_status=R_CALC;hud_pulse_at(&hud_audio,HUD_VOLUME,t+3000,1800);
  hud_prepare(5,t+3100,1);
- assert(hud_kind==HUD_CALC&&status->target.flags==(HUD_KEYS|HUD_PROGRESS)&&streq(status->target.badge,"VOL 12"));
+ assert(hud_kind==HUD_CALC&&status->target.flags==(HUD_PROGRESS)&&streq(status->target.badge,"VOL 12"));
  route_status=R_READY;hud_prepare(5,t+3600,1);
- assert(hud_kind==HUD_MEDIA&&(status->target.flags&HUD_KEYS)&&streq(status->target.title,"Example track")&&streq(status->target.badge,"VOL 12"));
- hud_prepare(5,t+4900,1);assert(hud_kind==HUD_MEDIA&&!status->target.badge[0]);
- bt_control_mode=0;hud_prepare(5,t+8000,1);assert(hud_kind==HUD_JOURNEY&&status->target.box.h==27);
+ assert(dash_player_visible()&&(bt_controls_available())&&streq(btui.title,"Example track")&&streq(status->target.title,"VOL 12"));
+ hud_prepare(5,t+4900,1);assert(dash_player_visible()&&!status->target.badge[0]);
+ hud_prepare(5,t+8000,1);assert(dash_journey()&&!status->target.box.a);
  trip.active=0;hud_prepare(5,t+8500,1);assert(hud_kind==HUD_NONE);trip.active=1;
  hud_audio.kind=HUD_NONE;hud_pulse_at(&hud_audio,HUD_VOLUME,0xffffff00u,1800);
  assert(hud_pulse_live(&hud_audio,0x100u)&&!hud_pulse_live(&hud_audio,0x800u));

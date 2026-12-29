@@ -30,7 +30,7 @@ static u32 qr_pill_serial;
 static u32 qr_pill_started_ms;
 static u32 qr_pill_frame_ms;
 static u32 qr_pill_activity_ms;
-static u32 qr_pill_done_ms;
+static u32 qr_pill_done_ms,qr_closed_ms;
 
 static u16 qr_crc16(const u8* data, int len){
  u16 crc = 0xFFFFu;
@@ -418,6 +418,14 @@ static int qr_sync_build(void){
    (u8)display_contrast_clamp(display_contrast[1]),
    (u8)(st&0xff),(u8)((st>>8)&0xff)};
   (void)qr_append_tlv(0x0e,ni,8);}
+ {u8 v6[6]={1,
+   (u8)((pref.map_right?1:0)|(pref.wide_map?2:0)|(pref.dash_arrival?4:0)|(pref.dash_media_status?8:0)|
+        ((pref.glass&3)<<4)|((pref.dash_motion&3)<<6)),
+   (u8)(pref.dash_widgets_off&((1<<DASH_CARD_COUNT)-1)),
+   (u8)((pref.signs_off?1:0)|(pref.passive_off?2:0)|(pref.brief_signs?4:0)|
+        ((pref.advance&3)<<3)|(pref.calls?32:0)|(pref.reverse_knob?64:0)),
+   0,0};
+  (void)qr_append_tlv(0x11,v6,6);}
 
  static u8 sec[640];
  /* Aggregate-only learning coverage. Reserve space before variable lists.
@@ -631,6 +639,7 @@ static int qr_pill_encode_frame(int idx){
 
 static void qr_pill_dismiss(void){
  if(!qr_pill_active) return;
+ qr_closed_ms=hud_now_ms();
  qr_pill_active = 0;
  qr_pill_bt_ack = 0;
  qr_pill_serial++;
@@ -647,6 +656,7 @@ static int phone_qr_command(char sub, u32 arg){
   qr_pill_total = qr_sync_build();
   if(!qr_pill_encode_frame(0)) return 0;
   u32 now = hud_now_ms();
+  qr_closed_ms=0;
   qr_pill_active = 1;
   qr_pill_bt_ack = 0;
   qr_pill_started_ms = qr_pill_frame_ms = qr_pill_activity_ms = now;
@@ -698,75 +708,21 @@ static void qr_pill_service(u32 now){
  }
 }
 
-static int qr_pill_animating(u32 now){
- if(!qr_pill_active) return 0;
- if(qr_pill_active == 2) return 1;
- if((s32)(now - qr_pill_started_ms) < 240) return 1;
- return 0;
-}
-
-static struct HudBox qr_pill_box(int q){
- /* Place on the opposite side from active Turn / Next-Turn HUD cards and keep
-  * clear above HUD_BOTTOM_Y (220) so active turn directions and speed stay visible. */
- int pw = 166, ph = 172;
- int px = pref.bottom_swap ? (W - pw - 8) : 8;
- return (struct HudBox){px, 43, pw, ph, q};
-}
-
 static int qr_pill_presenting(void){
  return qr_pill_active&&!ts_active&&screen==SCR_MAP;
 }
-
-static void qr_pill_draw(u32 now){
- if(!qr_pill_presenting())return;
- s32 age = (s32)(now - qr_pill_started_ms);
- int q = frame_ease(age > 0 ? (u32)age : 0u, 180);
- if(q <= 0) return;
- int alpha = (q * 16 + 128) / 256;
- if(alpha < 1) alpha = 1;
- if(alpha > 16) alpha = 16;
- struct HudBox b = qr_pill_box(q);
- hud_glass(b, 0);
- int ox = clip_x, oy = clip_y, orr = clip_right, ob = clip_bottom, oa = hud_ink_alpha;
- clip_x = b.x + 2; clip_y = b.y + 2; clip_right = b.x + b.w - 2; clip_bottom = b.y + b.h - 2;
- hud_ink_alpha = alpha;
- if(qr_pill_active == 1){
-  box_text(b.x + 8, b.y + 4, b.w - 16, 15, 0, ui_tr("Sync to phone"), C_WHITE);
-  qr_draw_matrix(&qr_pill_mat, b.x + b.w / 2, b.y + 88, 136, alpha);
-  /* Bottom progress dots (or compact counter when > 12 frames). */
-  int dy = b.y + b.h - 10;
-  if(qr_pill_total <= 12){
-   int span = qr_pill_total * 10 - 4;
-   int sx = b.x + (b.w - span) / 2;
-   for(int i = 0; i < qr_pill_total; i++){
-    u16 col = (i == qr_pill_idx) ? C_CYAN : (i < qr_pill_idx ? C_WHITE : C_BORDER);
-    round_rect(sx + i * 10, dy - 3, 6, 6, 3, col, alpha >= 16 ? 15 : alpha);
-   }
-  }else{
-   char prog[16]; prog[0] = 0;
-   append_int(prog, sizeof(prog), qr_pill_idx + 1);
-   appendstr(prog, sizeof(prog), " / ");
-   append_int(prog, sizeof(prog), qr_pill_total);
-   box_text(b.x + 8, b.y + b.h - 17, b.w - 16, 13, 0, prog, C_CYAN);
-  }
- }else{
-  /* Synced completion confirmation flash. */
-  int cx = b.x + b.w / 2, cy = b.y + b.h / 2 - 14;
-  round_rect(cx - 24, cy - 24, 48, 48, 24, C_CYAN, alpha >= 16 ? 15 : alpha);
-  /* Crisp white checkmark inside badge. */
-  for(int t = 0; t <= 8; t++){
-   for(int d = -1; d <= 1; d++){
-    blend_pixel(cx - 10 + t, cy + t + d, 0xffff, alpha >= 16 ? 15 : alpha);
-   }
-  }
-  for(int t = 0; t <= 16; t++){
-   for(int d = -1; d <= 1; d++){
-    blend_pixel(cx - 2 + t, cy + 8 - t + d, 0xffff, alpha >= 16 ? 15 : alpha);
-   }
-  }
-  box_text(b.x + 8, cy + 36, b.w - 16, 18, 1, ui_tr("Synced"), C_WHITE);
- }
- clip_x = ox; clip_y = oy; clip_right = orr; clip_bottom = ob; hud_ink_alpha = oa;
+static u32 qr_transition_ms(void){
+ return pref.dash_motion==2?0u:pref.dash_motion?100u:190u;
+}
+static int qr_returning(u32 now){
+ return qr_closed_ms&&!ts_active&&!qr_pill_active&&now-qr_closed_ms<qr_transition_ms();
+}
+static u32 qr_transition_at(void){
+ return qr_pill_active==2?qr_pill_done_ms:qr_pill_started_ms;
+}
+static int qr_pill_animating(u32 now){
+ if(qr_returning(now))return 1;
+ return (qr_pill_presenting()||(ts_active&&qr_pill_active==2))&&now-qr_transition_at()<qr_transition_ms();
 }
 
 #endif

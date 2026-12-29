@@ -21,15 +21,15 @@ int main(void){
  for(int i=0;i<3;i++){
   hud_capture_ms=11400+(u32)i*400;menu_open(i==0?P_NEARBY:i==1?P_PHONE:P_SETTINGS,0,hud_now_ms());prepare(hud_now_ms());
   assert(hud_audio.until==term&&status->position_at==entry&&status->content_at==content);
-  assert(clock->position_at==clock_at&&hud_box_eq(hud_pose(clock,hud_now_ms()),cb));
+  assert(hud_box_eq(clock->target.box,dash_clock_box())&&clock->target.box.w==212);
   assert(sheet_to_box.y>=sb.y+sb.h+8);
  }
  hud_capture_ms=12700;key_handle(K_MAP);prepare(12700);prepare(13100);
- assert(!sheet_page&&!menu_animating(13100)&&clock->position_at==clock_at&&hud_audio.until==term);
+ assert(!sheet_page&&!menu_animating(13100)&&hud_box_eq(clock->target.box,cb)&&hud_audio.until==term);
  /* A multi-row legal status resizes the sheet rather than covering it. */
  hud_capture_ms=14000;route_status=R_CALC;set_volume(18);hud_bt_notice(ui_tr("Pairing phone"));
  menu_open_setting(8,14000);prepare(14000);prepare(14400);
- assert(hud_tween[HC_STATUS].target.box.h<=96&&sheet_to_box.y>=hud_tween[HC_STATUS].target.box.y+hud_tween[HC_STATUS].target.box.h+8);
+ assert(hud_tween[HC_STATUS].target.box.h<=96&&sheet_to_box.y>=DASH_BODY_Y);
  assert(hud_menu_animating(14400));
  /* A status expansion must preserve the current page's transition clock
   * and use the same sampled geometry, including when it happens on entry. */
@@ -43,10 +43,10 @@ int main(void){
  for(u32 t=15500;t<=15820;t++){
   struct HudBox b=menu_pose(t),pill=hud_status_pose(t);
   assert(b.y>=last_top&&b.y-last_top<=1);
-  assert(b.y>=pill.y+pill.h+8&&b.y+b.h==before.y+before.h);
+  assert(b.y>=DASH_BODY_Y&&b.y+b.h==before.y+before.h);
   last_top=b.y;
  }
- assert(last_top>before.y&&hud_box_eq(menu_pose(15820),sheet_to_box));
+ assert(last_top==before.y&&hud_box_eq(menu_pose(15820),sheet_to_box));
  hud_capture_ms=16000;menu_open(P_NEARBY,0,16000);prepare(16000);
  hud_bt_feedback.kind=HUD_NONE;prepare(16100);
  assert(menu_at==16000&&sheet_old_page==P_PLACES);

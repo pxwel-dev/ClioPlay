@@ -28,7 +28,7 @@ translation calls, indirect menu/setting keys and the generated native table.
 
 Run `python3 tools/verify_locales.py` for native UBSan checks: all dictionary
 entries/glyphs, saved preferences, remote cycling/wrap, bounded labels/statuses,
-UTF-8 buffers and unchanged received names/units/policies. It renders fourteen states
+UTF-8 buffers and unchanged received names/units/policies. It renders 26 states
 in day/night for every language. `tools/render_locales.py` (Pillow required)
 decodes those RGB565 captures and creates a browsable gallery. Captions are drawn
 outside native frames; UI pixels are not edited.

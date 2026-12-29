@@ -6,13 +6,13 @@
 #include <assert.h>
 #include <string.h>
 static void setup(u32 now){
- hud_capture_clock=1;hud_capture_ms=now;screen=SCR_MAP;modal=MOD_NONE;modal_choice=0;
+ hud_capture_clock=1;hud_capture_ms=now;screen=SCR_MAP;modal=MOD_NONE;
  kbd_picker=0;coordinates_active=0;trip.active=0;trip.count=2;trip.active_idx=0;
  pref.language=0;pref.debug=0;pref.theme=THEME_NIGHT;nbtdev=1;
  copystr(btdev[0].name,sizeof(btdev[0].name),"Saved phone");
  mapok=0;gps.fix=0;track_valid=1;gps.hour=12;gps.min=35;car.tempok=0;
  track_lat=track_lon=gps.lat=gps.lon=0;track_course=display_course=70;display_course_valid=1;
- route_status=R_IDLE;freecam=0;freecam_anim_mode=FC_ANIM_NONE;bt_control_mode=0;
+ route_status=R_IDLE;freecam=0;freecam_anim_mode=FC_ANIM_NONE;
  hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
  hud_reset_animations();apply_palette(1);render_runtime_reset(now);
 }
@@ -39,23 +39,21 @@ int main(void){
 
  setup(10000);at(10000,1);at(10400,1);
  u32 clock_at=hud_tween[HC_CLOCK].position_at;
- modal=MOD_ROUTE_POINT;popup_prepare(10401);
+ modal=MOD_INTELLIGENCE_NOTICE;popup_prepare(10401);
  assert(popup_pose(10401).a==0&&popup_animating(10401));
- struct HudBox mid=popup_pose(10561);assert(mid.a>0&&mid.a<256&&mid.w<280);
+ struct HudBox mid=popup_pose(10561);assert(mid.a>0&&mid.a<256&&mid.w<popup.to.w);
  popup_prepare(10561);assert(popup.at==10401); /* observation must not replay entry */
  popup_prepare(10721);hud_capture_ms=10721;draw_modal();assert(popup_pose(10721).a==256&&!popup_animating(10721));
  assert(hud_tween[HC_CLOCK].position_at==clock_at);
- struct HudBox focus=popup_focus(10721);modal_choice=1;popup_prepare(10722);
- struct HudBox half=popup_focus(10802);assert(half.x>focus.x&&half.x<popup.focus_to.x);
- assert(popup.at==10401&&popup_animating(10802));
- struct HudBox moving=popup_focus(10802);u32 content_at=popup.content_at;
+ /* Mirror the panel during presentation and reverse before it settles. */
+ struct HudBox start=popup_pose(10721);pref.map_right=1;popup_prepare(10722);
+ struct HudBox moving=popup_pose(10802);
+ assert(moving.x<start.x&&moving.x>popup.to.x&&popup_animating(10802));
+ u32 content_at=popup.content_at;
  modal=MOD_NONE;popup_prepare(10802);
- assert(hud_box_eq(moving,popup_focus(10802))&&popup.content_at==content_at);
- modal=MOD_ROUTE_POINT;popup_prepare(10803);popup_settle_for_capture(10803);
- /* Parent smoothly resizes and hands text over when one prompt replaces another. */
- modal=MOD_INTELLIGENCE_NOTICE;popup_prepare(10900);
- assert(popup_pose(10900).h==72);mid=popup_pose(11060);assert(mid.h>72&&mid.h<128);
- popup_prepare(11220);assert(popup_pose(11220).h==128&&popup.card.count==5);
+ assert(hud_box_eq(moving,popup_pose(10802))&&popup.content_at==content_at);
+ pref.map_right=0;modal=MOD_INTELLIGENCE_NOTICE;popup_prepare(10803);
+ popup_prepare(11220);assert(popup_pose(11220).h==DASH_BODY_H&&popup.card.count==5);
  /* Exit survives the model being cleared and the underlying screen changing. */
  modal=MOD_NONE;screen=SCR_MENU;popup_prepare(11221);
  assert(popup.card.count==5&&popup_pose(11221).a==256);
@@ -66,47 +64,46 @@ int main(void){
  /* Closing during entry, then opening another popup, starts at the current pose. */
  modal=MOD_INTELLIGENCE_NOTICE;trip.active=1;popup_prepare(11600);popup_prepare(11700);
  mid=popup_pose(11700);modal=MOD_NONE;popup_prepare(11700);assert(hud_box_eq(mid,popup_pose(11700)));
- modal=MOD_ROUTE_POINT;popup_prepare(11750);assert(popup.from.a>0&&popup.at==11750);
+ modal=MOD_INTELLIGENCE_NOTICE;popup_prepare(11750);assert(popup.from.a>0&&popup.at==11750);
 
- /* Each modal family, both trip modes, tall glass and the non-modal dialogs. */
- for(int night=0;night<2;night++)for(int active=0;active<2;active++)for(int ix=0;ix<5;ix++){
-  const int types[]={MOD_ROUTE_POINT,MOD_ARRIVED_STOP,MOD_ARRIVED_DEST,MOD_RESUME_TRIP,MOD_INTELLIGENCE_NOTICE};int type=types[ix];
-  setup(20000);apply_palette(night);trip.active=active;modal=type;popup_prepare(20000);popup_settle_for_capture(20000);
+ /* Both driving layouts, themes and trip states. */
+ for(int night=0;night<2;night++)for(int active=0;active<2;active++)for(int side=0;side<2;side++){
+  setup(20000);apply_palette(night);trip.active=active;pref.map_right=side;
+  modal=MOD_INTELLIGENCE_NOTICE;popup_prepare(20000);popup_settle_for_capture(20000);
   assert(popup.card.count>0&&popup.card.count<=POPUP_ITEMS&&popup.card.box.h<=H);
   struct PopupView*v=&popup.card;
-  if(type==MOD_ROUTE_POINT||type==MOD_RESUME_TRIP)assert(v->box.w==280&&v->box.h==72);
+  assert(v->box.w>=dash_clock_box().w&&v->box.h==DASH_BODY_H);
   for(int i=0;i<v->count;i++){struct PopupItem*r=&v->item[i];assert(r->x>=v->box.x+8&&r->x+r->w<=v->box.x+v->box.w-8);assert(r->y>=v->box.y+5&&r->y+(r->button?22:14)<=v->box.y+v->box.h-5);}
 
   gradient();draw_modal();
   assert(clip_x==0&&clip_y==0&&clip_right==W&&clip_bottom==H&&hud_ink_alpha==16);
  }
- setup(30500);apply_palette(0);modal=MOD_ROUTE_POINT;popup_prepare(30500);popup_settle_for_capture(30500);
+ setup(30500);apply_palette(0);modal=MOD_INTELLIGENCE_NOTICE;popup_prepare(30500);popup_settle_for_capture(30500);
  gradient();draw_modal();{struct HudBox f=popup_focus(30500);int x=popup.card.box.x+f.x+5,y=popup.card.box.y+f.y+5;assert(fb[y*W+x]==C_ACTIVE);} /* same light-theme menu blue, position-independent */
- /* Popup-only controls preserve the clean map; legal actions remain immediate. */
- setup(40000);freecam=1;render_background_dirty=0;key_handle(K_ENTER);
- assert(modal==MOD_ROUTE_POINT&&!render_background_dirty);
- key_handle(K_LEFT);assert(modal_choice==1&&!render_background_dirty);
- key_handle(K_RIGHT);assert(modal_choice==0&&!render_background_dirty);
- key_handle(K_BACK);assert(modal==MOD_NONE&&!render_background_dirty);
- modal=MOD_ROUTE_POINT;modal_choice=0;
- key_handle(K_UP);assert(modal_choice==1);
- key_handle(K_DOWN);assert(modal_choice==0);
- key_handle(K_LEFT);assert(modal_choice==1);
- key_handle(K_RIGHT);assert(modal_choice==0);
+ /* Standalone freecam and Trips share one compact point confirmation. */
+ setup(40000);freecam=1;cam_lat=5497100;cam_lon=-161367;key_handle(K_ENTER);
+ assert(rp_active&&rp_explore_confirm&&!modal&&cam_lat==5497100&&cam_lon==-161367);
+ assert(!popup_requested_key()&&rp_dock_target_box().h==RP_DOCK_HEIGHT);
+ key_handle(K_LEFT);assert(rp_explore_focus==1);
+ key_handle(K_RIGHT);assert(!rp_explore_focus);
+ key_handle(K_UP);assert(rp_explore_focus==1);
+ key_handle(K_DOWN);assert(!rp_explore_focus);
+ key_handle(K_BACK);assert(!rp_explore_confirm&&rp_active);
+ key_handle(K_MAP);assert(!freecam&&!rp_active);
  /* Popup frame requests use the pill clock without waiting for a map frame. */
  setup(50000);at(50000,1);at(50500,1);renderer.map_at=60000;render_background_dirty=0;
- modal=MOD_ROUTE_POINT;at(50501,0);u32 presents=render_stats.presents,maps=render_stats.maps;
- for(u32 t=50502;t<50840;t++)at(t,0);
- assert(render_stats.presents>=presents+4&&render_stats.maps==maps&&!popup_animating(50839));
- modal=MOD_NONE;at(50841,0);assert(renderer.ui_period==50);
- for(u32 t=50842;t<51200;t++)at(t,0);
- assert(!popup_animating(51200)&&popup_pose(51200).a==0);
- /* Menu dismissal must request the final clear without a new background. */
- setup(52000);screen=SCR_MENU;modal=MOD_ROUTE_POINT;
+ modal=MOD_INTELLIGENCE_NOTICE;at(50501,0);u32 presents=render_stats.presents,maps=render_stats.maps;
+ for(u32 t=50502;t<50890;t++)at(t,0);
+ assert(render_stats.presents>=presents+4&&render_stats.maps-maps<=render_stats.presents-presents&&!popup_animating(50889));
+ modal=MOD_NONE;at(50891,0);assert(renderer.ui_period==50);
+ for(u32 t=50892;t<51300;t++)at(t,0);
+ assert(!popup_animating(51300)&&popup_pose(51300).a==0);
+ /* Menu dismissal must request the final clear while the camera shifts back to the driving anchor. */
+ setup(52000);screen=SCR_MENU;modal=MOD_INTELLIGENCE_NOTICE;
  for(u32 t=52000;t<52500;t++)at(t,t==52000);
  modal=MOD_NONE;u32 menu_maps=render_stats.maps;
  for(u32 t=52500;t<53000;t++)at(t,0);
- assert(!popup_animating(53000)&&popup_pose(53000).a==0&&popup.presented_at>=52820&&render_stats.maps==menu_maps);
+ assert(!popup_animating(53000)&&popup_pose(53000).a==0&&popup.presented_at>=52820&&render_stats.maps-menu_maps<=7);
  /* Route calculation caps popup, HUD and map together at five presentations. */
  setup(60000);route_status=R_CALC;modal=MOD_INTELLIGENCE_NOTICE;
  for(u32 t=60000;t<61000;t++)at(t,t%100==0);
@@ -118,7 +115,7 @@ int main(void){
  for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(x<100||x>=140||y<100||y>=130)assert(fb[y*W+x]==original[y*W+x]);
  clip_x=clip_y=0;clip_right=W;clip_bottom=H;
  /* Unsigned clock rollover retains the same entrance duration. */
- setup(0xffffff80u);modal=MOD_ROUTE_POINT;popup_prepare(0xffffff80u);
+ setup(0xffffff80u);modal=MOD_INTELLIGENCE_NOTICE;popup_prepare(0xffffff80u);
  assert(popup_pose(0x20u).a>0&&popup_pose(0x20u).a<256);
  hud_capture_ms=0xc0u;draw_modal();assert(popup_pose(0xc0u).a==256&&!popup_animating(0xc0u));
  puts("Popups: all families, glass, entrance/exit/resize/reversal, animated focus/text, retained close data, input, clipping, independent 20 Hz scheduling and 5 Hz routing cap passed.");

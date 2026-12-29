@@ -26,6 +26,15 @@ int main(void){
  feed_drive_step(t,5498000,-165000,0);
  feed_drive_step(t+2000u,5498030,-165000,60); /* ~33m */
  assert(!ts_live_meaningful());
+ vehicle_can.user_valid=1;vehicle_can.user_state=0;
+ assert(!ts_power_sample(100,0,1)&&!ts_power_sample(700,0,0));
+ vehicle_can.user_state=1;assert(!ts_power_sample(800,0,0)&&!ts_edge.mode);
+ assert(!ts_power_sample(900,1,0)&&!ts_power_sample(1000,0,0));
+ assert(!ts_power_sample(1700,0,0)&&!ts_edge.mode);
+ vehicle_can.user_state=0;assert(!ts_power_sample(2000,0,1));
+ assert(ts_power_sample(3200,0,0)==TS_STANDBY);
+ assert(!ts_power_sample(3300,1,0)&&ts_power_sample(4500,1,0)==TS_SHUTDOWN);
+ vehicle_can.user_valid=vehicle_can.user_state=0;
  assert(!ts_open(TS_SHUTDOWN,t+5000u));
  assert(!ts_active);
 
@@ -104,10 +113,10 @@ int main(void){
  hud_prepare(6,sd_t,1);hud_driver_prepare(sd_t);
  assert(ts_animation_active(sd_t)&&hud_pose(&hud_tween[HC_CLOCK],sd_t).a==256);
  hud_prepare(6,sd_t+160u,1);hud_driver_prepare(sd_t+160u);
- for(int i=0;i<HC_COUNT;i++)assert(hud_pose(&hud_tween[i],sd_t+160u).a>0&&hud_pose(&hud_tween[i],sd_t+160u).a<256);
+ for(int i=0;i<HC_COUNT;i++)if(i!=HC_CLOCK)assert(hud_pose(&hud_tween[i],sd_t+160u).a>0&&hud_pose(&hud_tween[i],sd_t+160u).a<256);
  hud_prepare(6,sd_t+320u,1);hud_driver_prepare(sd_t+320u);
- for(int i=0;i<HC_COUNT;i++)assert(hud_pose(&hud_tween[i],sd_t+320u).a==0);
- assert(!ts_animation_active(sd_t+320u));
+ for(int i=0;i<HC_COUNT;i++)if(i!=HC_CLOCK)assert(hud_pose(&hud_tween[i],sd_t+320u).a==0);
+ assert(hud_tween[HC_CLOCK].target.box.a==256&&!ts_animation_active(sd_t+320u));
  /* Simulate kernel re-asserting onoff=1 every 200ms (with 0 in between) -> MUST NOT cancel or exit early! */
  for(u32 dt=100u;dt<=5000u;dt+=100u){
   int onoff=((dt%200u)==0)?1:0;
@@ -197,8 +206,7 @@ int main(void){
   * MUST stay open cleanly (never rapid-close/reopen loop), clear completed arrived trip,
   * preserve completed=1, still cancel on onoff clear >= 600ms or genuine 0->1 wakeup edge. */
  u32 arr_t=sb+20000u;
- trip.active=1;trip.count=1;trip.active_idx=0;trip.paused=1;
- modal=MOD_ARRIVED_DEST;
+ clear_trip();
  ts_finalize_receipt(arr_t,1);
  vehicle_can.user_valid=1;vehicle_can.user_state=1;
  assert(ts_begin_shutdown(arr_t+200u));
@@ -220,8 +228,8 @@ int main(void){
  vehicle_can.user_state=1;
  assert(ts_service(arr_t+6300u,1)==0&&!ts_active);
 
- /* 8. Settings -> System has 7 rows including Trip summary (row 22), Fast wake (24), Sleep timeout (25). */
- assert(settings_groups[4].count==8&&settings_row(P_SET_SYSTEM,1)==22&&settings_row(P_SET_SYSTEM,3)==24&&settings_row(P_SET_SYSTEM,4)==25);
+ /* 8. Trip summary (row 22) lives in Navigation; System has 7 rows including Fast wake (24) and Sleep timeout (25). */
+ assert(settings_row(P_SET_NAV,3)==22&&settings_groups[4].count==7&&settings_row(P_SET_SYSTEM,2)==24&&settings_row(P_SET_SYSTEM,3)==25);
 
  /* A committed learned drive owns its distance, duration, raw end epoch,
   * and serial; repeated finalisation cannot extend it during QR countdown. */

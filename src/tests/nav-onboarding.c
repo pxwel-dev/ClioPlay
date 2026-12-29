@@ -13,7 +13,7 @@ static int has_file(const char*p){return access(p,F_OK)==0;}
 static void assert_enabled_defaults(void){assert(pref.learn_history&&pref.destination_predictions&&pref.diversions&&pref.nav_autonomy==NI_INTELLIGENT&&pref.nav_auto_dest&&pref.nav_auto_traffic&&pref.nav_auto_usual);}
 static void sample(u32 now,int speed){hud_capture_ms=now;gps.fix=1;gps.lat=5497000;gps.lon=-161000;gps.mph10=speed;mob_rmc(now,mob_epoch(2026,12,9,12,0,0)+now/1000u,1,gps.lat,gps.lon,speed,0);ni_notice_service(now);}
 static void idle(void){screen=SCR_MAP;modal=MOD_NONE;menu_reset(hud_now_ms());popup_reset();rp_active=freecam=0;memzero(&trip,sizeof(trip));ni_notice_still=ni_notice_deferred=0;ni_notice_seen=0;}
-static void show_notice(u32 start){for(unsigned i=0;i<4;i++)sample(start+1000u*i,0);assert(modal==MOD_INTELLIGENCE_NOTICE&&modal_choice==0);
+static void show_notice(u32 start){for(unsigned i=0;i<4;i++)sample(start+1000u*i,0);assert(modal==MOD_INTELLIGENCE_NOTICE);
  /* Key presses before the actual popup frame cannot acknowledge it. */
  key_handle(K_RIGHT);key_handle(K_ENTER);assert(ni_notice_pending&&modal==MOD_INTELLIGENCE_NOTICE);key_handle(K_LEFT);
  popup_prepare(hud_now_ms());popup_settle_for_capture(hud_now_ms());draw();assert(ni_notice_presented);
@@ -25,7 +25,7 @@ int main(void){
  load_prefs();assert(ni_notice_pending&&!ni_history_enabled());
  /* Upgrade old disabled/explicit settings once, retain unrelated settings. */
  raw_prefs("version=10\nlearnhistory=0\ndestpredictions=0\ndiversions=0\nnavautonomy=0\nnavautodest=0\nnavautotraffic=0\nnavautousual=0\nunits=2\nlaneguidance=0\nbtctrl=1\n");
- load_prefs();assert_enabled_defaults();assert(pref.units==2&&!pref.lane_guidance&&pref.bt_ctrl&&ni_notice_pending);
+ load_prefs();assert_enabled_defaults();assert(pref.units==2&&!pref.lane_guidance&&ni_notice_pending);
  assert(pref.signs_off&&pref.passive_off);
  pref.signs_off=0;pref.brief_signs=1;pref.advance=2;save_prefs();load_prefs();
  assert(!pref.signs_off&&pref.passive_off&&pref.brief_signs&&pref.advance==2&&!pref.lane_guidance);
@@ -52,7 +52,7 @@ int main(void){
  menu_open(P_SET_HISTORY,0,hud_now_ms());assert(sheet_page==P_SET_HISTORY&&sheet_focus==0&&ni_notice_pending&&!ni_history_enabled());
  console_key_handle(K_ENTER);assert(!pref.learn_history&&!ni_history_enabled());
  console_key_handle(K_BACK);console_key_handle(K_BACK);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
- popup_reset();menu_reset(hud_now_ms());ni_notice_deferred=0;show_notice(155000);key_handle(K_RIGHT);assert(modal_choice==0);
+ popup_reset();menu_reset(hud_now_ms());ni_notice_deferred=0;show_notice(155000);key_handle(K_RIGHT);assert(modal==MOD_INTELLIGENCE_NOTICE);
  /* An interrupted/failed atomic write cannot unlock recording. */
  assert(!mkdir(PREF_TMP_PATH,0700));key_handle(K_ENTER);assert(ni_notice_pending&&modal==MOD_INTELLIGENCE_NOTICE&&!ni_history_enabled());assert(!rmdir(PREF_TMP_PATH));
  key_handle(K_ENTER);assert(!ni_notice_pending&&modal==MOD_NONE&&!pref.learn_history);load_prefs();assert(!ni_notice_pending&&!pref.learn_history&&!ni_history_enabled());

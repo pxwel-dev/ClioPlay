@@ -254,10 +254,10 @@ static const u16 mp_presets[AP_CUSTOM][2][MP_ROLES]={
 
 };
 static void mp_resolve(const struct Appearance*p,int m,u16*out){
- int preset=p->map.mode==MP_ORIGINAL?AP_FACTORY:ap_mode_id(p,m);
+ int preset=ap_mode_id(p,m);
  const u16*base=mp_presets[preset==AP_CUSTOM?AP_FACTORY:preset][m];
  for(int i=0;i<MP_ROLES;i++)out[i]=p->map.mode==MP_CUSTOM?p->map.color[m][i]:base[i];
- if(p->map.mode==MP_MATCH&&preset==AP_CUSTOM){
+ if(p->map.mode!=MP_CUSTOM&&preset==AP_CUSTOM){
   for(int i=0;i<=MP_GREEN;i++){
    u16 tint=p->color[m][i==MP_LAND?AP_HUD:AP_ACCENT];
    out[i]=ap_mix(base[i],tint,i==MP_LAND?7:i==MP_MAJOR||i==MP_MOTORWAY?11:14);

@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 
 SOURCE_ROOTS = ('clio843/src', 'navigation-builder', 'tools', 'tests', 'repository',
-                'fonts', 'locales', 'third_party')
+                'fonts', 'locales', 'third_party', 'prototype')
 EXCLUDED_PARTS = {'.git', '.venv', '.cache', '.build', '__pycache__', 'node_modules', 'histwork', 'v502'}
 EXCLUDED_NAMES = {
     'lasttrip.dat', 'histimp.dat', 'histmove.lck', 'histwr.tmp', 'hist503.tmp', 'hist503.new', 'hist503.ok', 'oldprev.dat', 'oldml.dat', 'oldni.dat', 'oldfav.dat', 'oldml.tmp', 'oldni.tmp', 'oldfav.tmp',
@@ -16,18 +16,8 @@ EXCLUDED_NAMES = {
     'a6.dat', 'a6.bak', 'a6.tmp', 'a6.rev', 'a7.dat', 'a7.bak', 'a7.rev', 'wxh.rev', 'wx2.dat', 'wx2.tmp', 'wx2.clk', 'wxc.tmp',
     'gpslast.dat', 'prepare_minimal_release.py'
 }
-PREVIEW_GIFS = ('personalisation.gif', 'hands-free.gif', 'boot-night.gif', 'driving.gif', 'menus.gif', 'bluetooth.gif', 'v300-clioplay-link.gif',
-                'speed-warning.gif', 'map-browsing.gif', 'roundabout-eta.gif', 'status-notifications.gif', 'metadata-updates.gif', 'coordinate-route.gif', 'map-point-route.gif',
-                'v216-hud-settings.gif', 'v216-bluetooth-hidden.gif', 'trips-empty-layout.gif',
-                'v220-destination-prediction.gif', 'v220-frequent-place.gif',
-                'v223-secondary-manoeuvre.gif',
-                'v224-ml-eta-and-habits.gif', 'v224-ml-slowdowns.gif',
-                'v225-gps-panel.gif', 'v227-camera-alerts.gif',
-                'v300-qr-sync-and-connect.gif',
-                'v400-navigation-lanes.gif', 'v400-route-preview.gif',
-                'v450-automatic-destination.gif', 'v450-traffic-passive.gif',
-                'v450-usual-passive.gif', 'v450-timed-stops-and-fuel.gif',
-                'v400-trip-summary.gif')
+from render_gallery import SCENES
+PREVIEW_GIFS = tuple(name + '.gif' for _, name, _ in SCENES)
 
 def source_files(root, reports):
     files = {}

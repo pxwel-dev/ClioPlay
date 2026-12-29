@@ -31,13 +31,24 @@ int main(void){
   target();boot_fade_apply(0xfffffff0u+BOOT_FADE_MS);assert(!boot_fade.image);
   for(unsigned i=0;i<FB_PIX;i++)assert(fb[i]==rgb(90,160,100));
  }
+ /* Every built-in Day/Night sweep matches the cold-boot artwork. */
+ for(int id=0;id<AP_CUSTOM;id++)for(int night=0;night<2;night++){
+  ap_preset(&appearance,id);
+  boot_fade_prepare_wake(night);assert(wake_dial.runs);
+  for(unsigned i=1;i<=WAKE_COUNT;i++){
+   spl_background(night);spl_indicator(id,night,spl_progress(i*SPL_STEP_MS));
+   boot_wake_sample(i);assert(!memcmp(fb,boot_fade.image,sizeof(original)));
+  }
+  boot_fade_cancel();
+ }
+ ap_reset(&appearance);
  /* Fast wake paints the full splash before any SD handoff or first map frame. */
  for(int night=0;night<2;night++){
   spl_render(night);memcpy(original,fb,sizeof(original));target();
   clip_x=clip_y=8;clip_right=W-8;clip_bottom=H-8;hud_ink_alpha=5;
   boot_fade_prepare_wake(night);
   assert(boot_fade.image&&!boot_fade.started&&render_fb==&display_fb);
-  assert(!memcmp(boot_fade.image,original,sizeof(original)));
+  assert(wake_dial.base&&memcmp(boot_fade.image,original,sizeof(original)));
   assert(clip_x==8&&clip_y==8&&clip_right==W-8&&clip_bottom==H-8&&hud_ink_alpha==5);
   clip_x=clip_y=0;clip_right=W;clip_bottom=H;hud_ink_alpha=16;
   assert(fb[0]==rgb(90,160,100)&&!path_exists(BOOT_IMAGE_PATH));
@@ -45,7 +56,11 @@ int main(void){
   assert(boot_fade_show_splash()&&!boot_fade.started);
   device=fopen(FB_PATH,"rb");
   assert(device&&fread(wake_frame,1,sizeof(wake_frame),device)==sizeof(wake_frame)&&fclose(device)==0);
-  assert(!memcmp(wake_frame,original,sizeof(original)));
+  assert(!memcmp(wake_frame,boot_fade.image,sizeof(original)));
+  boot_wake_frame(0,SPL_SWEEP_MS/2);
+  assert(memcmp(wake_frame,boot_fade.image,sizeof(original))&&memcmp(original,boot_fade.image,sizeof(original)));
+  boot_wake_play(s_now_ms(),-1);
+  assert(!wake_dial.base&&!memcmp(boot_fade.image,original,sizeof(original)));
   boot_fade_apply(18000u);assert(memcmp(fb,original,sizeof(original)));
   target();boot_fade_apply(18000u+BOOT_FADE_MS);
   assert(!boot_fade.image&&fb[0]==rgb(90,160,100));
@@ -63,7 +78,7 @@ int main(void){
  for(int calc=0;calc<2;calc++){
   save_splash(calc);boot_fade_load();hud_capture_clock=1;hud_capture_ms=10000;
   screen=SCR_MAP;modal=MOD_NONE;mapok=gps.fix=track_valid=trip.active=0;
-  route_status=calc?R_CALC:R_IDLE;route_n=0;freecam=bt_control_mode=0;pref.debug=0;
+  route_status=calc?R_CALC:R_IDLE;route_n=0;freecam=0;pref.debug=0;
   hud_reset_animations();apply_palette(calc);render_runtime_reset(10000);
   for(u32 t=10000;t<11000;t++){hud_capture_ms=t;render_runtime_step(t,t%100u==0);}
   assert(!boot_fade.image&&render_stats.maps==1);

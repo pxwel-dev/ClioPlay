@@ -165,10 +165,7 @@ static u8 lw_current_glyph(u8 cond){
 static void lw_draw_icon(int x,int y,u8 cond,int alpha){
  lw_draw_glyph(x,y,lw_current_glyph(cond),alpha);
 }
-static void lw_draw_glyph(int x,int y,u8 cond,int alpha){
- if(alpha<=0)return;
- if(cond>LW_ICON_MOON)cond=LW_COND_CLOUD;
- int a=alpha>15?15:alpha;
+static void lw_glyph_colours(u8 cond,u16*primary,u16*accent){
  u16 pc=0,ac=0;
  if(ap_active(&appearance,theme_resolved)){
   pc=(cond==LW_COND_CLEAR||cond==LW_ICON_MOON||cond==LW_COND_ICE)?C_CYAN:ap_mix(C_WHITE,C_CYAN,11);
@@ -198,6 +195,13 @@ static void lw_draw_glyph(int x,int y,u8 cond,int alpha){
   default:                 pc=rgb(0,136,214);   ac=rgb(128,216,255); break;
   }
  }
+ *primary=pc;*accent=ac;
+}
+static void lw_draw_glyph(int x,int y,u8 cond,int alpha){
+ if(alpha<=0)return;
+ if(cond>LW_ICON_MOON)cond=LW_COND_CLOUD;
+ int a=alpha>15?15:alpha;
+ u16 pc,ac;lw_glyph_colours(cond,&pc,&ac);
  const u8*pm=lw_icon_primary[cond];
  const u8*am=lw_icon_accent[cond];
  for(int row=0;row<LW_ICON_SIZE;row++){

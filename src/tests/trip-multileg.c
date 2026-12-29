@@ -148,6 +148,8 @@ static void test_add_stop_explore_and_long_overview(void){
  assert(oz<0&&oz>=MIN_PREVIEW_ZOOM&&clat>5200000&&clat<5450000&&clon>-150000&&clon<0);
  freecam_preview_framed=1;
  enter_freecam_at(clat,clon,oz);
+ assert(freecam_anim_mode==FC_ANIM_FRAME_ROUTE);
+ freecam_orientation_anim_update(freecam_anim_at+FREECAM_ORIENT_ANIM_MS);
  assert(freecam&&freecam_zoom==oz&&freecam_anim_mode==FC_ANIM_NONE&&active_zoom()==oz);
  draw_map_geometry(oz);
  freecam=0;freecam_preview_framed=0;

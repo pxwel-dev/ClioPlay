@@ -234,6 +234,65 @@ static u8 lg_recommended_mask(int man_type,int exit_num,int lht,const struct LgR
 
 static int lg_passive(void){return !trip.active&&lg_free.valid&&!pref.passive_off&&!pref.signs_off&&gps.fix;}
 static u32 lg_distance(void){return lg_passive()?lg_free.remaining+lg_free.dist:nav_man_m;}
+/* Strip a leading road shield prefix (e.g. "A560 Altrincham Road" -> "Altrincham Road")
+ * so we never repeat the shield badge as the destination line. */
+static const char* lg_strip_shield_prefix(const char*name,const char*shield){
+ if(!name||!name[0])return "";
+ if(!shield||!shield[0])return name;
+ const char*n=name,*s=shield;
+ while(*n&&*s){
+  unsigned char cn=(unsigned char)*n,cs=(unsigned char)*s;
+  if(cn>='a'&&cn<='z')cn=(unsigned char)(cn-'a'+'A');
+  if(cs>='a'&&cs<='z')cs=(unsigned char)(cs-'a'+'A');
+  if(cn!=cs)return name;
+  n++;s++;
+ }
+ if(*s)return name;
+ if(*n==0)return "";
+ if(*n==' '||*n=='-'||*n=='/'||*n==','){
+  while(*n==' '||*n=='-'||*n=='/'||*n==',')n++;
+  return n;
+ }
+ return name;
+}
+static void lg_fill_missing_dest(struct LgRecord*out,const struct LgRecord*rin,int hin){
+ if(!(out->flags&LG_FLAG_SIGN)||out->dest[0])return;
+ u32 dist=0;
+ for(int k=nav_man_idx+2;k<route_n&&k<=nav_man_idx+5&&dist<=600u;k++){
+  dist+=route_seg_m[k-1];
+  struct LgRecord rnext;
+  if(!lg_fetch_arc(route_seg_arc[k],&rnext))continue;
+  if(!(rnext.flags&LG_FLAG_SIGN)||!rnext.dest[0])continue;
+  int match=!out->shield_ref[0]||!rnext.shield_ref[0]||
+            streq(rnext.shield_ref,out->shield_ref)||
+            (out->exit_ref[0]&&streq(rnext.exit_ref,out->exit_ref));
+  if(match){copystr(out->dest,sizeof(out->dest),rnext.dest);return;}
+ }
+ if(hin&&(rin->flags&LG_FLAG_SIGN)&&rin->dest[0]&&
+    out->shield_ref[0]&&streq(rin->shield_ref,out->shield_ref)){
+  copystr(out->dest,sizeof(out->dest),rin->dest);
+  return;
+ }
+ if(!mapok||mh.maxlvl<6)return;
+ u32 walk=0;
+ for(int k=nav_man_idx+1;k<route_n&&k<=nav_man_idx+4&&walk<=450u;k++){
+  if(k>nav_man_idx+1)walk+=route_seg_m[k-1];
+  s32 plat=route_lat[k],plon=route_lon[k];
+  if(k+1<route_n){plat=(plat+route_lat[k+1])/2;plon=(plon+route_lon[k+1])/2;}
+  int tx=tile_div(plon,6),ty=tile_div(plat,6);
+  u32 best=900;struct RoadGeomRef winner;memzero(&winner,sizeof(winner));
+  for(int y=ty-1;y<=ty+1;y++)for(int x=tx-1;x<=tx+1;x++){
+   if(map_tile_in_pack(6,x,y))scan_road_tile_mode(get_tile(6,x,y),plat,plon,&best,&winner,0);
+  }
+  if(!winner.valid)continue;
+  struct Tile*t=get_tile(6,winner.tx,winner.ty);
+  struct RoadCtx tmp;memzero(&tmp,sizeof(tmp));
+  if(t&&read_road_meta(t,winner.mi,&tmp)&&tmp.street[0]){
+   const char*clean=lg_strip_shield_prefix(tmp.street,out->shield_ref);
+   if(clean[0]){copystr(out->dest,sizeof(out->dest),clean);return;}
+  }
+ }
+}
 static void lg_update_active(void){
  if(lg_passive()){lg_active=lg_free.sign;lg_active_man_idx=-2;lg_active_rec_mask=0;return;}
  if(!lg_ok||route_status!=R_READY||nav_man_type==MAN_NONE||nav_man_idx<1||nav_man_idx+1>=route_n){
@@ -265,6 +324,7 @@ static void lg_update_active(void){
   if(nav_fork!=FORK_KEEP||!hin||!rin.shield_ref[0])copystr(lg_active.exit_ref,sizeof(lg_active.exit_ref),sg->exit_ref);
   copystr(lg_active.shield_ref,sizeof(lg_active.shield_ref),sg->shield_ref);
   copystr(lg_active.dest,sizeof(lg_active.dest),sg->dest);
+  lg_fill_missing_dest(&lg_active,&rin,hin);
  }
  if(lg_active.flags){
   lg_active.valid=1;
@@ -542,6 +602,7 @@ static void lg_draw_signboard_glass(struct HudBox b,const struct HudCard*c){
  struct LgTheme th=lg_country_theme_for_iso(tier,theme_resolved,c0,c1);
  u16 base_tint=theme_resolved?rgb(13,21,33):rgb(247,251,255);
  u16 base_edge=theme_resolved?rgb(125,152,184):rgb(128,151,174);
+ {base_tint=appearance_role(AP_HUD,base_tint);base_edge=C_BORDER;}
  u16 tint=base_tint,edge=base_edge;
  if(tier!=LG_TIER_URBAN){
   /* Subtle country hue tint into ClioPlay's frosted glass (strong enough for
@@ -551,7 +612,9 @@ static void lg_draw_signboard_glass(struct HudBox b,const struct HudCard*c){
   u16 accent_edge=theme_resolved?hud_mix16(th.board,rgb(220,236,250),7u):th.board;
   edge=hud_mix16(base_edge,accent_edge,9u);
  }
+ hud_glass_pill_shadow(b,edge,LG_SIGNBOARD_RADIUS,theme_resolved);
  hud_glass_surface_round(b,tint,edge,theme_resolved?12u:11u,0,1,LG_SIGNBOARD_RADIUS);
+ hud_glass_top_bevel(b,edge,LG_SIGNBOARD_RADIUS,theme_resolved);
 }
 
 /* Ink-centred text inside any pill/row: guarantees zero characters touch edges. */
@@ -572,7 +635,7 @@ static void lg_draw_signboard_content(struct HudBox b,const struct HudCard*c,int
  int a=hud_ink_alpha;if(a>15)a=15;if(a<=0)return;
  int has_dest=c->title[0]!=0;
  int pill_h=16;
- int ry=b.y+(has_dest?LG_SIGNBOARD_INSET:(b.h-pill_h)/2)+shift;
+ int ry=b.y+(has_dest?LG_SIGNBOARD_INSET+shift:(b.h-pill_h)/2);
  int rtl=ui_language_rtl();
 
  int sh_w=c->tag[0]?(ink_bounds(c->tag,0)->w+12):0;
@@ -692,9 +755,9 @@ static void lg_hud_prepare(u32 now){
  int ly=lg_hud_lane_y();
  int want=ly!=0;
  if(want){
-  int left_side = pref.bottom_swap != 0;
+  int left_side = pref.map_right;
   int top_clear = 42;
-  int top_card_id = (left_side == (pref.top_swap != 0)) ? HC_CLOCK : HC_STATUS;
+  int top_card_id = HC_STATUS;
   if(hud_tween[top_card_id].seen && hud_tween[top_card_id].target.box.a > 0){
    int bot = hud_tween[top_card_id].target.box.y + hud_tween[top_card_id].target.box.h + LG_HUD_GAP;
    if(bot > top_clear)top_clear = bot;
@@ -719,7 +782,7 @@ static void lg_hud_prepare(u32 now){
   lg_hud_from = lg_hud_alpha_raw(now);
   lg_hud_to = target;
   lg_hud_at = now;
-  lg_hud_delay = (target > 0 && !lg_hud_from && rp_exit_holding_nav(now)) ? 80u : 0u;
+  lg_hud_delay = 0;
  }
  if(!want && lg_hud_alpha_raw(now) == 0)lg_hud_cache.valid = 0;
 }
@@ -747,26 +810,26 @@ static struct HudBox lg_hud_pose(u32 now){
  return b;
 }
 
-static void lg_draw_hud(u32 now){
- struct HudBox b=lg_hud_pose(now);
+static void lg_draw_strip(struct HudBox b){
  int alpha=b.a;
  if(!alpha)return;
  int n = (int)lg_hud_cache.count;
  int cw = 21;
  int lx=b.x,ly=b.y,lw=b.w,lh=b.h;
- hud_glass(b, 0);
+ dash_glass(b,0);
  int start_x = lx + (lw - n * cw) / 2;
  for(int i = 0; i < n; i++){
   int cx = start_x + i * cw + cw / 2;
   int act = (lg_hud_cache.lanes[i] & lg_hud_cache.rec_mask) != 0;
   lg_draw_lane_cell(cx, ly + 12, lg_hud_cache.lanes[i], lg_hud_cache.rec_mask, act, alpha);
-  if(act)lg_rect(start_x + i * cw + 3, ly + lh - 3, cw - 6, 2, map_label_accent(), (15 * alpha + 128) / 256);
+  if(act)lg_rect(start_x + i * cw + 3, ly + lh - 3, cw - 6, 2, C_CYAN, (15 * alpha + 128) / 256);
   if(i + 1 < n){
    int sx = start_x + (i + 1) * cw;
    lg_rect(sx, ly + 5, 1, lh - 10, C_BORDER, (9 * alpha + 128) / 256);
   }
  }
 }
+static void lg_draw_hud(u32 now){lg_draw_strip(lg_hud_pose(now));}
 
 #ifdef HOST_TEST
 static void lg_set_test_record(const struct LgRecord*r,u8 rec_mask){

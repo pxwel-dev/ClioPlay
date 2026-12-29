@@ -167,7 +167,6 @@ static void spl_pointer(int cy,int radius,int angle,int length,int w,u16 colour)
  spl_stroke(left,239,cy,radius,(left?-angle:angle)-30,length,w,colour);
 }
 enum {SPL_DIAL_CX=240,SPL_DIAL_CY=136,SPL_DIAL_R=114,SPL_WORD_FACE=5,SPL_LOCKUP_GAP=16};
-static int spl_has_needle(int id){return id<AP_CUSTOM&&id!=AP_MEGANE&&id!=AP_SCENIC;}
 static void spl_round_scale(int id,int night){
  int clio=id==AP_CLIO_ORANGE||id==AP_FACTORY;
  u16 metal=ap_mix(spl_ink,spl_base,clio?8:10);
@@ -195,30 +194,6 @@ static void spl_round_scale(int id,int night){
   spl_taper(SPL_DIAL_CX,SPL_DIAL_CY,deg*4,r_out-len,r_out,hw,hw,ink);
  }
 }
-static void spl_hub(int clio,int night){
- u16 shadow=night?0:rgb(30,36,44);
- int sh_a=night?9:5;
- for(int j=-10;j<=10;j++)for(int i=-10;i<=10;i++){
-  int d=i*i+j*j;if(d>100)continue;
-  int cov=8+((81-d)*910)/1024;
-  if(cov<=0)continue;if(cov>16)cov=16;
-  int a=(cov*sh_a+8)>>4;
-  if(a)px(SPL_DIAL_CX+1+i,SPL_DIAL_CY+2+j,ap_mix(shadow,fb[(SPL_DIAL_CY+2+j)*W+SPL_DIAL_CX+1+i],a));
- }
- u16 rim=clio?ap_mix(spl_ink,spl_base,night?7:9):(night?rgb(198,206,216):rgb(148,158,170));
- u16 cap=clio?(night?rgb(26,30,38):rgb(42,48,58)):(night?rgb(30,36,46):rgb(48,54,64));
- u16 core=clio?(night?rgb(14,18,24):rgb(28,33,42)):(night?rgb(18,22,30):rgb(32,38,48));
- int r_cap=clio?7:6,s_cap=clio?1170:1365;
- int r_core=clio?4:3,s_core=clio?2048:2731;
- for(int j=-9;j<=9;j++)for(int i=-9;i<=9;i++){
-  int d=i*i+j*j;if(d>81)continue;
-  u16 bg=fb[(SPL_DIAL_CY+j)*W+SPL_DIAL_CX+i];
-  u16 c=spl_disc(bg,rim,d,8,1024);
-  c=spl_disc(c,cap,d,r_cap,s_cap);
-  c=spl_disc(c,core,d,r_core,s_core);
-  px(SPL_DIAL_CX+i,SPL_DIAL_CY+j,c);
- }
-}
 static void spl_lockup(int id,int night,int cabin){
  /* Align the visible wordmark, excluding the font's side bearings. */
  const char*title="ClioPlay",*p=title;int pen=0,left_ink=W,right_ink=0,top_ink=H,bottom_ink=0;
@@ -230,23 +205,41 @@ static void spl_lockup(int id,int night,int cabin){
  else spl_icon((W-SPL_ICON_SIZE)/2,group_y,night);
  label(tx,ty,SPL_WORD_FACE,title,cabin?(night?rgb(235,239,244):rgb(20,26,34)):spl_ink,0);
 }
+/* Only the colour changes during the Scenic sweep. Use the very same
+ * major/minor tick geometry in the parked and illuminated scales. */
+static void spl_scenic_tick(int angle,u16 ink){
+ spl_taper(240,136,angle*4,angle%15?99:93,108,1700,2100,ink);
+}
 static void spl_scenic(int night,u16 lamp){
- /* The wide TFT becomes a single half-scale and two short shoulders. */
- u16 rail=ap_mix(night?lamp:spl_accent,spl_base,night?8:6);
- for(int j=0;j<=140;j++)for(int i=-140;i<=140;i++){
-  int d=i*i+j*j;
-  u16 c=spl_disc(fb[(177-j)*W+240+i],rail,d,140,59);
-  c=spl_disc(c,fb[(177-j)*W+240+i],d,138,59);
-  px(240+i,177-j,c);
+ /* A wide digital cluster. The ends of the arch roll smoothly into
+  * the horizontal light guides. The scale shares the centre of the lens. */
+ u16 light=night?lamp:rgb(0,127,156);
+ u16 rail=ap_mix(light,spl_base,9);
+ for(int x=124;x<=240;x++){
+  int dx=240-x;
+  for(int y=16;y<136;y++){
+   int dy=y-136;
+   int d=dx*dx+dy*dy;
+   if(d<111*111||d>116*116)continue;
+   u16 bg=fb[y*W+x];
+   u16 c=spl_disc(spl_disc(bg,rail,d,115,71),bg,d,113,72);
+   px(x,y,c);px(W-x,y,c);
+  }
  }
- for(int i=-28;i<=28;i+=2){
-  int major=i%8==0,left=i<0;
-  spl_stroke(left,left?239:240,177,132,(left?-i:i)-30,major?10:4,major,major?(night?lamp:spl_accent):rail);
+ for(int x=0;x<=128;x++){
+  int fade=x<95?x:95;
+  u16 ink=ap_mix(rail,spl_base,(fade*16)/95);
+  for(int y=0;y<=20;y++){
+   int dx=107-x;
+   int d=dx>0?y*y:dx*dx+y*y;
+   if(d<17*17||d>21*21)continue;
+   u16 bg=fb[(136+y)*W+x];
+   u16 c=spl_disc(spl_disc(bg,ink,d,20,410),bg,d,18,455);
+   px(x,136+y,c);if(x)px(W-x,136+y,c);
+  }
  }
- for(int i=0;i<100;i++){
-  u16 c=ap_mix(rail,spl_base,(i*16)/100);
-  fill(i,176,1,2,c);fill(W-1-i,176,1,2,c);
- }
+ for(int a=-90;a<=90;a+=5)
+  spl_scenic_tick(a,ap_mix(light,spl_base,5));
 }
 static void spl_megane(int night){
  /* A segmented LCD surround and the short yellow tachometer sector. */
@@ -278,27 +271,29 @@ static void spl_indicator(int id,int night,int q){
  if(id>=AP_CUSTOM)return;
  u16 colour=spl_signal(id);
  if(id==AP_MEGANE){
-  /* Digital segments light in order. */
+  /* Segmented tachometer with a bright leading edge. */
   int finish=-49+((98*q+128)>>8);
   for(int a=-49;a<=finish;a++)if(a%10)
-   spl_pointer(136,113,a,3,3,colour);
+   spl_pointer(136,113,a,5,3,a>finish-5?ap_mix(0xffff,colour,night?8:2):colour);
  }else if(id==AP_SCENIC){
-  int finish=-28+((56*q+128)>>8);
-  for(int a=-28;a<=finish;a+=2)
-   spl_pointer(177,134,a,12,2,night?colour:rgb(0,155,183));
+  int finish=-90+((180*q+128)>>8);
+  for(int a=-90;a<=finish;a+=5)
+   spl_scenic_tick(a,night?colour:rgb(0,139,162));
  }else{
-  /* Full-length tapered needle gliding over the dial-face logo and wordmark,
-   * anchored by a central instrument pivot cap. */
+  /* A rim-mounted index sweeps the scale. The lit graduations persist
+   * behind it, with a short luminous tail fading as the index parks. */
   int clio=id==AP_CLIO_ORANGE||id==AP_FACTORY;
-  int angle_q4=-600+((1200*q+128)>>8);
-  u16 needle=night?rgb(240,24,34):rgb(216,24,36);
-  u16 shadow=night?0:rgb(30,36,44);
-  int sh_a=night?9:5;
-  int tip=clio?107:105;
-  int w0=clio?3200:2650,w1=clio?720:620;
-  spl_taper_a(SPL_DIAL_CX+1,SPL_DIAL_CY+2,angle_q4,0,tip+1,w0+1100,w1+900,shadow,sh_a);
-  spl_taper_a(SPL_DIAL_CX,SPL_DIAL_CY,angle_q4,0,tip,w0,w1,needle,16);
-  spl_hub(clio,night);
+  int angle=-600+((1200*q+128)>>8),tip=clio?108:106;
+  u16 light=night?colour:spl_accent;
+  for(int a=-600;a<=angle;a+=24){
+   int major=a%120==0,trail=angle-a;
+   int glow=trail<144?(144-trail)/16:0;
+   int w=major?1450:800;
+   spl_taper_a(240,136,a,tip-(major?11:5)-glow,tip,w,w,light,major?16:7+glow);
+  }
+  u16 needle=id==AP_FACTORY?light:night?rgb(255,64,62):rgb(211,27,47);
+  spl_taper_a(240,136,angle,84,116,5900,1500,needle,5);
+  spl_taper(240,136,angle,84,116,3700,750,needle);
  }
 }
 static void spl_background(int night){
@@ -308,21 +303,20 @@ static void spl_background(int night){
  spl_accent=id!=AP_FACTORY?pal[AP_ACCENT]:night?rgb(59,174,255):rgb(0,102,214);
  spl_ink=id!=AP_FACTORY?pal[AP_TEXT]:night?rgb(244,249,253):rgb(18,35,55);
  if(cabin){
-  if(!night)fill(0,0,W,H,0xffff);
-  else for(int y=0;y<H;y++){
-   int dy=y-H/2;
-   for(int x=0;x<W;x++){
-    int dx=x-W/2;
-    int q=14-((dx*dx+dy*dy)>>11);
-    if(q<0)q=0;
-    struct BootColour c;
-    c.r=(ap_chan(spl_base,0)*(256-q)+ap_chan(spl_accent,0)*q)>>8;
-    c.g=(ap_chan(spl_base,1)*(256-q)+ap_chan(spl_accent,1)*q)>>8;
-    c.b=(ap_chan(spl_base,2)*(256-q)+ap_chan(spl_accent,2)*q)>>8;
-    fb[y*W+x]=boot_colour(c,x,y);
-   }
-  }
   u16 lamp=spl_signal(id);
+  /* Reflected light follows the instrument bezel and falls away towards
+   * the edges. Keep the corners at the native Day/Night canvas colour. */
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+   int dx=x-240,dy=y-136,d=dx*dx+dy*dy;
+   int band=d-10240;if(band<0)band=-band;
+   int q=(night?49:34)-(band>>9);
+   if(q<=0){fb[y*W+x]=spl_base;continue;}
+   struct BootColour c;
+   c.r=(ap_chan(spl_base,0)*(256-q)+ap_chan(lamp,0)*q)>>8;
+   c.g=(ap_chan(spl_base,1)*(256-q)+ap_chan(lamp,1)*q)>>8;
+   c.b=(ap_chan(spl_base,2)*(256-q)+ap_chan(lamp,2)*q)>>8;
+   fb[y*W+x]=boot_colour(c,x,y);
+  }
   if(id==AP_SCENIC)spl_scenic(night,lamp);
   else if(id==AP_MEGANE)spl_megane(night);
   else spl_round_scale(id,night);

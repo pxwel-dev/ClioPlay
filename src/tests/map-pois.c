@@ -21,7 +21,7 @@ int main(void){
    hashes[kind-6]=h;
   }
   ap_preset(&appearance,AP_CLIO_ORANGE);apply_palette(night);
-  assert(gps_needle_colour()==C_CYAN&&hud_weather_rim_colour(3)==C_CYAN);
+  assert(gps_needle_colour()==C_CYAN&&dash_accent()==C_CYAN);
   for(int kind=6;kind<=8;kind++){
    fill(92,92,16,16,0xdead);
    poi_icon(kind,100,100);unsigned h=0;

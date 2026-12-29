@@ -1,5 +1,7 @@
 # Update an existing ClioPlay installation
 
+Version 6 uses Dashboard and Full Map on every installation. Old pill-order, panel-size and Bluetooth control preferences no longer select a driving layout. After updating, review **Settings → Dashboard** and the [new controls](../README.md#remote-and-console-controls).
+
 **Updating from your phone?** See [Bluetooth updates from Link](#bluetooth-runtime-updates-from-link).
 If your card predates the Bluetooth updater, install the compatible software
 from a computer first. Keep a private backup of the card.
@@ -116,7 +118,7 @@ The original software files are copied into a dated
 - `history.dat`, `histprev.dat`, `mobml.dat`, `a6.dat`, `a6.bak`, `history.prev.dat`, `mobility.dat`, `mobfav.dat`, `mobility-ml.dat`, `mobni.dat` and other learned data.
 - Navcore firmware, other files and folders on the SD card.
 
-**Intelligent Navigation in v5.0:** the first boot from legacy preferences
+**Intelligent Navigation** on first boot from legacy preferences
 migrates learning, suggestions and automatic guidance to enabled defaults.
 Unrelated settings remain intact. Earlier history moves to the archive. ClioPlay waits
 for a stationary GPS-confirmed opportunity to show a one-time notice; history
@@ -133,7 +135,7 @@ The update backup contains its own checksums and version information.
 
 ## 4. Compatibility
 
-ClioPlay 5.0 reuses Global navigation packs with CPM5 display
+ClioPlay 6 reuses Global navigation packs with CPM5 display
 maps, CPR2 v5 routing and version-2 bundle or atlas manifests. QAD7 remains the
 optional route acceleration sidecar. Exact motorway, toll and ferry avoidance
 uses matching shortcut metadata on rebuilt maps. To add highway signboards and
@@ -205,6 +207,8 @@ publication refresh when the local rebuilt artifacts are current.
 
 ## Bluetooth runtime updates from Link
 
+For v6.0.0, Link offers signed full and changes-only packages for standard v5.0.2 through v5.3.4. Start with the desktop updater on earlier cards. The v5.0.0 and v5.0.1 launchers use long update marker filenames that fail on the Carminat’s 8.3 SD filesystem. Use a desktop update for a no-antialiasing installation too.
+
 With a compatible SD installation, you can update ClioPlay from the **Car**
 tab in Link while the card stays in the Carminat. Maps, favourites, settings,
 pairings and driving history stay in place during transfer. The first confirmed boot of v5.0.3 or later archives pre-v5.0.3 driving data once. Allow at least 7 MiB free on
@@ -213,7 +217,7 @@ updater requires a desktop SD-card update.
 
 ![Link starts the update and the Carminat receives, verifies and saves it](demo/v500-bluetooth-update.gif)
 
-The walkthrough shows Link sending the v5.1.4 to v5.2.0 changes-only update. Bluetooth replies are simulated and the transfer is sped up.
+The walkthrough shows Link sending the v5.3.4 to v6.0.0 changes-only update. Bluetooth replies are simulated and the transfer is sped up.
 Availability and timing depend on the release, phone and car.
 
 Use **Sync from Car** in Link to check Bluetooth update compatibility. Link offers a smaller changes-only transfer for matching installations and a full download for supported builds. Existing matching guidance files work without a map rebuild. Use the desktop updater for other versions or the no-antialiasing build.
@@ -243,7 +247,7 @@ Use **Sync from Car** in Link to check Bluetooth update compatibility. Link offe
 
 Until a cold start, the previous software is still running. Fast wake can resume that session. Link shows the version sent until you scan again. A scan reports the running version, even if you cancelled the installation.
 
-After a successful Bluetooth trial boot, v5.1.3+ shows a brief version notice. From v5.1.4, promoting a Bluetooth update also atomically updates the SD card's `cliospl` boot splash program so older SD cards stop showing a stale card version on subsequent cold starts (you will only see the previous splash one final time on the first cold boot into the update). From v5.3.3, promotion also atomically updates the SD card's `ttn` launcher (verified by SHA-256) so older cards run the 600 ms startup dial sweep on subsequent cold starts without removing the SD card.
+The first trial can still show the previous splash. On promotion, the verified runtime refreshes the SD splash and launcher. Check the new dial at the following cold start.
 
 ### If the update stops
 
@@ -303,7 +307,7 @@ Keep the full signed file for every published build in a release archive.
 To offer changes only, add one or more earlier full bundles of the same
 variant to that command. For example, when packaging a later release use
 
-    python3 tools/update_bundle.py --key /path/to/release.pem --out /path/to/ClioPlay-Send --base /archive/clioplay-5.0.0-0.cpupd
+    python3 tools/update_bundle.py --key /path/to/release.pem --out /path/to/ClioPlay-Send --base /archive/clioplay-5.3.4-0.cpupd
 
 The packager compares 64-byte target blocks against the earlier runtime,
 encodes shifts and byte differences and compresses them with DEFLATE.
@@ -319,8 +323,7 @@ file. Put its printed JSON object under the bluetooth field in Link's
 release.json for the same version. Merge both entries if distributing both
 variants (0 for standard and 1 for no map antialiasing). Only mark a release
 eligible when the SD launcher, fixed assets and map formats remain compatible.
-Set `bluetoothFrom` to the tested starting versions, for example
-`["5.1.4"]` for v5.2.0. Link also accepts a single version string.
+Set `bluetoothFrom` to the verified starting versions and match the keys in `bluetooth["0"].deltas`. Exclude launchers that cannot stage the short SD markers.
 Verify both the full download and each delta with the corresponding base.
 Serve the bundle alongside Link over HTTPS. Reinstall by SD to change keys.
 Never publish a test key or an artificially bumped test version.

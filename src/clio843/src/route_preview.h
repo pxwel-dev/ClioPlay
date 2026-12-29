@@ -74,6 +74,7 @@ static struct RouteOptions*rp_view(void){
 }
 static struct RouteAlt rp_cached[ROUTE_ALT_MAX];
 static int rp_cached_count,rp_cached_head;
+static s32 rp_cached_lat,rp_cached_lon;
 static u32 rp_cached_revision;
 static u8 rp_cached_avoid;
 static int rp_active=0,rp_armed=0,rp_mode=RP_MODE_NONE,rp_reason=RP_REASON_NONE;
@@ -103,14 +104,16 @@ static int rp_explore_from_hub=0,rp_explore_confirm=0,rp_explore_focus=0;
 static char rp_explore_name[113];
 static int rp_crosshair_from=0,rp_crosshair_to=0;
 static u32 rp_entered_at,rp_drawer_at,rp_drawer_x_at,rp_sub_at,rp_crosshair_at;
+static u32 rp_focus_at=0,rp_interaction_at=0;
+static int rp_focus_group=0,rp_focus_old=0,rp_focus_cur=0;
 static struct HudBox rp_drawer_rect_from,rp_drawer_rect_to;
 static int rp_drawer_rect_seen=0;
 static struct HudBox rp_dock_from,rp_dock_to;
 static int rp_dock_seen=0;
-static u32 rp_dock_at=0,rp_dock_delay=0;
+static u32 rp_dock_at=0;
 enum {
- RP_ENTER_MS=320, RP_EXIT_MS=180, RP_DOCK_MS=240, RP_DOCK_DELAY_MS=80,
- RP_EXIT_HOLD_NAV_MS=80, RP_DRAWER_MS=280,
+ RP_ENTER_MS=320, RP_DOCK_MS=240, RP_FOCUS_MS=90,
+ RP_DRAWER_MS=280,
  RP_DRAWER_GLIDE_MS=220, RP_SUB_MS=200, RP_CROSSHAIR_MS=240,
  RP_PILL_H=27, RP_PILL_GAP=8, RP_PILL_PAD=10, RP_PILL_DIV=12,
  RP_PILL_POS_MS=320, RP_PILL_TEXT_MS=220, RP_PILL_SEGS=5
@@ -129,22 +132,8 @@ struct RpPillAnim {
  struct HudBox from,target;
  struct RpPillContent cur,prev;
  u32 pos_at,text_at;
- int handoff_active;
- u32 handoff_at;
- struct HudCard handoff_card;
 };
 static struct RpPillAnim rp_pill;
-
-struct RpExitAnim {
- int active,pill_handed_off,crosshair_from;
- u32 at;
- struct HudBox dock,drawer,pill_box;
- struct RpPillContent pill_content;
-};
-static struct RpExitAnim rp_exit;
-
-static int rp_exit_active(void){return rp_exit.active;}
-static int rp_exit_holding_nav(u32 now){return rp_exit.active&&rp_exit.dock.a>0&&now-rp_exit.at<RP_EXIT_HOLD_NAV_MS;}
 
 static int rp_pill_content_eq(const struct RpPillContent*a,const struct RpPillContent*b){
  if(a->count!=b->count)return 0;
@@ -216,14 +205,16 @@ static void rp_set_drawer_kind(int kind,int open,u32 now){
 }
 
 /* Present the final sample even if its deadline followed a slow map frame. */
+static int rp_focus_animating(u32 now){
+ if(!rp_active||pref.dash_motion==2||!rp_focus_at)return 0;
+ return now-rp_focus_at<RP_FOCUS_MS||(s32)(menu_presented_at-rp_focus_at)<RP_FOCUS_MS;
+}
 static int rp_overlay_animating(u32 now){
- if(rp_exit.active){
-  if(now-rp_exit.at<RP_EXIT_MS||(s32)(menu_presented_at-rp_exit.at)<RP_EXIT_MS)return 1;
- }
  if(!rp_active)return 0;
+ if(rp_focus_animating(now))return 1;
  if(now-rp_entered_at<RP_ENTER_MS||(s32)(menu_presented_at-rp_entered_at)<RP_ENTER_MS)return 1;
  if(rp_dock_seen&&!hud_box_eq(rp_dock_from,rp_dock_to)){
-  u32 ddur=RP_DOCK_MS+rp_dock_delay;
+  u32 ddur=RP_DOCK_MS;
   if(now-rp_dock_at<ddur||(s32)(menu_presented_at-rp_dock_at)<(s32)ddur)return 1;
  }
  if(rp_drawer_from!=(rp_drawer_open?256:0)&&
@@ -239,8 +230,6 @@ static int rp_overlay_animating(u32 now){
      (now-rp_pill.pos_at<RP_PILL_POS_MS||(s32)(menu_presented_at-rp_pill.pos_at)<RP_PILL_POS_MS))return 1;
   if(!rp_pill_content_eq(&rp_pill.prev,&rp_pill.cur)&&
      (now-rp_pill.text_at<RP_PILL_TEXT_MS||(s32)(menu_presented_at-rp_pill.text_at)<RP_PILL_TEXT_MS))return 1;
-  if(rp_pill.handoff_active&&
-     (now-rp_pill.handoff_at<RP_PILL_TEXT_MS||(s32)(menu_presented_at-rp_pill.handoff_at)<RP_PILL_TEXT_MS))return 1;
  }
  return 0;
 }
@@ -280,7 +269,7 @@ static void rp_clear_state(void){
  rp_point_preview.valid=0;
  rp_active=0;rp_armed=0;rp_mode=RP_MODE_NONE;rp_recalc=0;
  rp_drawer=rp_drawer_last=RP_DRAWER_NONE;rp_drawer_open=0;rp_drawer_focus=0;rp_drawer_from=0;
- rp_drawer_rect_seen=0;rp_dock_seen=0;rp_dock_delay=0;
+ rp_drawer_rect_seen=0;rp_dock_seen=0;
  rp_sub=rp_sub_last=RP_SUB_NONE;rp_sub_open=0;rp_sub_focus=0;rp_sub_from=0;rp_confirm_remove=-1;
  rp_trip_footer_focus=0;rp_itinerary_edit=0;rp_idle_focus=0;rp_nearby_in_list=0;
  rp_pick_mode=RP_PICK_NONE;rp_pick_return_route=0;
@@ -296,6 +285,7 @@ static void rp_clear_state(void){
  rp_explore_from_hub=0;rp_explore_confirm=0;rp_explore_focus=0;rp_explore_name[0]=0;
  rp_crosshair_from=rp_crosshair_to=0;
  rp_focus_zone=RP_ZONE_ROUTES;rp_action_focus=RP_ACT_START;
+ rp_focus_at=rp_interaction_at=0;rp_focus_group=rp_focus_old=rp_focus_cur=0;
  rp_countdown_active=0;rp_count=0;rp_selected=0;rp_applied=0;rp_reason=RP_REASON_NONE;
  rp_armed_from_phone=0;rp_leg=-1;rp_update_pending=rp_frame_pending=0;
  if(rp_future)s_munmap(rp_future,sizeof(*rp_future)*TRIP_MAX_TARGETS);
@@ -325,7 +315,6 @@ static void rp_close(void){
   trip_discard_draft();
  }
  rp_clear_state();
- memzero(&rp_exit,sizeof(rp_exit));
  render_background_dirty=1;
 }
 
@@ -942,9 +931,9 @@ static void rp_mode2_layout(struct HudBox dock,u32 now,struct RpMode2Layout*L){
  L->trip_btn=(struct HudBox){tx,by,tw,bh,dock.a};
  L->opt_btn=(struct HudBox){ox,by,ow,bh,dock.a};
  L->start_btn=(struct HudBox){sx,by,sw,bh,dock.a};
- L->div_x=tx-7;
+ L->div_x=tx-(11);
  L->info_x=dock.x+8;
- L->info_w=L->div_x-6-L->info_x;
+ L->info_w=L->div_x-(11)-L->info_x;
  if(L->info_w<76)L->info_w=76;
 }
 
@@ -959,8 +948,11 @@ static void rp_mode1_layout(struct HudBox dock,struct RpMode1Layout*L){
  int by=dock.y+6,bh=31;
  int mx=dock.x+dock.w-8-mw;
  L->btn[RP_IDLE_MORE]=(struct HudBox){mx,by,mw,bh,dock.a};
- L->div_x=mx-7;
- int lx=dock.x+8,lw=L->div_x-6-lx,gap=5;
+ /* Each glass module has the same inset on its outer and inner edges.
+  * div_x denotes the centre of the six-pixel inter-module gap. */
+ int inset=8+3;
+ L->div_x=mx-inset;
+ int lx=dock.x+8,lw=L->div_x-(inset)-lx,gap=5;
  int bw=(lw-3*gap)/4;
  if(bw<44)bw=44;
  for(int i=0;i<4;i++){
@@ -1021,8 +1013,8 @@ static struct HudBox rp_dock_target_box(void){
 static struct HudBox rp_dock_raw_pose(u32 now){
  if(!rp_dock_seen)return rp_dock_target_box();
  u32 age=now-rp_dock_at;
- if(age<=rp_dock_delay)return rp_dock_from;
- int q=hud_ease(age-rp_dock_delay,RP_DOCK_MS);
+ if(!age)return rp_dock_from;
+ int q=hud_ease(age,RP_DOCK_MS);
  if(q==256)return rp_dock_to;
  return (struct HudBox){
   hud_lerp(rp_dock_from.x,rp_dock_to.x,q),hud_lerp(rp_dock_from.y,rp_dock_to.y,q),
@@ -1079,6 +1071,10 @@ static struct HudBox rp_drawer_target_box(int kind,struct HudBox dock,u32 now){
    h=RP_DRAWER_HEADER+rows*RP_DRAWER_ROW+6;
   }
   if(h>RP_DRAWER_MAX_H)h=RP_DRAWER_MAX_H;
+ }
+ {
+  int max_h=dock.y-RP_DRAWER_GAP-DASH_MARGIN-DASH_TOP_H-DASH_GAP;
+  if(h>max_h)h=max_h;
  }
  int x=btn.x+(btn.w-w)/2;
  if(x<dock.x)x=dock.x;
@@ -1242,19 +1238,45 @@ static int rp_active_leg_bounds(int alt_idx,int have_car,s32 clat,s32 clon,struc
 }
 
 static void rp_route_viewport(int*vw,int*vh,int*cx,int*cy,u32 now){
- if(rp_drawer_open&&rp_drawer==RP_DRAWER_TRIP){
+ if(rp_drawer_open&&(rp_drawer==RP_DRAWER_TRIP||(rp_drawer==RP_DRAWER_OPTIONS))){
   struct HudBox dock={RP_MARGIN,RP_DOCK_Y,W-2*RP_MARGIN,RP_DOCK_HEIGHT,256};
-  struct HudBox d=rp_drawer_target_box(RP_DRAWER_TRIP,dock,now);
+  struct HudBox d=rp_drawer_target_box(rp_drawer,dock,now);
   int left_w=d.x-RP_MARGIN,right_w=(W-RP_MARGIN)-(d.x+d.w);
   *cx=(left_w>=right_w)?(RP_MARGIN+left_w/2):(d.x+d.w+right_w/2);
   *vw=(left_w>=right_w?left_w:right_w)-20;
   if(*vw<140)*vw=140;
-  *vh=156;*cy=128;
+  *vh=144;*cy=135;
  }else{
-  *vw=440;*vh=162;*cx=MAP_ANCHOR_X;*cy=128;
+  *vw=440;*vh=144;*cx=MAP_ANCHOR_X;*cy=135;
  }
 }
 
+/* Two alternatives often have the same endpoints and bounding box.
+ * Bias the camera towards the selected path's interior, using only the
+ * spare pixels left after fitting the whole leg. Apply on follow as well. */
+static void rp_path_focus(struct PreviewBounds b,int vw,int vh,int*cx,int*cy){
+ const struct RouteOptions*o=rp_view();
+ if(o->count<2||o->selected<0||o->selected>=o->count)return;
+ const struct RouteAlt*a=&o->alt[o->selected];
+ int first=o==&rp_main?(int)rp_alt_head[o->selected]:0;
+ if(first+2>=(int)a->pt_n)return;
+ s32 lat=b.min_lat+(b.max_lat-b.min_lat)/2,lon=b.min_lon+(b.max_lon-b.min_lon)/2;
+ int cosine=coslat_q15(lat);
+ s32 dx=lon_scale(b.max_lon-b.min_lon,cosine),dy=b.max_lat-b.min_lat;
+ int sh=14-preview_fit_zoom(dy,dx,vw,vh);
+ int sx=(vw-(int)(((long long)dx*256)>>sh))/2-2;
+ int sy=(vh-(int)(((long long)dy*256)>>sh))/2-2;
+ if(sx>32)sx=32;if(sy>20)sy=20;
+ long long x=0,y=0;
+ for(int i=1;i<8;i++){
+  int k=first+((a->pt_n-1-first)*i+4)/8;
+  x+=lon_scale(lon_delta(a->pt_lon[k]-b.base_lon)-lon,cosine);
+  y+=a->pt_lat[k]-lat;
+ }
+ int px=(int)((x*24)>>sh),py=(int)((y*24)>>sh);
+ if(sx>0)*cx-=px>sx?sx:px< -sx?-sx:px;
+ if(sy>0)*cy+=py>sy?sy:py< -sy?-sy:py;
+}
 static void rp_place_viewport(int drawer_kind,u32 now,int*vw,int*cx){
  struct HudBox dock={RP_MARGIN,RP_DOCK_Y,W-2*RP_MARGIN,RP_DOCK_HEIGHT,256};
  struct HudBox d=rp_drawer_target_box(drawer_kind,dock,now);
@@ -1297,6 +1319,7 @@ static void rp_frame_camera(void){
  }
  int vw,vh,cx,cy;
  rp_route_viewport(&vw,&vh,&cx,&cy,hud_now_ms());
+ rp_path_focus(bounds,vw,vh,&cx,&cy);
  rp_manual_zoom=0;rp_follow_at=0;
  preview_frame_bounds_at(bounds,vw,vh,cx,cy);
 }
@@ -1434,6 +1457,7 @@ static void rp_follow_car_camera(u32 now){
  if(!rp_active_leg_bounds(rp_main.selected,1,clat,clon,&bounds))return;
  int vw,vh,cx,cy;
  rp_route_viewport(&vw,&vh,&cx,&cy,now);
+ rp_path_focus(bounds,vw,vh,&cx,&cy);
  rp_follow_bounds_camera(bounds,vw,vh,cx,cy,moving,now);
 }
 
@@ -1456,17 +1480,8 @@ static void rp_focus_mode1_place(u32 now){
 }
 
 static void rp_begin_session(int mode,u32 now){
- memzero(&rp_exit,sizeof(rp_exit));
  if(!rp_active){
-  struct HudBox st=hud_status_pose(now);
-  if(st.a>0&&hud_tween[HC_STATUS].seen){
-   rp_pill.seen=1;rp_pill.from=st;rp_pill.target=st;rp_pill.pos_at=now;
-   rp_pill.handoff_active=1;rp_pill.handoff_at=now;
-   rp_pill.handoff_card=hud_tween[HC_STATUS].target;
-   hud_tween[HC_STATUS].from.a=0;hud_tween[HC_STATUS].target.box.a=0;
-  }else{
-   memzero(&rp_pill,sizeof(rp_pill));
-  }
+  memzero(&rp_pill,sizeof(rp_pill));
   rp_entered_at=now;
   rp_dock_seen=0;
   rp_drawer=rp_drawer_last=RP_DRAWER_NONE;rp_drawer_open=0;rp_drawer_from=0;rp_drawer_at=now;
@@ -1482,9 +1497,21 @@ static void rp_begin_session(int mode,u32 now){
  render_background_dirty=1;
 }
 
+static int rp_origin_moved(void){
+ if(!gps.fix)return 0;
+ if(route_point_d2(route_query_lat,route_query_lon,car_lat(),car_lon())>=ROUTE_FINISH_STALE_D2)return 1;
+ for(int i=1;i<=route_head&&i<route_n;i++)if(route_seg_cost[i])return 1;
+ return 0;
+}
+
 static int rp_cached_valid(void){
- return rp_cached_count&&rp_cached_revision==traffic_route_revision&&
-        rp_cached_avoid==pref_avoid_mask();
+ if(!rp_cached_count||rp_cached_revision!=traffic_route_revision||
+    rp_cached_avoid!=pref_avoid_mask())return 0;
+ if(gps.fix&&route_point_d2(rp_cached_lat,rp_cached_lon,car_lat(),car_lon())>=ROUTE_FINISH_STALE_D2)return 0;
+ if(route_head>rp_cached_head){
+  for(int i=rp_cached_head+1;i<=route_head&&i<route_n;i++)if(route_seg_cost[i])return 0;
+ }
+ return 1;
 }
 
 static void rp_cache_choices(int selected);
@@ -1498,8 +1525,15 @@ static void rp_enter(u32 now){
  }
 
  trip_plan_abort_active();
- int from_cache=!chst&&rp_cached_valid();
- if(from_cache){
+ int origin_stale=!was_recalc&&rp_reason==RP_REASON_BROWSE&&!rp_itinerary_edit&&
+  routeok&&route_exact_from==ROUTE_NOARC&&gps.fix&&!traffic_offer_valid()&&rp_origin_moved();
+ int from_cache=!origin_stale&&!chst&&rp_cached_valid();
+ if(origin_stale){
+  rp_point_preview.valid=0;
+  rp_count=rp_selected=0;
+  memzero(&rp_alt[0],sizeof(rp_alt[0]));
+  rp_fill_primary(now);
+ }else if(from_cache){
   rp_point_preview.valid=0;
   rp_count=rp_cached_count;rp_selected=0;
   for(int i=0;i<rp_count;i++)rp_alt[i]=rp_cached[i];
@@ -1549,7 +1583,7 @@ static void rp_enter(u32 now){
  rp_frame_camera();
  rp_prepare(now);
  render_background_dirty=1;
- if(!from_cache&&!chst&&!was_recalc&&rp_count<=1&&routeok&&route_exact_from==ROUTE_NOARC&&gps.fix&&rp_reason==RP_REASON_BROWSE&&!rp_itinerary_edit&&!traffic_offer_valid()){
+ if(origin_stale||(!from_cache&&!chst&&!was_recalc&&rp_count<=1&&routeok&&route_exact_from==ROUTE_NOARC&&gps.fix&&rp_reason==RP_REASON_BROWSE&&!rp_itinerary_edit&&!traffic_offer_valid())){
   rp_recalculate();
  }
 }
@@ -1698,14 +1732,6 @@ static void rp_exit_to_driving(u32 now){
   return;
  }
  int was_mode=rp_mode;
- int had_freecam=freecam;
- struct RpExitAnim ex;memzero(&ex,sizeof(ex));
- ex.active=1;ex.at=now;
- ex.dock=rp_dock_pose(now);
- ex.drawer=rp_drawer_live_box(now);
- ex.pill_box=rp_pill_pose(now);
- ex.pill_content=rp_pill.cur;
- ex.crosshair_from=rp_crosshair_alpha(now);
  if(trip_manual_preview||trip_start_calculating){
   rp_restore_manual();
   trip_start_calculating=0;
@@ -1715,17 +1741,11 @@ static void rp_exit_to_driving(u32 now){
  if(freecam)leave_freecam();
  if(hud_navigation.kind==HUD_EXPLORE)hud_navigation.kind=HUD_NONE;
  /* Morph cleanly into persistent ETA when navigating. */
- (void)had_freecam;
  if(was_mode==RP_MODE_ROUTE&&trip.active&&route_status==R_READY){
   hud_pulse_at(&hud_navigation,HUD_JOURNEY,now,4200);
  }
  hud_prepare(active_zoom(),now,1);
  hud_driver_prepare(now);
- if(hud_tween[HC_STATUS].target.box.a>0&&ex.pill_box.a>0){
-  hud_handoff_status_from_box(ex.pill_box,now);
-  ex.pill_handed_off=1;
- }
- rp_exit=ex;
  render_background_dirty=1;
 }
 
@@ -1781,6 +1801,8 @@ static void rp_cache_choices(int selected){
  rp_cached_count=rp_count;
  rp_cached_revision=traffic_route_revision;
  rp_cached_head=route_head;
+ rp_cached_lat=gps.fix?car_lat():route_query_lat;
+ rp_cached_lon=gps.fix?car_lon():route_query_lon;
  rp_cached_avoid=pref_avoid_mask();
  for(int i=0;i<rp_count;i++){
   int idx=i==0?selected:i==selected?0:i;
@@ -2078,10 +2100,11 @@ static void rp_live_change_dest(const char*name,s32 lat,s32 lon,u32 now){
 
 static void rp_live_move_stop(int idx,int dir,u32 now){
  int next=idx+dir;
- if(!trip.active||idx<trip.active_idx||idx>=trip.count-1||next<trip.active_idx||next>=trip.count-1)return;
+ if(!trip.active||idx<trip.active_idx||idx>=trip.count||next<trip.active_idx||next>=trip.count)return;
  struct TripTarget tmp=trip.target[idx];
  trip.target[idx]=trip.target[next];
  trip.target[next]=tmp;
+ trip.target[trip.count-1].flags&=~TRIP_TGT_VIA;
  struct TripLegChoice ctmp=trip_leg_choices[idx];
  trip_leg_choices[idx]=trip_leg_choices[next];
  trip_leg_choices[next]=ctmp;
@@ -2090,6 +2113,31 @@ static void rp_live_move_stop(int idx,int dir,u32 now){
  memzero(rp_draft_paths,sizeof(rp_draft_paths));
  rp_leg=next;
  if(idx==trip.active_idx||next==trip.active_idx){
+  rp_recalculate();
+ }else{
+  trip_plan_sync();
+  rp_frame_pending=1;
+  rp_prepare(now);
+ }
+ rp_serial++;render_background_dirty=1;
+}
+
+static void rp_live_set_destination(int idx,u32 now){
+ if(!trip.active||idx<trip.active_idx||idx>=trip.count-1)return;
+ struct TripTarget tmp=trip.target[idx];
+ struct TripLegChoice ctmp=trip_leg_choices[idx];
+ for(int i=idx+1;i<trip.count;i++){
+  trip.target[i-1]=trip.target[i];
+  trip_leg_choices[i-1]=trip_leg_choices[i];
+ }
+ tmp.flags&=~TRIP_TGT_VIA;
+ trip.target[trip.count-1]=tmp;
+ trip_leg_choices[trip.count-1]=ctmp;
+ save_trip();
+ if(rp_future)memzero(rp_future,sizeof(*rp_future)*TRIP_MAX_TARGETS);
+ memzero(rp_draft_paths,sizeof(rp_draft_paths));
+ rp_leg=trip.count-1;
+ if(idx==trip.active_idx){
   rp_recalculate();
  }else{
   trip_plan_sync();
@@ -2173,10 +2221,10 @@ static void rp_open_picker(int pick_mode,u32 now){
 }
 
 static void rp_service(u32 now){
- if(rp_exit.active&&now-rp_exit.at>=RP_EXIT_MS){
-  memzero(&rp_exit,sizeof(rp_exit));
- }
  if(ts_active)return;
+ /* Unify incoming call handling globally: exit Trips Preview (idle or active),
+  * Menu, or Full Map back to Dashboard so the Phone call card takes over. */
+ if(dash_call_interrupt(now))return;
  trip_retry_service(now);
  if(trip_match_failed()&&trip_retry_allowed())return;
  if(trip_start_calculating){
@@ -2235,12 +2283,13 @@ static void rp_service(u32 now){
 enum {
  RPSUB_VIEW_LEG=1, RPSUB_MOVE_UP=2, RPSUB_MOVE_DOWN=3, RPSUB_REMOVE_STOP=4,
  RPSUB_CHANGE_DEST=5, RPSUB_SAVE_FAVE=6, RPSUB_REMOVE_FAVE=7,
- RPSUB_START_ROUTE=8, RPSUB_ADD_STOP=9, RPSUB_ROUTE_NEW=10, RPSUB_RENAME_FAVE=11
+ RPSUB_START_ROUTE=8, RPSUB_ADD_STOP=9, RPSUB_ROUTE_NEW=10, RPSUB_RENAME_FAVE=11,
+ RPSUB_SET_DEST=12
 };
 struct RpSubMenu {
  int count;
- u8 id[5];
- const char*label[5];
+ u8 id[6];
+ const char*label[6];
 };
 static void rp_build_sub_menu(int kind,struct RpSubMenu*m){
  memzero(m,sizeof(*m));
@@ -2250,16 +2299,17 @@ static void rp_build_sub_menu(int kind,struct RpSubMenu*m){
   if(leg<t->active_idx||leg>=t->count)return;
   int is_dest=(leg==t->count-1);
   if(!rp_itinerary_edit){m->id[m->count]=RPSUB_VIEW_LEG;m->label[m->count++]=ui_tr("View leg");}
-  if(!is_dest){
-   if(leg>t->active_idx){m->id[m->count]=RPSUB_MOVE_UP;m->label[m->count++]=ui_tr("Move earlier");}
-   if(leg<t->count-2){m->id[m->count]=RPSUB_MOVE_DOWN;m->label[m->count++]=ui_tr("Move later");}
-   m->id[m->count]=RPSUB_REMOVE_STOP;m->label[m->count++]=ui_tr("Remove stop");
-  }else{
+  if(leg>t->active_idx){m->id[m->count]=RPSUB_MOVE_UP;m->label[m->count++]=ui_tr("Move earlier");}
+  if(leg<t->count-1){m->id[m->count]=RPSUB_MOVE_DOWN;m->label[m->count++]=ui_tr("Move later");}
+  if(is_dest){
    m->id[m->count]=RPSUB_CHANGE_DEST;m->label[m->count++]=ui_tr("Change destination");
-   int is_fave=fave_contains(t->target[leg].lat,t->target[leg].lon)>=0;
-   m->id[m->count]=is_fave?RPSUB_REMOVE_FAVE:RPSUB_SAVE_FAVE;
-   m->label[m->count++]=ui_tr(is_fave?"Remove favourite":"Save favourite");
+  }else{
+   m->id[m->count]=RPSUB_SET_DEST;m->label[m->count++]=ui_tr("Set as destination");
+   m->id[m->count]=RPSUB_REMOVE_STOP;m->label[m->count++]=ui_tr("Remove stop");
   }
+  int is_fave=fave_contains(t->target[leg].lat,t->target[leg].lon)>=0;
+  m->id[m->count]=is_fave?RPSUB_REMOVE_FAVE:RPSUB_SAVE_FAVE;
+  m->label[m->count++]=ui_tr(is_fave?"Remove favourite":"Save favourite");
  }else if(kind==RP_SUB_PLACE){
   s32 lat=0,lon=0;
   if(rp_sub_place_src==RP_DRAWER_RECENTS&&rp_sub_place_idx<nrecents){lat=recents[rp_sub_place_idx].lat;lon=recents[rp_sub_place_idx].lon;}
@@ -2305,7 +2355,6 @@ static void rp_glide_mode1_drawer(int next_kind,u32 now){
 
 static int rp_key_sub(int code,u32 now){
  if(code==K_MAP){rp_exit_route_preview(now,0);return 1;}
- if(code==K_MENU){rp_fold_drawers_for_menu(now);menu_open(P_SETTINGS,0,now);return 1;}
  if(rp_sub==RP_SUB_CANCEL){
   if(code==K_BACK){rp_set_sub(RP_SUB_NONE,0,now);rp_confirm_remove=-1;return 1;}
   if(code==K_LEFT||code==K_RIGHT||code==K_ROTCCW||code==K_ROTCW||code==K_UP||code==K_DOWN){
@@ -2356,6 +2405,10 @@ static int rp_key_sub(int code,u32 now){
     rp_live_move_stop(leg,1,now);
 
     rp_drawer_focus=(leg+1-trip.active_idx);
+   }else if(act==RPSUB_SET_DEST){
+    if(rp_itinerary_edit){trip_promote_destination(leg);rp_open_itinerary(trip_itinerary()->count-1,now);return 1;}
+    rp_live_set_destination(leg,now);
+    rp_drawer_focus=(trip.count-1-trip.active_idx);
    }else if(act==RPSUB_REMOVE_STOP){
     if(rp_itinerary_edit){rp_confirm_remove=leg;rp_set_sub(RP_SUB_CANCEL,1,now);return 1;}
     rp_live_remove_stop(leg,now);
@@ -2418,10 +2471,9 @@ static int rp_key_sub(int code,u32 now){
 
 static int rp_key_drawer(int code,u32 now){
  if(code==K_MAP){rp_exit_route_preview(now,0);return 1;}
- if(code==K_MENU){rp_fold_drawers_for_menu(now);menu_open(P_SETTINGS,0,now);return 1;}
  if(code==K_SR||code==K_ESC)return 1;
  if(rp_drawer==RP_DRAWER_OPTIONS){
-  if(code==K_BACK){rp_set_drawer_kind(RP_DRAWER_NONE,0,now);return 1;}
+  if(code==K_BACK){rp_set_drawer_kind(RP_DRAWER_NONE,0,now);rp_frame_camera();return 1;}
   if(code==K_UP||code==K_ROTCCW){rp_drawer_focus=wrap_focus(rp_drawer_focus,-1,3);rp_serial++;return 1;}
   if(code==K_DOWN||code==K_ROTCW){rp_drawer_focus=wrap_focus(rp_drawer_focus,1,3);rp_serial++;return 1;}
   if(code==K_ENTER||code==K_LEFT||code==K_RIGHT){
@@ -2449,14 +2501,15 @@ static int rp_key_drawer(int code,u32 now){
   if(code==K_UP||code==K_ROTCCW||code==K_DOWN||code==K_ROTCW){
    int delta=(code==K_UP||code==K_ROTCCW)?-1:1;
    rp_drawer_focus=wrap_focus(rp_drawer_focus,delta,total_rows);
+   int leg_changed=0;
    if(!rp_itinerary_edit&&rp_drawer_focus>=0&&rp_drawer_focus<footer_row){
     int leg=t->active_idx+(rp_drawer_focus);
     if(leg!=rp_leg){
-     rp_leg=leg;rp_frame_pending=1;
+     rp_leg=leg;rp_frame_pending=1;leg_changed=1;
      if(rp_view()->count){rp_frame_pending=0;rp_frame_camera();}
     }
    }
-   rp_prepare(now);rp_serial++;render_background_dirty=1;
+   rp_prepare(now);rp_serial++;if(leg_changed)render_background_dirty=1;
    return 1;
   }
   if(rp_drawer_focus==footer_row){
@@ -2477,8 +2530,8 @@ static int rp_key_drawer(int code,u32 now){
    }
    return 1;
   }
-  /* Stop row focused */
-  if(code==K_ENTER||code==K_RIGHT){
+  /* Stop row focused: LEFT opens the left-side options popover (RIGHT closes it). */
+  if(code==K_ENTER||code==K_LEFT){
    int leg=t->active_idx+(rp_drawer_focus);
    if(leg>=t->active_idx&&leg<t->count){
     rp_sub_leg=leg;
@@ -2585,11 +2638,57 @@ static int rp_key_drawer(int code,u32 now){
  return 1;
 }
 
+static void rp_focus_snapshot(int*group,int*index){
+ if(!rp_active){*group=0;*index=0;return;}
+ if(rp_sub_open){*group=100+rp_sub;*index=rp_sub_focus;return;}
+ if(rp_drawer_open){
+  if(rp_drawer==RP_DRAWER_TRIP){
+   const struct TripState*t=rp_itinerary_edit?trip_itinerary():&trip;
+   int rem=t->count>t->active_idx?t->count-t->active_idx:0;
+   if(rp_drawer_focus==rem){*group=210;*index=rp_trip_footer_focus;return;}
+  }
+  *group=200+rp_drawer*2+(rp_drawer==RP_DRAWER_NEARBY?rp_nearby_in_list:0);
+  *index=rp_drawer_focus;return;
+ }
+ if(rp_mode==RP_MODE_SUGGEST){*group=300;*index=rp_sug_focus;return;}
+ if(rp_mode==RP_MODE_EXPLORE&&rp_explore_confirm){*group=310;*index=rp_explore_focus;return;}
+ if(rp_mode==RP_MODE_IDLE){*group=320;*index=rp_idle_focus;return;}
+ if(rp_mode==RP_MODE_ROUTE){
+  *group=330;
+  *index=(rp_focus_zone==RP_ZONE_ROUTES&&rp_choice_tabs())?rp_view()->selected:(10+rp_action_focus);
+  return;
+ }
+ *group=0;*index=0;
+}
+static int rp_key_inner(int code,u32 now);
 static int rp_key(int code,u32 now){
+ if(!rp_active)return 0;
+ int g0=0,i0=0;rp_focus_snapshot(&g0,&i0);
+ int handled=rp_key_inner(code,now);
+ if(handled&&rp_active){
+  int g1=0,i1=0;rp_focus_snapshot(&g1,&i1);
+  if(g1&&(g1!=g0||i1!=i0)){
+   rp_interaction_at=now;
+   if(g1==g0&&i1!=i0){
+    rp_focus_group=g1;rp_focus_old=i0;rp_focus_cur=i1;rp_focus_at=now;
+   }else{
+    rp_focus_group=g1;rp_focus_old=rp_focus_cur=i1;rp_focus_at=0;
+   }
+  }
+ }
+ return handled;
+}
+static int rp_key_inner(int code,u32 now){
  if(!rp_active)return 0;
  int countdown_ok=rp_mode==RP_MODE_ROUTE&&rp_countdown_active&&code==K_ENTER&&
   !rp_drawer_open&&!rp_sub_open&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_START;
  rp_countdown_active=0;
+ /* MENU dismisses the preview without accepting a draft or changing
+  * the driving view. MAP and OK retain their route selection semantics. */
+ if(code==K_MENU){
+  rp_exit_to_driving(now);
+  menu_open(P_SETTINGS,0,now);return 1;
+ }
  if(countdown_ok){rp_accept_choices(now,0);return 1;}
  if(rp_mode==RP_MODE_ROUTE)rp_fix_dock_focus();
  if(rp_sub_open)return rp_key_sub(code,now);
@@ -2598,7 +2697,6 @@ static int rp_key(int code,u32 now){
  /* Mode 4 — Merged Explore Pan + Sleek Bottom Point Capsule */
  if(rp_mode==RP_MODE_EXPLORE){
   if(code==K_MAP){rp_exit_to_driving(now);return 1;}
-  if(code==K_MENU){rp_fold_drawers_for_menu(now);menu_open(P_SETTINGS,0,now);return 1;}
   if(rp_explore_confirm){
    if(code==K_BACK){
     rp_explore_confirm=0;rp_set_crosshair(1,now);rp_prepare(now);rp_serial++;return 1;
@@ -2654,7 +2752,6 @@ static int rp_key(int code,u32 now){
  /* Mode 5 — Sleek On-Map Usual Parking / Usual Stop Preview */
  if(rp_mode==RP_MODE_SUGGEST){
   if(code==K_MAP||code==K_BACK){rp_exit_to_driving(now);return 1;}
-  if(code==K_MENU){rp_fold_drawers_for_menu(now);menu_open(P_SETTINGS,0,now);return 1;}
   if(code==K_LEFT||code==K_RIGHT||code==K_ROTCCW||code==K_ROTCW){
    rp_sug_focus^=1;rp_prepare(now);rp_serial++;render_background_dirty=1;return 1;
   }
@@ -2687,7 +2784,6 @@ static int rp_key(int code,u32 now){
  /* Mode 1 — Idle Trip Hub / Place Picker (drawers closed) */
  if(rp_mode==RP_MODE_IDLE){
   if(code==K_MAP){rp_exit_to_driving(now);return 1;}
-  if(code==K_MENU){rp_fold_drawers_for_menu(now);menu_open(P_SETTINGS,0,now);return 1;}
   if(code==K_BACK){
    if(rp_pick_return_route&&trip.active){
     rp_pick_mode=RP_PICK_NONE;rp_pick_return_route=0;rp_pin_valid=0;
@@ -2724,17 +2820,12 @@ static int rp_key(int code,u32 now){
     rp_frame_camera();rp_prepare(now);rp_serial++;render_background_dirty=1;
     return 1;
    }
-   if(rp_action_focus==RP_ACT_OPTIONS){rp_set_drawer_kind(RP_DRAWER_OPTIONS,1,now);return 1;}
+   if(rp_action_focus==RP_ACT_OPTIONS){rp_set_drawer_kind(RP_DRAWER_OPTIONS,1,now);rp_frame_camera();return 1;}
   }
   if(!rp_recalc&&rp_focus_zone==RP_ZONE_ROUTES&&rp_choice_tabs())rp_accept_choices(now,0);
   return 1;
  }
  if(code==K_BACK||code==K_MAP){rp_exit_route_preview(now,code==K_BACK);return 1;}
- if(code==K_MENU){
-  rp_fold_drawers_for_menu(now);
-  menu_open(P_SETTINGS,0,now);
-  return 1;
- }
  if(code==K_SR||code==K_ESC)return 1;
  struct RouteOptions*options=rp_view();
  if(code==K_LEFT||code==K_ROTCCW||code==K_RIGHT||code==K_ROTCW){
@@ -2755,8 +2846,9 @@ static int rp_key(int code,u32 now){
    if(rp_leg>=0)rp_draft_paths[rp_leg]=options->alt[options->selected].path_key;
    rp_frame_camera();
    rp_prepare(now);
+   render_background_dirty=1;
   }
-  rp_serial++;render_background_dirty=1;return 1;
+  rp_serial++;return 1;
  }
  if(code==K_UP||code==K_DOWN){
   if(code==K_UP&&rp_focus_zone==RP_ZONE_ACTIONS&&
@@ -2768,7 +2860,7 @@ static int rp_key(int code,u32 now){
     rp_frame_camera();rp_prepare(now);rp_serial++;render_background_dirty=1;
     return 1;
    }
-   if(rp_action_focus==RP_ACT_OPTIONS){rp_set_drawer_kind(RP_DRAWER_OPTIONS,1,now);return 1;}
+   if(rp_action_focus==RP_ACT_OPTIONS){rp_set_drawer_kind(RP_DRAWER_OPTIONS,1,now);rp_frame_camera();return 1;}
   }
   int rem=trip.count-trip.active_idx;
   if(rp_future&&rem>1){
@@ -2784,13 +2876,13 @@ static int rp_key(int code,u32 now){
   }
   if(code==K_UP){
    rp_focus_zone=RP_ZONE_ACTIONS;rp_action_focus=RP_ACT_OPTIONS;
-   rp_set_drawer_kind(RP_DRAWER_OPTIONS,1,now);
+   rp_set_drawer_kind(RP_DRAWER_OPTIONS,1,now);rp_frame_camera();
    return 1;
   }
   if(options->count>1){
    rp_focus_zone=(rp_focus_zone==RP_ZONE_ROUTES)?RP_ZONE_ACTIONS:RP_ZONE_ROUTES;
    if(rp_focus_zone==RP_ZONE_ACTIONS)rp_action_focus=RP_ACT_TRIP;
-   rp_serial++;render_background_dirty=1;
+   rp_serial++;
   }
   return 1;
  }
@@ -3061,18 +3153,11 @@ static void rp_draw_map_pins(int z){
  }
 }
 
-/* --- Combined Top-Left Expanding 27 px Pill --- */
+/* --- Combined Top-Left Expanding Pill --- */
 static void rp_pill_bounds(int*out_left,int*out_right){
- struct HudBox clk=hud_tween[HC_CLOCK].target.box;
- if(pref.top_swap){
-  int clk_right=clk.a?(clk.x+clk.w):(RP_MARGIN+118);
-  *out_left=clk_right+RP_PILL_GAP;
-  *out_right=W-RP_MARGIN;
- }else{
-  int clk_left=clk.a?clk.x:(HUD_CLOCK_X+50);
-  *out_left=RP_MARGIN;
-  *out_right=clk_left-RP_PILL_GAP;
- }
+ struct HudBox clk=dash_clock_box();
+ *out_left=pref.map_right?clk.x+clk.w+DASH_GAP:DASH_MARGIN;
+ *out_right=pref.map_right?W-DASH_MARGIN:clk.x-DASH_GAP;
 }
 
 static int rp_pill_seg_w(const struct RpPillSeg*s){
@@ -3150,8 +3235,6 @@ static void rp_pill_build(struct RpPillContent*out,int avail){
    rp_pill_push(out,ui_tr("Change destination"),1,RP_COL_CYAN,0);
   }else if(rp_pick_mode==RP_PICK_NEW){
    rp_pill_push(out,ui_tr("New destination"),1,RP_COL_CYAN,0);
-  }else{
-   rp_pill_push(out,ui_tr("No active route"),1,RP_COL_WHITE,0);
   }
  }else if(rp_mode==RP_MODE_ROUTE&&rp_itinerary_edit){
   const struct TripState*t=trip_itinerary();
@@ -3176,7 +3259,7 @@ static void rp_pill_build(struct RpPillContent*out,int avail){
    u32 fut_dist=!rp_future&&atlas_active?atlas_future_m:0;
    u32 tot_cost=sat_add32(cur->cost_ds,fut_cost),tot_dist=sat_add32(cur->dist_m,fut_dist);
    char db[24]="";append_miles(db,sizeof(db),tot_dist);
-   rp_pill_push(out,db,0,RP_COL_WHITE,0);
+   if(options->count==1)rp_pill_push(out,db,0,RP_COL_WHITE,0);
    const char*tag=0;u8 tag_col=RP_COL_CYAN;
    int fastest=1;
    for(int k=0;k<options->count;k++)if(options->alt[k].cost_ds<cur->cost_ds)fastest=0;
@@ -3192,7 +3275,8 @@ static void rp_pill_build(struct RpPillContent*out,int avail){
     char ab[20]="";append_arrival_clock(ab,sizeof(ab),tot_cost);
     if(ab[0]){
      int tag_w=tag&&tag[0]?(RP_PILL_DIV+width(tag,0)):0;
-     int fixed_with_arr=2*RP_PILL_PAD+width(db,0)+RP_PILL_DIV+width(ab,0)+tag_w+RP_PILL_DIV;
+     int distance_width=(options->count==1)?width(db,0)+RP_PILL_DIV:0;
+     int fixed_with_arr=2*RP_PILL_PAD+distance_width+width(ab,0)+tag_w+RP_PILL_DIV;
      if(avail-fixed_with_arr>=76)rp_pill_push(out,ab,0,RP_COL_MUTED,0);
     }
    }
@@ -3248,45 +3332,40 @@ static void rp_pill_build(struct RpPillContent*out,int avail){
    }
   }
  }
- /* Surface live car volume cleanly as a trailing cyan badge if space permits. */
- if(hud_audio.kind&&reading_present(car.volume)&&out->count<RP_PILL_SEGS){
-  rp_pill_push(out,car.volume,0,RP_COL_CYAN,0);
- }
+ /* The idle hub owns its own status stack. Keep the route title dedicated to navigation. */
 }
 
 static struct HudBox rp_pill_target_box(const struct RpPillContent*c){
  int left=0,right=0;rp_pill_bounds(&left,&right);
  int avail=right-left;
- if(avail<56)return (struct HudBox){left,RP_MARGIN,56,RP_PILL_H,0};
- int w=rp_pill_measure_w(c);
+ int y=DASH_MARGIN;
+ int h=DASH_TOP_H;
+ int on_right=pref.map_right;
+ if(avail<56)return (struct HudBox){left,y,56,h,0};
+ /* Match the guidance column while comparing routes. Keep the
+  * destination flexible so arrival time and route qualifiers stay visible. */
+ int w=rp_mode==RP_MODE_ROUTE&&c->count?avail:rp_pill_measure_w(c);
  if(w>avail)w=avail;
- int x=pref.top_swap?(right-w):left;
- return (struct HudBox){x,RP_MARGIN,w,RP_PILL_H,c->count>0?256:0};
+ int x=on_right?(right-w):left;
+ return (struct HudBox){x,y,w,h,c->count>0?256:0};
 }
 
 static void rp_prepare(u32 now){
  if(rp_active&&rp_mode==RP_MODE_ROUTE)rp_fix_dock_focus();
- if(rp_exit.active&&now-rp_exit.at>=RP_EXIT_MS){
-  memzero(&rp_exit,sizeof(rp_exit));
- }
  if(!rp_active)return;
  /* 1. Smoothly retarget bottom dock box across modes & Explore capsule. */
  struct HudBox dock_tgt=rp_dock_target_box();
  if(!rp_dock_seen){
   rp_dock_seen=1;
   rp_dock_from=dock_tgt;
-  if(dock_tgt.a){rp_dock_from.y+=18;rp_dock_from.a=0;}
+  if(dock_tgt.a){rp_dock_from.y+=RP_DOCK_HEIGHT+RP_MARGIN;rp_dock_from.a=0;}
   rp_dock_to=dock_tgt;
   rp_dock_at=now;
-  int nav_vis=(hud_tween[HC_SPEED].seen&&hud_pose(&hud_tween[HC_SPEED],now).a>0)||
-              (hud_tween[HC_ROAD].seen&&hud_pose(&hud_tween[HC_ROAD],now).a>0)||
-              (hud_tween[HC_TURN].seen&&hud_pose(&hud_tween[HC_TURN],now).a>0);
-  rp_dock_delay=(dock_tgt.a>0&&nav_vis)?RP_DOCK_DELAY_MS:0u;
+  if(pref.dash_motion==2)rp_dock_from=dock_tgt;
  }else if(!hud_box_eq(rp_dock_to,dock_tgt)){
   rp_dock_from=rp_dock_raw_pose(now);
   rp_dock_to=dock_tgt;
   rp_dock_at=now;
-  rp_dock_delay=0u;
  }
  /* 2. Smoothly retarget top-left combined expanding 27 px pill. */
  int left=0,right=0;rp_pill_bounds(&left,&right);
@@ -3302,9 +3381,6 @@ static void rp_prepare(u32 now){
   rp_pill.text_at=now-RP_PILL_TEXT_MS;
   return;
  }
- if(rp_pill.handoff_active&&now-rp_pill.handoff_at>=RP_PILL_TEXT_MS){
-  rp_pill.handoff_active=0;
- }
  struct HudBox here=rp_pill_raw_pose(now);
  if(!hud_box_eq(rp_pill.target,target)){
   rp_pill.from=here;
@@ -3312,9 +3388,7 @@ static void rp_prepare(u32 now){
   rp_pill.pos_at=now;
  }
  if(!rp_pill_content_eq(&rp_pill.cur,&next)){
-  if(!rp_pill.cur.count&&rp_pill.handoff_active){
-   rp_pill.cur=rp_pill.prev=next;
-  }else{
+  {
    if(now-rp_pill.text_at>=95u)rp_pill.prev=rp_pill.cur;
    rp_pill.cur=next;
    rp_pill.text_at=now;
@@ -3327,6 +3401,26 @@ static struct HudBox rp_pill_pose(u32 now){
  return rp_pill_raw_pose(now);
 }
 
+/* Share all routing state, measurements and actions. Only the surface
+ * and selection treatment depend on the driving interface. */
+static void rp_surface(struct HudBox b,int alert){
+ dash_glass(b,alert);
+}
+static int rp_focus_light(int group,int index,int selected,u32 now){
+ if(pref.dash_motion==2||!rp_focus_at||rp_focus_group!=group||rp_focus_cur==rp_focus_old)
+  return selected?16:0;
+ u32 age=now-rp_focus_at;
+ if(age>=RP_FOCUS_MS)return selected?16:0;
+ int q=6+(10*frame_ease(age,RP_FOCUS_MS)+128)/256;
+ return selected?q:(index==rp_focus_old?16-q:0);
+}
+static void rp_tile_lit(int x,int y,int w,int h,int light,int alpha){
+ if(light)round_rect(x,y,w,h,8,C_ACTIVE,((15*light+8)/16*alpha+8)/16);
+ else if(h>=26)round_rect(x,y,w,h,8,C_BORDER,(3*alpha+8)/16);
+}
+static void rp_tile(int x,int y,int w,int h,int selected,int alpha){
+ rp_tile_lit(x,y,w,h,selected?16:0,alpha);
+}
 static void rp_draw_pill_segments(struct HudBox b,int layout_w,const struct RpPillContent*c,int ink_a,int shift){
  if(ink_a<=0||!c->count)return;
  int old_a=hud_ink_alpha;hud_ink_alpha=ink_a;
@@ -3340,26 +3434,27 @@ static void rp_draw_pill_segments(struct HudBox b,int layout_w,const struct RpPi
  }
  int flex_w=flex_idx>=0?inner-fixed_w:0;
  if(flex_w<20)flex_w=20;
- int bx=pref.top_swap?(b.x+b.w-lw):b.x;
+ int bx=(pref.map_right)?(b.x+b.w-lw):b.x;
  int tx=bx+RP_PILL_PAD,right=bx+lw-RP_PILL_PAD;
  for(int i=0;i<c->count;i++){
   if(i){
    if(tx+RP_PILL_DIV>=right)break;
-   hud_rect_ink(tx+5,b.y+7,1,b.h-14,C_BORDER);
+   int inset=12;
+   hud_rect_ink(tx+5,b.y+inset,1,b.h-2*inset,C_BORDER);
    tx+=RP_PILL_DIV;
   }
   int sw=rp_pill_seg_w(&c->seg[i]);
-  if(i==flex_idx&&sw>flex_w)sw=flex_w;
+  if(i==flex_idx&&(sw>flex_w||(rp_mode==RP_MODE_ROUTE)))sw=flex_w;
   if(sw>right-tx)sw=right-tx;
   if(sw<=0)break;
   u16 col=rp_pill_colour(c->seg[i].col);
   int x0=tx,rem_w=sw;
   if(c->seg[i].icon&&rem_w>=15){
-   lw_draw_glyph(x0,b.y+6+shift,(u8)(c->seg[i].icon-1u),ink_a);
+   lw_draw_glyph(x0,b.y+(b.h-15)/2+shift,(u8)(c->seg[i].icon-1u),ink_a);
    x0+=18;rem_w-=18;
   }
   if(c->seg[i].text[0]&&rem_w>0){
-   int y_off=c->seg[i].face?5:7;
+   int y_off=(b.h-27)/2+(c->seg[i].face?5:7);
    compact_fit(x0,b.y+y_off+shift,rem_w,c->seg[i].face,c->seg[i].text,col);
   }
   tx+=sw;
@@ -3370,25 +3465,13 @@ static void rp_draw_pill_segments(struct HudBox b,int layout_w,const struct RpPi
 static void rp_draw_pill(u32 now){
  struct HudBox b=rp_pill_pose(now);
  if(b.a<=0||b.w<10)return;
- hud_menu_glass(b,0);
+ rp_surface(b,0);
  int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,ink=hud_ink_alpha;
  if(b.x+3>clip_x)clip_x=b.x+3;if(b.y+2>clip_y)clip_y=b.y+2;
  if(b.x+b.w-3<clip_right)clip_right=b.x+b.w-3;
  if(b.y+b.h-2<clip_bottom)clip_bottom=b.y+b.h-2;
 
- if(rp_pill.handoff_active){
-  u32 age=now-rp_pill.handoff_at;
-  if(age<120u){
-   int q=256-hud_ease(age,120);
-   int a=((16*b.a+128)>>8)*q/256;
-   hud_draw_status_handoff_out(b,&rp_pill.handoff_card,a);
-  }
-  if(age>=70u){
-   int q=hud_ease(age-70u,150);
-   int a=((16*b.a+128)>>8)*q/256;
-   rp_draw_pill_segments(b,rp_pill.target.w,&rp_pill.cur,a,2-(q*2>>8));
-  }
- }else{
+ {
   u32 age=now-rp_pill.text_at;
   const struct RpPillContent*c=&rp_pill.cur;
   int lw=rp_pill.target.w;
@@ -3405,23 +3488,6 @@ static void rp_draw_pill(u32 now){
   rp_draw_pill_segments(b,lw,c,(ta*b.a+128)>>8,shift);
  }
  clip_x=ox;clip_y=oy;clip_right=orr;clip_bottom=ob;hud_ink_alpha=ink;
-}
-
-static void rp_draw_status_handoff_text(u32 now){
- if(!rp_exit.active||!rp_exit.pill_handed_off)return;
- u32 age=now-rp_exit.at;
- if(age>=110u)return;
- struct HudBox b=hud_status_pose(now);
- if(b.a<=0||b.w<10)return;
- int q=256-hud_ease(age,110);
- int a=((16*b.a+128)>>8)*q/256;
- if(a<=0)return;
- int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom;
- if(b.x+3>clip_x)clip_x=b.x+3;if(b.y+2>clip_y)clip_y=b.y+2;
- if(b.x+b.w-3<clip_right)clip_right=b.x+b.w-3;
- if(b.y+b.h-2<clip_bottom)clip_bottom=b.y+b.h-2;
- rp_draw_pill_segments(b,rp_exit.pill_box.w,&rp_exit.pill_content,a,-((256-q)*2>>8));
- clip_x=ox;clip_y=oy;clip_right=orr;clip_bottom=ob;
 }
 
 static void rp_draw_crosshair_overlay(int a){
@@ -3480,7 +3546,7 @@ static void rp_draw_sub_popover(struct HudBox drawer,u32 now){
  struct HudBox b=popup_lerp_box(from,target,prog);
  b.a=(b.a*dock_a+128)>>8;
  if(b.a<=0)return;
- hud_menu_glass(b,0);
+ rp_surface(b,0);
  int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,ink=hud_ink_alpha;
  if(b.x+2>clip_x)clip_x=b.x+2;if(b.y+2>clip_y)clip_y=b.y+2;
  if(b.x+b.w-2<clip_right)clip_right=b.x+b.w-2;
@@ -3492,7 +3558,7 @@ static void rp_draw_sub_popover(struct HudBox drawer,u32 now){
   const char*ch[2]={"Yes","No"};
   for(int i=0;i<2;i++){
    int bx=b.x+8+i*(bw+6),sel=(i==rp_sub_focus);
-   menu_tile(bx,by,bw,bh,sel,alpha);
+   rp_tile_lit(bx,by,bw,bh,rp_focus_light(100+kind,i,sel,now),alpha);
    hud_ink_alpha=alpha;
    box_text(bx,by,bw,bh,0,ui_tr(ch[i]),sel?C_ACTIVE_TEXT:C_WHITE);
   }
@@ -3500,7 +3566,7 @@ static void rp_draw_sub_popover(struct HudBox drawer,u32 now){
   struct RpSubMenu m;rp_build_sub_menu(kind,&m);
   for(int i=0;i<m.count;i++){
    int ry=b.y+5+i*RP_SUB_ROW,sel=(i==rp_sub_focus);
-   menu_tile(b.x+6,ry,b.w-12,RP_SUB_ROW-2,sel,alpha);
+   rp_tile_lit(b.x+6,ry,b.w-12,RP_SUB_ROW-2,rp_focus_light(100+kind,i,sel,now),alpha);
    hud_ink_alpha=alpha;
    u16 tc=sel?C_ACTIVE_TEXT:(m.id[i]==RPSUB_REMOVE_STOP||m.id[i]==RPSUB_REMOVE_FAVE?C_WARN:C_WHITE);
    box_text(b.x+10,ry,b.w-20,RP_SUB_ROW-2,0,m.label[i],tc);
@@ -3539,7 +3605,7 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
  int kind=rp_drawer_open?rp_drawer:rp_drawer_last;
  struct HudBox b=rp_drawer_live_box(now);
  if(!kind||!b.a||b.h<4)return;
- hud_menu_glass(b,0);
+ rp_surface(b,0);
  int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,ink=hud_ink_alpha;
  if(b.x+2>clip_x)clip_x=b.x+2;if(b.y+2>clip_y)clip_y=b.y+2;
  if(b.x+b.w-2<clip_right)clip_right=b.x+b.w-2;
@@ -3555,7 +3621,7 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
   for(int i=0;i<3;i++){
    int ry=content.y+RP_OPTIONS_HEADER+i*RP_OPTIONS_ROW,sel=(i==rp_drawer_focus);
    int row_h=RP_OPTIONS_ROW-2;
-   menu_tile(content.x+8,ry,content.w-16,row_h,sel,alpha);
+   rp_tile_lit(content.x+8,ry,content.w-16,row_h,rp_focus_light(200+RP_DRAWER_OPTIONS*2,i,sel,now),alpha);
    struct RowPair pair=pair_layout_inset(content,1,ui_tr(rp_option_labels[i]),ui_tr(vals[i]?"On":"Off"),0,RP_OPTIONS_INSET);
    pair_draw(&pair,ry,row_h,1,sel?C_ACTIVE_TEXT:C_WHITE,sel?C_ACTIVE_TEXT:(vals[i]?C_CYAN:C_MUTED),1,1);
   }
@@ -3564,7 +3630,7 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
   const struct TripState*t=rp_itinerary_edit?trip_itinerary():&trip;
   char tot[48];
   rp_trip_totals_text(tot,sizeof(tot),t,now);
-  const char*ttl=ui_tr("Trip");
+  const char*ttl=ui_tr(rp_view()->selected!=rp_view()->applied?"Current":"Trip");
   int tlw=width(ttl,0),hy=box_text_origin(content.y+2,18,0,"0");
   compact_fit(content.x+10,hy,tlw+4,0,ttl,C_WHITE);
   if(tot[0]){
@@ -3595,7 +3661,8 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
    if(sel)rp_sub_anchor_y=ry+RP_DRAWER_ROW/2;
 
     int leg=t->active_idx+(i);
-    if(sel)menu_tile(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,1,ra);
+    int fl=rp_focus_light(200+RP_DRAWER_TRIP*2,i,sel,now);
+    if(fl)rp_tile_lit(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,fl,ra);
     hud_ink_alpha=ra;
     trip_draw_stop_indicator(content.x+17,ry+(RP_DRAWER_ROW-2)/2,RP_DRAWER_ROW,leg==t->count-1,
       leg==t->active_idx,sel,i+1<rows.end&&ry+RP_DRAWER_ROW*3/2+2<rows.top+rows.height);
@@ -3638,7 +3705,7 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
   for(int i=0;i<3;i++){
    int fx=content.x+8+i*(fw+gap),w_i=(i==2)?(content.w-16-2*(fw+gap)):fw;
    int fsel=on_footer&&(rp_trip_footer_focus==i);
-   menu_tile(fx,footer_y+1,w_i,RP_TRIP_FOOTER_H-3,fsel,alpha);
+   rp_tile_lit(fx,footer_y+1,w_i,RP_TRIP_FOOTER_H-3,on_footer?rp_focus_light(210,i,fsel,now):0,alpha);
    hud_ink_alpha=alpha;
    u16 tc=fsel?C_ACTIVE_TEXT:(i==0&&t->count>=TRIP_MAX_TARGETS?C_BORDER:(i==2?C_WARN:C_WHITE));
    box_text(fx+2,footer_y+1,w_i-4,RP_TRIP_FOOTER_H-3,0,ui_tr(flbl[i]),tc);
@@ -3651,19 +3718,19 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
   int row=0;
   int ry=content.y+RP_DRAWER_HEADER+2;
   /* Coordinates */
-  menu_tile(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,rp_drawer_focus==row,alpha);
+  rp_tile_lit(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,rp_focus_light(200+RP_DRAWER_MORE*2,row,rp_drawer_focus==row,now),alpha);
   hud_ink_alpha=alpha;
   box_text(content.x+12,ry,content.w-24,RP_DRAWER_ROW-2,0,ui_tr("Coordinates"),rp_drawer_focus==row?C_ACTIVE_TEXT:C_WHITE);
   row++;ry+=RP_DRAWER_ROW;
   if(has_last){
-   menu_tile(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,rp_drawer_focus==row,alpha);
+   rp_tile_lit(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,rp_focus_light(200+RP_DRAWER_MORE*2,row,rp_drawer_focus==row,now),alpha);
    hud_ink_alpha=alpha;
    box_text(content.x+12,ry,content.w-24,RP_DRAWER_ROW-2,0,ui_tr("Last trip"),rp_drawer_focus==row?C_ACTIVE_TEXT:C_WHITE);
    row++;ry+=RP_DRAWER_ROW;
   }
   for(int i=0;i<3;i++){
    int sel=(rp_drawer_focus==row);
-   menu_tile(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,sel,alpha);
+   rp_tile_lit(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,rp_focus_light(200+RP_DRAWER_MORE*2,row,sel,now),alpha);
    struct RowPair pair=pair_layout_inset(content,0,ui_tr(rp_option_labels[i]),ui_tr(vals[i]?"On":"Off"),0,12);
    pair_draw(&pair,ry,RP_DRAWER_ROW-2,0,sel?C_ACTIVE_TEXT:C_WHITE,sel?C_ACTIVE_TEXT:(vals[i]?C_CYAN:C_MUTED),1,1);
    row++;ry+=RP_DRAWER_ROW;
@@ -3673,7 +3740,7 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
   round_rect(content.x+8,content.y+RP_DRAWER_HEADER-1,content.w-16,1,0,C_BORDER,9);
   for(int i=0;i<NEARBY_CAT_COUNT;i++){
    int ry=content.y+RP_DRAWER_HEADER+3+i*24,sel=(i==rp_drawer_focus);
-   menu_tile(content.x+7,ry,content.w-14,22,sel,alpha);
+   rp_tile_lit(content.x+7,ry,content.w-14,22,rp_focus_light(200+RP_DRAWER_NEARBY*2,i,sel,now),alpha);
    hud_ink_alpha=alpha;
    poi_icon(nearby_kind_for_cat(i),content.x+20,ry+11);
    box_text(content.x+32,ry,content.w-48,22,1,ui_tr(nearby_cat_title(i)),sel?C_ACTIVE_TEXT:C_WHITE);
@@ -3701,7 +3768,8 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
     if(!ra)continue;
     int sel=(i==rp_drawer_focus);
     if(sel)rp_sub_anchor_y=ry+RP_DRAWER_ROW/2;
-    if(sel)menu_tile(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,1,ra);
+    int fl=rp_focus_light(200+kind*2+(kind==RP_DRAWER_NEARBY?rp_nearby_in_list:0),i,sel,now);
+    if(fl)rp_tile_lit(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,fl,ra);
     hud_ink_alpha=ra;
     if(kind==RP_DRAWER_NEARBY){
      char dist[32]="";append_nearby_route_label(dist,sizeof(dist),&nearby_pois[i]);
@@ -3728,91 +3796,60 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
  rp_draw_sub_popover(b,now);
 }
 
-static void rp_draw_exit(u32 now){
- if(!rp_exit.active)return;
- u32 age=now-rp_exit.at;
- if(age>=RP_EXIT_MS)return;
- int q=hud_ease(age,RP_EXIT_MS);
- int inv=256-q;
- if(rp_exit.crosshair_from>0){
-  int cq=256-hud_ease(age,RP_CROSSHAIR_MS);
-  rp_draw_crosshair_overlay((rp_exit.crosshair_from*cq+128)>>8);
- }
- if(!rp_exit.pill_handed_off&&rp_exit.pill_box.a>0){
-  struct HudBox pb=rp_exit.pill_box;
-  pb.y-=hud_lerp(0,6,q);
-  pb.a=(pb.a*inv+128)>>8;
-  if(pb.a>0){
-   hud_menu_glass(pb,0);
-   int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom;
-   if(pb.x+3>clip_x)clip_x=pb.x+3;if(pb.y+2>clip_y)clip_y=pb.y+2;
-   if(pb.x+pb.w-3<clip_right)clip_right=pb.x+pb.w-3;
-   if(pb.y+pb.h-2<clip_bottom)clip_bottom=pb.y+pb.h-2;
-   rp_draw_pill_segments(pb,rp_exit.pill_box.w,&rp_exit.pill_content,(16*pb.a+128)>>8,0);
-   clip_x=ox;clip_y=oy;clip_right=orr;clip_bottom=ob;
-  }
- }
- if(rp_exit.drawer.a>0){
-  struct HudBox db=rp_exit.drawer;
-  int dq=hud_ease(age,RP_EXIT_MS);
-  db.y+=hud_lerp(0,12,dq);
-  db.a=(db.a*(256-dq)+128)>>8;
-  if(db.a>0)hud_menu_glass(db,0);
- }
- if(rp_exit.dock.a>0){
-  struct HudBox dk=rp_exit.dock;
-  int dkq=hud_ease(age,RP_EXIT_MS);
-  dk.y+=hud_lerp(0,18,dkq);
-  dk.a=(dk.a*(256-dkq)+128)>>8;
-  if(dk.a>0)hud_menu_glass(dk,0);
- }
-}
-
-static void rp_draw_capsule_buttons(struct HudBox dock,const char*l,const char*r,int focus,u16 accent,int alpha){
+static void rp_draw_capsule_buttons(struct HudBox dock,const char*l,const char*r,int focus,u16 accent,int alpha,int group,u32 now){
  (void)accent;
  int bw=(dock.w-16-6)/2,by=dock.y+6,bh=31;
  int lx=dock.x+8,rx=lx+bw+6;
- menu_tile(lx,by,bw,bh,focus==0,alpha);
+ rp_tile_lit(lx,by,bw,bh,rp_focus_light(group,0,focus==0,now),alpha);
  hud_ink_alpha=alpha;
  box_text(lx+3,by,bw-6,bh,1,l,focus==0?C_ACTIVE_TEXT:C_WHITE);
- menu_tile(rx,by,bw,bh,focus==1,alpha);
+ rp_tile_lit(rx,by,bw,bh,rp_focus_light(group,1,focus==1,now),alpha);
  hud_ink_alpha=alpha;
  box_text(rx+3,by,bw-6,bh,1,r,focus==1?C_ACTIVE_TEXT:C_WHITE);
 }
 
+static void rp_dock_modules(struct HudBox dock,int divider){
+ struct HudBox left=dock,right=dock;
+ left.w=divider-3-dock.x;right.x=divider+3;right.w=dock.x+dock.w-right.x;
+ rp_surface(left,0);rp_surface(right,0);
+}
+static int dash_preview_header_busy(void);
 static void rp_draw_overlay(u32 now){
- if(!rp_active){
-  rp_draw_exit(now);
-  return;
- }
+ if(!rp_active)return;
  int ca=rp_crosshair_alpha(now);
  if(ca>0)rp_draw_crosshair_overlay(ca);
- rp_draw_pill(now);
+ if(!dash_preview_header_busy())rp_draw_pill(now);
 
  struct HudBox dock=rp_dock_pose(now);
+ if(freecam_transition_active()&&freecam_anim_tilt_from>0&&!rp_drawer_open){
+  int q=map_tilt_q8*2;if(q>256)q=256;
+  dock=rp_dock_to;dock.y+=q*(RP_DOCK_HEIGHT+RP_MARGIN)/256;
+  dock.a=dock.a*(256-q)/256;
+ }
  if(!dock.a)return;
  int alpha=(dock.a+8)>>4,ink=hud_ink_alpha;
- hud_menu_glass(dock,0);
+ if(rp_mode==RP_MODE_SUGGEST||rp_mode==RP_MODE_EXPLORE)rp_surface(dock,0);
  hud_ink_alpha=alpha;
 
  if(rp_mode==RP_MODE_SUGGEST){
   char l[48],r[48];rp_suggest_labels(l,sizeof(l),r,sizeof(r));
-  rp_draw_capsule_buttons(dock,l,r,rp_sug_focus,C_ROUTE,alpha);
+  rp_draw_capsule_buttons(dock,l,r,rp_sug_focus,C_ROUTE,alpha,300,now);
   hud_ink_alpha=ink;return;
  }
  if(rp_mode==RP_MODE_EXPLORE){
   char l[48],r[48];rp_explore_capsule_labels(l,sizeof(l),r,sizeof(r));
-  rp_draw_capsule_buttons(dock,l,r,rp_explore_focus,C_CYAN,alpha);
+  rp_draw_capsule_buttons(dock,l,r,rp_explore_focus,C_CYAN,alpha,310,now);
   hud_ink_alpha=ink;return;
  }
  if(rp_mode==RP_MODE_IDLE){
   struct RpMode1Layout L;rp_mode1_layout(dock,&L);
-  round_rect(L.div_x,dock.y+8,1,dock.h-16,0,C_BORDER,9);
+  rp_dock_modules(dock,L.div_x);
   const char*labels[RP_IDLE_COUNT]={"Recents","Favourites","Nearby","Explore","More"};
   for(int i=0;i<RP_IDLE_COUNT;i++){
    int open_this=(rp_drawer_open&&((i==0&&rp_drawer==RP_DRAWER_RECENTS)||(i==1&&rp_drawer==RP_DRAWER_FAVES)||(i==2&&rp_drawer==RP_DRAWER_NEARBY)||(i==4&&rp_drawer==RP_DRAWER_MORE)));
    int sel=open_this||(!rp_drawer_open&&rp_idle_focus==i);
-   menu_tile(L.btn[i].x,L.btn[i].y,L.btn[i].w,L.btn[i].h,sel,alpha);
+   int lit=rp_drawer_open?(open_this?16:0):rp_focus_light(320,i,sel,now);
+   rp_tile_lit(L.btn[i].x,L.btn[i].y,L.btn[i].w,L.btn[i].h,lit,alpha);
    hud_ink_alpha=alpha;
    box_text(L.btn[i].x+2,L.btn[i].y,L.btn[i].w-4,L.btn[i].h,0,ui_tr(labels[i]),sel?C_ACTIVE_TEXT:C_WHITE);
   }
@@ -3826,18 +3863,18 @@ static void rp_draw_overlay(u32 now){
  int opt_f=(rp_drawer_open&&rp_drawer==RP_DRAWER_OPTIONS)||(!rp_drawer_open&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_OPTIONS);
  int start_f=!rp_drawer_open&&rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_START;
 
- round_rect(L.div_x,dock.y+8,1,dock.h-16,0,C_BORDER,9);
+ rp_dock_modules(dock,L.div_x);
 
- menu_tile(L.trip_btn.x,L.trip_btn.y,L.trip_btn.w,L.trip_btn.h,trip_f,alpha);
+ rp_tile_lit(L.trip_btn.x,L.trip_btn.y,L.trip_btn.w,L.trip_btn.h,rp_drawer_open?(trip_f?16:0):rp_focus_light(330,10+RP_ACT_TRIP,trip_f,now),alpha);
  hud_ink_alpha=alpha;
  box_text(L.trip_btn.x+2,L.trip_btn.y,L.trip_btn.w-4,L.trip_btn.h,0,ui_tr("Trip"),trip_f?C_ACTIVE_TEXT:C_WHITE);
 
- menu_tile(L.opt_btn.x,L.opt_btn.y,L.opt_btn.w,L.opt_btn.h,opt_f,alpha);
+ rp_tile_lit(L.opt_btn.x,L.opt_btn.y,L.opt_btn.w,L.opt_btn.h,rp_drawer_open?(opt_f?16:0):rp_focus_light(330,10+RP_ACT_OPTIONS,opt_f,now),alpha);
  hud_ink_alpha=alpha;
  box_text(L.opt_btn.x+2,L.opt_btn.y,L.opt_btn.w-4,L.opt_btn.h,0,ui_tr("Options"),opt_f?C_ACTIVE_TEXT:C_WHITE);
 
  if(L.start_btn.w){
-  menu_tile(L.start_btn.x,L.start_btn.y,L.start_btn.w,L.start_btn.h,start_f,alpha);
+  rp_tile_lit(L.start_btn.x,L.start_btn.y,L.start_btn.w,L.start_btn.h,rp_drawer_open?0:rp_focus_light(330,10+RP_ACT_START,start_f,now),alpha);
   hud_ink_alpha=alpha;
   box_text(L.start_btn.x+3,L.start_btn.y,L.start_btn.w-6,L.start_btn.h,1,L.start_lbl,start_f?C_ACTIVE_TEXT:C_WHITE);
  }
@@ -3856,19 +3893,26 @@ static void rp_draw_overlay(u32 now){
   }
  }else if(options->count>1){
   int gap=4,tab_w=(L.info_w-(options->count-1)*gap)/options->count;
-  int ty=dock.y+6,th=31;
+  int ty=dock.y+(4),th=dock.h-8;
   for(int k=0;k<options->count;k++){
    int tx=L.info_x+k*(tab_w+gap);
    int is_sel=(k==options->applied);
    int is_focused=(k==options->selected)&&rp_focus_zone==RP_ZONE_ROUTES&&!rp_drawer_open;
-   menu_tile(tx,ty,tab_w,th,is_focused,alpha);
+   rp_tile_lit(tx,ty,tab_w,th,rp_drawer_open?0:rp_focus_light(330,k,is_focused,now),alpha);
    if(is_sel)round_rect(tx+4,ty+th-2,tab_w-8,2,1,appearance_role(AP_LINE,C_ROUTE),(15*alpha+8)/16);
    hud_ink_alpha=alpha;
    char tlbl[28]="";
    int personalized=0;u32 estimate=rp_preview_duration(options,k,now,&personalized);
    if(personalized)appendstr(tlbl,sizeof(tlbl),"~");
    append_eta(tlbl,sizeof(tlbl),sat_add32(estimate,fut_cost));
-   box_text(tx+2,ty,tab_w-4,th,(is_sel||is_focused)?1:0,tlbl,is_focused?C_ACTIVE_TEXT:(is_sel?C_WHITE:C_MUTED));
+   {
+    char dist[28]="";
+    append_miles_hud(dist,sizeof(dist),sat_add32(options->alt[k].dist_m,!rp_future&&atlas_active?atlas_future_m:0));
+    u16 fg=is_focused?C_ACTIVE_TEXT:is_sel?C_CYAN:C_WHITE;
+    box_text(tx+2,ty,tab_w-4,th/2,1,tlbl,fg);
+    box_text(tx+2,ty+th/2-1,tab_w-4,th/2,0,dist,is_focused?C_ACTIVE_TEXT:C_MUTED);
+    if(rp_show_confirm_button()&&k==options->selected&&!is_focused&&!is_sel)round_rect(tx+6,ty+th-2,tab_w-12,2,1,C_CYAN,alpha);
+   }
   }
  }else{
   char line1[48]="";
@@ -3883,7 +3927,8 @@ static void rp_draw_overlay(u32 now){
 #ifdef HOST_TEST
 static void rp_settle_for_capture(u32 now){
  rp_entered_at=now-RP_ENTER_MS;
- rp_dock_delay=0;rp_dock_at=now-RP_DOCK_MS;rp_dock_from=rp_dock_to;
+ rp_focus_at=now-RP_FOCUS_MS;rp_interaction_at=now-RP_FOCUS_MS;
+ rp_dock_at=now-RP_DOCK_MS;rp_dock_from=rp_dock_to;
  rp_drawer_at=now-RP_DRAWER_MS;rp_drawer_from=rp_drawer_open?256:0;
  rp_drawer_x_at=now-RP_DRAWER_GLIDE_MS;rp_drawer_rect_from=rp_drawer_rect_to;
  rp_sub_at=now-RP_SUB_MS;rp_sub_from=rp_sub_open?256:0;
@@ -3891,9 +3936,7 @@ static void rp_settle_for_capture(u32 now){
  if(rp_pill.seen){
   rp_pill.pos_at=now-RP_PILL_POS_MS;rp_pill.from=rp_pill.target;
   rp_pill.text_at=now-RP_PILL_TEXT_MS;rp_pill.prev=rp_pill.cur;
-  rp_pill.handoff_active=0;
  }
- memzero(&rp_exit,sizeof(rp_exit));
 }
 #endif
 

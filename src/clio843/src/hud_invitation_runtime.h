@@ -30,7 +30,7 @@ static const char*hud_inv_hint(void){return ui_tr("OK to review");}
 static void hud_inv_disarm(void){hud_suggestion_invited=hud_parking_invited=hud_stop_invited=hud_favourite_invited=0;}
 /* Both evdev remote and physical CSW console input go through key_handle.
  * Timed invitations always review on OK without pausing Bluetooth audio or
- * closing BT CTRL. */
+ * interrupting playback. */
 static int hud_inv_review_key(int code){
  return code==K_ENTER&&streq(hud_tween[HC_STATUS].target.traffic_hint,hud_inv_hint());
 }

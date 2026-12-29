@@ -4,11 +4,12 @@ static struct PbStatus directory_status;
 static struct PbDirectory directory;
 static struct Contact recent_calls[PB_RECENT],phone_choice;
 static int recent_count,phone_choice_valid,phone_choice_local;
-static u32 recent_id;
+static u32 recent_id,recent_checked;
+static int dash_recents_visible(void);
 static int call_recents,recent_index,recent_refresh;
 static void directory_clear(void){
  memzero(&directory,sizeof(directory));memzero(recent_calls,sizeof(recent_calls));
- memzero(&directory_status,sizeof(directory_status));recent_id=recent_count=recent_index=call_recents=recent_refresh=0;
+ memzero(&directory_status,sizeof(directory_status));recent_checked=recent_id=recent_count=recent_index=call_recents=recent_refresh=0;
  if(!phone_choice_local){memzero(&phone_choice,sizeof(phone_choice));phone_choice_valid=0;}
  call_serial++;
 }
@@ -25,6 +26,7 @@ static int directory_request(int history,u32 now){
  if(history)next.recent=now&&now!=next.recent?now:next.recent+1;
  else {next.request=now&&now!=next.request?now:next.request+1;next.recent=0;}
  if(!call_write(PB_CONTROL ".new",PB_CONTROL,&next,sizeof(next)))return 0;
+ if(history)recent_checked=now;
  directory_ctl=next;directory_status.state=PB_BUSY;call_serial++;return 1;
 }
 static int directory_receive(const char*path,u32 id,struct Contact*rows,int max){
@@ -63,7 +65,7 @@ static void directory_poll(u32 now){
  }
  if(s.log_id!=recent_id){
   int n=s.log_id?directory_receive(PB_LOG,s.log_id,recent_calls,PB_RECENT):0;
-  if(call_recents&&call_show&&handset.state==CALL_IDLE)call_guard=now;
+  if(((call_recents&&call_show)||dash_recents_visible())&&handset.state==CALL_IDLE)call_guard=now;
   recent_index=0;recent_count=n<0?0:n;recent_id=n<0?0:s.log_id;
   if(n<0)s.state=PB_ERROR;
   call_serial++;
@@ -72,10 +74,20 @@ static void directory_poll(u32 now){
  directory_status=s;
 }
 /* Share the approved PBAP log with Settings. Never interrupt a contact pull. */
+static int recent_due(u32 now){
+ /* HFP reports call endings. Phones without HFP get a bounded probe
+  * on re-entry, never a polling loop while the widget is visible. */
+ return !recent_id||recent_refresh||((!pref.calls||handset.state<CALL_IDLE)&&now-recent_checked>=30000u);
+}
+static int recent_menu_visible(void);
 static void recent_service(u32 now){
- if(!call_recents||!call_show||handset.state!=CALL_IDLE||!directory_enabled())return;
- if(!recent_refresh||directory_status.state==PB_BUSY)return;
- recent_refresh=0;recent_count=recent_index=recent_id=0;call_serial++;
+ static int was_visible;
+ int visible=(dash_recents_visible()||recent_menu_visible())&&directory_enabled();
+ if(visible&&!was_visible&&recent_due(now)&&!(directory_status.state==PB_BUSY&&directory_ctl.recent))recent_refresh=1;
+ was_visible=visible;
+ if(!visible&&(!call_recents||!call_show||handset.state!=CALL_IDLE||!directory_enabled()))return;
+ if(!recent_refresh||directory_status.state==PB_BUSY||handset.state>=CALL_RING)return;
+ recent_refresh=0;call_serial++;
  if(!directory_request(1,now))directory_status.state=PB_ERROR;
 }
 static int phone_favourite(const char*number){

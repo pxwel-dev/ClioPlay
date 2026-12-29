@@ -42,7 +42,7 @@ static unsigned passive_bar_pixels(struct HudBox b){
  unsigned n=0;for(int x=b.x+10;x<b.x+b.w-10;x++)if(fb[(b.y+b.h-4)*W+x]==C_ROUTE_DIVERSION)n++;return n;
 }
 static struct HudCard*passive_draw(u32 now){
- hud_capture_ms=now;hud_prepare(5,now,1);hud_settle_for_capture(now);fill(0,0,W,H,0x1234);hud_draw_card(HC_STATUS,now);return &hud_tween[HC_STATUS].target;
+ hud_capture_ms=now;hud_prepare(5,now,1);hud_settle_for_capture(now);fill(0,0,W,H,0x1234);hud_draw_guidance(now);return &hud_tween[HC_STATUS].target;
 }
 static void passive_pill(void){
  fixture(900000);pref.language=0;pref.units=1;pref.nav_autonomy=NI_ASSISTED;
@@ -52,7 +52,7 @@ static void passive_pill(void){
  hud_passive_distance(text,sizeof(text),0);assert(streq(text,"Now"));hud_passive_distance(text,sizeof(text),30);assert(streq(text,"30 m"));
  mapok=1;mh.flags=0;mh.minlat=mh.minlon=-90000000;mh.maxlat=mh.maxlon=90000000;
  hud_observed_route=R_READY;hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
- bt_control_mode=0;hud_reset_animations();apply_palette(1);
+ hud_reset_animations();apply_palette(1);
  struct HudCard*c=passive_draw(900000);assert(c->traffic_serial==traffic_offer_serial&&streq(c->title,"Likely traffic ahead")&&streq(c->traffic_detail,"Alternative saves ~9 min")&&!c->traffic_hint[0]);
  assert(!passive_bar_pixels(c->box));int height=c->box.h;u32 serial=traffic_offer_serial,content_at=hud_tween[HC_STATUS].content_at;
  fix(901000,5497100,-161000);ni_offer_update_distance();assert(ni_offer_view.remaining_m==111&&ni_offer_fraction_q16()==32768u&&traffic_offer_serial==serial);
@@ -61,9 +61,9 @@ static void passive_pill(void){
  ni_offer_update_distance();content_at=hud_tween[HC_STATUS].content_at;hud_capture_ms=941000;hud_prepare(5,941000,1);assert(hud_tween[HC_STATUS].content_at==content_at);
  c=passive_draw(941000);assert(ni_offer_fraction_q16()==32768u&&!passive_bar_pixels(c->box));
  /* BT transport remains independent and the geographic row has no shortcut. */
- hw_bluetooth_enabled=btui.connected=1;set_band("CD");btui.playing=0;btui.pos=30;btui.dur=120;copystr(btui.title,sizeof(btui.title),"Track");bt_control_mode=1;
- c=passive_draw(942000);assert((c->flags&HUD_KEYS)&&(c->flags&HUD_PLAYBACK)&&c->traffic_serial==serial&&!c->traffic_hint[0]);
- assert(streq(c->traffic_title,"Likely traffic ahead")&&!passive_bar_pixels(c->box)&&hud_playback_fraction(942320)==16384u);
+ hw_bluetooth_enabled=btui.connected=1;set_band("CD");btui.playing=0;btui.pos=30;btui.dur=120;copystr(btui.title,sizeof(btui.title),"Track");
+ c=passive_draw(942000);assert(hud_playback.valid&&dash_metadata()&&c->traffic_serial==serial&&!c->traffic_hint[0]);
+ assert(streq(c->traffic_title[0]?c->traffic_title:c->title,"Likely traffic ahead")&&!passive_bar_pixels(c->box)&&hud_playback_fraction(942320)==16384u);
  fix(943000,5497150,-161000);ni_offer_update_distance();assert(ni_offer_view.remaining_m>=55&&ni_offer_view.remaining_m<=56&&ni_offer_view.initial_m==222);
  c=passive_draw(943000);assert(hud_playback_fraction(943320)==16384u);
  /* Both labels use the same estimate and rounding, including the reported 2:30 case. */
@@ -88,7 +88,7 @@ static void passive_pill(void){
  before=render_map_scene();render_background_dirty=0;ni_offer_set_costs(2000,2450);after=render_map_scene();assert(render_background_dirty&&!render_same_scene(&before,&after)&&!traffic_saving);
  ni_offer_set_costs(2400,2000);hud_passive_benefit(text,sizeof(text),0);assert(streq(text,"~1 min faster")&&traffic_saving==400);diversion_saving_text(badge,sizeof(badge));assert(streq(badge,"Save ~1 min"));
  ni_offer_set_costs(2000,2100);hud_passive_benefit(text,sizeof(text),0);assert(streq(text,"Similar journey time"));diversion_saving_text(badge,sizeof(badge));assert(streq(badge,text));
- c=passive_draw(944000);assert(streq(c->traffic_title,"Usual route available")&&streq(c->traffic_detail,"Similar journey time"));
+ c=passive_draw(944000);assert(streq(c->traffic_title[0]?c->traffic_title:c->title,"Usual route available")&&streq(c->traffic_detail,"Similar journey time"));
  /* New offer gets a new denominator; changing the route revision invalidates it. */
  fixture(950000);traffic_begin_idx=2;traffic_join_idx=4;traffic_offer_n=3;
  traffic_path[0]=(struct TrafficPoint){route_lat[2],route_lon[2],route_node[2],0,0,0,0};
@@ -103,11 +103,11 @@ static void passive_pill(void){
   * no comparison and a short, non-actionable selection notification. */
  fixture(970000);observe(971000,5497250,-160950,10,1);assert(ni_passive_progress(971000)&&ni_offer_view.remaining_m==0);
  observe(972000,5497300,-160900,10,1);assert(ni_passive_progress(972000));observe(973000,5497350,-160850,10,1);assert(ni_passive_progress(973000));
- c=passive_draw(973000);assert(!c->traffic_serial&&(c->flags&HUD_PASSIVE_NOTICE)&&streq(c->traffic_title,"Alternative selected")&&streq(c->traffic_detail,"Estimated saving: ~9 min")&&!c->traffic_hint[0]);
- assert(!passive_bar_pixels(c->box));c=passive_draw(976000);assert(!(c->flags&HUD_PASSIVE_NOTICE)&&!c->traffic_serial);
+ c=passive_draw(973000);assert(!c->traffic_serial&&(c->flags&HUD_PASSIVE_NOTICE)&&streq(c->traffic_title[0]?c->traffic_title:c->title,"Alternative selected")&&streq(c->traffic_detail,"Estimated saving: ~9 min")&&!c->traffic_hint[0]);
+ assert(!passive_bar_pixels(c->box));c=passive_draw(976000);assert(!ni_passive_notice_live(976000)&&!c->box.a&&!c->traffic_serial);
  fixture(980000);ml_offer_kind=1;observe(981000,5497250,-160950,10,1);assert(ni_passive_progress(981000));observe(982000,5497300,-160900,10,1);assert(ni_passive_progress(982000));observe(983000,5497350,-160850,10,1);assert(ni_passive_progress(983000));
- c=passive_draw(983000);assert((c->flags&HUD_PASSIVE_NOTICE)&&streq(c->traffic_title,"Usual route selected")&&!c->traffic_detail[0]&&!c->traffic_hint[0]);
- bt_control_mode=0;btui.connected=0;hud_reset_animations();
+ c=passive_draw(983000);assert((c->flags&HUD_PASSIVE_NOTICE)&&streq(c->traffic_title[0]?c->traffic_title:c->title,"Usual route selected")&&!c->traffic_detail[0]&&!c->traffic_hint[0]);
+ btui.connected=0;hud_reset_animations();
 }
 static void trip_drawers(void){
  fixture(990000);u32 serial=traffic_offer_serial,revision=traffic_route_revision;
@@ -133,8 +133,10 @@ static void destination(void){
  mob_suggest_valid=1;mob_suggest_score=100;mob_suggest_point=(struct MobPoint){5497800,-161000};mob_suggest_serial++;mob_predict_ms=700000;
  ni_destination_service(700000);assert(!trip.active);fix(705000,5497100,-161000);mob_predict_ms=705000;ni_destination_service(705000);
  assert(ni_is_inferred()&&trip.active&&nrecents==0);routeok=0;save_trip();assert(s_open(TRIP_PATH,O_RDONLY_,0)<0);
- route_status=R_READY;ni_destination_service(705000);assert(ni_inferred_ready);ni_action_presented=ni_action_serial;ni_action_presented_kind=1;
- hud_tween[HC_STATUS].target.box.a=255;copystr(hud_tween[HC_STATUS].target.traffic_detail,sizeof(hud_tween[HC_STATUS].target.traffic_detail),ui_tr("BACK to cancel"));
+ route_status=R_READY;ni_destination_service(705000);assert(ni_inferred_ready);
+ hud_reset_animations();hud_prepare(5,705000,1);hud_settle_for_capture(705000);
+ dash_sample_camera(705000,1);dashboard_paint(705000);hud_inv_note_presented(705000);
+ assert(ni_action_presented==ni_action_serial&&ni_action_presented_kind==1);
  assert(ni_cancel_shortcut_ready(705000));console_key_handle(K_BACK);assert(!trip.active&&!ni_inferred&&ni_destination_cancel_session==mob_session_generation);
 }
 static void learning(void){

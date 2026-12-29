@@ -76,23 +76,16 @@ preparation, use [BUILDING.md](BUILDING.md).
   of a second. Pressing a control reveals the UI immediately.
 - **Fast wake (opt-in Suspend-to-RAM):** disabled by default (`fastwake=0`).
   Enable it under **Settings → System → Fast wake** to suspend rather than fully
-  shut down at ignition-off. On wake, ClioPlay verifies the original SD card and
-  restores the map and vehicle services. **Sleep timeout** defaults to one day
+  shut down at ignition-off. On wake, ClioPlay replays the built-in theme’s 600 ms instrument sweep while checking the original SD card, then restores the map and vehicle services. Custom palettes keep their static startup image. **Sleep timeout** defaults to one day
   (`sleeptimeout=1440` minutes, range 15 minutes to 7 days); if the ignition
   remains off when the RTC alarm fires, the unit shuts down. Failed RAM staging,
   SD unmount or RTC alarm checks fall back to full shutdown; a changed SD card
-  triggers a cold reboot. Waking within 30 minutes continues an active route;
-  otherwise **Resume saved trip?** appears. Debug logs include cold-start,
+  triggers a cold reboot. Active trips resume automatically after any length of time, including a full shutdown. A cold start waits for a GPS fix before routing to the next outstanding stop. Debug logs include cold-start,
   wake and measured sleep timings. Hardware standby draw and resume behaviour
   still require physical validation.
 
-- **Driving display:** the full-screen map shows speed, upcoming turns, time,
-  available outside temperature (or forecast `~°C` fallback), weather icon and
-  rim tint, and temporary audio/navigation notices. During active guidance, a
-  slim persistent **ETA+** (or **ETA**) pill stays visible in the
-  status slot (left by default) and yields automatically whenever BT CTRL, volume, weather alerts,
-  invitations or notices appear. The road name appears briefly on entering a
-  named road, sharing its pill with camera warnings. A **Then …** pill shows a
+- The dashboard shares its clock, weather, journey information and map with Full Map. Alerts appear opposite the clock. The road name appears briefly on entering a
+  named road. The camera alert takes priority over a motorway sign. A **Then …** pill shows a
   follow-up manoeuvre within 250 m of the next one. Active and upcoming stops
   have route-coloured endpoint rings; the final destination has a bullseye or a
   mapped Fuel, Parking or Hospital badge. Exceeding a confirmed limit pulses the
@@ -101,8 +94,7 @@ preparation, use [BUILDING.md](BUILDING.md).
 
 - **Settings and MAP:** Settings opens as a glass sheet over the map. Trip
   controls open from the MAP dock, where the active route or Explore map stays
-  visible. In Bluetooth control mode, Left and Right skip tracks, and OK toggles
-  playback.
+  visible. In either driving view, Left and Right skip Bluetooth tracks. OK follows the current action.
 - **Bluetooth and weather:** units without Bluetooth hardware (`hw_bluetooth=0`)
   hide Bluetooth and Phone settings, the Phone widget, phone audio, phone destinations, the Weather panel and
   all weather features. Equipped units retain phone connectivity and destination
@@ -156,7 +148,7 @@ preparation, use [BUILDING.md](BUILDING.md).
 - **Clock:** ClioPlay can show a valid system or hardware clock while GPS starts.
   Automatic timezone and daylight saving work offline from the GPS position.
   You can also set the offset manually.
-  Settings → System → Clock: Enter toggles Auto/manual; Left/Right selects a manual offset
+  Settings → System → Clock: Enter toggles automatic and manual time. Left and Right select a manual offset
   in 15-minute steps. Rules span 2020–2060 and retain the last offset at boot.
 - **Auto theme:** in **Settings → Display**, choose **Solar** to use local civil
   dawn and dusk, or **Custom** to set **Day starts** and **Night starts**.
@@ -190,16 +182,6 @@ hardware (`hw_remote=0`, `hw_bluetooth=1`). Most, and possibly all, console-cont
 non-live units are expected to support Bluetooth music, playback controls and
 ClioPlay Link sync. ClioPlay enables Bluetooth features based on
 `hw_bluetooth`. [Hardware evidence](docs/scenic-iii-hardware.md#hardware-evidence-and-validation)
-
-| Console control | Action |
-| --- | --- |
-| Top-left / top-right soft buttons | Follow the top HUD pills on the driving map. The status side opens **BT CTRL** and the clock side opens **Weather / GPS**. In Explore they control zoom. On the keyboard they delete or insert a space. |
-| BACK | Go back, cancel or undo an intelligent action, or exit Explore and menus. |
-| MENU | Open or close Settings. |
-| MAP | Open the MAP hub or route preview, or return to driving. |
-| Joystick | Press **Up** to switch **Weather ↔ GPS** and **Down** to resize the active panel when open (each panel remembers its own size); skip tracks with **Left / Right** when BT CTRL is open; pan in Explore; navigate lists and menus. |
-| Knob rotation | Previous/next track in BT CTRL; zoom in Explore; scroll menus; select dialog choices; traverse keyboard and coordinate keypad keys. |
-| Knob press | OK/confirm; review timed navigation invitations; play or pause in BT CTRL. |
 
 If the armrest knob scrolls backwards, as reported on the Renault Laguna III, turn on **Settings → System → Reverse knob** with Left, Right or OK. This swaps the two rotation directions immediately and remembers the setting after restart. Leave it off if the knob already works or you have corrected it in `cswmap.ini`. Both SD and Bluetooth updates preserve custom mappings.
 
@@ -242,62 +224,49 @@ coordinate-entry and dialog instructions:
 | Up / Down / Left / Right | Move the joystick in that direction |
 | Left / right soft keys | Upper-left / upper-right console buttons |
 
-Turning the knob is an additional convenience: it selects tracks in BT CTRL,
-zooms the map in Explore, scrolls lists and traverses keyboard/keypad buttons
-and dialog choices.
-In Settings, turn it to select a row; joystick Left/Right changes the value and
-knob press performs OK. In MAP, use Left/Right to move between route
-options and dock buttons. The knob or Up/Down moves through rows in open lists. No long-press binding is required.
+### Driving and map browsing
 
-### Driving, map browsing and BT CTRL
-
-On the driving map, each soft key controls the top HUD pill on its side.
-Choose **Settings → Personalisation → Top pill order** on the Carminat.
-In Link, use **Settings → Car → Personalisation → Swap top pills** and
-then **Sync to Car**.
-
-| Top pill order | Left soft key | Right soft key |
+| Control | Dashboard | Full Map |
 | --- | --- | --- |
-| Status left (default) | BT CTRL | Weather / GPS |
-| Clock left (swapped) | Weather / GPS | BT CTRL |
+| BACK | Expand the map | Restore the dashboard |
+| Left or right soft key | Previous or next tab or widget | Restore the current widget |
+| Up or down | Scroll the current widget | Restore the current widget |
+| Left or right | Previous or next Bluetooth track | Previous or next Bluetooth track |
+| Turn the knob | Scroll Quick Go, Nearby, contacts or call actions, otherwise change tracks | Change tracks |
+| OK | Review a prompt, call a contact, select a destination or play and pause | Review a prompt or play and pause |
+| MAP | Open Trips | Open Trips |
+| MENU | Open Settings | Open Settings |
 
-This applies to the remote and the physical console. Swapping the bottom
-pills has no effect on the keys. In Explore, left still zooms out and
-right zooms in. Keyboard and menu controls stay the same.
+A visible navigation action takes priority. Follow its **OK** or **BACK** hint. In Trips, **MENU** closes the preview and opens Settings. Press **BACK** to return to the driving view you started from, either Dashboard or Full Map. Press **MAP** to open Trips again. In Explore the soft keys zoom out and in, the joystick pans and **OK** selects a point.
 
-**Settings → Phone** sits below Bluetooth. While parked, turn on **Auto-sync contacts** for your paired phone. Open **Contacts** or **Recent calls** and choose **Add to favourites**. Use **Favourites** to reorder or remove shortcuts. Favourites and their order survive a restart. The approved phone’s contacts refresh when it reconnects. Recent calls refresh when opened. See [Phone sync troubleshooting](docs/personalisation.md#troubleshooting-phone-sync) if music works but syncing fails.
+#### Widgets
 
-[Phone setup and privacy](docs/personalisation.md#phone-settings) covers phone audio, the tested BOYA BY-M1 setup, contact sharing and message previews. Message alerts can be used independently of calls. A speech bubble marks the sender and preview in the status pill.
+Choose **Settings → Dashboard → Widgets** to show or hide GPS, Weather, Quick Go, Drive Intel, Trip computer, Nearby and Phone. Availability also depends on hardware, connection and permissions.
 
-Calls are off by default. Enable **Calls** to add Phone to the clock-side panel. **Up** at the first row cycles Weather, GPS, Favourites and Recent calls (with contact sharing). Within either list use **Up / Down** to scroll and **OK** to dial. The clock-side soft key returns to the top, then closes the widget. For hands-free calls on compatible units, connect a self-powered microphone or a powered microphone preamp with line output to the car’s AUX input. RCA was tested. A 3.5 mm jack may work if routed to Carminat. Select **Car call audio → RCA / AUX mic**. Listen through the car speakers on the Bluetooth music source. With **Phone only**, the phone handles audio and microphone input. Try setting speakerphone as the default call route. See the guide below for the BOYA BY-M1 example and preamp options. **Message alerts** shows the sender and a short preview when shared by the phone over MAP. Passengers can see previews. [Phone setup and limitations](docs/personalisation.md#phone-settings)
+- **Quick Go** becomes **Journey** during guidance. Use the knob or Up and Down for lists and OK to act on the selection.
+- **Drive Intel** shows your learned profile. With guidance active, **Route Intel** shows traffic probability, ETA+ confidence and a breakdown of the journey. These are estimates from your history. Up and Down change pages.
+- **Nearby** steps through Fuel, Parking and Hospital. During guidance, select a place to add it as a stop or replace the current route.
+- **Phone** groups Favourites and Recents. A soft key at the end of a tab list moves to the neighbouring widget.
+- **Trip computer** has two pages of driving figures. GPS and Weather can also scroll when the player is visible.
 
-The table below shows the default layout with Calls off.
+The map fills the screen behind the glass. Choose **Settings → Dashboard**, directly below **Display**, to put the map on either side, adjust its width, choose arrival time or time left, change motion or reset the layout. Day and night colours follow **Personalisation**.
 
-| Button | Driving map | Map browsing (Explore) | BT CTRL on the driving map |
-| --- | --- | --- | --- |
-| **MAP** | Open the MAP hub (or route preview while navigating). | Return to driving from Explore or a preview. | Open the MAP hub. |
-| **MENU** | Open Settings. | Fold open drawers and open Settings over the current map. | Open Settings. |
-| **BACK** | Cancel or undo an intelligent action when its hint is visible. | Exit Explore or point confirmation. | Cancel or undo an intelligent action when its hint is visible. |
-| **Centre / OK** | Review a timed invitation when **OK to review** is visible. | Open the route or add-stop prompt for the point under the crosshair. | Review a timed invitation when **OK to review** is visible; otherwise play or pause. |
-| **Up** | Switch **Weather ↔ GPS** while the Weather / GPS panel is open (Bluetooth-equipped units). | Pan up. | Switch **Weather ↔ GPS** while the Weather / GPS panel is open. |
-| **Down** | Cycle the open panel's size (**Full → Medium → Compact**), saved independently for Weather and GPS. | Pan down. | Cycle the open panel's size (**Full → Medium → Compact**). |
-| **Left / Right** | — | Pan left or right. | Previous or next track. |
-| **Left soft key** | Toggle **BT CTRL** on or off. | Zoom out. | Close **BT CTRL**. |
-| **Right soft key** | Toggle the **Weather / GPS** panel (**GPS** only when `hw_bluetooth=0`). | Zoom in. | Toggle the **Weather / GPS** panel. |
+**Smooth**, **Quick** and **Reduced** control large movements such as map reframing and switching panels. Playback indicators, scrolling track names, menu focus and phone highlights respond at the same speed in all three modes.
 
-Open **Explore** from **MAP → Explore**. Speed-based automatic zoom runs on the driving map; inside Explore, use the soft keys or console knob to zoom.
+Press **BACK** for Full Map. The clock stays on the same side, with the time at the outside edge and journey information towards the centre. Speed stays on the map side and directions move opposite. Camera warnings take priority over motorway signs. Lane arrows remain visible when available.
 
-BT CTRL persists as `btctrl` in `prefs.ini` and toggles with the soft key on the status side. It steps aside during Settings, MAP, Explore, modals, QR sync and FM/AUX audio, then resumes when Bluetooth playback is active on the driving map. Press **OK** to review timed invitations and **BACK** to cancel or undo automatic actions when their hint is shown; passive route alternatives need no button input.
+Choose **Settings → Dashboard → Now Playing** on a Bluetooth-equipped unit.
 
-Explore shows one entry notice and returns smoothly to speed-based driving zoom when you exit.
+- **Widget** is the default. The compact player stays visible during playback and pause. Long titles and artist names scroll independently. When the phone supplies a duration, the player shows elapsed and remaining time.
+- **Status** gives the current widget the full panel. Track changes appear for four seconds and play or pause appears for two. Full Map always uses Status.
 
-In Explore, press **OK** to open the bottom point confirmation. Choose **Route
-here**, or choose between **Add as stop** and **Route as new** during an active
-trip. The route frames on the map while it calculates. Press **OK** on a route
-choice to apply it while keeping the preview open, then press **MAP** to return
-to driving with guidance. With only one route, use **MAP** to accept and leave
-the preview. **BACK** closes the point confirmation while keeping the Explore
-view.
+Left and Right change tracks in either mode. OK plays or pauses when a prompt, contact or selected destination does not need it.
+
+Switching to FM, MW, LW or AUX releases the space for the current widget. Radio changes show the band and available station or frequency in the corner opposite the clock. Disconnecting the phone hides the player and contact lists. Reconnecting the same phone on the Bluetooth source restores its session without sending a Play command. A different phone starts its own session. Sending data through ClioPlay Link hides the player until ordinary media metadata returns.
+
+**Waiting for GPS** appears in the status corner while the speed pill is hidden. A higher-priority message can temporarily take its place. The GPS widget shows available reception and trip readings.
+
+**Recents** and **Phone → Recent calls** share one temporary list per approved connection. The first request reads up to 40 calls. After a call, ClioPlay fetches four entries at a time until the new log overlaps the previous one. A phone that omits timestamps or replaces the entire list can require all 40 entries. Disconnecting, switching phones or revoking access clears the list.
 
 #### Automatic driving zoom and close-up street names
 
@@ -326,6 +295,7 @@ these features.
   **Nearby**, **Explore** and **More**. Under **More**, you can enter coordinates,
   adjust avoid preferences or review **Last trip** when available. **Nearby**
   searches the installed map tiles for fuel, parking and hospitals.
+- In **Explore**, pan to a point and press **OK**. The bottom bar offers **Route here** or **Cancel**. During a trip you can **Add as stop** or **Route as new**. If you opened Explore to change a destination, confirm that change or cancel. **BACK** returns to panning.
 - **With an active route**, press **MAP** to frame the route. Use **Left / Right**
   to compare available alternatives and select **Trip** or **Options**.
   **Trip** lists itinerary legs with their ETAs. Select a leg to frame it, then
@@ -379,22 +349,9 @@ these features.
 On desktop, `python3 tools/favourites_tool.py` inspects, exports and imports
 `faves.dat` and `recent.dat` via CSV, JSON and GPX.
 
-### GPS and Weather panel
+### GPS and Weather widgets
 
-Press the soft key on the same side as the clock to open or close the panel. This is the **Right soft key** by default and the **Left soft key** with **Clock left**. On Bluetooth-equipped units, press **Up** while open to switch
-between **Weather** and **GPS**, and press **Down** to cycle the active panel's
-size (**Full → Medium → Compact**). On units without Bluetooth hardware
-(`hw_bluetooth=0`), weather features and the Weather panel are hidden. The clock-side soft key toggles the **GPS** panel directly and **Down** cycles its three
-sizes. ClioPlay saves the panel state (`gpshud`), last view (`rightpane`), and
-each panel's chosen size independently (`wxsize` and `gpssize`) in `prefs.ini`.
-All three sizes fit cleanly above lane guidance and secondary manoeuvres.
-
-| Layout | Height | Weather view (vehicle location) | GPS view |
-| --- | --- | --- | --- |
-| Full | 126 px | Clock, weather icon & temp, precipitation / wind / visibility telemetry strip, `+1h / +2h / +3h` forecast row, and `+4h / +5h / +6h` forecast row | Clock with seconds, temperature when available, compass, heading, estimated accuracy, satellite signal and count, altitude and coordinates |
-| Medium | 88 px | Clock, weather icon & temp, precipitation / wind / visibility telemetry strip, and `+1h / +2h / +3h` forecast row | Clock, temperature when available, compass, heading, accuracy and satellites |
-| Compact | 50 px | Clock, weather icon & temp, and precipitation / wind / visibility telemetry strip | Clock, temperature when available, mini compass, heading, accuracy and satellites |
-| Collapsed | 27 px | Clock with seconds, temperature, weather icon and weather rim tint when active | Clock with seconds and temperature when available |
+Select GPS or Weather with a soft key. Use Up and Down to reveal more readings when the widget is short. GPS includes heading, compass, signal quality, coordinates and altitude. Weather includes local conditions and up to six hourly forecasts. The widget column grows when the player closes.
 
 To initialise weather, sync a forecast once from Link with a GPS fix.
 After a cold start or Fast wake, remaining forecasts appear immediately using
@@ -410,9 +367,7 @@ turned off, the Weather panel displays a clear reminder (`Forecast expired` /
 `No forecast synced` → `Sync from Link to update`, or `Weather is off` →
 `Enable in ClioPlay Link`).
 
-The panel folds temporarily during full-screen overlays (Settings, MAP, Explore,
-QR sync) or driving confirmations, then returns when you go back to the driving
-map. GPS accuracy uses a recent GST estimate when available, with HDOP as a
+Settings, pairing and QR sync use the widget column. The selected widget returns when you close them. GPS accuracy uses a recent GST estimate when available, with HDOP as a
 fallback.
 
 ### Intelligent Navigation 2.0
@@ -515,13 +470,13 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Display | Theme | Cycle Day, Night and Auto. | |
 | Display | Auto schedule / Headlight night | Choose Solar or Custom and enable instant Night when the headlights are on. | |
 | Display | Day starts / Night starts | Adjust the highlighted hour or minute. | Switch between editing hours and minutes. |
-| Personalisation | Top pill order | Choose Status left or Clock left. The driving-map soft keys follow the top pills. | |
-| Personalisation | Bottom pill order | Toggle Speed left / Direction left. | |
-| Personalisation | Day / Night | Choose each period independently. | Cycle presets for that period. |
-| Personalisation | HUD Colours | | Preview and adjust the Day or Night palette while parked. |
-| Personalisation | Map colours | | Open Match theme (default), Original or Custom. |
-| Personalisation | Frosted glass | Choose Off, Subtle, Standard (Factory) or Strong across all themes. | Cycle levels. |
-| Personalisation | Saved themes | Choose one of eight numbered slots. | Open the collection; Save palette, Load theme or Delete while parked. |
+| Dashboard | Map side, map width, journey display, frosted glass, motion and Now Playing | Change the selected option. | Cycle through its values. |
+| Dashboard | Widgets | | Open the list and toggle individual widgets. |
+| Dashboard | Reset | | Review and confirm the reset. |
+| Display | Day / Night | Choose each period independently. | Cycle presets for that period. |
+| Display → Personalisation | HUD Colours | | Preview and adjust the Day or Night palette while parked. |
+| Display → Personalisation | Map colours | | Open Match theme (default), Original or Custom. |
+| Display → Personalisation | Saved themes | Choose one of eight numbered slots. | Open the collection; Save palette, Load theme or Delete while parked. |
 | Navigation | Units | Cycle Auto, Metric and Imperial. | |
 | Navigation | Avoid motorways / tolls / ferries | Toggle avoidance. The MAP Options drawer exposes the same preferences. | |
 | Navigation | [Road guidance](#road-guidance) | Set signs, lane arrows, free driving, duration and advance warning. | |
@@ -535,6 +490,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 | Intelligent Navigation | Automatic traffic diversions | Toggle automatic traffic route changes in Intelligent mode (default On). | Toggle. |
 | Intelligent Navigation | Automatic usual routes | Toggle automatic familiar-route selection in Intelligent mode (default On). | Toggle. |
 | Intelligent Navigation | Clear driving history | | Open deletion confirmation. |
+| System | Reverse knob | Reverse console scrolling. | Toggle. |
 | System | Language | Cycle backwards or forwards. | Open the language chooser. |
 | System | Trip summary | Toggle the summary at power-off (shows **Suspend** when **Fast wake** is on). | Toggle. |
 | System | Clock | Set a manual UTC offset in 15-minute steps. | Toggle automatic and manual time. |
@@ -545,7 +501,7 @@ Use **Up / Down** to highlight a category and **OK** to open it. Use the same co
 
 To check the running version, use **Sync from Car** in Link after a cold start.
 
-In **Personalisation**, choose Factory default, Clio Orange, Megane Ivory, Scenic Aqua or Laguna Silver separately for Day and Night or open **HUD Colours** while parked. Just below it, [Map colours](docs/personalisation.md#map-colours) lets you keep the original map, match your theme or customise ten colours for Day and Night.
+In **Display**, choose Factory default, Clio Orange, Megane Ivory, Scenic Aqua or Laguna Silver separately for Day and Night or open **Personalisation → HUD Colours** while parked. Just below it, [Map colours](docs/personalisation.md#map-colours) lets you keep the original map, match your theme or customise ten colours for Day and Night.
 The sample clock and **Trip** underline show the selected Day or Night palette
 as you adjust it.
 Choose **Keep colours** to apply your edits. The parked map redraws automatically when the appearance changes. Open **Saved themes** to store up
@@ -569,18 +525,12 @@ the saved collections remain local. [Personalisation and sync](docs/personalisat
   selects the next one. Choices wrap at the ends. In Yes/No dialogs, use
   **Left / Right**. **OK** confirms,
   and **BACK** dismisses ordinary dialogs. Menu action lists use **Up / Down**;
-  their Yes/No confirmations still use **Left / Right**. At the saved-trip resume prompt, choose
-  an option and confirm with **OK**. At arrival, **OK** continues from a stop or
+  their Yes/No confirmations still use **Left / Right**. At arrival, **OK** continues from a stop or
   finishes the trip. The arrival countdown can also complete that step.
 
 ## UI previews
 
-The main README includes four [Intelligent Navigation previews](../README.md#intelligent-navigation-20):
-automatic destination guidance and onboarding, passive traffic diversion, passive
-usual-route choice, and timed invitations with familiar stops and fuel. Other sections cover [navigation](../README.md#navigation), [Bluetooth music](../README.md#bluetooth-music-and-radio), [calls and messages](../README.md#phone-and-messages) and [personalisation](../README.md#personalisation).
-See the [capture index](docs/demo/README.md) for sample inputs and regeneration
-instructions. Intelligent Navigation demonstrations use controlled history and
-simulated driving observations; they are not field measurements of accuracy.
+The [capture index](docs/demo/README.md) covers the native 480 × 272 display and its transitions. See the [simulator guide](prototype/README.md) for keyboard controls and test scenarios.
 
 ## Contents and validation
 
@@ -613,26 +563,23 @@ and [Windows setup](../WINDOWS.md). Windows uses the same installer inside WSL.
 
 ### Shared status notifications
 
-GPS and map states, route updates, audio metadata, volume and action feedback
-share the animated status pill. Ordinary messages wait for space and display for
-about four seconds; unchanged states are not repeated and resolved states cancel
-stale messages. Menus share the same notification timers and appearance. Text
-uses neutral theme ink for information, green for confirmations, amber for
-warnings and red for errors.
+One glass pill opposite the clock shows the latest update. Two short updates can share its two lines. A volume reading sits beside the current source or track. Warnings take priority and messages wait for space. Menus use the same notification timers.
+
+The idle Trips screen also shows the pill. **OK** answers an incoming call and **BACK** declines it while the caller is shown. During route review an incoming call returns to the Dashboard caller controls and keeps the active route.
 
 Timed intelligent invitations use a numeric seconds countdown and passive route
 choices use a distance-to-fork label. Neither uses a playback-style progress
-bar. In BT CTRL, the thin bar above the transport symbols shows track position
+bar. In the player, the thin bar above the transport symbols shows track position
 only, freezes when paused and hides when duration is unknown. It is not a seek
 control. Route calculation and camera approach/zone indicators retain their own
 progress displays.
 
 ### Frame scheduling
 
-The map targets 10 FPS normally; HUD and prepared transitions target 20 FPS.
+The map targets 10 FPS. The HUD and prepared transitions target 20 FPS.
 Initial routing and rerouting cap the entire display at 5 FPS so routing can use
-more CPU time. GPS, input and audio continue running. HUD/menu transitions take
-priority over camera transitions; the camera resumes from the displayed pose.
+more CPU time. GPS, input and audio continue running. Trips prepares map and overlay frames together. The compositor prepares up to three dashboard frames ahead on a held map. During navigation the moving map runs independently. Menu and option changes interrupt the queue and use at most one frame of lookahead. During a camera shift it uses the spare map buffer to prepare the next position. A change to the input, scene or heading invalidates the prepared image.
+For playback between model updates, the renderer can reuse the glass underneath the controls and redraw just the meter and transport strip. Changes to the map, input, warnings or layout take priority. The renderer also skips untouched regions during larger transitions.
 Unchanged screens hold their last image, and supported framebuffer drivers can
 receive only the changed overlay rows.
 
@@ -651,7 +598,7 @@ drawing/routing times, lateness and `RSS_KB`/`FREE_KB` telemetry.
 CD is presented as BT. AUX stays wired AUX with or without a connected phone;
 FM/MW/LW retain their radio labels and disable Bluetooth PCM output. When no valid
 live radio source can be read, BT is the independent default source: output,
-metadata and playback progress are available, and BT CTRL requires a connected
+metadata and playback progress are available, and playback control requires a connected
 phone. A later valid radio source takes priority. This fallback also applies at
 startup before a live source arrives; it does not classify the radio as incompatible.
 

@@ -22,7 +22,7 @@ static void phone_row_text(int page,int i,char num[96],const char**name,const ch
    if(page==P_CALL_LOG&&(r->kind||r->time[0])){
     if(r->kind)copystr(num,96,ui_tr(r->kind==PB_MISSED?"Missed":r->kind==PB_RECEIVED?"Received":"Dialled"));
     if(r->kind&&r->time[0])appendstr(num,96," ");
-    appendstr(num,96,r->time);value=num;
+    appendstr(num,96,slen(r->time)==11?r->time+6:r->time);value=num;
    }
   }
  *name=label;*val=value;

@@ -18,9 +18,10 @@ static void baseline(void){
  track_course=display_course=70;car.tempok=0;
  mh.minlvl=0;mh.maxlvl=6;mh.flags=0;mh.minlat=mh.minlon=-90000000;mh.maxlat=mh.maxlon=90000000;
  trip.active=1;trip.paused=0;route_status=hud_observed_route=R_READY;
- bt_control_mode=0;btui.connected=0;audio_source_live=1;copystr(af.band,sizeof(af.band),"FM");
+ btui.connected=0;audio_source_live=1;copystr(af.band,sizeof(af.band),"FM");
  freecam=0;freecam_anim_mode=FC_ANIM_NONE;map_tilt_q8=256;
- freecam_zoom=5;auto_zoom_level=-1;pref.gps_hud=0;pref.right_pane=0;
+ freecam_zoom=5;auto_zoom_level=-1;pref.gps_hud=0;pref.dash_card=0;
+ lw_apply(LW_COND_CLOUD,13,60,"Cloudy",10000);forecast_panel_dirty=1;
  hud_audio.kind=hud_source.kind=hud_navigation.kind=hud_connection.kind=hud_bt_feedback.kind=HUD_NONE;
  hud_reset_animations();prepare(10000);
 }
@@ -66,19 +67,12 @@ static void driving_controls(void){
   baseline();
   trip.active=guidance;route_status=hud_observed_route=guidance?R_READY:R_IDLE;
   prepare(15000);prepare(20000);hud_driver_prepare(20000);
-  if(guidance)assert(card()->kind==HUD_JOURNEY&&card()->box.h==27&&streq(card()->tag,"ETA"));
-  else assert(!card()->box.a);
-  /* Unified driving controls: SOFT-RIGHT toggles Right Pane, UP flips Weather <-> GPS,
-   * DOWN cycles and saves per-widget size, D-pad never enters Explore from driving map, OK without invitation/BT CTRL stays silent. */
-  pref.gps_hud=0;pref.right_pane=0;pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
-  key_handle(K_UP);assert(!rp_active&&!freecam&&!pref.gps_hud&&pref.right_pane==0);
-  key_handle(K_SR);assert(screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL&&pref.right_pane==0);
-  key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==1&&!rp_active&&!freecam);
-  key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_MEDIUM&&!rp_active&&!freecam);
-  key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==0&&pref.wx_hud_size==GPS_HUD_FULL&&!rp_active&&!freecam);
-  key_handle(K_SR);assert(!pref.gps_hud&&gps_hud_mode()==GPS_HUD_OFF);
-  key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud&&!rp_active);
-  pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
+  assert(dash_journey()==guidance);
+  pref.dash_card=DASH_CARD_GPS;
+  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_WEATHER);
+  key_handle(K_BACK);assert(dash_expanded);
+  key_handle(K_DOWN);assert(!dash_expanded&&dash_active_card()==DASH_CARD_WEATHER);
+  key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_GPS&&!rp_active&&!freecam);
  }
 }
 static void auto_zoom_bands(void){
@@ -112,12 +106,12 @@ int main(void){
   * soft keys do not zoom in Trips, while Explore zoom still uses SOFT-RIGHT / SOFT-LEFT / rotary! */
  baseline();trip.active=0;route_status=hud_observed_route=R_IDLE;prepare(10100);
  key_handle(K_MAP);prepare(10100);
- assert(freecam&&rp_active&&rp_mode==RP_MODE_IDLE&&streq(rp_pill.cur.seg[0].text,"No active route"));
+ assert(freecam&&rp_active&&rp_mode==RP_MODE_IDLE&&!rp_pill.cur.count);
  int z_hub=freecam_zoom;
  prepare(10450);pref.debug=1;key_handle(K_SR);prepare(10450);
- assert(freecam_zoom==z_hub&&streq(rp_pill.cur.seg[0].text,"No active route"));
+ assert(freecam_zoom==z_hub&&!rp_pill.cur.count);
  key_handle(K_ESC);prepare(10450);
- assert(freecam_zoom==z_hub&&streq(rp_pill.cur.seg[0].text,"No active route"));
+ assert(freecam_zoom==z_hub&&!rp_pill.cur.count);
  key_handle(K_MAP);prepare(10550);
  assert(!freecam&&!rp_active&&!hud_navigation.kind);
  /* Inside Explore, SOFT-RIGHT / SOFT-LEFT still zoom smoothly across 0..MAX_EXPLORE_ZOOM. */
@@ -129,15 +123,14 @@ int main(void){
  assert(freecam_zoom==0);
  key_handle(K_MAP);prepare(12200);
  assert(!freecam&&!rp_active&&!hud_navigation.kind);
- /* Right Pane collapses to 27 px in Explore and returns smoothly on exit! */
- pref.gps_hud=1;prepare(14500);assert(gps_hud_mode()==GPS_HUD_FULL);
+ struct HudBox driving_clock=dash_clock_box();
  rp_open_explore_direct(14500);prepare(14500);
  assert(freecam&&rp_active&&rp_mode==RP_MODE_EXPLORE&&streq(rp_pill.cur.seg[0].text,"Explore"));
- assert(gps_hud_mode()==GPS_HUD_MIN&&hud_tween[HC_CLOCK].target.box.h==27);
+ assert(hud_box_eq(driving_clock,dash_clock_box()));
  prepare(15100);key_handle(K_DOWN);prepare(15100);
  assert(freecam&&rp_mode==RP_MODE_EXPLORE);
  key_handle(K_MAP);prepare(15100);
- assert(!freecam&&!rp_active&&gps_hud_mode()==GPS_HUD_FULL);
+ assert(!freecam&&!rp_active&&hud_box_eq(driving_clock,dash_clock_box()));
  pref.gps_hud=0;
 
  baseline();trip.active=0;route_status=hud_observed_route=R_IDLE;gps.fix=track_valid=0;
@@ -146,9 +139,9 @@ int main(void){
  /* MAP always opens Hub in 1 press; SOFT-LEFT/SOFT-RIGHT never alter driving zoom. */
  baseline();trip.active=0;route_status=hud_observed_route=R_IDLE;
  int z_drive=active_zoom();
- key_handle(K_SR);assert(pref.gps_hud&&active_zoom()==z_drive&&!freecam);
- key_handle(K_SR);assert(!pref.gps_hud&&active_zoom()==z_drive);
- key_handle(K_MAP);prepare(10400);assert(freecam&&rp_active&&rp_mode==RP_MODE_IDLE&&streq(rp_pill.cur.seg[0].text,"No active route"));
+ pref.dash_card=0;key_handle(K_SR);assert(dash_active_card()==DASH_CARD_WEATHER&&active_zoom()==z_drive&&!freecam);
+ key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_GPS&&active_zoom()==z_drive);
+ key_handle(K_MAP);prepare(10400);assert(freecam&&rp_active&&rp_mode==RP_MODE_IDLE&&!rp_pill.cur.count);
  auto_zoom_bands();point_confirmation();driving_controls();
  puts("Selected-point routing & unified driving controls passed.");
 }

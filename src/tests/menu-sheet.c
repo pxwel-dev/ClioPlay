@@ -72,6 +72,27 @@ static void itinerary(void){
  itinerary_open_row(1);key_handle(K_ENTER);itinerary_select_action(RPSUB_MOVE_UP);
  assert(itinerary_drawer_visible()&&streq(trip_itinerary()->target[0].name,"Second"));
  assert(trip_draft_valid&&streq(trip.target[0].name,"First"));
+ /* Stops expose Save favourite & Set as destination; LEFT opens options (not RIGHT), and destination can swap with prior stop. */
+ itinerary_open_row(0);
+ key_handle(K_RIGHT);assert(!rp_sub_open);
+ key_handle(K_LEFT);assert(rp_sub_open&&rp_sub==RP_SUB_STOP);
+ {struct RpSubMenu sm;rp_build_sub_menu(RP_SUB_STOP,&sm);
+  int has_fave=0,has_later=0,has_set_dest=0;
+  for(int i=0;i<sm.count;i++){if(sm.id[i]==RPSUB_SAVE_FAVE)has_fave=1;if(sm.id[i]==RPSUB_MOVE_DOWN)has_later=1;if(sm.id[i]==RPSUB_SET_DEST)has_set_dest=1;}
+  assert(has_fave&&has_later&&has_set_dest);}
+ key_handle(K_RIGHT);assert(!rp_sub_open);
+ /* Promoting Stop 0 ("Second") makes it the final destination immediately, keeping remaining stops in order. */
+ itinerary_open_row(0);key_handle(K_LEFT);itinerary_select_action(RPSUB_SET_DEST);
+ assert(itinerary_drawer_visible()&&streq(trip_itinerary()->target[0].name,"First")&&streq(trip_itinerary()->target[1].name,"Home")&&streq(trip_itinerary()->target[2].name,"Second"));
+ /* Restore [Second, First, Home] by moving Home & Second back via destination reorder checks. */
+ itinerary_open_row(2);key_handle(K_ENTER);itinerary_select_action(RPSUB_MOVE_UP);
+ assert(itinerary_drawer_visible()&&streq(trip_itinerary()->target[1].name,"Second")&&streq(trip_itinerary()->target[2].name,"Home"));
+ itinerary_open_row(1);key_handle(K_ENTER);itinerary_select_action(RPSUB_MOVE_UP);
+ assert(itinerary_drawer_visible()&&streq(trip_itinerary()->target[0].name,"Second")&&streq(trip_itinerary()->target[1].name,"First")&&streq(trip_itinerary()->target[2].name,"Home"));
+ itinerary_open_row(2);key_handle(K_ENTER);itinerary_select_action(RPSUB_MOVE_UP);
+ assert(itinerary_drawer_visible()&&streq(trip_itinerary()->target[1].name,"Home")&&streq(trip_itinerary()->target[2].name,"First"));
+ itinerary_open_row(1);key_handle(K_ENTER);itinerary_select_action(RPSUB_MOVE_DOWN);
+ assert(itinerary_drawer_visible()&&streq(trip_itinerary()->target[1].name,"First")&&streq(trip_itinerary()->target[2].name,"Home"));
  itinerary_open_row(0);key_handle(K_ENTER);itinerary_select_action(RPSUB_REMOVE_STOP);
  assert(rp_sub==RP_SUB_CANCEL&&rp_confirm_remove==0&&rp_sub_focus==1);
  key_handle(K_ENTER);assert(trip_itinerary()->count==3&&itinerary_drawer_visible());
@@ -186,8 +207,8 @@ static void bluetooth(void){
  key_handle(K_DOWN);key_handle(K_DOWN);assert(sheet_focus==2);
  key_handle(K_SR);assert(sheet_page==P_PHONE&&sheet_focus==2);
  {FILE*none=fopen(BT_CMD_PATH,"r");assert(!none);}
- key_handle(K_DOWN);assert(sheet_focus==3);key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_ENTER);assert(sheet_page==P_PAIR);key_handle(K_BACK);assert(sheet_page==P_PHONE&&sheet_focus==0);
- key_handle(K_UP);assert(sheet_focus==3);key_handle(K_ENTER);assert(pref.calls);key_handle(K_ENTER);assert(!pref.calls);key_handle(K_UP);assert(sheet_focus==2);
+ key_handle(K_DOWN);assert(sheet_focus==0);key_handle(K_ENTER);assert(sheet_page==P_PAIR);key_handle(K_BACK);assert(sheet_page==P_PHONE&&sheet_focus==0);
+ key_handle(K_UP);assert(sheet_focus==2);
  key_handle(K_ENTER);assert(sheet_page==P_PHONE_ACTIONS);
  struct BtDeviceUi temp=btdev[0];btdev[0]=btdev[1];btdev[1]=temp;menu_sync(hud_now_ms());assert(menu_phone_index()==0);
  key_handle(K_ENTER);assert(sheet_page==P_PHONE);
@@ -199,20 +220,15 @@ static void bluetooth(void){
 static void nmea_line(const char*s){char b[128];snprintf(b,sizeof(b),"%s",s);parse_nmea(b);}
 static void clock_fold(void){
  reset();load_font();apply_palette(1);
- for(int left=0;left<=1;left++)for(int mode=GPS_HUD_COMPACT;mode<=GPS_HUD_FULL;mode++){
-  struct HudTween t={0};t.target.value=GPS_HUD_MIN;
-  t.target.kind=4;copystr(t.target.title,193,"12:35:07");copystr(t.target.detail,112,"18°C");
-  t.previous=t.target;t.previous.value=mode;t.content_at=1000;
-  t.from=hud_box(left?8:W-178,8,170,mode==GPS_HUD_COMPACT?50:mode==GPS_HUD_MEDIUM?88:126);
-  t.target.box=hud_box(left?8:W-172,8,164,27);t.position_at=1000;
-  for(int dt=0;dt<320;dt+=10){
-   int a,offset;const struct HudCard*card=hud_ink_card(&t,1000+dt,&a,&offset);
-   struct HudBox b=hud_pose(&t,1000+dt);
-   fill(0,0,W,36,0);hud_ink_alpha=a;gps_hud_draw(b,card,&t);
-   int x=left?b.x+91:b.x+b.w-93;
-   for(int y=12;y<=29;y++)assert(!!fb[y*W+x]==(y>=15&&y<27));
+ for(int side=0;side<2;side++){
+  pref.map_right=side;
+  for(int q=0;q<=256;q++){
+   struct HudBox box=dash_clock_box();dash_clock_view(box,0,10000,q);
+   assert(dash_presented_clock.w>=80&&dash_presented_clock.w<=box.w);
+   assert(side?dash_presented_clock.x==DASH_MARGIN:dash_presented_clock.x+dash_presented_clock.w==W-DASH_MARGIN);
   }
  }
+ pref.map_right=0;
 }
 static void gps_panel(void){
  reset();assert(screen==SCR_MAP);
@@ -244,110 +260,16 @@ static void gps_panel(void){
  gps_coordinate_text(b,sizeof(b),-5,'N','S');assert(streq(b,"00° 00.003' S"));
  gps_coordinate_text(b,sizeof(b),17999999,'E','W');assert(streq(b,"179° 59.999' E"));
  gps_coordinate_text(b,sizeof(b),0,'E','W');assert(streq(b,"000° 00.000' E"));
- /* Direct toggle expands/collapses the live clock/GPS HUD without blocking the map. */
- pref.gps_hud=0;assert(gps_hud_mode()==GPS_HUD_OFF);
- gps_hud_toggle();assert(pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_FULL);
- gps_hud_toggle();assert(!pref.gps_hud&&screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_OFF);
- /* SOFT-RIGHT (K_SR) toggles the Right Pane (Weather <-> GPS) identically on remote and console;
-  * UP flips between Weather and GPS while open, DOWN cycles and saves each widget's size independently,
-  * and OK no longer double-toggles GPS. */
- hud_capture_clock=1;
- for(int has_fix=0;has_fix<2;has_fix++){
-  reset();pref.gps_hud=0;pref.right_pane=0;pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;assert(screen==SCR_MAP);
-  gps.fix=has_fix;trip.active=has_fix;route_status=has_fix?R_READY:R_IDLE;
-  roadctx.valid=has_fix;copystr(roadctx.street,sizeof(roadctx.street),has_fix?"Quayside":"");
-  hud_capture_ms=20000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
-  hud_capture_ms=21000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
-  hud_capture_ms=22000;key_handle(K_SR);assert(screen==SCR_MAP&&pref.gps_hud&&gps_hud_mode()==GPS_HUD_FULL&&pref.right_pane==0);
-  hud_capture_ms=22200;key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==0&&pref.wx_hud_size==GPS_HUD_MEDIUM&&gps_hud_mode()==GPS_HUD_MEDIUM);
-  hud_capture_ms=22500;key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_FULL&&gps_hud_mode()==GPS_HUD_FULL);
-  hud_capture_ms=22700;key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_MEDIUM);
-  hud_capture_ms=22800;key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_COMPACT&&gps_hud_mode()==GPS_HUD_COMPACT);
-  hud_capture_ms=22850;key_handle(K_DOWN);assert(pref.gps_hud&&pref.right_pane==1&&pref.gps_hud_size==GPS_HUD_FULL&&gps_hud_mode()==GPS_HUD_FULL);
-  hud_capture_ms=22900;key_handle(K_UP);assert(pref.gps_hud&&pref.right_pane==0&&pref.wx_hud_size==GPS_HUD_MEDIUM&&gps_hud_mode()==GPS_HUD_MEDIUM);
-  save_prefs();pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_COMPACT;load_prefs();
-  assert(pref.wx_hud_size==GPS_HUD_MEDIUM&&pref.gps_hud_size==GPS_HUD_FULL);
-  hud_capture_ms=23000;key_handle(K_SR);assert(!pref.gps_hud&&gps_hud_mode()==GPS_HUD_OFF);
-  hud_capture_ms=23500;key_handle(K_UP);assert(!pref.gps_hud&&pref.right_pane==0&&!rp_active&&!freecam);
-  pref.wx_hud_size=GPS_HUD_FULL;pref.gps_hud_size=GPS_HUD_FULL;
+ pref.dash_card=DASH_CARD_GPS;
+ lw_apply(LW_COND_CLOUD,13,60,"Cloudy",hud_now_ms());
+ forecast_panel_dirty=1;
+ for(int side=0;side<2;side++){
+  pref.map_right=side;dash_sample_camera(12000,1);
+  dash_gps_widget(hud_box(side?6:262,DASH_BODY_Y,212,DASH_BODY_H),0);
+  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_WEATHER);
+  key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_GPS);
  }
- /* Existing OK priorities (OK-to-review invitation, BT CTRL, Explore) always win. */
- reset();pref.gps_hud=0;gps.fix=track_valid=1;gps.lat=track_lat=5497800;gps.lon=track_lon=-161700;
- trip.active=trip.count=0;pref.learn_history=pref.destination_predictions=1;mob_declined_n=0;
- hud_capture_ms=50000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
- mob_suggest_valid=1;mob_suggest_serial++;
- mob_suggest_point=(struct MobPoint){5497800,-161700};nfaves=1;faves[0].lat=5497800;faves[0].lon=-161700;copystr(faves[0].name,sizeof(faves[0].name),"Home");
- assert(suggested_place(&hud_suggestion_place));hud_suggestion_invited=mob_suggest_serial;
- copystr(hud_tween[HC_STATUS].target.traffic_hint,sizeof(hud_tween[HC_STATUS].target.traffic_hint),hud_inv_hint());
- assert(hud_suggestion_shortcut_ready());
- hud_capture_ms=50500;key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==4&&!pref.gps_hud);
- mob_suggest_valid=0;hud_suggestion_invited=0;pref.learn_history=0;key_handle(K_MAP);
- hud_capture_ms=60000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
- btui.connected=1;hw_bluetooth_enabled=1;set_band("CD");bt_control_mode=1;
- hud_capture_ms=60500;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud&&bt_control_mode);
- bt_control_mode=0;
- hud_capture_ms=70000;key_handle(K_ENTER);assert(screen==SCR_MAP&&!pref.gps_hud);
- freecam=1;cam_lat=gps.lat;cam_lon=gps.lon;
- hud_capture_ms=70500;key_handle(K_ENTER);assert(modal==MOD_ROUTE_POINT&&!pref.gps_hud);
- modal=MOD_NONE;freecam=0;
- /* Adaptive tiers: FULL on drive map, COMPACT (52 px) for all popups keeping them
-  * vertically centred, MIN (27 px, seconds still visible!) for Menus and Explore. */
- reset();load_font();pref.gps_hud=1;gps.fix=track_valid=1;gps.hour=12;gps.min=35;gps.sec=7;gps.sats=9;gps.hdop10=8;gps.alt_valid=1;gps.alt_dm=620;
- car.tempok=1;car.temp=18;screen=SCR_MAP;freecam=0;modal=MOD_NONE;
- hud_capture_ms=80000;hud_prepare(5,80000,1);
- assert(gps_hud_mode()==GPS_HUD_FULL&&hud_tween[HC_CLOCK].target.box.w==GPS_HUD_W&&hud_tween[HC_CLOCK].target.box.h==GPS_HUD_FULL_H);
- assert(streq(hud_tween[HC_CLOCK].target.title,"12:35:07"));
- /* Status pill stays cleanly beside the expanded GPS card without overlapping. */
- btui.connected=1;hw_bluetooth_enabled=1;set_band("CD");bt_control_mode=1;
- hud_prepare(5,80050,1);
- assert(hud_tween[HC_STATUS].target.box.x+hud_tween[HC_STATUS].target.box.w+8<=hud_tween[HC_CLOCK].target.box.x);
- bt_control_mode=0;
- /* Popups use COMPACT (52 px) and stay vertically centred identically to GPS-off. */
- pref.gps_hud=0;confirm_kind=2;menu_open(P_CONFIRM,1,80075);hud_prepare(5,80075,1);menu_prepare(80075);
- int centered_confirm_y=sheet_to_box.y;
- pref.gps_hud=1;hud_prepare(5,80100,1);menu_prepare(80100);
- assert(gps_hud_mode()==GPS_HUD_COMPACT&&hud_tween[HC_CLOCK].target.box.h==GPS_HUD_COMPACT_H);
- assert(sheet_to_box.y==centered_confirm_y&&streq(hud_tween[HC_CLOCK].target.title,"12:35:07"));
- menu_close(80125);pref.gps_hud=0;modal=MOD_RESUME_TRIP;hud_prepare(5,80125,1);popup_prepare(80125);
- int centered_modal_y=popup.to.y;
- pref.gps_hud=1;hud_prepare(5,80150,1);popup_prepare(80150);
- assert(gps_hud_mode()==GPS_HUD_COMPACT&&hud_tween[HC_CLOCK].target.box.h==GPS_HUD_COMPACT_H);
- assert(popup.to.y==centered_modal_y);
- modal=MOD_INTELLIGENCE_NOTICE;hud_prepare(5,80200,1);popup_prepare(80200);
- assert(gps_hud_mode()==GPS_HUD_COMPACT&&popup.to.y>=hud_tween[HC_CLOCK].target.box.y+hud_tween[HC_CLOCK].target.box.h+8);
- modal=MOD_NONE;
- /* Menus and Explore/Hub collapse smoothly to MIN (27 px) while keeping seconds visible. */
- key_handle(K_MENU);hud_prepare(5,80250,0);
- assert(sheet_page==P_SETTINGS&&gps_hud_mode()==GPS_HUD_MIN&&hud_tween[HC_CLOCK].target.box.h==27);
- assert(hud_tween[HC_CLOCK].target.box.w==W-HUD_CLOCK_X-8+HUD_CLOCK_SECONDS_W);
- assert(streq(hud_tween[HC_CLOCK].target.title,"12:35:07")&&streq(hud_tween[HC_CLOCK].target.detail,"18°C"));
- key_handle(K_MAP);hud_prepare(5,80300,1);
- assert(screen==SCR_MAP&&gps_hud_mode()==GPS_HUD_FULL);
- freecam=1;hud_prepare(5,80350,1);
- assert(gps_hud_mode()==GPS_HUD_MIN&&hud_tween[HC_CLOCK].target.box.h==27&&streq(hud_tween[HC_CLOCK].target.title,"12:35:07"));
- freecam=0;
- /* Render all active tiers in both Day/Night and Clock-left/Clock-right without clip leaks. */
- for(int night=0;night<2;night++)for(int swap=0;swap<2;swap++){
-  apply_palette(night);pref.top_swap=swap;
-  const int mods[]={MOD_NONE,MOD_RESUME_TRIP};
-  for(unsigned k=0;k<2;k++){
-   modal=mods[k];hud_prepare(5,80400+k*100,1);hud_settle_for_capture(80400+k*100);
-   hud_draw_card(HC_CLOCK,80400+k*100);
-   assert(clip_x==0&&clip_y==0&&clip_right==W&&clip_bottom==H&&hud_ink_alpha==16);
-  }
- }
- modal=MOD_NONE;pref.top_swap=0;
- /* Persistence through real prefs.ini I/O. */
- mkdir(CLIO_HOST_ROOT "clio843",0777);
- pref.gps_hud=1;save_prefs();pref.gps_hud=0;load_prefs();assert(pref.gps_hud==1);
- pref.gps_hud=0;save_prefs();pref.gps_hud=1;load_prefs();assert(pref.gps_hud==0);
- hud_capture_clock=0;
- /* MENU opens Settings directly with Bluetooth at row 0 and Phone at row 1. */
- reset();menu_close(hud_now_ms());key_handle(K_MENU);
- assert(sheet_page==P_SETTINGS&&menu_count(P_SETTINGS)==SETTINGS_GROUP_COUNT+2);
- key_handle(K_ENTER);assert(sheet_page==P_PHONE);
- key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
- key_handle(K_MENU);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
+ pref.map_right=0;
 }
 static void seed_poi_tile(int slot,u8 lvl,s32 tx,s32 ty,const int*kinds,const s32*lats,const s32*lons,const char*const*names,int count){
  struct Tile*t=&tc[slot];memzero(t,sizeof(*t));t->valid=1;t->lvl=lvl;t->tx=tx;t->ty=ty;t->age=++agec;
@@ -468,7 +390,7 @@ static void bounds(void){
  for(int night=0;night<2;night++)for(unsigned i=0;i<sizeof(pages)/sizeof(pages[0]);i++){
   apply_palette(night);menu_open(pages[i],0,hud_now_ms());hud_prepare(5,hud_now_ms(),1);hud_driver_prepare(hud_now_ms());menu_prepare(hud_now_ms());
   struct HudBox b=sheet_to_box;assert(b.x>=0&&b.x+b.w<=W&&b.y>=0&&b.y+b.h<=H);
-  if(pages[i]==P_CONFIRM)assert(b.w==280&&b.h==92);
+  if(pages[i]==P_CONFIRM)assert(b.h==118&&b.y>=DASH_BODY_Y);
   if(compact_page(pages[i])&&hud_tween[HC_SPEED].target.box.a)assert(b.y+b.h+8<=hud_tween[HC_SPEED].target.box.y);
   menu_settle(hud_now_ms());menu_draw(hud_now_ms());assert(clip_x==0&&clip_y==0&&clip_right==W&&clip_bottom==H&&hud_ink_alpha==16);
  }
@@ -484,10 +406,134 @@ static void confirmation_typography(void){
   fill(0,0,W,H,C_BG);menu_contents(P_CONFIRM,0,b,16,hud_now_ms());
   for(int y=b.y+4;y<b.y+26;y++)assert(!memcmp(&expected[y*W],&fb[y*W],W*sizeof(u16)));
  }
- const int modals[]={MOD_ROUTE_POINT,MOD_RESUME_TRIP};
- for(unsigned i=0;i<sizeof(modals)/sizeof(modals[0]);i++){
-  struct PopupView v;popup_build(&v,modals[i]);assert(v.count==3);
-  for(int j=0;j<v.count;j++)assert(v.item[j].face==CONFIRMATION_FACE);
+ for(int active=0;active<2;active++){
+  char l[64],r[64];trip.active=active;rp_pick_mode=RP_PICK_NONE;
+  rp_explore_capsule_labels(l,sizeof(l),r,sizeof(r));
+  assert(streq(l,ui_tr(active?"Add as stop":"Route here")));
+  assert(streq(r,ui_tr(active?"Route as new":"Cancel")));
+  struct HudBox bar=rp_capsule_box(l,r);
+  assert(bar.h==43&&bar.y+bar.h==H-RP_MARGIN&&bar.x*2+bar.w==W);
+ }
+ trip.active=0;
+}
+static void visit_settings_page(unsigned long long *seen,int *calibration_seen,int *ni_seen,int *date_seen){
+ int page=sheet_page;
+ key_handle(K_UP);assert(sheet_focus==menu_count(page)-1);
+ key_handle(K_DOWN);assert(sheet_focus==0);
+ for(int row=0;row<menu_count(page);row++){
+  assert(sheet_focus==row);int id=settings_row(page,row);
+  if(page==P_LAYOUT){
+   if(id==LAYOUT_WIDGETS){
+    key_handle(K_ENTER);assert(sheet_page==P_SET_WIDGETS&&menu_count(P_SET_WIDGETS)==7&&settings_row(P_SET_WIDGETS,6)==WIDGET_PHONE);
+    int before=pref.dash_widgets_off;
+    key_handle(K_ENTER);assert(pref.dash_widgets_off!=before);
+    key_handle(K_ENTER);assert(pref.dash_widgets_off==before);
+    key_handle(K_BACK);assert(sheet_page==P_LAYOUT&&sheet_focus==row);
+   }else if(id==LAYOUT_RESET){
+    key_handle(K_ENTER);assert(sheet_page==P_CONFIRM&&confirm_kind==10&&sheet_focus==1);
+    key_handle(K_ENTER);assert(sheet_page==P_LAYOUT&&sheet_focus==row);
+   }else if(id==GLASS_LEVEL){
+    assert(*settings_lr_hint(id));
+    pref.glass=0;
+    key_handle(K_LEFT);assert(pref.glass==3);
+    key_handle(K_RIGHT);assert(pref.glass==0);
+    key_handle(K_ENTER);assert(pref.glass==1);
+    save_prefs();pref.glass=0;load_prefs();assert(pref.glass==1);
+    key_handle(K_RIGHT);assert(pref.glass==2);
+    char invalid[]="glass=9";parse_pref_line(invalid);assert(!pref.glass);
+   }else{
+    key_handle(K_RIGHT);key_handle(K_LEFT);assert(sheet_page==P_LAYOUT);
+   }
+  }else if(id==BRIGHT_OPEN||id==AUTO_THEME_OPEN||id==COLOURS_OPEN||id==ROUTE_OPTS_OPEN||id==NI_OPEN){
+   int target=id==BRIGHT_OPEN?P_SET_BRIGHT:id==AUTO_THEME_OPEN?P_SET_AUTO_THEME:id==COLOURS_OPEN?P_SET_HUD:id==ROUTE_OPTS_OPEN?P_SET_ROUTE_OPTS:P_SET_HISTORY;
+   key_handle(K_ENTER);assert(sheet_page==target&&sheet_focus==0&&screen==SCR_SET);
+   visit_settings_page(seen,calibration_seen,ni_seen,date_seen);
+   key_handle(K_BACK);assert(sheet_page==page&&sheet_focus==row);
+  }else if(id==AP_EDIT_COLOURS){
+   key_handle(K_ENTER);
+   assert(sheet_page==P_SET_COLOURS&&sheet_focus==0&&screen==SCR_SET);
+   for(int j=0;j<5;j++){
+    int colour_id=settings_row(sheet_page,sheet_focus);
+    assert(colour_id==27+j&&!((*seen)&(1u<<colour_id)));
+    *seen|=1u<<colour_id;
+    key_handle(K_DOWN);
+   }
+   assert(settings_row(sheet_page,sheet_focus)==AP_RESET_PALETTE);
+   key_handle(K_DOWN);
+   assert(settings_row(sheet_page,sheet_focus)==AP_KEEP_COLOURS);
+   key_handle(K_BACK);
+   assert(sheet_page==P_SET_HUD&&sheet_focus==row);
+  }else if(display_calibration_row(id)){
+   assert(page==P_SET_BRIGHT&&row==id-DISPLAY_DAY_BRIGHT);
+   int bit=1<<(id-DISPLAY_DAY_BRIGHT);assert(!((*calibration_seen)&bit));*calibration_seen|=bit;
+   int mode=display_calibration_mode(id),speed=gps.mph10,active=theme_resolved;
+   int old_b[2]={display_brightness[0],display_brightness[1]},old_c[2]={display_contrast[0],display_contrast[1]},old_active=pref.bright;
+   gps.mph10=0;
+   if(display_calibration_is_contrast(id)){
+    display_contrast[mode]=0;
+    key_handle(K_RIGHT);assert(display_contrast[mode]==10&&display_contrast[1-mode]==old_c[1-mode]);
+    key_handle(K_RIGHT);assert(display_contrast[mode]==20);
+    key_handle(K_LEFT);assert(display_contrast[mode]==10);
+    gps.mph10=50;key_handle(K_RIGHT);assert(display_contrast[mode]==10);gps.mph10=0;
+    key_handle(K_ENTER);assert(display_contrast[mode]==0);
+    assert(display_brightness[0]==old_b[0]&&display_brightness[1]==old_b[1]&&pref.bright==old_active);
+   }else{
+    display_brightness[mode]=50;if(mode==active)pref.bright=50;
+    key_handle(K_RIGHT);assert(display_brightness[mode]==60&&display_brightness[1-mode]==old_b[1]);
+    assert(pref.bright==(mode==active?60:old_active));
+    key_handle(K_LEFT);assert(display_brightness[mode]==50);
+    key_handle(K_ENTER);assert(display_brightness[mode]==50);
+    assert(display_contrast[0]==old_c[0]&&display_contrast[1]==old_c[1]);
+   }
+   assert(theme_resolved==active);
+   display_brightness[0]=old_b[0];display_brightness[1]=old_b[1];pref.bright=old_active;apply_brightness();
+   display_contrast[0]=old_c[0];display_contrast[1]=old_c[1];gps.mph10=speed;
+  }else if(id>=NI_SET_MODE&&id<=NI_SET_USUAL){
+   int bit=1<<(id-NI_SET_MODE);assert(page==P_SET_HISTORY&&!((*ni_seen)&bit));*ni_seen|=bit;
+   int old=pref.nav_autonomy,od=pref.nav_auto_dest,ot=pref.nav_auto_traffic,ou=pref.nav_auto_usual;
+   key_handle(K_RIGHT);
+   if(id==NI_SET_MODE)assert(pref.nav_autonomy==(old+1)%3);
+   if(id==NI_SET_DEST)assert(pref.nav_auto_dest!=od);
+   if(id==NI_SET_TRAFFIC)assert(pref.nav_auto_traffic!=ot);
+   if(id==NI_SET_USUAL)assert(pref.nav_auto_usual!=ou);
+   pref.nav_autonomy=old;pref.nav_auto_dest=od;pref.nav_auto_traffic=ot;pref.nav_auto_usual=ou;
+  }else if(id==DATE_OFFSET_ROW){
+   assert(page==P_SET_SYSTEM&&row==5&&!*date_seen);
+   *date_seen=1;
+   int old=pref.date_offset_days;
+   pref.date_offset_days=0;
+   key_handle(K_ENTER);assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS);
+   key_handle(K_RIGHT);assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS+1);
+   key_handle(K_LEFT);assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS);
+   key_handle(K_ENTER);assert(pref.date_offset_days==0);
+   key_handle(K_LEFT);assert(pref.date_offset_days==-1);
+   key_handle(K_RIGHT);assert(pref.date_offset_days==0);
+   pref.date_offset_days=old;clock_next_ms=0;clock_valid=0;solar_cache.valid=0;
+  }else if(id==LG_OPEN){
+   key_handle(K_ENTER);assert(sheet_page==P_GUIDANCE&&menu_count(P_GUIDANCE)==5);
+   for(int k=0;k<5;k++){
+    assert(sheet_focus==k);struct Prefs before=pref;
+    key_handle(K_RIGHT);assert(memcmp(&before,&pref,sizeof(pref)));
+    key_handle(K_LEFT);assert(!memcmp(&before,&pref,sizeof(pref)));
+    if(k==1){assert(settings_row(P_GUIDANCE,k)==23);*seen|=1u<<23;}
+    if(k<4)key_handle(K_DOWN);
+   }
+   key_handle(K_BACK);assert(sheet_page==P_SET_NAV&&sheet_focus==row);
+  }else if(id==MAP_OPEN){
+   key_handle(K_RIGHT);assert(sheet_page==P_SET_HUD&&appearance.map.mode==MP_CUSTOM);
+   key_handle(K_LEFT);assert(appearance.map.mode==MP_MATCH);
+   struct Appearance previous=appearance;
+   key_handle(K_ENTER);assert(sheet_page==P_SET_MAP&&sheet_focus==0);
+   key_handle(K_LEFT);assert(appearance_draft.map.mode==MP_CUSTOM);
+   key_handle(K_DOWN);int m=appearance_edit_mode;key_handle(K_ENTER);assert(appearance_edit_mode!=m);
+   key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row&&ap_equal(&appearance,&previous));
+  }else if(id==AP_SAVED_THEMES){
+   key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&sheet_focus==0);
+   key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row);
+  }else{
+   assert(id>=0&&id<SETTING_COUNT&&!((*seen)&(1ULL<<id)));*seen|=1ULL<<id;
+  }
+  if(row+1<menu_count(page))key_handle(K_DOWN);
  }
 }
 /* Traverse every category (plus Bluetooth at row 0) with the real remote/console handler. */
@@ -498,145 +544,38 @@ static void settings_categories(void){
   choose(0);assert(sheet_page==P_PHONE&&screen==SCR_BT);
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==0);
  }
- unsigned long long seen=1u; /* retired ordinary brightness ID 0 */
+ unsigned long long seen=1u|(1u<<10)|(1u<<11); /* retired ordinary brightness ID 0 */
  int calibration_seen=0,ni_seen=0,date_seen=0;
+ const int order[]={P_SET_DISPLAY,P_LAYOUT,P_SET_NAV,P_SET_SYSTEM};
+ assert(SETTINGS_GROUP_COUNT==sizeof(order)/sizeof(order[0]));
  for(int g=0;g<SETTINGS_GROUP_COUNT;g++){
-  choose(g+bt_off);assert(sheet_page==P_SET_DISPLAY+g&&sheet_focus==0&&screen==SCR_SET);
-  key_handle(K_UP);assert(sheet_focus==menu_count(sheet_page)-1);
-  key_handle(K_DOWN);assert(sheet_focus==0);
-  for(int row=0;row<menu_count(sheet_page);row++){
-   assert(sheet_focus==row);int id=settings_row(sheet_page,row);
-   if(id==AP_EDIT_COLOURS){
-    key_handle(K_ENTER);
-    assert(sheet_page==P_SET_COLOURS&&sheet_focus==0&&screen==SCR_SET);
-    for(int j=0;j<5;j++){
-     int colour_id=settings_row(sheet_page,sheet_focus);
-     assert(colour_id==27+j&&!(seen&(1u<<colour_id)));
-     seen|=1u<<colour_id;
-     key_handle(K_DOWN);
-    }
-    assert(settings_row(sheet_page,sheet_focus)==AP_RESET_PALETTE);
-    key_handle(K_DOWN);
-    assert(settings_row(sheet_page,sheet_focus)==AP_KEEP_COLOURS);
-    key_handle(K_BACK);
-    assert(sheet_page==P_SET_HUD&&sheet_focus==row);
-   }else if(display_calibration_row(id)){
-    assert(sheet_page==P_SET_DISPLAY&&row==id-DISPLAY_DAY_BRIGHT);
-    int bit=1<<(id-DISPLAY_DAY_BRIGHT);assert(!(calibration_seen&bit));calibration_seen|=bit;
-    int mode=display_calibration_mode(id),speed=gps.mph10,active=theme_resolved;
-    int old_b[2]={display_brightness[0],display_brightness[1]},old_c[2]={display_contrast[0],display_contrast[1]},old_active=pref.bright;
-    gps.mph10=0;
-    if(display_calibration_is_contrast(id)){
-     display_contrast[mode]=0;
-     key_handle(K_RIGHT);assert(display_contrast[mode]==10&&display_contrast[1-mode]==old_c[1-mode]);
-     key_handle(K_RIGHT);assert(display_contrast[mode]==20);
-     key_handle(K_LEFT);assert(display_contrast[mode]==10);
-     gps.mph10=50;key_handle(K_RIGHT);assert(display_contrast[mode]==10);gps.mph10=0;
-     key_handle(K_ENTER);assert(display_contrast[mode]==0);
-     assert(display_brightness[0]==old_b[0]&&display_brightness[1]==old_b[1]&&pref.bright==old_active);
-    }else{
-     display_brightness[mode]=50;if(mode==active)pref.bright=50;
-     key_handle(K_RIGHT);assert(display_brightness[mode]==60&&display_brightness[1-mode]==old_b[1]);
-     assert(pref.bright==(mode==active?60:old_active));
-     key_handle(K_LEFT);assert(display_brightness[mode]==50);
-     key_handle(K_ENTER);assert(display_brightness[mode]==50);
-     assert(display_contrast[0]==old_c[0]&&display_contrast[1]==old_c[1]);
-    }
-    assert(theme_resolved==active);
-    display_brightness[0]=old_b[0];display_brightness[1]=old_b[1];pref.bright=old_active;apply_brightness();
-    display_contrast[0]=old_c[0];display_contrast[1]=old_c[1];gps.mph10=speed;
-   }else if(id>=NI_SET_MODE&&id<=NI_SET_USUAL){
-    int bit=1<<(id-NI_SET_MODE);assert(sheet_page==P_SET_HISTORY&&!(ni_seen&bit));ni_seen|=bit;
-    int old=pref.nav_autonomy,od=pref.nav_auto_dest,ot=pref.nav_auto_traffic,ou=pref.nav_auto_usual;
-    key_handle(K_RIGHT);
-    if(id==NI_SET_MODE)assert(pref.nav_autonomy==(old+1)%3);
-    if(id==NI_SET_DEST)assert(pref.nav_auto_dest!=od);
-    if(id==NI_SET_TRAFFIC)assert(pref.nav_auto_traffic!=ot);
-    if(id==NI_SET_USUAL)assert(pref.nav_auto_usual!=ou);
-    pref.nav_autonomy=old;pref.nav_auto_dest=od;pref.nav_auto_traffic=ot;pref.nav_auto_usual=ou;
-   }else if(id==DATE_OFFSET_ROW){
-    assert(sheet_page==P_SET_SYSTEM&&row==6&&!date_seen);
-    date_seen=1;
-    int old=pref.date_offset_days;
-    pref.date_offset_days=0;
-
-    key_handle(K_ENTER);
-    assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS);
-
-    key_handle(K_RIGHT);
-    assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS+1);
-
-    key_handle(K_LEFT);
-    assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS);
-
-    key_handle(K_ENTER);
-    assert(pref.date_offset_days==0);
-
-    key_handle(K_LEFT);
-    assert(pref.date_offset_days==-1);
-
-    key_handle(K_RIGHT);
-    assert(pref.date_offset_days==0);
-
-    pref.date_offset_days=old;
-    clock_next_ms=0;
-    clock_valid=0;
-    solar_cache.valid=0;
-   }else if(id==LG_OPEN){
-    key_handle(K_ENTER);assert(sheet_page==P_GUIDANCE&&menu_count(P_GUIDANCE)==5);
-    for(int k=0;k<5;k++){
-     assert(sheet_focus==k);struct Prefs before=pref;
-     key_handle(K_RIGHT);assert(memcmp(&before,&pref,sizeof(pref)));
-     key_handle(K_LEFT);assert(!memcmp(&before,&pref,sizeof(pref)));
-     if(k==1){assert(settings_row(P_GUIDANCE,k)==23);seen|=1u<<23;}
-     if(k<4)key_handle(K_DOWN);
-    }
-    key_handle(K_BACK);assert(sheet_page==P_SET_NAV&&sheet_focus==row);
-   }else if(id==MAP_OPEN){
-    key_handle(K_RIGHT);assert(sheet_page==P_SET_HUD&&appearance.map.mode==MP_ORIGINAL);
-    key_handle(K_LEFT);assert(appearance.map.mode==MP_MATCH);
-    struct Appearance previous=appearance;
-    key_handle(K_ENTER);assert(sheet_page==P_SET_MAP&&sheet_focus==0);
-    key_handle(K_LEFT);assert(appearance_draft.map.mode==MP_CUSTOM);
-    key_handle(K_DOWN);int m=appearance_edit_mode;key_handle(K_ENTER);assert(appearance_edit_mode!=m);
-    key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row&&ap_equal(&appearance,&previous));
-   }else if(id==GLASS_LEVEL){
-    assert(sheet_page==P_SET_HUD&&*settings_lr_hint(id));
-    pref.glass=0;
-    key_handle(K_LEFT);assert(pref.glass==3);
-    key_handle(K_RIGHT);assert(pref.glass==0);
-    key_handle(K_ENTER);assert(pref.glass==1);
-    save_prefs();pref.glass=0;load_prefs();assert(pref.glass==1);
-    key_handle(K_RIGHT);assert(pref.glass==2);
-    char invalid[]="glass=9";parse_pref_line(invalid);assert(!pref.glass);
-   }else if(id==AP_SAVED_THEMES){
-    key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&sheet_focus==0);
-    key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row);
-   }else{
-    assert(id>=0&&id<SETTING_COUNT&&!(seen&(1ULL<<id)));seen|=1ULL<<id;
-   }
-   if(row+1<menu_count(sheet_page))key_handle(K_DOWN);
-  }
+  assert(streq(menu_group_label(g+bt_off),ui_tr(settings_groups[settings_group(order[g])].title)));
+  choose(g+bt_off);assert(sheet_page==order[g]&&sheet_focus==0&&screen==SCR_SET);
+  visit_settings_page(&seen,&calibration_seen,&ni_seen,&date_seen);
   key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==g+bt_off);
  }
  assert(seen==((1ULL<<SETTING_COUNT)-1)&&calibration_seen==15&&ni_seen==15&&date_seen==1);
- choose(3+bt_off);assert(menu_count(P_SET_HISTORY)==8);choose(7);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
+ choose(2+bt_off);choose(6);assert(sheet_page==P_SET_HISTORY&&menu_count(P_SET_HISTORY)==8);choose(7);assert(sheet_page==P_CONFIRM&&confirm_kind==2&&sheet_focus==1);
  key_handle(K_ENTER);assert(sheet_page==P_SET_HISTORY&&sheet_focus==7);
- key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3+bt_off);
- choose(4+bt_off);choose(0);assert(sheet_page==P_LANG&&!language_keyboard);
+ key_handle(K_BACK);assert(sheet_page==P_SET_NAV&&sheet_focus==6);
+ key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==2+bt_off);
+ choose(3+bt_off);choose(0);assert(sheet_page==P_LANG&&!language_keyboard);
  key_handle(K_UP);assert(sheet_focus==UI_LANGUAGE_COUNT-1);
  key_handle(K_DOWN);assert(sheet_focus==0);
  key_handle(K_ESC);assert(sheet_page==P_LANG);
  key_handle(K_BACK);assert(sheet_page==P_SET_SYSTEM&&sheet_focus==0);
- key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==4+bt_off);
+ key_handle(K_BACK);assert(sheet_page==P_SETTINGS&&sheet_focus==3+bt_off);
  key_handle(K_MAP);assert(sheet_page==P_CLOSED&&screen==SCR_MAP);
 }
 static void settings_controls(void){
  reset();load_font();gps.mph10=0;
  struct Prefs old=pref;
  struct HudBox root=menu_box_at_top(P_SETTINGS,40);
- assert(root.h==38+menu_count(P_SETTINGS)*(settings_has_bt()?18:22));
- for(int p=P_SET_DISPLAY;p<=P_GUIDANCE;p++)for(int i=0;i<menu_count(p);i++){
+ int requested=38+menu_count(P_SETTINGS)*(settings_has_bt()?18:22);
+ int available=HUD_BOTTOM_Y-MENU_PILL_GAP-40;
+ assert(root.h==(requested>available?available:requested));
+ assert(root.y>=40&&root.y+root.h<=HUD_BOTTOM_Y-MENU_PILL_GAP);
+ for(int p=P_SET_DISPLAY;p<=P_SET_WIDGETS;p++)for(int i=0;i<menu_count(p);i++){
   int row=settings_row(p,i);
   assert(row>=0);
   assert(settings_ok_action(row)!=SET_OK_NONE||row==DISPLAY_DAY_BRIGHT||row==DISPLAY_NIGHT_BRIGHT);
@@ -645,8 +584,8 @@ static void settings_controls(void){
  pref.units=0;menu_open_setting(2,hud_now_ms());key_handle(K_ENTER);assert(pref.units==1);
  pref.cameras=0;menu_open_setting(4,hud_now_ms());key_handle(K_ENTER);assert(pref.cameras==1);
  pref.debug=0;menu_open_setting(6,hud_now_ms());key_handle(K_ENTER);assert(pref.debug==1);key_handle(K_ENTER);assert(!pref.debug);
- pref.top_swap=0;menu_open_setting(10,hud_now_ms());key_handle(K_ENTER);assert(pref.top_swap==1);
- pref.bottom_swap=0;menu_open_setting(11,hud_now_ms());key_handle(K_ENTER);assert(pref.bottom_swap==1);
+ assert(menu_count(P_SET_HUD)==3);
+ assert(settings_row(P_SET_HUD,0)==AP_EDIT_COLOURS);
  pref.sleep_timeout=15;menu_open_setting(25,hud_now_ms());key_handle(K_ENTER);assert(pref.sleep_timeout==60);
  pref.date_offset_days=0;menu_open_setting(DATE_OFFSET_ROW,hud_now_ms());
  key_handle(K_ENTER);assert(pref.date_offset_days==CLIO_DATE_ROLLOVER_DAYS);
@@ -663,7 +602,7 @@ static void settings_controls(void){
 static void appearance_editor(void){
  reset();load_font();gps.mph10=0;pref.theme=THEME_DAY;
  ap_reset(&appearance);ap_reset(&appearance_custom);apply_palette(0);
- menu_open(P_SET_HUD,0,hud_now_ms());
+ menu_open(P_SET_DISPLAY,1,hud_now_ms());
  key_handle(K_RIGHT);
  assert(appearance_preset_index()==AP_CLIO_ORANGE);
  key_handle(K_DOWN);key_handle(K_LEFT);
@@ -673,7 +612,8 @@ static void appearance_editor(void){
  apply_palette(0);assert(C_WHITE==ap_palette(AP_CLIO_ORANGE,0)[AP_TEXT]);
  key_handle(K_RIGHT);key_handle(K_UP);
  assert(!ap_active(&appearance,1));
- choose(4);
+ menu_open(P_SET_HUD,0,hud_now_ms());
+ choose(0);
  assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==0);
  key_handle(K_RIGHT); /* Night draft previews without changing the live Day mode. */
  assert(appearance_edit_mode==1&&theme_resolved==0);
@@ -681,20 +621,22 @@ static void appearance_editor(void){
  assert(!ap_equal(&appearance_draft,&appearance));
  key_handle(K_BACK);
  assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CLIO_ORANGE);
- choose(4);
+ choose(0);
  key_handle(K_DOWN);key_handle(K_DOWN);key_handle(K_LEFT);
  assert(!ap_equal(&appearance_draft,&appearance));
  key_handle(K_UP);key_handle(K_UP);key_handle(K_UP);
  key_handle(K_ENTER); /* Keep colours */
  assert(sheet_page==P_SET_HUD&&appearance_preset_index()==AP_CUSTOM&&appearance_custom.enabled);
  struct Appearance saved=appearance_custom;
- choose(0);
+ menu_open(P_SET_DISPLAY,1,hud_now_ms());
+ choose(1);
  assert(appearance_preset_index()==AP_FACTORY);
  save_prefs();load_prefs();
  assert(appearance_preset_index()==AP_FACTORY&&ap_equal(&appearance_custom,&saved));
  key_handle(K_LEFT);
  assert(appearance_preset_index()==AP_CUSTOM&&ap_equal(&appearance,&saved));
- choose(4);
+ menu_open(P_SET_HUD,0,hud_now_ms());
+ choose(0);
  gps.mph10=60;key_handle(K_DOWN);key_handle(K_DOWN);
  struct Appearance draft=appearance_draft;
  key_handle(K_RIGHT);assert(ap_equal(&appearance_draft,&draft));
@@ -703,23 +645,23 @@ static void appearance_editor(void){
 
  /* Saved slots remain independent across save/load and preset switching. */
  ap_library_reset(&appearance_library);appearance_slot=0;
- assert(settings_row(P_SET_HUD,4)==AP_EDIT_COLOURS&&settings_row(P_SET_HUD,5)==MAP_OPEN&&settings_row(P_SET_HUD,6)==AP_SAVED_THEMES);
- menu_open(P_SET_HUD,0,hud_now_ms());choose(6);
+ assert(settings_row(P_SET_HUD,0)==AP_EDIT_COLOURS&&settings_row(P_SET_HUD,1)==MAP_OPEN&&settings_row(P_SET_HUD,2)==AP_SAVED_THEMES);
+ menu_open(P_SET_HUD,0,hud_now_ms());choose(2);
  assert(sheet_page==P_SET_THEMES);choose(1);
  assert(appearance_library.slot[0].enabled&&ap_equal(&appearance_library.slot[0],&saved));
- key_handle(K_BACK);choose(0); /* cycles to the factory palette */
+ menu_open(P_SET_DISPLAY,1,hud_now_ms());choose(1); /* cycles to the factory palette */
  key_handle(K_RIGHT); /* Clio Orange */
- choose(6);key_handle(K_RIGHT);choose(1);
+ menu_open(P_SET_HUD,0,hud_now_ms());choose(2);key_handle(K_RIGHT);choose(1);
  assert(appearance_library.slot[1].enabled);
  save_prefs();load_prefs();assert(appearance_library.slot[0].enabled&&appearance_library.slot[1].enabled);
- key_handle(K_BACK);choose(6);choose(2);
+ key_handle(K_BACK);choose(2);choose(2);
  assert(ap_equal(&appearance,&saved));
  choose(3);assert(sheet_page==P_CONFIRM&&confirm_kind==8);key_handle(K_ENTER);
  assert(appearance_library.slot[0].enabled); /* default No */
  choose(3);key_handle(K_LEFT);key_handle(K_ENTER);
  assert(!appearance_library.slot[0].enabled&&appearance_library.slot[1].enabled);
  key_handle(K_MAP);
- menu_open(P_SET_HUD,5,hud_now_ms());key_handle(K_ENTER);
+ menu_open(P_SET_HUD,1,hud_now_ms());key_handle(K_ENTER);
  key_handle(K_LEFT);assert(appearance_draft.map.saved);
  sheet_focus=6;struct Appearance map_draft=appearance_draft;
  key_handle(K_RIGHT);key_handle(K_LEFT);assert(ap_equal(&map_draft,&appearance_draft));
@@ -768,7 +710,7 @@ static void appearance_preview_line(void){
   }
   for(int night=0;night<2;night++){
    reset();gps.mph10=0;apply_palette(night);
-   menu_open(P_SET_HUD,4,hud_now_ms());menu_settle(hud_now_ms());
+   menu_open(P_SET_HUD,0,hud_now_ms());menu_settle(hud_now_ms());
    for(int visit=0;visit<2;visit++){
     key_handle(K_ENTER);
     assert(sheet_page==P_SET_COLOURS&&appearance_edit_mode==night);
@@ -777,10 +719,13 @@ static void appearance_preview_line(void){
     for(unsigned i=0;i<sizeof(frames)/sizeof(frames[0]);i++){
      hud_capture_ms=menu_at+frames[i];
      fill(0,0,W,H,C_BG);
+     dash_sample_camera(hud_capture_ms,1);
      hud_glass_frame_begin();menu_draw(hud_capture_ms);hud_glass_frame_end();
-     struct HudBox b=menu_pose(hud_capture_ms);
-     /* Sample the centre of the Trip underline after the content fade. */
-     int x=b.x+92+(b.w-106)/6,y=b.y+b.h-15-SETTINGS_FOOTER_SHIFT;
+     struct HudBox b=dash_body_pose(dash_panel_width(),pref.map_right,0);
+     int pw=78,mw=b.w-20-pw-13,fw=(mw-12)/2;
+     int ax=b.x+10+4+pw+5+4+fw+4,aw=mw-8-fw-4;
+     /* Sample the centre of the v6.0 HUD preview accent underline after the fade. */
+     int x=ax+aw/2,y=b.y+b.h-15;
      if(frames[i]>=220)assert(fb[y*W+x]==expected);
     }
     key_handle(K_BACK);

@@ -11,30 +11,15 @@ static struct {
 } popup;
 static int popup_requested_key(void){
  if(ts_active||qr_pill_presenting())return 0;
- if(modal!=MOD_NONE)return modal;
-
-
- return 0;
+ return modal;
 }
 static void popup_text(struct PopupView*v,int x,int y,int w,int face,const char*s,u16 ink,int button){
  if(v->count>=POPUP_ITEMS)return;
  struct PopupItem*i=&v->item[v->count++];i->x=x;i->y=y;i->w=w;i->face=face;i->ink=ink;i->button=button;
  copystr(i->text,sizeof(i->text),s);
 }
-static void popup_option(struct PopupView*v,int x,int y,int w,const char*s,int choice){
- if(choice==modal_choice)v->selected=v->count;
- popup_text(v,x,y,w,CONFIRMATION_FACE,s,C_WHITE,1);
-}
 static void popup_build(struct PopupView*v,int key){
  memzero(v,sizeof(*v));v->key=key;v->selected=-1;
- if(key==MOD_ARRIVED_STOP||key==MOD_ARRIVED_DEST){
-  v->box=hud_box(100,101,280,70);
-  popup_text(v,112,112,256,1,ui_tr(key==MOD_ARRIVED_STOP?"Arrived at stop":"Destination reached"),C_WHITE,0);
-  char hint[64];copystr(hint,sizeof(hint),ui_tr(key==MOD_ARRIVED_STOP?"Continue in ":"Finish in "));
-  u32 now=s_now_ms(),left=arrival_modal_deadline&&time_before_u32(now,arrival_modal_deadline)?arrival_modal_deadline-now:0;
-  append_int(hint,sizeof(hint),(int)((left+999u)/1000u));appendstr(hint,sizeof(hint),"s");
-  popup_text(v,112,138,256,0,hint,C_CYAN,0);return;
- }
  if(key==MOD_INTELLIGENCE_NOTICE){
   const char*ttl=ui_tr("Intelligent Navigation");
   const char*l1=ui_tr("Learns from your journeys.");
@@ -53,17 +38,9 @@ static void popup_build(struct PopupView*v,int key){
   popup_text(v,x+14,101,w-28,0,l1,C_MUTED,0);
   popup_text(v,x+14,119,w-28,0,l2,C_MUTED,0);
   popup_text(v,x+14,137,w-28,0,l3,C_MUTED,0);
-  popup_option(v,x+(w-bw)/2,164,bw,btn,0);return;
+  v->selected=v->count;
+  popup_text(v,x+(w-bw)/2,164,bw,CONFIRMATION_FACE,btn,C_WHITE,1);
  }
- /* Only the live route-point and resume confirmations use this
-  * popup renderer. Stop and place actions belong to the route hub. */
- if(key!=MOD_ROUTE_POINT&&key!=MOD_RESUME_TRIP)return;
- int w=280,h=72,x=(W-w)/2,y=(H-h)/2;
- v->box=hud_box(x,y,w,h);
- const char*title=key==MOD_ROUTE_POINT?(pending_point_stop?"Add point as stop?":"Route to point?"):
-  "Resume saved trip?";
- popup_text(v,x+12,y+10,w-24,CONFIRMATION_FACE,ui_tr(title),C_WHITE,0);
- int bw=(w-40)/2;popup_option(v,x+14,y+38,bw,ui_tr("Yes"),0);popup_option(v,x+26+bw,y+38,bw,ui_tr("No"),1);
 }
 /* Every confirmation and keyboard-triggered popup remains
  * above the bottom driving pills. Rebase the content with the card, rather
@@ -98,7 +75,7 @@ static struct HudBox popup_lerp_box(struct HudBox a,struct HudBox b,int q){
  if(q==256)return b;if(!q)return a;
  return (struct HudBox){hud_lerp(a.x,b.x,q),hud_lerp(a.y,b.y,q),hud_lerp(a.w,b.w,q),hud_lerp(a.h,b.h,q),hud_lerp(a.a,b.a,q)};
 }
-static struct HudBox popup_pose(u32 now){return popup_lerp_box(popup.from,popup.to,hud_ease(now-popup.at,320));}
+static struct HudBox popup_pose(u32 now){return popup_lerp_box(popup.from,popup.to,pref.dash_motion==2?256:hud_ease(now-popup.at,pref.dash_motion?160:320));}
 static struct HudBox popup_focus(u32 now){return popup_lerp_box(popup.focus_from,popup.focus_to,hud_ease(now-popup.focus_at,160));}
 static struct HudBox popup_item_box(const struct PopupView*v){
  if(v->selected<0||v->selected>=v->count)return (struct HudBox){0};
@@ -110,6 +87,7 @@ static int popup_text_changed(const struct PopupView*a,const struct PopupView*b)
  return 0;
 }
 static void popup_reset(void){memzero(&popup,sizeof(popup));}
+static void dash_popup_layout(struct PopupView*v,u32 now);
 static void popup_prepare(u32 now){
  int key=popup_requested_key();
  if(!key){
@@ -120,7 +98,7 @@ static void popup_prepare(u32 now){
    popup.to.x+=12;popup.to.y+=8;popup.to.w-=24;popup.to.h-=16;popup.to.a=0;popup.at=now;popup.key=0;
   }return;
  }
- struct PopupView next;popup_build(&next,key);popup_fit_between_pills(&next);
+ struct PopupView next;popup_build(&next,key);popup_fit_between_pills(&next);dash_popup_layout(&next,now);
  struct HudBox here=popup_pose(now);
  int changed=popup.key!=next.key||!hud_box_eq(popup.to,next.box);
  if(changed){
@@ -148,8 +126,9 @@ static void popup_settle_for_capture(u32 now){
  popup.at=now-320u;popup.content_at=now-320u;popup.focus_at=now-160u;popup.presented_at=now;
 }
 static void popup_paint(u32 now){
+ if(ts_active||qr_pill_presenting())return;
  struct HudBox b=popup_pose(now);if(b.a<=0)return;
- hud_menu_glass(b,0);
+ dash_glass(b,0);
  int ox=clip_x,oy=clip_y,orr=clip_right,ob=clip_bottom,oa=hud_ink_alpha;
  if(b.x+8>clip_x)clip_x=b.x+8;if(b.y+5>clip_y)clip_y=b.y+5;
  if(b.x+b.w-8<clip_right)clip_right=b.x+b.w-8;if(b.y+b.h-5<clip_bottom)clip_bottom=b.y+b.h-5;

@@ -4,7 +4,7 @@ ClioPlay learns your typical destinations, road travel times, weather pace patte
 
 ## Getting started
 
-Intelligent Navigation is enabled by default in v5.0. On first use, ClioPlay
+Intelligent Navigation is enabled by default. On first use, ClioPlay
 presents a one-time notice when the driving map is idle and fresh GPS
 observations confirm that the car is stationary. Press **OK** on **Continue** to
 acknowledge and dismiss the notice (you can customise or disable learning at any
@@ -106,11 +106,11 @@ Manage **Adaptive weather** and **Habitual weather** in **ClioPlay Link → Sett
 
 Link requests forecasts in the foreground during sync. [Open-Meteo](https://open-meteo.com/en/terms) receives approximate public sampling regions of around 5 km for route weather and 20 km for habitual weather, along with the phone's IP address and request time. The compact `H2` cache on the car retains up to 16 forecast points over a 24-hour horizon, subject to freshness, coverage and a trusted clock. Regular route forecasts work with Habitual weather off.
 
-The HUD weather icon uses supported local forecast information, paired with a subtle weather rim tint on the clock pill during rain, frost, fog or storms. Press the soft key on the clock side (right by default, left with **Clock left**) to expand the **Weather Panel** across three saved sizes focused on your vehicle's location — **Compact (`50 px`)** showing precipitation, wind and visibility, **Medium (`88 px`)** adding `+1h / +2h / +3h`, and **Full (`126 px`)** adding `+4h / +5h / +6h` (or a clear re-sync reminder if the forecast has expired or is off). While open, press **Up** to switch between Weather and GPS, and **Down** to resize the active panel. Proactive on-road weather alerts announce approaching route hazards or local deterioration in the status pill, while **MAP / Trip** shows destination arrival weather (`~°C`) in the top destination pill when it differs meaningfully from current weather and per stop in the Trip drawer. On units without Bluetooth hardware (`hw_bluetooth=0`), weather features and the Weather panel are hidden completely. Actual vehicle ambient temperature always takes priority; a forecast estimate appears in the same position with a `~` prefix only when no vehicle sensor reading is available, and is kept separate from vehicle sensor measurements. Missing forecast data is displayed as unknown rather than assuming clear conditions.
+The clock shows the supported local weather symbol and available temperature. A vehicle sensor takes priority. A forecast estimate carries a `~` prefix. Missing data never implies clear skies. Use the soft keys to select Weather and scroll with Up and Down. Now Playing adjusts the space available for the forecast. Units without Bluetooth omit the Weather widget.
 
 ### Refreshing and managing forecast data
 
-After installing v5.0.2, sync a forecast once from Link with a GPS fix.
+After installation, sync a forecast once from Link with a GPS fix.
 After a cold start or Fast wake, remaining forecasts appear immediately using
 the hardware RTC and your last saved GPS location, then transition to live GPS
 as soon as a fix locks (with GPS corroborating the clock). Time parked counts

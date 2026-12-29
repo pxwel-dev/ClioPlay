@@ -83,7 +83,7 @@ python3 -m pip install Pillow
 
 Use that same environment for subsequent commands.
 
-The four Intelligent Navigation previews use controlled history and simulated
+The dashboard previews use controlled inputs and simulated
 GPS. The full GIF regeneration command includes all four. See [intelligent navigation](intelligent-navigation.md) for testing and privacy requirements.
 
 ## 2. Check the version and rebuild
@@ -158,74 +158,23 @@ before transferring programs to an SD card.
 **For a local rebuild, this is the end of the required workflow.** The remaining
 sections apply only if you want to generate previews or prepare a publication.
 
-## 4. Optional: regenerate demo GIFs
+## 4. Regenerate the display previews
 
-For development previews without map assets:
+After rebuilding the three ARM programs, run the following from the source directory on macOS with Clang, Pillow and the UK atlas available.
 
-```sh
-python3 tools/regenerate_gifs.py
-```
+    python3 tools/render_previews.py --maps /absolute/path/to/maps
 
-This uses the live C renderer to regenerate a subset of GIFs under `docs/demo/`.
-It requires Pillow and a host C compiler. Review the changed previews.
-It does not regenerate the complete set or update full publication provenance.
-See the [demo catalogue](demo/README.md).
+This runs the native simulator with sanitizers in an isolated directory. It records the 480 × 272 framebuffer, encodes the sequences and updates the [capture index](demo/README.md) and provenance manifest. Review the animations.
 
-For maintainers who need to regenerate the complete published preview set (or
-quickly re-render one or more individual GIFs during development):
+With the signed release metadata and packages in the companion checkout, use Pillow, Playwright and Chromium for the two offline browser recordings. Run from the head-unit source folder. The update capture pairs the native screen with Link and simulates the Bluetooth replies.
 
-```sh
-python3 tools/regenerate_gifs.py --maps /path/to/your/maps
-python3 tools/regenerate_gifs.py --maps /path/to/your/maps --only v450-traffic-passive v450-usual-passive
-python3 tools/regenerate_gifs.py --maps /path/to/your/maps --list
-```
+    python3 tools/render_update_demo.py /path/to/ClioPlay-Link
+    python3 /path/to/ClioPlay-Link/tools/build-guide.py ..
+    python3 /path/to/ClioPlay-Link/tools/capture-tour.py
 
-GIF regeneration uses a bounded worker pool by default: the native gallery is
-compiled once, map files are shared read-only, and native capture, PNG conversion
-and GIF encoding use independent worker processes. Use `--jobs 1` for serial
-capture, `--jobs 4` to limit memory use or `--jobs 8` on a suitable machine.
-The automatic limit considers CPU count and physical RAM. Exact theme/frame pairs
-avoid redundant rendering. For a small regression check, compare raw framebuffer
-hashes against serial capture (this deliberately repeats the render):
+For local development, run the smaller mapless checks with the command below. Their output stays in the build directory.
 
-```sh
-python3 tools/regenerate_gifs.py --maps /path/to/your/maps --only personalisation --jobs 4 --verify-parallel
-```
-
-Passing `--only` (or `--gif`, with or without `.gif`) renders only the scenes
-and themes required for those previews and merges their updated entries into
-the existing `docs/demo/manifest.json`.
-
-Replace the placeholder with the location of an existing compatible built map
-bundle, directly containing `build.json`, `fonts.cpf` and navigation data.
-Full generation also requires the native text-engine dependencies. The current
-published scenarios use fixed geographical locations and routes; map coverage
-must match those scenarios. An arbitrary regional map is not guaranteed to
-work. See the [build guide](../BUILDING.md) for the current demo requirements.
-These are requirements of the full preview generator, not of ClioPlay's ARM
-build or ordinary local testing. Do not build or download maps solely to
-compile ClioPlay.
-
-Optionally supply `--phone-capture /path/to/browser/captures` alongside
-`--maps` to replace the browser panel in the ClioPlay Link demo. Otherwise the
-existing published panel is reused. Keep private captures outside the checkout
-and check the resulting images for personal information.
-
-A complete successful run regenerates the published GIF set and its provenance
-manifest. If the runtime or preview-generator inputs have changed, a mapless
-preview run is not a substitute for the complete published set. If compatible
-maps are unavailable, continue local development but leave the affected
-publication pending; do not manually change provenance hashes.
-
-### Record the Bluetooth update walkthrough
-
-From `src/`, use Python with Pillow, Playwright and its Chromium browser,
-plus a host C compiler. Run `python3 tools/render_update_demo.py ../../ClioPlay-Send`
-with the path to the Link checkout. It renders both copies of the GIF and
-records the inputs in `docs/demo/update-demo.json`, separately from the map
-preview manifest. Regenerate it after changing either update interface or
-replacing the parked map clip. Review both panels, including the final OK
-prompt. The synthetic release stays in memory.
+    python3 tools/regenerate_gifs.py
 
 ## 5. Optional: prepare a release publication
 
