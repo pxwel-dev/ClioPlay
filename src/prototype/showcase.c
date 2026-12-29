@@ -235,18 +235,41 @@ static int intel_accept_reached(int idx,int kind,s32 saving_ds){
  render_background_dirty=1;
  return 1;
 }
-static int intel_find_detour(int kind,s32 saving_ds){
+static int intel_fork_indices(int*out_main,int*out_alt){
+ if(!traffic_offer_valid())return 0;
+ int da=1;
+ while(da<traffic_offer_n&&traffic_shared_alt[da])da++;
+ if(da>=traffic_offer_n)return 0;
+ s32 flat=traffic_path[da-1].lat,flon=traffic_path[da-1].lon;
+ int dm=traffic_begin_idx;
+ u32 best=0xffffffffu;
+ for(int i=traffic_begin_idx;i<=traffic_join_idx&&i<route_n;i++){
+  u32 d=route_point_d2(route_lat[i],route_lon[i],flat,flon);
+  if(d<best){best=d;dm=i;}
+ }
+ if(out_main)*out_main=dm;
+ if(out_alt)*out_alt=da;
+ return dm+1<route_n&&da<traffic_offer_n;
+}
+static double intel_fork_angle(int dm,int da){
+ double mb=drive_bearing_deg(route_lat[dm],route_lon[dm],route_lat[dm+1],route_lon[dm+1]);
+ double ab=drive_bearing_deg(traffic_path[da-1].lat,traffic_path[da-1].lon,traffic_path[da].lat,traffic_path[da].lon);
+ double d=fabs(ab-mb);if(d>180.)d=360.-d;
+ return d;
+}
+static int intel_find_detour(int kind,s32 saving_ds,u32 min_ahead_m){
  /* Find a real legal street detour ahead of the car on the active Manchester
-  * route using the production turn-state A* search. */
+  * route whose visible branch splits cleanly right at traffic_begin_idx
+  * (da == 1, no shared stem, clear turn angle >= 40 deg, real street run). */
  u32 now=s_now_ms();
  u32 ahead=0;
  int from=-1;
  for(int i=route_head+1;i<route_n-10;i++){
   ahead=sat_add32(ahead,route_seg_m[i]);
-  if(ahead>=70u&&route_node[i]!=ROUTE_NOARC&&route_seg_arc[i+1]!=ROUTE_NOARC){from=i;break;}
+  if(ahead>=min_ahead_m&&route_node[i]!=ROUTE_NOARC&&route_seg_arc[i+1]!=ROUTE_NOARC){from=i;break;}
  }
  if(from<0)return 0;
- for(int try_off=0;try_off<=80&&!traffic_offer_valid();try_off+=2){
+ for(int try_off=0;try_off<=160;try_off+=1){
   int f2=from+try_off;
   if(f2>=route_n-15||route_node[f2]==ROUTE_NOARC||route_seg_arc[f2+1]==ROUTE_NOARC)continue;
   u32 ba2=route_seg_arc[f2+1],raw2=0,span_m=0;
@@ -262,13 +285,124 @@ static int intel_find_detour(int kind,s32 saving_ds){
    for(int step=0;step<2000&&traffic_searching;step++){
     int b=traffic_heap_n?(int)traffic_heap[1]:-1;
     if(b>=0&&!traffic_states[b].done&&traffic_states[b].node==route_node[traffic_begin_idx]){
-     if(intel_accept_reached(b,kind,saving_ds)){traffic_search_cancel();return 1;}
+     if(intel_accept_reached(b,kind,saving_ds)){
+      traffic_search_cancel();
+      int dm=0,da=0;
+      if(intel_fork_indices(&dm,&da)&&da==1&&dm==traffic_begin_idx&&
+         traffic_offer_n>=4&&intel_fork_angle(dm,da)>=40.&&
+         drive_distance(traffic_path[0].lat,traffic_path[0].lon,traffic_path[2].lat,traffic_path[2].lon)>=35.)
+       return 1;
+      traffic_reset_offer();
+      break;
+     }
     }
     traffic_search_step(now);
    }
   }
  }
- return traffic_offer_valid();
+ return 0;
+}
+static void intel_drive_fork_scene(const char*clip_name,int kind,s32 saving_ds,u32 min_ahead_m){
+ assert(intel_find_detour(kind,saving_ds,min_ahead_m));
+ int dm=traffic_begin_idx,da=1;
+ int saved_a=traffic_begin_idx,saved_b=traffic_join_idx,saved_n=traffic_offer_n;
+ u32 saved_sav=traffic_saving;s32 saved_dmin=ni_offer_display_minutes();
+ /* Keep the simulated traffic/usual offer stable while the vehicle drives into
+  * the fork and turns onto the alternate branch. */
+ ni_route_eval_serial=traffic_offer_serial;ni_route_eval_at=s_now_ms();ni_route_eval_weather_used=0;
+ /* Place the vehicle ~50 m before the fork (interpolating inside long segments)
+  * so the fork and dashed alternate branch are right ahead from frame 1. */
+ int start_idx=dm;u32 back=0;
+ while(start_idx>route_head&&back<52u){back=sat_add32(back,route_seg_m[start_idx]);start_idx--;}
+ route_trim_prefix(start_idx);
+ double slat=route_lat[start_idx],slon=route_lon[start_idx];
+ if(back>56u&&route_seg_m[start_idx+1]>0u){
+  double excess=(double)(back-52u)/(double)route_seg_m[start_idx+1];
+  if(excess>0.&&excess<0.95){
+   slat+=(route_lat[start_idx+1]-route_lat[start_idx])*excess;
+   slon+=(route_lon[start_idx+1]-route_lon[start_idx])*excess;
+  }
+ }
+ em_lat=(s32)llround(slat);em_lon=(s32)llround(slon);
+ em_course=(int)llround(drive_bearing_deg(route_lat[start_idx],route_lon[start_idx],route_lat[start_idx+1],route_lon[start_idx+1]));
+ em_course=(em_course+360)%360;
+ em_speed=170;drive_reset();drive_lat=slat;drive_lon=slon;drive_velocity=17.;drive_index=start_idx+1;
+ drive_n=route_n;drive_rev=traffic_route_revision;drive_graph=route_data_generation;
+ em_follow=1;em_gps();track_valid=0;track_q4_valid=0;
+ update_smooth_track();display_course=em_course;display_course_valid=1;
+ update_visual_snap(active_zoom(),1);update_road_context();
+ ni_offer_update_distance();render_background_dirty=1;
+ wait_ticks(8);
+ begin(clip_name,0);
+ /* 1. Approach the fork on the common road while the dashed branch comes up ahead. */
+ mob_recording=1;mob_started=1;ni_passive_notice.valid=0;
+ ni_branch_begin(&ni_route_branch,traffic_offer_serial,traffic_route_revision);
+ for(int t=0;t<140&&drive_index<=dm&&drive_distance(drive_lat,drive_lon,route_lat[dm],route_lon[dm])>4.;t++){
+  traffic_scan_ms=s_now_ms();
+  ni_route_eval_serial=traffic_offer_serial;ni_route_eval_at=s_now_ms();
+  ni_offer_update_distance();
+  wait_ticks(1);
+ }
+ /* 2. Physically turn onto the dashed alternate branch (traffic_path[da..])
+  *    while production ni_passive_progress() observes the branch choice! */
+ em_follow=0;
+ route_trim_prefix(dm);
+ ni_route_branch.active=1;ni_route_branch.pending=1;
+ ni_route_branch.pending_at=s_now_ms();
+ ni_route_branch.serial=traffic_offer_serial;ni_route_branch.revision=traffic_route_revision;
+ int ai=da;
+ double alat=route_lat[dm],alon=route_lon[dm];
+ double vel=drive_velocity>14.?14.:(drive_velocity<11.?11.:drive_velocity);
+ double alt_driven=0;
+ for(int t=0;t<50&&ai<saved_n&&alt_driven<28.&&!ni_passive_notice.valid;t++){
+  traffic_scan_ms=s_now_ms();
+  ni_route_eval_serial=traffic_offer_serial;ni_route_eval_at=s_now_ms();
+  route_offroute_checks=0;route_arc_check_tick=0;
+  double step_m=vel*.44704*0.04;
+  while(step_m>0&&ai<saved_n){
+   double d=drive_distance(alat,alon,traffic_path[ai].lat,traffic_path[ai].lon);
+   if(d<.05){ai++;continue;}
+   double f=step_m/d;if(f>1.)f=1.;
+   alat+=(traffic_path[ai].lat-alat)*f;
+   alon+=(traffic_path[ai].lon-alon)*f;
+   em_course=(int)llround(drive_bearing_deg(alat,alon,traffic_path[ai].lat,traffic_path[ai].lon));
+   if(f>=1.&&ai+1<saved_n)
+    em_course=(int)llround(drive_bearing_deg(traffic_path[ai].lat,traffic_path[ai].lon,traffic_path[ai+1].lat,traffic_path[ai+1].lon));
+   em_course=(em_course+360)%360;
+   alt_driven+=d*f;step_m-=d*f;
+   if(f>=1.)ai++;else break;
+  }
+  em_lat=(s32)llround(alat);em_lon=(s32)llround(alon);
+  em_speed=(int)llround(vel*10.);
+  if(!(t&7))em_gps();
+  wait_ticks(1);
+ }
+ /* 3. Adopt the alternate route passively now that the car is clearly on it
+  *    (if production ni_passive_progress didn't already fire), then continue
+  *    driving smoothly down the newly adopted street! */
+ if(!ni_passive_notice.valid){
+  assert(traffic_offer_valid());
+  assert(traffic_splice_path(saved_a,saved_b,saved_n,1));
+  int trim_to=saved_a+(ai>0?ai-1:0);
+  if(trim_to>=route_n-1)trim_to=route_n-2;
+  route_trim_prefix(trim_to);
+  route_offroute_checks=route_arc_check_tick=0;nav_maneuver_find();
+  traffic_reset_offer();
+  ni_passive_notice.valid=1;ni_passive_notice.at=s_now_ms();
+  ni_passive_notice.kind=kind;
+  ni_passive_notice.saving=kind==0?saved_sav:0u;
+  ni_passive_notice.display_minutes=kind==0?saved_dmin:0;
+  ni_passive_notice.revision=traffic_route_revision;
+  ni_passive_notice.session=mob_session_generation;
+ }
+ if(kind==0){memzero(mob.road,sizeof(mob.road));traffic_warn=0;}
+ render_background_dirty=1;
+ assert(ni_passive_notice.valid);
+ em_gps();
+ drive_reset();drive_lat=alat;drive_lon=alon;drive_velocity=vel;
+ em_follow=1;
+ wait_ticks(68);
+ finish();
 }
 static void intel(void){
  /* 1. Familiar destinations: Full Map BACK-to-review handoff -> Dashboard
@@ -309,55 +443,27 @@ static void intel(void){
  finish();
 
  /* 2. Traffic diversion: live Manchester route in Dashboard + Route Intel +
-  * predicted congestion fork -> passive adoption without pressing a button. */
+  * car approaches the congested fork, turns onto the dashed alternate street,
+  * and ClioPlay adopts the diversion passively without a button press. */
  pref.nav_autonomy=NI_ASSISTED;
  cabin(AP_CLIO_ORANGE,1);widget(DASH_CARD_INTEL);
  em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
  set_destination("Old Trafford",5346320,-229100);
- drive_reset();drive_limit_mode=1;em_follow=1;
- wait_ticks(135);assert(trip.active&&route_status==R_READY);
- assert(intel_find_detour(0,2400)); /* ~4 min saving right ahead of the car */
- begin("intel-traffic",52);
- /* Drive toward the fork and adopt the alternative passively. */
- for(int w=0;w<21;w++){traffic_scan_ms=s_now_ms();wait_ticks(2);}
- if(traffic_offer_valid()){
-  int a=traffic_begin_idx,b=traffic_join_idx,n=traffic_offer_n;
-  u32 sav=traffic_saving;s32 dm=ni_offer_display_minutes();
-  if(traffic_splice_path(a,b,n,1)){
-   traffic_reset_offer();
-   ni_passive_notice.valid=1;ni_passive_notice.at=s_now_ms();
-   ni_passive_notice.kind=0;ni_passive_notice.saving=sav;ni_passive_notice.display_minutes=dm;
-   ni_passive_notice.revision=traffic_route_revision;ni_passive_notice.session=mob_session_generation;
-   render_background_dirty=1;
-  }
- }
- wait_ticks(68);
- finish();
+ drive_reset();drive_limit_mode=1;em_follow=0;
+ wait_ticks(120);assert(trip.active&&route_status==R_READY);
+ intel_drive_fork_scene("intel-traffic",0,2400,120u);
 
- /* 3. Usual route: live Manchester route in Dashboard + familiar fork ->
-  * passive adoption ("Usual route selected") with zero button presses. */
+ /* 3. Usual route: distinct Manchester junction in Scenic Night -> car
+  * approaches the familiar fork, takes the dashed usual branch, and ClioPlay
+  * adopts it passively ("Usual route selected") with zero button presses. */
  memzero(mob.road,sizeof(mob.road));
  cabin(AP_SCENIC,1);widget(DASH_CARD_INTEL);
  em_follow=0;em_speed=0;clear_trip();
  em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
  set_destination("Old Trafford",5346320,-229100);
- drive_reset();drive_limit_mode=1;em_follow=1;
- wait_ticks(95);assert(trip.active&&route_status==R_READY);
- assert(intel_find_detour(1,600)); /* ~1 min faster usual route right ahead */
- begin("intel-usual-route",52);
- for(int w=0;w<21;w++){traffic_scan_ms=s_now_ms();wait_ticks(2);}
- if(traffic_offer_valid()){
-  int a=traffic_begin_idx,b=traffic_join_idx,n=traffic_offer_n;
-  if(traffic_splice_path(a,b,n,1)){
-   traffic_reset_offer();
-   ni_passive_notice.valid=1;ni_passive_notice.at=s_now_ms();
-   ni_passive_notice.kind=1;ni_passive_notice.saving=0;ni_passive_notice.display_minutes=0;
-   ni_passive_notice.revision=traffic_route_revision;ni_passive_notice.session=mob_session_generation;
-   render_background_dirty=1;
-  }
- }
- wait_ticks(68);
- finish();
+ drive_reset();drive_limit_mode=1;em_follow=0;
+ wait_ticks(120);assert(trip.active&&route_status==R_READY);
+ intel_drive_fork_scene("intel-usual-route",1,600,750u);
 
  /* 4. Usual stop & usual parking: Dashboard Suggestion Card (Start / Preview /
   * Dismiss) with Now Playing preserved below -> live Trips Preview -> accept! */

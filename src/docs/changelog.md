@@ -6,6 +6,7 @@
 - Added animated **Start**, **Preview** and **Dismiss** controls for route suggestions (and **Yes / No** for frequent places) with smooth card enter/exit transitions, gliding focus highlights, and a continuous countdown progress bar; **Left / Right** remain dedicated to Bluetooth track skipping, and **BACK** or soft keys dismiss the card early without rejecting the candidate.
 - Updated **Full Map** to show a compact, full-width **BACK to review** top-corner pill that hands off smoothly into the Dashboard suggestion card (with a review timer grace window) so **OK** is never hijacked from Bluetooth play/pause.
 - Aligned **Route Intel** footer priority with its **OK** action so active traffic, parking and stop offers always take priority over passive notices, and restored Intelligent Navigation showcase recordings and documentation for the v6.0 layout.
+- Fixed a route-trail rendering bug where approaching a junction could trim the upcoming corner vertex early and pull the route line diagonally off the road; route adherence and progress now prefer the closest heading-aligned segment and preserve the corner vertex until the turn is actually reached.
 
 ## Version 6.0.2 - Link settings sync
 

@@ -2982,17 +2982,94 @@ static u32 geo_seg_m(s32 la0,s32 lo0,s32 la1,s32 lo1);
 static u32 route_point_d2(s32 lat,s32 lon,s32 qlat,s32 qlon){int cq=coslat_q15(lat);s32 dx=lon_scale(qlon-lon,cq),dy=qlat-lat;return square_distance(dx,dy);}
 static int route_snap_car_component(u32 comp,struct RouteSnapCandidate*out){struct RouteSnapCandidate c[8];int n=route_snap_candidates(car_lat(),car_lon(),ROUTE_SNAP_D2,1,0,c,8);for(int i=0;i<n;i++){struct CprNode rn;if(route_read_node(c[i].node,&rn)&&rn.comp==comp){if(out)*out=c[i];return 1;}}return 0;}
 static u32 route_compute_m(void){u32 m=0;int first=route_head;if(first<0)first=0;for(int i=first+1;i<route_n;i++){u32 d=geo_seg_m(route_lat[i-1],route_lon[i-1],route_lat[i],route_lon[i]);if(0xffffffffu-m<d)return 0xffffffffu;m+=d;}return m;}
-static int route_path_index_for_car(u32 snapped){if(route_n-route_head<2)return-1;int cq=coslat_q15(car_lat());int end=route_n-1;if(end>route_head+ROUTE_PROGRESS_LOOKAHEAD)end=route_head+ROUTE_PROGRESS_LOOKAHEAD;for(int i=route_head;i<=end;i++)if(route_node[i]==snapped){s32 dx=lon_scale(route_lon[i]-car_lon(),cq),dy=route_lat[i]-car_lat();u32 d=square_distance(dx,dy);if(d<ROUTE_PROGRESS_D2)return i;}u32 best=ROUTE_PROGRESS_D2;int bi=-1;for(int i=route_head;i<end;i++){s32 ax=lon_scale(route_lon[i]-car_lon(),cq),ay=route_lat[i]-car_lat();s32 bx=lon_scale(route_lon[i+1]-car_lon(),cq),by=route_lat[i+1]-car_lat();u32 d=seg_dist2(ax,ay,bx,by);if(d<best){best=d;bi=i;}}return bi;}
+static u32 visual_snap_project_q16(s32 ax,s32 ay,s32 bx,s32 by,u32*outd2);
+static u32 visual_snap_sin2_q8(s32 vx,s32 vy,int hx,int hy);
+static int route_heading_vec(int*hx,int*hy){
+ int course=map_course();
+ if(course<0||course>=360||gps.mph10<15)return 0;
+ int k=((course+5)/10)%36;*hx=SIN36[k];*hy=COS36[k];return 1;
+}
+static int route_path_index_for_car(u32 snapped){
+ if(route_n-route_head<2)return-1;
+ s32 clat=car_lat(),clon=car_lon(),clat4=car_lat4(),clon4=car_lon4();
+ int cq=coslat_q15(clat);
+ int end=route_n-1;
+ if(end>route_head+ROUTE_PROGRESS_LOOKAHEAD)end=route_head+ROUTE_PROGRESS_LOOKAHEAD;
+ for(int i=route_head;i<=end;i++)if(route_node[i]==snapped){
+  s32 dx=lon_scale(route_lon[i]-clon,cq),dy=route_lat[i]-clat;
+  u32 d=square_distance(dx,dy);if(d<ROUTE_PROGRESS_D2)return i;
+ }
+ int hx=0,hy=0,have_h=route_heading_vec(&hx,&hy);
+ u32 best=0xffffffffu;int bi=-1;
+ for(int i=route_head;i<end;i++){
+  if(route_lat[i]==route_lat[i+1]&&route_lon[i]==route_lon[i+1]&&i+1<end)continue;
+  s32 ax=(s32)(((long long)lon_delta4(route_lon[i]*16-clon4)*cq)>>15);
+  s32 ay=route_lat[i]*16-clat4;
+  s32 bx=(s32)(((long long)lon_delta4(route_lon[i+1]*16-clon4)*cq)>>15);
+  s32 by=route_lat[i+1]*16-clat4;
+  u32 d2=0u;(void)visual_snap_project_q16(ax,ay,bx,by,&d2);
+  if(d2>=ROUTE_PROGRESS_D2*256u)continue;
+  u32 score=d2;
+  if(have_h)score=sat_add32(score,visual_snap_sin2_q8(bx-ax,by-ay,hx,hy)*16u);
+  if(score<best){best=score;bi=i;}
+ }
+ return bi;
+}
 static void route_trim_prefix(int idx){if(idx>route_head&&idx<route_n){u32 spent=0,spentm=0;for(int i=route_head+1;i<=idx;i++){spent=sat_add32(spent,route_seg_cost[i]);spentm=sat_add32(spentm,route_seg_m[i]);}route_result_cost=route_result_cost>spent?route_result_cost-spent:0;route_result_m=route_result_m>spentm?route_result_m-spentm:0;route_head=idx;if(route_node[route_head]!=ROUTE_NOARC)route_car_node=route_node[route_head];if(nav_man_idx>=0){if(route_head>=nav_man_idx){nav_maneuver_reset();if(route_status==R_READY)nav_maneuver_find();}else nav_man_m=nav_man_m>spentm?nav_man_m-spentm:0;}else if(route_status==R_READY&&route_head-nav_man_scan_head>=ROUTE_MAN_RESCAN_POINTS)nav_maneuver_find();}}
 /* stores the physical-polyline key (geom_first) beside each route
  * segment.  Adherence checks are therefore RAM-only over the route window;
  * they no longer perform two CPR2 base-record reads for every segment. */
-static int route_path_index_for_snap(const struct RouteSnapCandidate*c){if(!c||route_n-route_head<2)return-1;struct CprBase cb;if(!route_read_base(c->arc,&cb))return-1;u32 phys=cb.geom_first;int cq=coslat_q15(c->snap_lat);int end=route_n-1;if(end>route_head+ROUTE_PROGRESS_LOOKAHEAD)end=route_head+ROUTE_PROGRESS_LOOKAHEAD;u32 best=ROUTE_ARC_PROGRESS_D2;int bi=-1;for(int i=route_head;i<end;i++){if(route_seg_phys[i+1]!=phys)continue;s32 ax=lon_scale(route_lon[i]-c->snap_lon,cq),ay=route_lat[i]-c->snap_lat;s32 bx=lon_scale(route_lon[i+1]-c->snap_lon,cq),by=route_lat[i+1]-c->snap_lat;u32 d=seg_dist2(ax,ay,bx,by);if(d<best){best=d;bi=i;}}return bi;}
+static int route_path_index_for_snap(const struct RouteSnapCandidate*c){
+ if(!c||route_n-route_head<2)return-1;
+ struct CprBase cb;if(!route_read_base(c->arc,&cb))return-1;
+ u32 phys=cb.geom_first;int cq=coslat_q15(c->snap_lat);
+ int end=route_n-1;if(end>route_head+ROUTE_PROGRESS_LOOKAHEAD)end=route_head+ROUTE_PROGRESS_LOOKAHEAD;
+ u32 best=ROUTE_ARC_PROGRESS_D2*256u;int bi=-1;
+ for(int i=route_head;i<end;i++){
+  if(route_seg_phys[i+1]!=phys)continue;
+  if(route_lat[i]==route_lat[i+1]&&route_lon[i]==route_lon[i+1]&&i+1<end)continue;
+  s32 ax=(s32)(((long long)lon_delta(route_lon[i]-c->snap_lon)*cq)>>15)*16;
+  s32 ay=(route_lat[i]-c->snap_lat)*16;
+  s32 bx=(s32)(((long long)lon_delta(route_lon[i+1]-c->snap_lon)*cq)>>15)*16;
+  s32 by=(route_lat[i+1]-c->snap_lat)*16;
+  u32 d=0u;(void)visual_snap_project_q16(ax,ay,bx,by,&d);
+  if(d<best){best=d;bi=i;}
+ }
+ return bi;
+}
 /* For adherence, do not blindly trust one nearest snap.  At a junction GPS
  * can make a crossing/parallel arc win by a few metres even while the car is
  * still on the planned road.  If a route-matching candidate is essentially
  * tied with the nearest component candidate, keep the route. */
-static int route_snap_car_adherence(u32 comp,struct RouteSnapCandidate*out,int*path_idx){struct RouteSnapCandidate c[8];int n=route_snap_candidates(car_lat(),car_lon(),ROUTE_SNAP_D2,1,0,c,8),have=0;struct RouteSnapCandidate nearest;u32 nearest_d=0xffffffffu;int match=-1;struct RouteSnapCandidate matchc;for(int i=0;i<n;i++){struct CprNode rn;if(!route_read_node(c[i].node,&rn)||rn.comp!=comp)continue;if(!have||c[i].d2<nearest_d){nearest=c[i];nearest_d=c[i].d2;have=1;}int idx=route_path_index_for_snap(&c[i]);if(idx>=0&&c[i].d2<=nearest_d+ROUTE_ADHERE_TIE_D2){match=idx;matchc=c[i];}}if(!have)return 0;if(match>=0){if(out)*out=matchc;if(path_idx)*path_idx=match;return 1;}if(out)*out=nearest;if(path_idx)*path_idx=-1;return 1;}
+static int route_snap_car_adherence(u32 comp,struct RouteSnapCandidate*out,int*path_idx){
+ struct RouteSnapCandidate c[8];
+ int n=route_snap_candidates(car_lat(),car_lon(),ROUTE_SNAP_D2,1,0,c,8),have=0;
+ struct RouteSnapCandidate nearest;u32 nearest_d=0xffffffffu;
+ int match=-1;u32 match_d=0xffffffffu,match_score=0xffffffffu;struct RouteSnapCandidate matchc;
+ int hx=0,hy=0,have_h=route_heading_vec(&hx,&hy),cq=coslat_q15(car_lat());
+ for(int i=0;i<n;i++){
+  struct CprNode rn;if(!route_read_node(c[i].node,&rn)||rn.comp!=comp)continue;
+  if(!have||c[i].d2<nearest_d){nearest=c[i];nearest_d=c[i].d2;have=1;}
+ }
+ if(!have)return 0;
+ for(int i=0;i<n;i++){
+  struct CprNode rn;if(!route_read_node(c[i].node,&rn)||rn.comp!=comp)continue;
+  if(c[i].d2>nearest_d+ROUTE_ADHERE_TIE_D2)continue;
+  int idx=route_path_index_for_snap(&c[i]);
+  if(idx<0)continue;
+  u32 score=c[i].d2;
+  if(have_h&&idx+1<route_n){
+   s32 vx=(s32)(((long long)lon_delta(route_lon[idx+1]-route_lon[idx])*cq)>>15)*16;
+   s32 vy=(route_lat[idx+1]-route_lat[idx])*16;
+   score=sat_add32(score,visual_snap_sin2_q8(vx,vy,hx,hy)>>4);
+  }
+  if(match<0||score<match_score||(score==match_score&&(c[i].d2<match_d||(c[i].d2==match_d&&idx<match)))){
+   match=idx;match_d=c[i].d2;match_score=score;matchc=c[i];
+  }
+ }
+ if(match>=0){if(out)*out=matchc;if(path_idx)*path_idx=match;return 1;}
+ if(out)*out=nearest;if(path_idx)*path_idx=-1;return 1;
+}
 static int route_retarget_car(const struct RouteSnapCandidate*c){
   /* Repair the current regional leg in its original state/arc namespace.
    * Its saved suffix still ends at the exact gateway (or final destination),
@@ -3210,7 +3287,30 @@ static u32 route_path_m(void){return sat_add32(route_result_m,atlas_future_m);}
 static void append_miles(char*b,unsigned cap,u32 m){if(!display_imperial()){append_metric_distance(b,cap,m,0);return;}u32 mi10=udiv32(m*10u+804u,1609u);append_int(b,cap,(int)(mi10/10u));appendstr(b,cap,".");char d[2]={(char)('0'+mi10%10u),0};appendstr(b,cap,d);appendstr(b,cap," mi");}
 static void append_eta(char*b,unsigned cap,u32 ds){u32 min=udiv32(ds+300u,600u);if(min>=60u){append_int(b,cap,(int)(min/60u));appendstr(b,cap,"h ");append_int(b,cap,(int)(min%60u));appendstr(b,cap,"min");}else{append_int(b,cap,(int)min);appendstr(b,cap," min");}}
 static void append_arrival_clock(char*b,unsigned cap,u32 ds){int mt=local_clock_minutes();if(mt<0){appendstr(b,cap,"--:--");return;}u32 add=udiv32(ds+300u,600u);mt=(mt+(int)(add%1440u))%1440;char t[6];t[0]=(char)('0'+mt/600);t[1]=(char)('0'+(mt/60)%10);t[2]=':';t[3]=(char)('0'+(mt%60)/10);t[4]=(char)('0'+mt%10);t[5]=0;appendstr(b,cap,t);}
-static void route_draw_window(int*ps,int*pe){int first=route_head+1,last=route_n-1;if(first>last){*ps=1;*pe=0;return;}if(last-first+1<=ROUTE_DRAW_MAX_SEGMENTS){*ps=first;*pe=last;return;}if(!freecam){*ps=first;*pe=first+ROUTE_DRAW_MAX_SEGMENTS-1;if(*pe>last)*pe=last;return;}s32 vl=view_lat(),vo=view_lon();int cq=coslat_q15(vl),best=first;u32 bd=0xffffffffu;for(int i=first;i<=last;i+=64){s32 dx=lon_scale(route_lon[i]-vo,cq),dy=route_lat[i]-vl;u32 d=square_distance(dx,dy);if(d<bd){bd=d;best=i;}}{s32 dx=lon_scale(route_lon[last]-vo,cq),dy=route_lat[last]-vl;u32 d=square_distance(dx,dy);if(d<bd)best=last;}int half=ROUTE_DRAW_MAX_SEGMENTS/2,s=best-half;if(s<first)s=first;int e=s+ROUTE_DRAW_MAX_SEGMENTS-1;if(e>last){e=last;s=e-ROUTE_DRAW_MAX_SEGMENTS+1;if(s<first)s=first;}*ps=s;*pe=e;}
+static int route_draw_head(void){
+ int head=route_head;
+ if(head<=0||route_n<2)return head;
+ s32 dlat4=display_car_lat4(),dlon4=display_car_lon4();
+ int cq=coslat_q15(q4_to_unit_round(dlat4));
+ int lo=head>2?head-2:0;
+ int hi=head<route_n-1?head:route_n-2;
+ int hx=0,hy=0,have_h=route_heading_vec(&hx,&hy);
+ u32 best=0xffffffffu;int best_i=head;
+ for(int i=lo;i<=hi;i++){
+  if(route_lat[i]==route_lat[i+1]&&route_lon[i]==route_lon[i+1]&&i<hi)continue;
+  s32 ax=(s32)(((long long)lon_delta4(route_lon[i]*16-dlon4)*cq)>>15);
+  s32 ay=route_lat[i]*16-dlat4;
+  s32 bx=(s32)(((long long)lon_delta4(route_lon[i+1]*16-dlon4)*cq)>>15);
+  s32 by=route_lat[i+1]*16-dlat4;
+  u32 d2=0u;(void)visual_snap_project_q16(ax,ay,bx,by,&d2);
+  u32 score=d2;
+  if(have_h)score=sat_add32(score,visual_snap_sin2_q8(bx-ax,by-ay,hx,hy)*16u);
+  if(score<best){best=score;best_i=i;}
+ }
+ return best_i;
+}
+static void route_draw_window_from(int head,int*ps,int*pe){int first=head+1,last=route_n-1;if(first>last){*ps=1;*pe=0;return;}if(last-first+1<=ROUTE_DRAW_MAX_SEGMENTS){*ps=first;*pe=last;return;}if(!freecam){*ps=first;*pe=first+ROUTE_DRAW_MAX_SEGMENTS-1;if(*pe>last)*pe=last;return;}s32 vl=view_lat(),vo=view_lon();int cq=coslat_q15(vl),best=first;u32 bd=0xffffffffu;for(int i=first;i<=last;i+=64){s32 dx=lon_scale(route_lon[i]-vo,cq),dy=route_lat[i]-vl;u32 d=square_distance(dx,dy);if(d<bd){bd=d;best=i;}}{s32 dx=lon_scale(route_lon[last]-vo,cq),dy=route_lat[last]-vl;u32 d=square_distance(dx,dy);if(d<bd)best=last;}int half=ROUTE_DRAW_MAX_SEGMENTS/2,s=best-half;if(s<first)s=first;int e=s+ROUTE_DRAW_MAX_SEGMENTS-1;if(e>last){e=last;s=e-ROUTE_DRAW_MAX_SEGMENTS+1;if(s<first)s=first;}*ps=s;*pe=e;}
+static void route_draw_window(int*ps,int*pe){route_draw_window_from(route_head,ps,pe);}
 static int route_overlay_slot(int i,int offered){
  if(offered&&ml_offer_kind==0&&i>traffic_begin_idx&&i<=traffic_join_idx&&!traffic_main_shared(i))return 1;
  if(ni_history_enabled()&&pref.diversions&&pref.nav_autonomy!=NI_MANUAL&&ni_slow_revision==traffic_route_revision&&traffic_warn&&i>ni_slow_from&&i<=ni_slow_to)return 1;
@@ -3240,9 +3340,12 @@ static void route_stroke_w4(const int*x,const int*y,int n,u16 col,int wid_q4,int
  }
 }
 static void draw_future_trip_overlay(int z,int rw4,int rcas4,int passes);
-static void route_project_vertex(int idx,int z,int*ox,int*oy){
- if(idx==route_head)map_project_q8_4(display_car_lat4(),display_car_lon4(),z,ox,oy);
+static void route_project_vertex_from(int idx,int head,int z,int*ox,int*oy){
+ if(idx==head)map_project_q8_4(display_car_lat4(),display_car_lon4(),z,ox,oy);
  else map_project_q8(route_lat[idx],route_lon[idx],z,ox,oy);
+}
+static void route_project_vertex(int idx,int z,int*ox,int*oy){
+ route_project_vertex_from(idx,route_head,z,ox,oy);
 }
 static u32 route_screen_len_q8(int x0,int y0,int x1,int y1){
  s32 dx=x1-x0,dy=y1-y0;
@@ -3399,7 +3502,8 @@ static void draw_route_turn_chevron(int z,int rw4){
 static void draw_route_overlay(int z){
  if(rp_active&&(rp_mode==2||rp_mode==3||rp_mode==5)){rp_draw_routes(z);return;}
  if(route_status!=R_READY||route_n-route_head<2)return;
- int s,e;route_draw_window(&s,&e);if(s>e)return;
+ int head=route_draw_head();
+ int s,e;route_draw_window_from(head,&s,&e);if(s>e)return;
  int offered=traffic_offer_valid();
  int rw4=route_width_q4(z),rcas4=z>=6?18:12;
  if(freecam_returning()&&rw4<56)rw4=56;
@@ -3411,7 +3515,7 @@ static void draw_route_overlay(int z){
   int is_cas=(passes==2&&pass==0);
   int slot=route_overlay_slot(s,offered);
   int x[255],y[255],n=1;
-  route_project_vertex(s-1,z,&x[0],&y[0]);
+  route_project_vertex_from(s-1,head,z,&x[0],&y[0]);
   map_mask_begin(is_cas?MAP_MASK_ROUTE_CASING:2);map_mask_select(slot);
   for(int i=s;i<=e;i++){
    if(!(i&31))render_checkpoint();

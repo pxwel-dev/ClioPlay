@@ -413,6 +413,59 @@ static void test_junction_tracking_and_stop_settling(void){
  hud_capture_clock=0;
 }
 
+static void test_route_turn_trail_stays_on_road(void){
+ const s32 ty=21000,tx=-625;
+ const s32 corner_lat=ty*256+140,corner_lon=tx*256+128;
+ /* 90-degree left turn: North along lon=128 to corner (140,128), then West to (140,40). */
+ reset_world(ty,tx,corner_lat-3,corner_lon-4,0,200);
+ tile_begin(&tc[0],tx,ty);
+ const u16 north_road[2][2]={{2048,1024},{2048,2240}};
+ const u16 west_road[2][2]={{2048,2240},{640,2240}};
+ tile_add_road(&tc[0],6,north_road,2);
+ tile_add_road(&tc[0],6,west_road,2);
+ route_status=R_READY;route_head=0;route_n=3;
+ route_lat[0]=ty*256+80;route_lon[0]=corner_lon;route_node[0]=ROUTE_NOARC;
+ route_lat[1]=corner_lat;route_lon[1]=corner_lon;route_node[1]=ROUTE_NOARC;
+ route_lat[2]=corner_lat;route_lon[2]=tx*256+40;route_node[2]=ROUTE_NOARC;
+
+ /* 1. Approaching the turn while heading North with 4-unit lateral GPS offset
+  *    toward the inside of the turn (closer to the post-turn street in raw
+  *    Euclidean distance): heading-aware progress MUST stay on segment 0. */
+ assert(route_path_index_for_car(0xfffffffeu)==0);
+
+ /* 2. Once actually turned West past the corner, progress advances to segment 1. */
+ gps.lat=track_lat=corner_lat;gps.lon=track_lon=corner_lon-6;
+ gps.course=track_course=display_course=270;gps.mph10=180;
+ assert(route_path_index_for_car(0xfffffffeu)==1);
+
+ /* 3. Even if route_head already advanced to 1 while visual_snap still holds
+  *    display_car on the approach street 5 units before the corner, the drawn
+  *    route polyline MUST keep the corner vertex and stay on the road instead
+  *    of cutting diagonally across the corner block. */
+ reset_world(ty,tx,corner_lat-5,corner_lon,0,200);
+ tile_begin(&tc[0],tx,ty);
+ tile_add_road(&tc[0],6,north_road,2);
+ tile_add_road(&tc[0],6,west_road,2);
+ route_status=R_READY;route_head=1;route_n=3;
+ route_lat[0]=ty*256+80;route_lon[0]=corner_lon;route_node[0]=ROUTE_NOARC;
+ route_lat[1]=corner_lat;route_lon[1]=corner_lon;route_node[1]=ROUTE_NOARC;
+ route_lat[2]=corner_lat;route_lon[2]=tx*256+40;route_node[2]=ROUTE_NOARC;
+ update_visual_snap(9,1);
+ assert(route_draw_head()==0);
+
+ fill(0,0,W,H,C_MAP_BG);
+ draw_route_overlay(9);
+ int qx,qy,sx,sy;
+ /* Point on the approach road ahead of the car before the corner: MUST be painted. */
+ map_project_q8(corner_lat-2,corner_lon,9,&qx,&qy);
+ sx=(qx+128)>>8;sy=(qy+128)>>8;
+ assert(sx>=0&&sx<W&&sy>=0&&sy<H&&fb[sy*W+sx]==C_ROUTE);
+ /* Point diagonally off-road across the corner block: MUST NOT be painted. */
+ map_project_q8(corner_lat-2,corner_lon-10,9,&qx,&qy);
+ sx=(qx+128)>>8;sy=(qy+128)>>8;
+ assert(sx>=0&&sx<W&&sy>=0&&sy<H&&fb[sy*W+sx]==C_MAP_BG);
+}
+
 int main(void){
  test_close_zoom_camera_alignment();
  test_heading_blocks_cross_street();
@@ -422,6 +475,7 @@ int main(void){
  test_easing_offroad_and_explore();
  test_parked_offroad_releases_snap();
  test_junction_tracking_and_stop_settling();
- puts("Z6-reference visual road snap: camera-coupled Z6-Z9 alignment, heading/cross-street filter, service penalty, active-route corridor, hysteresis/tile-seam, moving and parked off-road release, junction Q4 tracking/stop settling, Explore parity and no-GPS safety passed.");
+ test_route_turn_trail_stays_on_road();
+ puts("Z6-reference visual road snap: camera-coupled Z6-Z9 alignment, heading/cross-street filter, service penalty, active-route corridor, hysteresis/tile-seam, moving and parked off-road release, junction Q4 tracking/stop settling, turn-trail corner lock, Explore parity and no-GPS safety passed.");
  return 0;
 }
