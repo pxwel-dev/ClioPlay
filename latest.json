@@ -1,13 +1,13 @@
 {
   "format": "clioplay-latest-1",
-  "updated_at": "2026-12-29T22:07:14+00:00",
+  "updated_at": "2026-12-29T22:18:12+00:00",
   "edition": "Global",
-  "version": "6.0.3",
+  "version": "6.0.4",
   "payload": "Source package, current binaries, legacy bootstrap, fresh-install and software-update tools; no vendor firmware, navigation packs or companion website",
   "executables": {
-    "clio040": "6eb29fd9b1e7a2853d1e0b7d638896c18108fee380aaa26929c4508fce16def2",
-    "cliospl": "03b45d2017597316706b4bbc38efbf2b0342b3a44502177b2b9ab197ba7234ea",
-    "clioa2dp": "cf3bd665f583c9e8d2fdb2adf9cf2b56b8b93f45ddc045636c9cf54032352bf4"
+    "clio040": "5dae628fb852d333463b81dd71d1b58cca06623fff7c70b62159d9cbb8b6609d",
+    "cliospl": "919a98e67fac85348fa38d66fb197e4e8305eb8fcd53dc676b6319173983ffe1",
+    "clioa2dp": "c138dce42362cdffe78bcda53bb4508c32b26dc13b3b7222bfb03d6962a0a02d"
   },
   "source_sha256": {
     "clio843/src/a6_estimator.h": "8e7426f1a11371665cb698d712f0c39d1fc198caf9395f61b0e7ace067f261ec",
@@ -36,7 +36,7 @@
     "clio843/src/calls.h": "56a9f973a1426d176cd9658d83ace7b5e66c651865c0fc47c112df91a27bf2d9",
     "clio843/src/camera_icons.h": "19a560ac05e8e769659da5d7ba3c138ca600bf057c21664e9da31a03d9f5ac2c",
     "clio843/src/candidate_prediction.h": "866e158d5567be431c505f0846047b828eb0ce30cf01a42084a2e3fc8e2721e5",
-    "clio843/src/clio040.c": "c984adc43739e87d397631584c98c7317deae64b107341ee7ea509d0d3c39cb7",
+    "clio843/src/clio040.c": "a1a2a94b3ae881d65d8306bc2fd796c8c389147ec35243a6cecf608704a084a5",
     "clio843/src/clioa2dp.c": "ec52802fae4adce0ffe55ac418bb7d2f488cd6ee78549d3f7b393e1c632c1763",
     "clio843/src/cliospl.c": "a3d3628369c86b3001d0eba9431a9ab1a51f91fa5deb0dce23b53bbce382b4e8",
     "clio843/src/coordinates.h": "5c8b9a7295dfb3018cf890eab88ea2c745e9e219bbc8f9e5bbf4b1037d4a8560",
@@ -144,7 +144,7 @@
     "clio843/src/recovered/focusd/initialized-data.h": "cf0e86b66c363bcaf1ef9f547b9a5eeaafc079bf5020ccb165cded983a8294c4",
     "clio843/src/recovered/focusd/procedure-index.json": "cfac1159c0c34e8ac521d0e35a793779c81c196041a61ae27ac96d0d4d68f41a",
     "clio843/src/recovered/focusd.ghidra.c": "67ad061d49251f85c1baed92674d8c4e7b9b5f35c50394a08c895b07c7879369",
-    "clio843/src/release_version.h": "d052b3693b0eecd4dd82999835d44b7f94ce91502f84087684ad3f0d7bee2353",
+    "clio843/src/release_version.h": "b071502e03cf5194f7f4fd2b85c0af32964786a4819610d14495a95a9414573b",
     "clio843/src/road_guidance.h": "b6adec1d99cba938505dafae0e19ab3bfa664ec9e6532438cd67d35450f33a6c",
     "clio843/src/road_layout.h": "a80fe8f1a22c65331ef0b2ded1473b080145a938f7cabbd655ce0f5f1c016935",
     "clio843/src/route_prediction.h": "3650632472e9edeee854dce7413f40caca84a2f765c5be0380bc6c0c7f74b23f",
@@ -167,7 +167,7 @@
     "clio843/src/unicode_support.c": "43a20e8dde712fbdb5e087062ad68d3ae5aec704c1ab864dec9c57a99fd54b77",
     "clio843/src/update/LICENCE.md": "5f8360e4c06ddcc584bdb4b210c6af824c4bb301e6a9a521869b6d90795ca4b3",
     "clio843/src/update/install.h": "4c25ac49e6e07612e76c9733b84ae911d2fbd26932d6253d7b042aac5b270c1f",
-    "clio843/src/update/launcher_payload.inc": "0242ca39023c92ad4fb23faa92152d1dd58afd29018858cd5fa0313148fad39c",
+    "clio843/src/update/launcher_payload.inc": "b8eed8379f4ed9c69221f2ff37b83360aa2bb4cdfc0d83076bf142404f9c308b",
     "clio843/src/update/monocypher-ed25519.c": "7c9b16056cbd27521919e8a6f56a228808b9e718afc42e3d33f28c08e5abdee2",
     "clio843/src/update/monocypher-ed25519.h": "bd546edcd468d64e28caa3dbf4b1d6bfad7435c0ce994723fd81aae26405121b",
     "clio843/src/update/monocypher.c": "afe2b098c8569577a84488e0b98d276d1fba6506adea68bb9241a52111734c59",
@@ -178,7 +178,7 @@
     "clio843/src/update/receive.h": "b9152fbd78f27c5b2029c08ea405baec3de9f65b5c3fc14cce25179606069cf2",
     "clio843/src/update/request.h": "330623514b200fdc5b0aa2c44783b830370cd22cdc74b738fcc164b987e4c5d9",
     "clio843/src/update/screen.h": "13a46e49cc594ba4be50823ffcd2c2be3b6818b96c718a4be9607090c1487c42",
-    "clio843/src/update/splash_payload.inc": "acf43b12559e0ce5e79793bdc94e939ea03ac50b0b2923e0fab10135468539a3",
+    "clio843/src/update/splash_payload.inc": "4f7dc770d6e4e225e400fd8c60a5488275878210e9e812c2614ee016a6069378",
     "clio843/src/update/subband.h": "b50b2073fa9949954e831dd2828963e66ef0e2e0aa06a89ca9986f795f9a44e0",
     "clio843/src/update/subband_filters.h": "4bdcc83d3a5d5a794be0d5ccaa54fdfa30b0964aa59d298d8f8ea010f59ed891",
     "clio843/src/update/verify.h": "a4afa756e4459d93a37818ac0d029195c8e0ec0ac2766958deb219024b45a985",
@@ -1361,8 +1361,8 @@
     "tests/learning-road-fixture.h": "caee69efc4154ccd337131c7214217a3ca92f50e265998daacaf14b3ff4eb487",
     "tests/learning-storage-privacy.c": "76f913739baf0349ad13f1ae0837e8b1271bf944117d3f360c80242424fc47bd",
     "tests/live-weather.c": "d3fdd2f041bd3631ac7b3592de243e8f336866acbc581c98479763ba2fa82d7a",
-    "tests/locales.c": "ac4b8b30ea3d6216e88f68a2e5be1c71fa1b181a057ae30b6e7343f4429da522",
-    "tests/map-antialias.c": "22442e887c5bfd1a8980723c84f89722bc101d6ffdae6dbfcee024a8e6f4d23f",
+    "tests/locales.c": "82f64f846b8ce915b5c273148b1e3257bc59d202864ea75b9527eb49d4113c95",
+    "tests/map-antialias.c": "30afc8a34b769b5bc00b5168f76a9f8381b349687c3d6d11d72cd1c0c96c0a07",
     "tests/map-areas.c": "b00dd446a5921311d100f2a7bfe8a8a10a5e9dda0a31b4de12b0753053ebd54a",
     "tests/map-car-snap.c": "56c2ccee84eba5e6a70ac25f0da602ed24cc7f0c78fd17b8dba07a8301223e59",
     "tests/map-layers.c": "2bf5411ce3e4b53e08b0e65a00fef04e1691c95613d812cb021d9152372fba5f",
@@ -1371,7 +1371,7 @@
     "tests/mobility.c": "6749fe73b4fb950750c20bc847cd522c397d2e5f61e2b1fe79541ecf55398ef2",
     "tests/native-intelligence-ui.c": "df373624d8aa910a8cf4458c15d3922841ff4fdaddf5dd9aa6bb3dec056a1a57",
     "tests/native.c": "3c54a3d0eac33074725da9aaad3dab39fe1fa2efdc752c56976fe47c58585085",
-    "tests/nav-intelligence.c": "c4bc7b7477b10f42d02baa190c7c867b190a0dbfc72a53672853416da0d65123",
+    "tests/nav-intelligence.c": "b422cc47bc6c1415ff91d92e0e2e1941420ecbf0e97601bd41e1db0099275f72",
     "tests/nav-onboarding.c": "d9b6a447b0df36ebc9dc44511621bca96fdfaf546ef38d9d2621e4d5ec6a3390",
     "tests/nav-research-parity.c": "9ba07fca1d09103212f24890ebc4e185a492baf3296ded5c765e0ea3840e180a",
     "tests/phone-widget.c": "8d63e5629567fc0373f2e7c8d079496723897314139a557474d104a2d891a46d",
@@ -1497,22 +1497,22 @@
     "prototype/showcase.c": "cdb77752462f426e2efef5e4f5f91e4381f83fe4bdd89bf03f88735a7e2bae66",
     "prototype/verify_qr.py": "96d10eb620b68ee04ba83b772a5c93c0c65eb18554ac40a55ae02e89d493d3f3",
     "README.md": "ff828645006fb1b5792f70bc4cbf064e40c4f105aaa038875c82ba2ac27f5b9b",
-    "VERSION": "1f74ac9075fd39230aa56323c819e2db112b69906238b4ab3e5e97f8cd267b46",
+    "VERSION": "c4110b1dbf3db8c1e3a48529012747f442eb1b023da8664e9d4165c06c3adde5",
     "BUILDING.md": "a4eaffc20730dcf0ced6490669e671ecc7e7e1d7203c46a70875ef8b15c440f5",
     "LICENSE": "b04ac8d0e455fe1b4c2f8b0e42531cd7b67add31f3b06c05d58e600feda6f464",
     "THIRD_PARTY_NOTICES.md": "10705ef7b2959e883a8f98784f26fc2fcac7605eea6e18bd9643dca3da294638",
     ".gitignore": "0a86a94cb929aa7641fc4a07e5ca571a82ae060e4c5ad5fe8545640aca85f0e0",
     "Install.command": "54a6e47dc142edc6d7108d0d99e4a6eb817c7f97f99d0a0c09f70fc0c2516ea3",
     "install.py": "c8521c46d6858890a73f232bfd7e2d1fd8fa1406432eccb9f2cd5b88f065652c",
-    "bootstrap-SHA256.json": "73bce562e2c2a91392425eb25d7225f44969b46a60765e395aa4c541c16ea270",
+    "bootstrap-SHA256.json": "65c4c1ca2f86ebe245ef44e7cdc1e8b1597179e263893b69237c89a3bd6402c7",
     "docs/predictive-intelligence.md": "dc291aa860bba453a0fa2258715994ac8e289873537ae16c155c6788246f29cd",
     "docs/v5-trial.md": "9dd2205325ac36c8b47c2712557b5f3fc72ec38803fde69847f23738d2805ebe",
     "docs/source-status.md": "fe09dcc38189cd73c16d91a13f0d48c6b38c581c6ae944706072fff5b6d14100",
     "docs/camera-support.md": "37df73504a7d572d45abf7e50027fd8856ef2f09d0dcfd63e62ea6dbafbecdeb",
-    "docs/repository-readme.md": "5f5a9cfb322e968d88bccef6b2f5979444b44c9ac3dab57bbbfecf2fca31c02b",
-    "docs/changelog.md": "6f8dcec790f7318a68aefe205b22401d8c8f9deae2642d8e9f19a6f229c7ebba",
+    "docs/repository-readme.md": "330648151908c978d3e3f9fa3a6b7b938c6d16c41d6beac84a71e5eb4ad1331d",
+    "docs/changelog.md": "87ef64714b135e8f0970124dc13c46eb23dc7d75cea43cce187d27b48e348405",
     "docs/personalisation.md": "c218d80aa508d748fa7cd7dccd594b6ea167e70519af7b83ff9e30062357d517",
-    "docs/updating.md": "1865f0fa3a61f457925f863434d9c71fa42a04b500aa252dcd7ba807b11e4302",
+    "docs/updating.md": "a03689d8b706dd320d86d0f709bf3b9390f60c9c29dc78a088dc5332142c594b",
     "docs/intelligent-navigation.md": "2134b0eabba2970b5931efc71899ee0c41711ef148c8228888eb69d10b802f77",
     "docs/release-workflow.md": "b1996b6a69c90f70ef714b3719a84e824d2aba0def2a5e106cbecd451ef73bb2",
     "docs/desktop-distribution.md": "0456c3a0ff2aeca1d916335a499a9f4f4d19b2be1500d46db65bd83dad596834",
@@ -1521,61 +1521,61 @@
     "legacy-binaries/clioaux-init": "35d046ba6ae04978227f83ecc6cd99367aef4149a711730a69f6e8f26ae52b47",
     "legacy-binaries/manifest.json": "93fbfbbb77f3dd632b453e36cf814f39fd5a71aca40625740201f83e23f2cebc",
     "clio843/font.bin": "f45a6b3a6d6c539e0e83556a49049bb2ee4df7a04f17f9a43dfee3a3e8760ea1",
-    "card-template/ttn": "ac34825e0e714f411ad11d5e75667deada454adbe28076921f4e97d7127aacd3",
-    "card-template/clio843/btstart.sh": "1432f8a2d15589be9213c437a29f2022bb4d8614723454ef63a4919d3b4ef648",
+    "card-template/ttn": "ce85acd4b812f08786d43e3303f0a63baf7918b2b996fc6d232a407191f78117",
+    "card-template/clio843/btstart.sh": "d38233b8324d3e5140d0048593d2205f9b6715875969629801061b85d44dce65",
     "card-template/clio843/prefs.ini": "45823881fa6306c1b54f52e759fc3bdfb302a42d793ae9053352b3e7135fceda",
     "card-template/clio843/focusd": "31145f8bebc5a35503bda94ee071b7ad1bf7b62727ed84c6887eba1600da1300",
     "card-template/clio843/hidd": "6830044438d40b781ddcc49853d14e3291b6b70eda82176596209ce908c0e53d",
-    "clio843/clio040": "6eb29fd9b1e7a2853d1e0b7d638896c18108fee380aaa26929c4508fce16def2",
-    "build-reports/clio040.build.json": "55a3d59398d96f2033ec4e7b2c54691868f12a9cf1e317765da5be3289f84e07",
-    "clio843/cliospl": "03b45d2017597316706b4bbc38efbf2b0342b3a44502177b2b9ab197ba7234ea",
-    "build-reports/cliospl.build.json": "738831ee00d32656752f6d70b29c56f806dd95c3827b3227cdd4cda8e0f30d30",
-    "clio843/clioa2dp": "cf3bd665f583c9e8d2fdb2adf9cf2b56b8b93f45ddc045636c9cf54032352bf4",
-    "build-reports/clioa2dp.build.json": "e33cf5b46970f8ec9084e806fc9ca93aaec0860535f79261b3861d66291277ce",
-    "docs/demo/README.md": "f647da14ea1eef9b649cd41318dbd5a818db7df405e00851f98c90555eb32bd0",
-    "docs/demo/manifest.json": "3bc546ba154c9f9621cd04dabc3a5f1c15c7f1042b5b45e4e78edaa4d4cdb2b9",
-    "docs/demo/update-demo.json": "8bd021c67bd4431ed42ba1cea0be27f48d89a15b517c088567a81c9b1d6912a5",
-    "docs/demo/bluetooth-update.gif": "961bbdad23c662fdc1cf4034190ac02b0b3ade9b46c6dfa4a4e927ac3ca9ec97",
-    "docs/demo/Motion.gif": "6bb8fa742a39f5748aede28e75f27ce1e65c36c47e626b7487b6b24a4a41acbc",
-    "docs/demo/Guidance.gif": "e553a618da1b5a14031b03a7ffb6c2a1867127a11363363eb261ba794969ea70",
-    "docs/demo/motorway.gif": "1801de10cf388bf0bd900307081e373cd2c0875aded58752cec951dd36c1dff9",
-    "docs/demo/route-intel.gif": "6bc6e1f303b2d9dfb4180b7857f590d60d933d41d39c06eddcfc0b3518c122cf",
-    "docs/demo/Map-right.gif": "7e3e90b38ca979be6b8053cb40c0386113f7a3013d0a10b1655d7941147e12b7",
-    "docs/demo/sides.gif": "b76cfe04ec88b4d6cef795ddf1bd352e8f45cb4dec3525669fb7d7e96f546274",
-    "docs/demo/street.gif": "6d80a8c9bc67f5187b6ed11330560b4e0f2f7cd288d00ac3dda00645e9ecbccf",
-    "docs/demo/intel-destination.gif": "b44690693cb2b7f3264aa8490291e5dba20e34ecce61bc24e44b0e52d9ac5e7f",
-    "docs/demo/intel-traffic.gif": "27f11b9b7d184a9a1da176540aef35130c93a96fda5455714b655f9c5c7e5b32",
-    "docs/demo/intel-usual-route.gif": "f2b0b40141391730a24d786335e230378b547e10b6c055ecc72411726c35dc0e",
-    "docs/demo/intel-stops-parking.gif": "e1b50196fcb473358d51813f2e68b252301d78dc3bc9fbd71db0a20549298497",
-    "docs/demo/quick-go.gif": "29c0571f8288cb93af875dfde170f789b0aac1ce2589921a1bb9ff54dc6db2e2",
-    "docs/demo/alternatives.gif": "8f2672ef70db7b9c26b991597660fb8aaa171a31e821ba07a619050f0e9f5d27",
-    "docs/demo/trip-legs.gif": "09f7df28ded9b132e0de519c620b4978c6e995c0497cc4a05c5fc4bb83c14d86",
-    "docs/demo/nearby-stop.gif": "e511bdb2833a5449d1b067b74c35dba9b45841a3956d3a9e6b4d04efb268c185",
-    "docs/demo/trips-empty-layout.gif": "ff27d2c267d1ccdd00adb066f21c00f5215e195ad5859355f6cef5716235e7b0",
-    "docs/demo/prompt.gif": "271df88b37647c28d62492486caef0548021770a67bb691eb1222c7095c73f59",
-    "docs/demo/trips-menu.gif": "ba775e7a7d08a37d6854a5f48aa4457205398e416477cdfe05328654d747fbc9",
-    "docs/demo/startup-cabins.gif": "5595297bd5c1e3aa890e7b19f3febd55e7ee1dad675ca11b6144c21b899c6b5c",
-    "docs/demo/personalisation.gif": "9c506a998e34bdc88f84086207eaf1aceed58b8a657bb34d8880a930635eaf91",
-    "docs/demo/dashboard-layout.gif": "6ca35f2aed9fcefd01716a4605cd80b20f8134636b720e4424b0fecbf285fa2c",
-    "docs/demo/gps-weather.gif": "fcd209e80529793e7f1eaa5e93f6d3048d3e912aaa0e50a53605c3141804a7a0",
-    "docs/demo/Widgets.gif": "1982aa36a3689362ac9899198a5bf7abf1374ca4da7ed090f5d14825e5461a67",
-    "docs/demo/tabs.gif": "cd13b7ac0fc904e71d096594297333316b2d079a241f85fb9993e2ec12ac654b",
-    "docs/demo/Menu.gif": "ea342fa2e4ba36d94fc5ad4cf742ac6cfcda8519f4cc49fcbf428d0541de3c73",
-    "docs/demo/confirm.gif": "e5629aa7d4fd63845f902866b8d6ce8910fe77783ceae7a80399da7b2f523443",
-    "docs/demo/now-playing.gif": "03c0efcad0745cda8f4d86fd6af8e4e136f21c34db6515f9e2f462801eaf8606",
-    "docs/demo/media-status.gif": "0b02149f1e8338fde6a3a9f94b6cc477d63df1d94a032a7cd076b603de8625cb",
-    "docs/demo/transport.gif": "c09c014fc714b2ff22fd07869a3f8642b89ce25d81018ae5d579a5c63205faea",
-    "docs/demo/status-notifications.gif": "bfb8644d8e49b4b0524a48ef2ab7f50c283efbba9961af9da9d08df68ef9870d",
-    "docs/demo/Sources.gif": "ed5c60dd1ed80eb7f6e0b01fa0f15cc1081996f9a2b09d54ee590533fb84ba57",
-    "docs/demo/reconnect.gif": "4d2652ff0a6c78db1a83169412ca0ff67493a809b7d8eb8333df8109f51676c4",
-    "docs/demo/route-call.gif": "c53ada86b23a44cb491ab1873b65ca8e68cd43c93b4512629369b82de1210aaf",
-    "docs/demo/calls.gif": "08a3f96cf334d7972cec7ca73c45410cab9a8b02494bbab0fe937c2c31cabb1e",
-    "docs/demo/call-map.gif": "29db519a5e9631f737470b2ac16d8f80e0d6b7f9533576816095309b697b7d42",
-    "docs/demo/preview-status.gif": "f91707bfcdb46ffe16ace5b1e838d624138352539622c2b1110ad90ad0512a97",
-    "docs/demo/Notice.gif": "58ddafa342266f2c04e4cedae0c99c1bb7cffd47d25eb70b227cbd05f8b79297",
-    "docs/demo/Pairing.gif": "f3ce5a3f72ce477573e9c48a982fda550a87a2b73d4342a89e5e0959a3e3dd47",
-    "docs/demo/Sync.gif": "40698f4c8f5f49351b5ee37fdd543e0a35e9b43cbde19e1bf6fdc98d1598a0ae",
-    "docs/demo/trip-summary.gif": "ba145bcd239cae8899eb23a737361ba26f9954c1b2b98f87c8a3595396571962"
+    "clio843/clio040": "5dae628fb852d333463b81dd71d1b58cca06623fff7c70b62159d9cbb8b6609d",
+    "build-reports/clio040.build.json": "3f6bb66eb354a8764f37ad9a6eb35703a2579aca8bf6dc3b253233391a1ac45d",
+    "clio843/cliospl": "919a98e67fac85348fa38d66fb197e4e8305eb8fcd53dc676b6319173983ffe1",
+    "build-reports/cliospl.build.json": "3aec8509d6aab9fc1ac0024fa9c41d4678bee57fe637430b8149638218e2b808",
+    "clio843/clioa2dp": "c138dce42362cdffe78bcda53bb4508c32b26dc13b3b7222bfb03d6962a0a02d",
+    "build-reports/clioa2dp.build.json": "4e181b433ee24619b88d43c996c697628f6d0c0434604023f88d6373750756f2",
+    "docs/demo/README.md": "73306310de0339f80316640c0f4e6eeb4b90e18bb70edb8491c4bb0ebcff6cc3",
+    "docs/demo/manifest.json": "35805b7098ba92723e6cfa7e52a0d2cefb2b0fbe1da4b641bebc02a051f37e05",
+    "docs/demo/update-demo.json": "9944ebff8053810ebe7da7286c0fcce115d978015ec21c085692b4c193222046",
+    "docs/demo/bluetooth-update.gif": "449b5fed65180877849c8c1006a18eb4179694efe86103de166abd59d984b7b0",
+    "docs/demo/Motion.gif": "568050e7614d72b59329e89326fcf929a6f042dbb17ad82fdacefdd50afac179",
+    "docs/demo/Guidance.gif": "e9de22cfe158f685c23c247ef58e44b275df9ab1a566b72d9620d3bdfb165b26",
+    "docs/demo/motorway.gif": "19718a4753ac7932a85a72d5641a8acd38a48ceb626bc6205771cd9b5d8fdd82",
+    "docs/demo/route-intel.gif": "1cfd64107cdb6e50ec5272a2ef9dacbcd4ee35adb1a270b57c3545340310c27d",
+    "docs/demo/Map-right.gif": "3c8ec3b5e7bc9d49e740c6748cd7a76281e2857f5ae23a2fc2c95e9bcbec7bfe",
+    "docs/demo/sides.gif": "b78ffe1097487f90e498a135c8f7a7d707f97ad5d6bfb5ab9165ad3c15507245",
+    "docs/demo/street.gif": "7c8c990a48fe03ca0e442ab239eb85dbb656fa9cd48fb3f53731781c66a3ea2a",
+    "docs/demo/intel-destination.gif": "aca72fe71f4312b63bc1a996cea715d9958a0a90f495e8272015ecea4877ae4f",
+    "docs/demo/intel-traffic.gif": "6d9c7c391d0f83110fac8d5b8d3caf2cc6cbcefe85bb5bfd6233ccb46be8805c",
+    "docs/demo/intel-usual-route.gif": "efec9dfabe57b788169075f009ac094eddf2def8edceec68764463489396de5a",
+    "docs/demo/intel-stops-parking.gif": "e227340134b947654e0ef79b915e3ca03f01adc76a82052521983aa19e3d11e9",
+    "docs/demo/quick-go.gif": "3ef6bc886605f1b2ffcf72685d6a80d6d1839709363aefb7e706c509b54d4fbc",
+    "docs/demo/alternatives.gif": "84ae3cf13aea44af7aef71d0f8260b34c82112f60e91783571cc075b70ec667b",
+    "docs/demo/trip-legs.gif": "b3a7056b41e72edf1c9302811a260b339a507f1878c7d2437969e55fc27e29af",
+    "docs/demo/nearby-stop.gif": "8c5a82368100924ec41ab666c4e56fa651d9f4bff06fbf7faccc8674d095a4e3",
+    "docs/demo/trips-empty-layout.gif": "1b93ce0d27817e550663dbd94e93b381f64fe7903ef711ccc018a6ee02ac4cbe",
+    "docs/demo/prompt.gif": "5fc1736073048d02655f397f9fedea0189d75ec7ae57dc9862f2daa984f290aa",
+    "docs/demo/trips-menu.gif": "c12fad0227fd608d5a4ad086451905c8dc7f8c7fc3be0504e811021973d20d66",
+    "docs/demo/startup-cabins.gif": "f0ade6a7c4fd09b719899c2d2169201f8b1e076f7599c5d60ad6960786c92eec",
+    "docs/demo/personalisation.gif": "87f7c39600073eea64d1a036d71c1d545d54922daab10fd4a571dcc2f4e2f2ab",
+    "docs/demo/dashboard-layout.gif": "7cd0dbcf397df5f0399c3280ae472b06b7381dbfa87087c8b90f9c096635aa23",
+    "docs/demo/gps-weather.gif": "588ec2db3986eb96d03f0aa9f989f7f4f9b86da3a5137d95669ef4557b0ec1e6",
+    "docs/demo/Widgets.gif": "ccb82dfb2eb904adfd6651929f38f6e24719e4da3ac5cb5734ebc6a5f74a66f1",
+    "docs/demo/tabs.gif": "f95f519af08ee52a2c9a7a007ebd6c9d4c4c4121c5d238d35c66747d6fbaaba9",
+    "docs/demo/Menu.gif": "ee8bde4fcd12782b1b99ab24d8d6253da057740f18f9a1b80fe3a701c9be2e0b",
+    "docs/demo/confirm.gif": "149eba05d3e0647a8d0ffb40d187498ed21d674f972a1cc59733753927250e6c",
+    "docs/demo/now-playing.gif": "769627f7f54f8327dcdbed9898323ab9e90f899ba665109161ac696609f2153d",
+    "docs/demo/media-status.gif": "9de4e16da59a29d9696c1c651f5566ead1d54aa3d077ef4c3c82e282d85952bb",
+    "docs/demo/transport.gif": "771de044f038640a777bd50da4df8f35ff6638811ac05f57dfa23b1dfaa49a9e",
+    "docs/demo/status-notifications.gif": "1b05253ba96753e95b2b2fe56cc2e73db4be740f7ba6248a7062d1d6a60dbb6e",
+    "docs/demo/Sources.gif": "bf9c92ae45bee1a8f1d4a5bc1bd9d41d6c6f8dc807b0f9888193078eea2e8fe7",
+    "docs/demo/reconnect.gif": "093d95a0560f05a6263119d033d08c9b3e4b29e4dd4ca0b9cc625b9f3764afae",
+    "docs/demo/route-call.gif": "0c4359f85e43d14bae8b188ddb41c59086ee0db419e594c97646761d84064e1d",
+    "docs/demo/calls.gif": "8d634335fb75146b0840af3b80f1e8c3980176a2cf732772e83c59895cd5cd61",
+    "docs/demo/call-map.gif": "bebe904a0b0495023ff5930ae39e89a9bafcda9a7a0d9776e459bdec73cbfc49",
+    "docs/demo/preview-status.gif": "e0e794246641224beee65872676cc0b1b0b9f6270b11ca9af9a1cc55c1824728",
+    "docs/demo/Notice.gif": "08975d09cc946090894023406ad08b6f21165024fa2f2e8a34e0ec32f09ab5c4",
+    "docs/demo/Pairing.gif": "29fbc30bb5b40ef9b0c13764de57913ef241f8061dcdc6127f079a822452c52f",
+    "docs/demo/Sync.gif": "1eab21b54954284f31f73ce0c94278c2cf987c5b47b2579e0863b5bb1e5d20c2",
+    "docs/demo/trip-summary.gif": "e3d90023440f4e9d461f6e35f63598e0ae7ae81629124789991713746342f283"
   },
   "files": {
     ".editorconfig": "70e0d0b849695d15411546b3d364a9f123e2187e097c80b146c24f07cebca65f",
@@ -1586,13 +1586,13 @@
     ".github/workflows/desktop-packages.yml": "90be56cafb1b6e01cc67eec6fb4b794520aa74c3cf6f6e5b7d6c3955b59b42d0",
     ".github/workflows/verify.yml": "991c333b0d7ef9c4800c9d62d238442baf6ca68a320e9478b40af30286477893",
     ".gitignore": "32a6998a620d0ee6198cea41a731beba82ee5326f26bcc5683dfee7bc62a4a76",
-    "CHANGELOG.md": "6f8dcec790f7318a68aefe205b22401d8c8f9deae2642d8e9f19a6f229c7ebba",
+    "CHANGELOG.md": "87ef64714b135e8f0970124dc13c46eb23dc7d75cea43cce187d27b48e348405",
     "CONTRIBUTING.md": "409123367334ae5aeaed5fe4cdc29020a6178599b876f20ac39c255662e5ba4f",
     "Install.cmd": "0b37d850bc6949e5296a380217a3dc18e7d85311bf6c50479ba4525c81b00829",
     "Install.command": "956d9a139ec9b098a4cb4db24c974a228e0fd01cb4574e1fddc830279a7969d8",
     "Install.sh": "f4e416ca671b89bbbf2fd780b4f86045de56f3560ca5ce04528375969bb673a1",
     "LICENSE": "b04ac8d0e455fe1b4c2f8b0e42531cd7b67add31f3b06c05d58e600feda6f464",
-    "README.md": "eb803be032ed52897eb6b2aa42d6d89cac60a92a415a5883cbc39ecb3cb05c31",
+    "README.md": "9e050690abe92e3c324f6d24b9f25b2245345930f407e5487e9517a6ade69aa5",
     "SOURCE_STATUS.md": "fe09dcc38189cd73c16d91a13f0d48c6b38c581c6ae944706072fff5b6d14100",
     "THIRD_PARTY_NOTICES.md": "10705ef7b2959e883a8f98784f26fc2fcac7605eea6e18bd9643dca3da294638",
     "WINDOWS.md": "f9560bb6a3c3bda01293b0321b598a1fbd5a5e6b4e7c3a5d47a09b1f7033260f",
@@ -1604,20 +1604,20 @@
     "src/LICENSE": "b04ac8d0e455fe1b4c2f8b0e42531cd7b67add31f3b06c05d58e600feda6f464",
     "src/README.md": "ff828645006fb1b5792f70bc4cbf064e40c4f105aaa038875c82ba2ac27f5b9b",
     "src/THIRD_PARTY_NOTICES.md": "10705ef7b2959e883a8f98784f26fc2fcac7605eea6e18bd9643dca3da294638",
-    "src/VERSION": "1f74ac9075fd39230aa56323c819e2db112b69906238b4ab3e5e97f8cd267b46",
-    "src/bootstrap-SHA256.json": "73bce562e2c2a91392425eb25d7225f44969b46a60765e395aa4c541c16ea270",
-    "src/build-reports/clio040.build.json": "55a3d59398d96f2033ec4e7b2c54691868f12a9cf1e317765da5be3289f84e07",
-    "src/build-reports/clioa2dp.build.json": "e33cf5b46970f8ec9084e806fc9ca93aaec0860535f79261b3861d66291277ce",
-    "src/build-reports/cliospl.build.json": "738831ee00d32656752f6d70b29c56f806dd95c3827b3227cdd4cda8e0f30d30",
-    "src/card-template/clio843/btstart.sh": "1432f8a2d15589be9213c437a29f2022bb4d8614723454ef63a4919d3b4ef648",
+    "src/VERSION": "c4110b1dbf3db8c1e3a48529012747f442eb1b023da8664e9d4165c06c3adde5",
+    "src/bootstrap-SHA256.json": "65c4c1ca2f86ebe245ef44e7cdc1e8b1597179e263893b69237c89a3bd6402c7",
+    "src/build-reports/clio040.build.json": "3f6bb66eb354a8764f37ad9a6eb35703a2579aca8bf6dc3b253233391a1ac45d",
+    "src/build-reports/clioa2dp.build.json": "4e181b433ee24619b88d43c996c697628f6d0c0434604023f88d6373750756f2",
+    "src/build-reports/cliospl.build.json": "3aec8509d6aab9fc1ac0024fa9c41d4678bee57fe637430b8149638218e2b808",
+    "src/card-template/clio843/btstart.sh": "d38233b8324d3e5140d0048593d2205f9b6715875969629801061b85d44dce65",
     "src/card-template/clio843/focusd": "31145f8bebc5a35503bda94ee071b7ad1bf7b62727ed84c6887eba1600da1300",
     "src/card-template/clio843/hidd": "6830044438d40b781ddcc49853d14e3291b6b70eda82176596209ce908c0e53d",
     "src/card-template/clio843/prefs.ini": "45823881fa6306c1b54f52e759fc3bdfb302a42d793ae9053352b3e7135fceda",
     "src/card-template/cswmap.example.ini": "1d9cb3b5dcaba16e479de326baed5812575d689b4ee801cd69fad27dedf8a366",
-    "src/card-template/ttn": "ac34825e0e714f411ad11d5e75667deada454adbe28076921f4e97d7127aacd3",
-    "src/clio843/clio040": "6eb29fd9b1e7a2853d1e0b7d638896c18108fee380aaa26929c4508fce16def2",
-    "src/clio843/clioa2dp": "cf3bd665f583c9e8d2fdb2adf9cf2b56b8b93f45ddc045636c9cf54032352bf4",
-    "src/clio843/cliospl": "03b45d2017597316706b4bbc38efbf2b0342b3a44502177b2b9ab197ba7234ea",
+    "src/card-template/ttn": "ce85acd4b812f08786d43e3303f0a63baf7918b2b996fc6d232a407191f78117",
+    "src/clio843/clio040": "5dae628fb852d333463b81dd71d1b58cca06623fff7c70b62159d9cbb8b6609d",
+    "src/clio843/clioa2dp": "c138dce42362cdffe78bcda53bb4508c32b26dc13b3b7222bfb03d6962a0a02d",
+    "src/clio843/cliospl": "919a98e67fac85348fa38d66fb197e4e8305eb8fcd53dc676b6319173983ffe1",
     "src/clio843/font.bin": "f45a6b3a6d6c539e0e83556a49049bb2ee4df7a04f17f9a43dfee3a3e8760ea1",
     "src/clio843/src/a6_estimator.h": "8e7426f1a11371665cb698d712f0c39d1fc198caf9395f61b0e7ace067f261ec",
     "src/clio843/src/a6_revoke.h": "031d4b4ade4360208ea6c379c0b45c24e77ec1c4363d62d62b13ee55f9ac2994",
@@ -1645,7 +1645,7 @@
     "src/clio843/src/calls.h": "56a9f973a1426d176cd9658d83ace7b5e66c651865c0fc47c112df91a27bf2d9",
     "src/clio843/src/camera_icons.h": "19a560ac05e8e769659da5d7ba3c138ca600bf057c21664e9da31a03d9f5ac2c",
     "src/clio843/src/candidate_prediction.h": "866e158d5567be431c505f0846047b828eb0ce30cf01a42084a2e3fc8e2721e5",
-    "src/clio843/src/clio040.c": "c984adc43739e87d397631584c98c7317deae64b107341ee7ea509d0d3c39cb7",
+    "src/clio843/src/clio040.c": "a1a2a94b3ae881d65d8306bc2fd796c8c389147ec35243a6cecf608704a084a5",
     "src/clio843/src/clioa2dp.c": "ec52802fae4adce0ffe55ac418bb7d2f488cd6ee78549d3f7b393e1c632c1763",
     "src/clio843/src/cliospl.c": "a3d3628369c86b3001d0eba9431a9ab1a51f91fa5deb0dce23b53bbce382b4e8",
     "src/clio843/src/coordinates.h": "5c8b9a7295dfb3018cf890eab88ea2c745e9e219bbc8f9e5bbf4b1037d4a8560",
@@ -1753,7 +1753,7 @@
     "src/clio843/src/recovered/focusd/initialized-data.h": "cf0e86b66c363bcaf1ef9f547b9a5eeaafc079bf5020ccb165cded983a8294c4",
     "src/clio843/src/recovered/focusd/procedure-index.json": "cfac1159c0c34e8ac521d0e35a793779c81c196041a61ae27ac96d0d4d68f41a",
     "src/clio843/src/recovered/focusd.ghidra.c": "67ad061d49251f85c1baed92674d8c4e7b9b5f35c50394a08c895b07c7879369",
-    "src/clio843/src/release_version.h": "d052b3693b0eecd4dd82999835d44b7f94ce91502f84087684ad3f0d7bee2353",
+    "src/clio843/src/release_version.h": "b071502e03cf5194f7f4fd2b85c0af32964786a4819610d14495a95a9414573b",
     "src/clio843/src/road_guidance.h": "b6adec1d99cba938505dafae0e19ab3bfa664ec9e6532438cd67d35450f33a6c",
     "src/clio843/src/road_layout.h": "a80fe8f1a22c65331ef0b2ded1473b080145a938f7cabbd655ce0f5f1c016935",
     "src/clio843/src/route_prediction.h": "3650632472e9edeee854dce7413f40caca84a2f765c5be0380bc6c0c7f74b23f",
@@ -1776,7 +1776,7 @@
     "src/clio843/src/unicode_support.c": "43a20e8dde712fbdb5e087062ad68d3ae5aec704c1ab864dec9c57a99fd54b77",
     "src/clio843/src/update/LICENCE.md": "5f8360e4c06ddcc584bdb4b210c6af824c4bb301e6a9a521869b6d90795ca4b3",
     "src/clio843/src/update/install.h": "4c25ac49e6e07612e76c9733b84ae911d2fbd26932d6253d7b042aac5b270c1f",
-    "src/clio843/src/update/launcher_payload.inc": "0242ca39023c92ad4fb23faa92152d1dd58afd29018858cd5fa0313148fad39c",
+    "src/clio843/src/update/launcher_payload.inc": "b8eed8379f4ed9c69221f2ff37b83360aa2bb4cdfc0d83076bf142404f9c308b",
     "src/clio843/src/update/monocypher-ed25519.c": "7c9b16056cbd27521919e8a6f56a228808b9e718afc42e3d33f28c08e5abdee2",
     "src/clio843/src/update/monocypher-ed25519.h": "bd546edcd468d64e28caa3dbf4b1d6bfad7435c0ce994723fd81aae26405121b",
     "src/clio843/src/update/monocypher.c": "afe2b098c8569577a84488e0b98d276d1fba6506adea68bb9241a52111734c59",
@@ -1787,7 +1787,7 @@
     "src/clio843/src/update/receive.h": "b9152fbd78f27c5b2029c08ea405baec3de9f65b5c3fc14cce25179606069cf2",
     "src/clio843/src/update/request.h": "330623514b200fdc5b0aa2c44783b830370cd22cdc74b738fcc164b987e4c5d9",
     "src/clio843/src/update/screen.h": "13a46e49cc594ba4be50823ffcd2c2be3b6818b96c718a4be9607090c1487c42",
-    "src/clio843/src/update/splash_payload.inc": "acf43b12559e0ce5e79793bdc94e939ea03ac50b0b2923e0fab10135468539a3",
+    "src/clio843/src/update/splash_payload.inc": "4f7dc770d6e4e225e400fd8c60a5488275878210e9e812c2614ee016a6069378",
     "src/clio843/src/update/subband.h": "b50b2073fa9949954e831dd2828963e66ef0e2e0aa06a89ca9986f795f9a44e0",
     "src/clio843/src/update/subband_filters.h": "4bdcc83d3a5d5a794be0d5ccaa54fdfa30b0964aa59d298d8f8ea010f59ed891",
     "src/clio843/src/update/verify.h": "a4afa756e4459d93a37818ac0d029195c8e0ec0ac2766958deb219024b45a985",
@@ -2758,60 +2758,60 @@
     "src/clio843/src/weather_icons.h": "67e16b39477e2e2c2271efe95806d6d12bd7b7f0d2085b866a8db45ec70f1bf8",
     "src/clio843/src/workspace.h": "49dce1c4c502661042064ce56a864daeb3ad408061a3c166f73afe31d0682974",
     "src/docs/camera-support.md": "37df73504a7d572d45abf7e50027fd8856ef2f09d0dcfd63e62ea6dbafbecdeb",
-    "src/docs/changelog.md": "6f8dcec790f7318a68aefe205b22401d8c8f9deae2642d8e9f19a6f229c7ebba",
-    "src/docs/demo/Guidance.gif": "e553a618da1b5a14031b03a7ffb6c2a1867127a11363363eb261ba794969ea70",
-    "src/docs/demo/Map-right.gif": "7e3e90b38ca979be6b8053cb40c0386113f7a3013d0a10b1655d7941147e12b7",
-    "src/docs/demo/Menu.gif": "ea342fa2e4ba36d94fc5ad4cf742ac6cfcda8519f4cc49fcbf428d0541de3c73",
-    "src/docs/demo/Motion.gif": "6bb8fa742a39f5748aede28e75f27ce1e65c36c47e626b7487b6b24a4a41acbc",
-    "src/docs/demo/Notice.gif": "58ddafa342266f2c04e4cedae0c99c1bb7cffd47d25eb70b227cbd05f8b79297",
-    "src/docs/demo/Pairing.gif": "f3ce5a3f72ce477573e9c48a982fda550a87a2b73d4342a89e5e0959a3e3dd47",
-    "src/docs/demo/README.md": "f647da14ea1eef9b649cd41318dbd5a818db7df405e00851f98c90555eb32bd0",
-    "src/docs/demo/Sources.gif": "ed5c60dd1ed80eb7f6e0b01fa0f15cc1081996f9a2b09d54ee590533fb84ba57",
-    "src/docs/demo/Sync.gif": "40698f4c8f5f49351b5ee37fdd543e0a35e9b43cbde19e1bf6fdc98d1598a0ae",
-    "src/docs/demo/Widgets.gif": "1982aa36a3689362ac9899198a5bf7abf1374ca4da7ed090f5d14825e5461a67",
-    "src/docs/demo/alternatives.gif": "8f2672ef70db7b9c26b991597660fb8aaa171a31e821ba07a619050f0e9f5d27",
-    "src/docs/demo/bluetooth-update.gif": "961bbdad23c662fdc1cf4034190ac02b0b3ade9b46c6dfa4a4e927ac3ca9ec97",
-    "src/docs/demo/call-map.gif": "29db519a5e9631f737470b2ac16d8f80e0d6b7f9533576816095309b697b7d42",
-    "src/docs/demo/calls.gif": "08a3f96cf334d7972cec7ca73c45410cab9a8b02494bbab0fe937c2c31cabb1e",
-    "src/docs/demo/confirm.gif": "e5629aa7d4fd63845f902866b8d6ce8910fe77783ceae7a80399da7b2f523443",
-    "src/docs/demo/dashboard-layout.gif": "6ca35f2aed9fcefd01716a4605cd80b20f8134636b720e4424b0fecbf285fa2c",
-    "src/docs/demo/gps-weather.gif": "fcd209e80529793e7f1eaa5e93f6d3048d3e912aaa0e50a53605c3141804a7a0",
-    "src/docs/demo/intel-destination.gif": "b44690693cb2b7f3264aa8490291e5dba20e34ecce61bc24e44b0e52d9ac5e7f",
-    "src/docs/demo/intel-stops-parking.gif": "e1b50196fcb473358d51813f2e68b252301d78dc3bc9fbd71db0a20549298497",
-    "src/docs/demo/intel-traffic.gif": "27f11b9b7d184a9a1da176540aef35130c93a96fda5455714b655f9c5c7e5b32",
-    "src/docs/demo/intel-usual-route.gif": "f2b0b40141391730a24d786335e230378b547e10b6c055ecc72411726c35dc0e",
-    "src/docs/demo/manifest.json": "3bc546ba154c9f9621cd04dabc3a5f1c15c7f1042b5b45e4e78edaa4d4cdb2b9",
-    "src/docs/demo/media-status.gif": "0b02149f1e8338fde6a3a9f94b6cc477d63df1d94a032a7cd076b603de8625cb",
-    "src/docs/demo/motorway.gif": "1801de10cf388bf0bd900307081e373cd2c0875aded58752cec951dd36c1dff9",
-    "src/docs/demo/nearby-stop.gif": "e511bdb2833a5449d1b067b74c35dba9b45841a3956d3a9e6b4d04efb268c185",
-    "src/docs/demo/now-playing.gif": "03c0efcad0745cda8f4d86fd6af8e4e136f21c34db6515f9e2f462801eaf8606",
-    "src/docs/demo/personalisation.gif": "9c506a998e34bdc88f84086207eaf1aceed58b8a657bb34d8880a930635eaf91",
-    "src/docs/demo/preview-status.gif": "f91707bfcdb46ffe16ace5b1e838d624138352539622c2b1110ad90ad0512a97",
-    "src/docs/demo/prompt.gif": "271df88b37647c28d62492486caef0548021770a67bb691eb1222c7095c73f59",
-    "src/docs/demo/quick-go.gif": "29c0571f8288cb93af875dfde170f789b0aac1ce2589921a1bb9ff54dc6db2e2",
-    "src/docs/demo/reconnect.gif": "4d2652ff0a6c78db1a83169412ca0ff67493a809b7d8eb8333df8109f51676c4",
-    "src/docs/demo/route-call.gif": "c53ada86b23a44cb491ab1873b65ca8e68cd43c93b4512629369b82de1210aaf",
-    "src/docs/demo/route-intel.gif": "6bc6e1f303b2d9dfb4180b7857f590d60d933d41d39c06eddcfc0b3518c122cf",
-    "src/docs/demo/sides.gif": "b76cfe04ec88b4d6cef795ddf1bd352e8f45cb4dec3525669fb7d7e96f546274",
-    "src/docs/demo/startup-cabins.gif": "5595297bd5c1e3aa890e7b19f3febd55e7ee1dad675ca11b6144c21b899c6b5c",
-    "src/docs/demo/status-notifications.gif": "bfb8644d8e49b4b0524a48ef2ab7f50c283efbba9961af9da9d08df68ef9870d",
-    "src/docs/demo/street.gif": "6d80a8c9bc67f5187b6ed11330560b4e0f2f7cd288d00ac3dda00645e9ecbccf",
-    "src/docs/demo/tabs.gif": "cd13b7ac0fc904e71d096594297333316b2d079a241f85fb9993e2ec12ac654b",
-    "src/docs/demo/transport.gif": "c09c014fc714b2ff22fd07869a3f8642b89ce25d81018ae5d579a5c63205faea",
-    "src/docs/demo/trip-legs.gif": "09f7df28ded9b132e0de519c620b4978c6e995c0497cc4a05c5fc4bb83c14d86",
-    "src/docs/demo/trip-summary.gif": "ba145bcd239cae8899eb23a737361ba26f9954c1b2b98f87c8a3595396571962",
-    "src/docs/demo/trips-empty-layout.gif": "ff27d2c267d1ccdd00adb066f21c00f5215e195ad5859355f6cef5716235e7b0",
-    "src/docs/demo/trips-menu.gif": "ba775e7a7d08a37d6854a5f48aa4457205398e416477cdfe05328654d747fbc9",
-    "src/docs/demo/update-demo.json": "8bd021c67bd4431ed42ba1cea0be27f48d89a15b517c088567a81c9b1d6912a5",
+    "src/docs/changelog.md": "87ef64714b135e8f0970124dc13c46eb23dc7d75cea43cce187d27b48e348405",
+    "src/docs/demo/Guidance.gif": "e9de22cfe158f685c23c247ef58e44b275df9ab1a566b72d9620d3bdfb165b26",
+    "src/docs/demo/Map-right.gif": "3c8ec3b5e7bc9d49e740c6748cd7a76281e2857f5ae23a2fc2c95e9bcbec7bfe",
+    "src/docs/demo/Menu.gif": "ee8bde4fcd12782b1b99ab24d8d6253da057740f18f9a1b80fe3a701c9be2e0b",
+    "src/docs/demo/Motion.gif": "568050e7614d72b59329e89326fcf929a6f042dbb17ad82fdacefdd50afac179",
+    "src/docs/demo/Notice.gif": "08975d09cc946090894023406ad08b6f21165024fa2f2e8a34e0ec32f09ab5c4",
+    "src/docs/demo/Pairing.gif": "29fbc30bb5b40ef9b0c13764de57913ef241f8061dcdc6127f079a822452c52f",
+    "src/docs/demo/README.md": "73306310de0339f80316640c0f4e6eeb4b90e18bb70edb8491c4bb0ebcff6cc3",
+    "src/docs/demo/Sources.gif": "bf9c92ae45bee1a8f1d4a5bc1bd9d41d6c6f8dc807b0f9888193078eea2e8fe7",
+    "src/docs/demo/Sync.gif": "1eab21b54954284f31f73ce0c94278c2cf987c5b47b2579e0863b5bb1e5d20c2",
+    "src/docs/demo/Widgets.gif": "ccb82dfb2eb904adfd6651929f38f6e24719e4da3ac5cb5734ebc6a5f74a66f1",
+    "src/docs/demo/alternatives.gif": "84ae3cf13aea44af7aef71d0f8260b34c82112f60e91783571cc075b70ec667b",
+    "src/docs/demo/bluetooth-update.gif": "449b5fed65180877849c8c1006a18eb4179694efe86103de166abd59d984b7b0",
+    "src/docs/demo/call-map.gif": "bebe904a0b0495023ff5930ae39e89a9bafcda9a7a0d9776e459bdec73cbfc49",
+    "src/docs/demo/calls.gif": "8d634335fb75146b0840af3b80f1e8c3980176a2cf732772e83c59895cd5cd61",
+    "src/docs/demo/confirm.gif": "149eba05d3e0647a8d0ffb40d187498ed21d674f972a1cc59733753927250e6c",
+    "src/docs/demo/dashboard-layout.gif": "7cd0dbcf397df5f0399c3280ae472b06b7381dbfa87087c8b90f9c096635aa23",
+    "src/docs/demo/gps-weather.gif": "588ec2db3986eb96d03f0aa9f989f7f4f9b86da3a5137d95669ef4557b0ec1e6",
+    "src/docs/demo/intel-destination.gif": "aca72fe71f4312b63bc1a996cea715d9958a0a90f495e8272015ecea4877ae4f",
+    "src/docs/demo/intel-stops-parking.gif": "e227340134b947654e0ef79b915e3ca03f01adc76a82052521983aa19e3d11e9",
+    "src/docs/demo/intel-traffic.gif": "6d9c7c391d0f83110fac8d5b8d3caf2cc6cbcefe85bb5bfd6233ccb46be8805c",
+    "src/docs/demo/intel-usual-route.gif": "efec9dfabe57b788169075f009ac094eddf2def8edceec68764463489396de5a",
+    "src/docs/demo/manifest.json": "35805b7098ba92723e6cfa7e52a0d2cefb2b0fbe1da4b641bebc02a051f37e05",
+    "src/docs/demo/media-status.gif": "9de4e16da59a29d9696c1c651f5566ead1d54aa3d077ef4c3c82e282d85952bb",
+    "src/docs/demo/motorway.gif": "19718a4753ac7932a85a72d5641a8acd38a48ceb626bc6205771cd9b5d8fdd82",
+    "src/docs/demo/nearby-stop.gif": "8c5a82368100924ec41ab666c4e56fa651d9f4bff06fbf7faccc8674d095a4e3",
+    "src/docs/demo/now-playing.gif": "769627f7f54f8327dcdbed9898323ab9e90f899ba665109161ac696609f2153d",
+    "src/docs/demo/personalisation.gif": "87f7c39600073eea64d1a036d71c1d545d54922daab10fd4a571dcc2f4e2f2ab",
+    "src/docs/demo/preview-status.gif": "e0e794246641224beee65872676cc0b1b0b9f6270b11ca9af9a1cc55c1824728",
+    "src/docs/demo/prompt.gif": "5fc1736073048d02655f397f9fedea0189d75ec7ae57dc9862f2daa984f290aa",
+    "src/docs/demo/quick-go.gif": "3ef6bc886605f1b2ffcf72685d6a80d6d1839709363aefb7e706c509b54d4fbc",
+    "src/docs/demo/reconnect.gif": "093d95a0560f05a6263119d033d08c9b3e4b29e4dd4ca0b9cc625b9f3764afae",
+    "src/docs/demo/route-call.gif": "0c4359f85e43d14bae8b188ddb41c59086ee0db419e594c97646761d84064e1d",
+    "src/docs/demo/route-intel.gif": "1cfd64107cdb6e50ec5272a2ef9dacbcd4ee35adb1a270b57c3545340310c27d",
+    "src/docs/demo/sides.gif": "b78ffe1097487f90e498a135c8f7a7d707f97ad5d6bfb5ab9165ad3c15507245",
+    "src/docs/demo/startup-cabins.gif": "f0ade6a7c4fd09b719899c2d2169201f8b1e076f7599c5d60ad6960786c92eec",
+    "src/docs/demo/status-notifications.gif": "1b05253ba96753e95b2b2fe56cc2e73db4be740f7ba6248a7062d1d6a60dbb6e",
+    "src/docs/demo/street.gif": "7c8c990a48fe03ca0e442ab239eb85dbb656fa9cd48fb3f53731781c66a3ea2a",
+    "src/docs/demo/tabs.gif": "f95f519af08ee52a2c9a7a007ebd6c9d4c4c4121c5d238d35c66747d6fbaaba9",
+    "src/docs/demo/transport.gif": "771de044f038640a777bd50da4df8f35ff6638811ac05f57dfa23b1dfaa49a9e",
+    "src/docs/demo/trip-legs.gif": "b3a7056b41e72edf1c9302811a260b339a507f1878c7d2437969e55fc27e29af",
+    "src/docs/demo/trip-summary.gif": "e3d90023440f4e9d461f6e35f63598e0ae7ae81629124789991713746342f283",
+    "src/docs/demo/trips-empty-layout.gif": "1b93ce0d27817e550663dbd94e93b381f64fe7903ef711ccc018a6ee02ac4cbe",
+    "src/docs/demo/trips-menu.gif": "c12fad0227fd608d5a4ad086451905c8dc7f8c7fc3be0504e811021973d20d66",
+    "src/docs/demo/update-demo.json": "9944ebff8053810ebe7da7286c0fcce115d978015ec21c085692b4c193222046",
     "src/docs/desktop-distribution.md": "0456c3a0ff2aeca1d916335a499a9f4f4d19b2be1500d46db65bd83dad596834",
     "src/docs/intelligent-navigation.md": "2134b0eabba2970b5931efc71899ee0c41711ef148c8228888eb69d10b802f77",
     "src/docs/personalisation.md": "c218d80aa508d748fa7cd7dccd594b6ea167e70519af7b83ff9e30062357d517",
     "src/docs/predictive-intelligence.md": "dc291aa860bba453a0fa2258715994ac8e289873537ae16c155c6788246f29cd",
     "src/docs/release-workflow.md": "b1996b6a69c90f70ef714b3719a84e824d2aba0def2a5e106cbecd451ef73bb2",
-    "src/docs/repository-readme.md": "5f5a9cfb322e968d88bccef6b2f5979444b44c9ac3dab57bbbfecf2fca31c02b",
+    "src/docs/repository-readme.md": "330648151908c978d3e3f9fa3a6b7b938c6d16c41d6beac84a71e5eb4ad1331d",
     "src/docs/scenic-iii-hardware.md": "b19f481817b7529d5124eadbd3c82caba3c6cbddb09da20a42fdc7b4bcc058ae",
     "src/docs/source-status.md": "fe09dcc38189cd73c16d91a13f0d48c6b38c581c6ae944706072fff5b6d14100",
-    "src/docs/updating.md": "1865f0fa3a61f457925f863434d9c71fa42a04b500aa252dcd7ba807b11e4302",
+    "src/docs/updating.md": "a03689d8b706dd320d86d0f709bf3b9390f60c9c29dc78a088dc5332142c594b",
     "src/docs/v5-trial.md": "9dd2205325ac36c8b47c2712557b5f3fc72ec38803fde69847f23738d2805ebe",
     "src/fonts/LGPL-2.1.txt": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
     "src/fonts/LICENSE.txt": "3361d054759a2fc686a2c058be82deaf9c2e6fe549be9004d7935a6c1736315d",
@@ -2980,8 +2980,8 @@
     "src/tests/learning-road-fixture.h": "caee69efc4154ccd337131c7214217a3ca92f50e265998daacaf14b3ff4eb487",
     "src/tests/learning-storage-privacy.c": "76f913739baf0349ad13f1ae0837e8b1271bf944117d3f360c80242424fc47bd",
     "src/tests/live-weather.c": "d3fdd2f041bd3631ac7b3592de243e8f336866acbc581c98479763ba2fa82d7a",
-    "src/tests/locales.c": "ac4b8b30ea3d6216e88f68a2e5be1c71fa1b181a057ae30b6e7343f4429da522",
-    "src/tests/map-antialias.c": "22442e887c5bfd1a8980723c84f89722bc101d6ffdae6dbfcee024a8e6f4d23f",
+    "src/tests/locales.c": "82f64f846b8ce915b5c273148b1e3257bc59d202864ea75b9527eb49d4113c95",
+    "src/tests/map-antialias.c": "30afc8a34b769b5bc00b5168f76a9f8381b349687c3d6d11d72cd1c0c96c0a07",
     "src/tests/map-areas.c": "b00dd446a5921311d100f2a7bfe8a8a10a5e9dda0a31b4de12b0753053ebd54a",
     "src/tests/map-car-snap.c": "56c2ccee84eba5e6a70ac25f0da602ed24cc7f0c78fd17b8dba07a8301223e59",
     "src/tests/map-layers.c": "2bf5411ce3e4b53e08b0e65a00fef04e1691c95613d812cb021d9152372fba5f",
@@ -2990,7 +2990,7 @@
     "src/tests/mobility.c": "6749fe73b4fb950750c20bc847cd522c397d2e5f61e2b1fe79541ecf55398ef2",
     "src/tests/native-intelligence-ui.c": "df373624d8aa910a8cf4458c15d3922841ff4fdaddf5dd9aa6bb3dec056a1a57",
     "src/tests/native.c": "3c54a3d0eac33074725da9aaad3dab39fe1fa2efdc752c56976fe47c58585085",
-    "src/tests/nav-intelligence.c": "c4bc7b7477b10f42d02baa190c7c867b190a0dbfc72a53672853416da0d65123",
+    "src/tests/nav-intelligence.c": "b422cc47bc6c1415ff91d92e0e2e1941420ecbf0e97601bd41e1db0099275f72",
     "src/tests/nav-onboarding.c": "d9b6a447b0df36ebc9dc44511621bca96fdfaf546ef38d9d2621e4d5ec6a3390",
     "src/tests/nav-research-parity.c": "9ba07fca1d09103212f24890ebc4e185a492baf3296ded5c765e0ea3840e180a",
     "src/tests/phone-widget.c": "8d63e5629567fc0373f2e7c8d079496723897314139a557474d104a2d891a46d",
@@ -3164,7 +3164,7 @@
     "src/tools/verify_splash.py": "b4070f1f9dde63797bdaeb8f250bfddcfad8880fc11b2fa7f28736e52e1a2a5a",
     "src/tools/verify_text_cache.py": "aa5cad2c209ae1e03e8cf28b60e4b2d5888a484b6a25475d2c2efd4d90b1f80a",
     "src/tools/verify_unicode.py": "ee9416a59d936efa7a266a46b79622d1950a198fe4f7afb8ef922430159fda52",
-    "SHA256SUMS": "ef25e7c7c2d619826804af31121430542dce59df7a21423ae5b4f35984393871"
+    "SHA256SUMS": "4bf3fd3b99971c59d0cf7373cb40da6aac0df0694e875679b5fce91c812ffd87"
   },
   "checks": {
     "publication": {
@@ -3183,23 +3183,23 @@
         },
         "Guidance.gif": {
           "duration_ms": 4920,
-          "frames": 104
+          "frames": 102
         },
         "motorway.gif": {
           "duration_ms": 7560,
-          "frames": 116
+          "frames": 117
         },
         "route-intel.gif": {
           "duration_ms": 9920,
-          "frames": 178
+          "frames": 173
         },
         "Map-right.gif": {
           "duration_ms": 4720,
-          "frames": 51
+          "frames": 50
         },
         "sides.gif": {
           "duration_ms": 6600,
-          "frames": 123
+          "frames": 121
         },
         "street.gif": {
           "duration_ms": 3360,
@@ -3207,15 +3207,15 @@
         },
         "intel-destination.gif": {
           "duration_ms": 10880,
-          "frames": 180
+          "frames": 179
         },
         "intel-traffic.gif": {
           "duration_ms": 9680,
-          "frames": 194
+          "frames": 189
         },
         "intel-usual-route.gif": {
-          "duration_ms": 8960,
-          "frames": 173
+          "duration_ms": 8920,
+          "frames": 174
         },
         "intel-stops-parking.gif": {
           "duration_ms": 10560,
@@ -3223,55 +3223,55 @@
         },
         "quick-go.gif": {
           "duration_ms": 5240,
-          "frames": 75
+          "frames": 86
         },
         "alternatives.gif": {
           "duration_ms": 11120,
-          "frames": 105
+          "frames": 102
         },
         "trip-legs.gif": {
           "duration_ms": 9640,
-          "frames": 76
+          "frames": 75
         },
         "nearby-stop.gif": {
           "duration_ms": 5720,
-          "frames": 98
+          "frames": 100
         },
         "trips-empty-layout.gif": {
           "duration_ms": 3760,
-          "frames": 42
+          "frames": 41
         },
         "prompt.gif": {
           "duration_ms": 6080,
-          "frames": 28
+          "frames": 29
         },
         "trips-menu.gif": {
           "duration_ms": 4560,
-          "frames": 52
+          "frames": 53
         },
         "startup-cabins.gif": {
           "duration_ms": 12400,
-          "frames": 205
+          "frames": 204
         },
         "personalisation.gif": {
           "duration_ms": 7200,
-          "frames": 125
+          "frames": 120
         },
         "dashboard-layout.gif": {
           "duration_ms": 9200,
-          "frames": 76
+          "frames": 82
         },
         "gps-weather.gif": {
           "duration_ms": 6840,
-          "frames": 123
+          "frames": 124
         },
         "Widgets.gif": {
           "duration_ms": 8680,
-          "frames": 153
+          "frames": 151
         },
         "tabs.gif": {
           "duration_ms": 7920,
-          "frames": 139
+          "frames": 141
         },
         "Menu.gif": {
           "duration_ms": 3880,
@@ -3279,15 +3279,15 @@
         },
         "confirm.gif": {
           "duration_ms": 6640,
-          "frames": 44
+          "frames": 45
         },
         "now-playing.gif": {
           "duration_ms": 10400,
-          "frames": 196
+          "frames": 193
         },
         "media-status.gif": {
           "duration_ms": 6080,
-          "frames": 58
+          "frames": 57
         },
         "transport.gif": {
           "duration_ms": 6000,
@@ -3295,23 +3295,23 @@
         },
         "status-notifications.gif": {
           "duration_ms": 4840,
-          "frames": 26
+          "frames": 27
         },
         "Sources.gif": {
           "duration_ms": 9280,
-          "frames": 65
+          "frames": 67
         },
         "reconnect.gif": {
           "duration_ms": 6760,
-          "frames": 51
+          "frames": 52
         },
         "route-call.gif": {
           "duration_ms": 8600,
-          "frames": 52
+          "frames": 59
         },
         "calls.gif": {
           "duration_ms": 10480,
-          "frames": 123
+          "frames": 124
         },
         "call-map.gif": {
           "duration_ms": 8160,
@@ -3319,7 +3319,7 @@
         },
         "preview-status.gif": {
           "duration_ms": 5960,
-          "frames": 33
+          "frames": 32
         },
         "Notice.gif": {
           "duration_ms": 5480,
@@ -3327,7 +3327,7 @@
         },
         "Pairing.gif": {
           "duration_ms": 8080,
-          "frames": 34
+          "frames": 31
         },
         "Sync.gif": {
           "duration_ms": 8520,
@@ -3335,7 +3335,7 @@
         },
         "trip-summary.gif": {
           "duration_ms": 6000,
-          "frames": 62
+          "frames": 66
         }
       },
       "bluetooth_walkthrough": {

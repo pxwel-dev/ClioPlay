@@ -70,7 +70,7 @@ int main(int argc,char**argv){assert(argc==3&&load_font()&&cliou_load(argv[1]));
   assert(width(ui_tr("Start"),1)<=160&&width(ui_tr("Preview"),1)<=160&&width(ui_tr("Dismiss"),1)<=160);
   assert(width(ui_tr("Suggested trip"),1)<=170&&width(ui_tr("Usual parking"),1)<=170&&width(ui_tr("Usual stop"),1)<=170);
   assert(width(ui_tr("Traffic diversion available"),0)<=280&&width(ui_tr("Usual route available"),0)<=280);
-  char traffic_line[112];traffic_saving=3600;diversion_saving_text(traffic_line,sizeof(traffic_line));whole_utf8(traffic_line);assert(width(traffic_line,0)+18<=164);
+  char traffic_line[112];traffic_saving=3600;hud_passive_benefit(traffic_line,sizeof(traffic_line),0);whole_utf8(traffic_line);assert(width(traffic_line,0)<=240);
   const char*offer_titles[]={"Traffic diversion available","Usual route available"};
   for(unsigned k=0;k<2;k++){
    const char*title=ui_tr(offer_titles[k]),*hint=ui_tr("BACK to review");

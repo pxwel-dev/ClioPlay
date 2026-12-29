@@ -1,6 +1,6 @@
 {
   "schema": "clioplay-readme-previews-1",
-  "version": "6.0.3",
+  "version": "6.0.4",
   "native_sources": {
     "clio843/src/a6_estimator.h": "8e7426f1a11371665cb698d712f0c39d1fc198caf9395f61b0e7ace067f261ec",
     "clio843/src/a6_revoke.h": "031d4b4ade4360208ea6c379c0b45c24e77ec1c4363d62d62b13ee55f9ac2994",
@@ -28,7 +28,7 @@
     "clio843/src/calls.h": "56a9f973a1426d176cd9658d83ace7b5e66c651865c0fc47c112df91a27bf2d9",
     "clio843/src/camera_icons.h": "19a560ac05e8e769659da5d7ba3c138ca600bf057c21664e9da31a03d9f5ac2c",
     "clio843/src/candidate_prediction.h": "866e158d5567be431c505f0846047b828eb0ce30cf01a42084a2e3fc8e2721e5",
-    "clio843/src/clio040.c": "c984adc43739e87d397631584c98c7317deae64b107341ee7ea509d0d3c39cb7",
+    "clio843/src/clio040.c": "a1a2a94b3ae881d65d8306bc2fd796c8c389147ec35243a6cecf608704a084a5",
     "clio843/src/clioa2dp.c": "ec52802fae4adce0ffe55ac418bb7d2f488cd6ee78549d3f7b393e1c632c1763",
     "clio843/src/cliospl.c": "a3d3628369c86b3001d0eba9431a9ab1a51f91fa5deb0dce23b53bbce382b4e8",
     "clio843/src/coordinates.h": "5c8b9a7295dfb3018cf890eab88ea2c745e9e219bbc8f9e5bbf4b1037d4a8560",
@@ -127,7 +127,7 @@
     "clio843/src/qr_encode.h": "1c82e77743832570314ba0efa3de6b955a8b7d357078c35b1035330f20cfcd4a",
     "clio843/src/qr_sync.h": "62c663c684e412eb096d1202c6ae0c61437aabc040ba21275765649395167911",
     "clio843/src/rca.h": "2452c7a297d86a195d4774a39d02bb40ebb1c4b57e4d54bd5ec46cf138b9b69e",
-    "clio843/src/release_version.h": "d052b3693b0eecd4dd82999835d44b7f94ce91502f84087684ad3f0d7bee2353",
+    "clio843/src/release_version.h": "b071502e03cf5194f7f4fd2b85c0af32964786a4819610d14495a95a9414573b",
     "clio843/src/road_guidance.h": "b6adec1d99cba938505dafae0e19ab3bfa664ec9e6532438cd67d35450f33a6c",
     "clio843/src/road_layout.h": "a80fe8f1a22c65331ef0b2ded1473b080145a938f7cabbd655ce0f5f1c016935",
     "clio843/src/route_prediction.h": "3650632472e9edeee854dce7413f40caca84a2f765c5be0380bc6c0c7f74b23f",
@@ -620,9 +620,9 @@
     "clio843/src/workspace.h": "49dce1c4c502661042064ce56a864daeb3ad408061a3c166f73afe31d0682974"
   },
   "executables": {
-    "clio040": "6eb29fd9b1e7a2853d1e0b7d638896c18108fee380aaa26929c4508fce16def2",
-    "cliospl": "03b45d2017597316706b4bbc38efbf2b0342b3a44502177b2b9ab197ba7234ea",
-    "clioa2dp": "cf3bd665f583c9e8d2fdb2adf9cf2b56b8b93f45ddc045636c9cf54032352bf4"
+    "clio040": "5dae628fb852d333463b81dd71d1b58cca06623fff7c70b62159d9cbb8b6609d",
+    "cliospl": "919a98e67fac85348fa38d66fb197e4e8305eb8fcd53dc676b6319173983ffe1",
+    "clioa2dp": "c138dce42362cdffe78bcda53bb4508c32b26dc13b3b7222bfb03d6962a0a02d"
   },
   "generator_inputs": {
     "tools/render_gallery.py": "26d3e1f37a2b9ed7a68172a3e6a4ea4eb2283c6aaf211a26dedd918edc1530ca",
@@ -637,202 +637,202 @@
     "Motion.gif": {
       "frames": 134,
       "duration_ms": 9560,
-      "sha256": "6bb8fa742a39f5748aede28e75f27ce1e65c36c47e626b7487b6b24a4a41acbc"
+      "sha256": "568050e7614d72b59329e89326fcf929a6f042dbb17ad82fdacefdd50afac179"
     },
     "Guidance.gif": {
-      "frames": 104,
+      "frames": 102,
       "duration_ms": 4920,
-      "sha256": "e553a618da1b5a14031b03a7ffb6c2a1867127a11363363eb261ba794969ea70"
+      "sha256": "e9de22cfe158f685c23c247ef58e44b275df9ab1a566b72d9620d3bdfb165b26"
     },
     "motorway.gif": {
-      "frames": 116,
+      "frames": 117,
       "duration_ms": 7560,
-      "sha256": "1801de10cf388bf0bd900307081e373cd2c0875aded58752cec951dd36c1dff9"
+      "sha256": "19718a4753ac7932a85a72d5641a8acd38a48ceb626bc6205771cd9b5d8fdd82"
     },
     "route-intel.gif": {
-      "frames": 178,
+      "frames": 173,
       "duration_ms": 9920,
-      "sha256": "6bc6e1f303b2d9dfb4180b7857f590d60d933d41d39c06eddcfc0b3518c122cf"
+      "sha256": "1cfd64107cdb6e50ec5272a2ef9dacbcd4ee35adb1a270b57c3545340310c27d"
     },
     "Map-right.gif": {
-      "frames": 51,
+      "frames": 50,
       "duration_ms": 4720,
-      "sha256": "7e3e90b38ca979be6b8053cb40c0386113f7a3013d0a10b1655d7941147e12b7"
+      "sha256": "3c8ec3b5e7bc9d49e740c6748cd7a76281e2857f5ae23a2fc2c95e9bcbec7bfe"
     },
     "sides.gif": {
-      "frames": 123,
+      "frames": 121,
       "duration_ms": 6600,
-      "sha256": "b76cfe04ec88b4d6cef795ddf1bd352e8f45cb4dec3525669fb7d7e96f546274"
+      "sha256": "b78ffe1097487f90e498a135c8f7a7d707f97ad5d6bfb5ab9165ad3c15507245"
     },
     "street.gif": {
       "frames": 13,
       "duration_ms": 3360,
-      "sha256": "6d80a8c9bc67f5187b6ed11330560b4e0f2f7cd288d00ac3dda00645e9ecbccf"
+      "sha256": "7c8c990a48fe03ca0e442ab239eb85dbb656fa9cd48fb3f53731781c66a3ea2a"
     },
     "intel-destination.gif": {
-      "frames": 180,
+      "frames": 179,
       "duration_ms": 10880,
-      "sha256": "b44690693cb2b7f3264aa8490291e5dba20e34ecce61bc24e44b0e52d9ac5e7f"
+      "sha256": "aca72fe71f4312b63bc1a996cea715d9958a0a90f495e8272015ecea4877ae4f"
     },
     "intel-traffic.gif": {
-      "frames": 194,
+      "frames": 189,
       "duration_ms": 9680,
-      "sha256": "27f11b9b7d184a9a1da176540aef35130c93a96fda5455714b655f9c5c7e5b32"
+      "sha256": "6d9c7c391d0f83110fac8d5b8d3caf2cc6cbcefe85bb5bfd6233ccb46be8805c"
     },
     "intel-usual-route.gif": {
-      "frames": 173,
-      "duration_ms": 8960,
-      "sha256": "f2b0b40141391730a24d786335e230378b547e10b6c055ecc72411726c35dc0e"
+      "frames": 174,
+      "duration_ms": 8920,
+      "sha256": "efec9dfabe57b788169075f009ac094eddf2def8edceec68764463489396de5a"
     },
     "intel-stops-parking.gif": {
       "frames": 145,
       "duration_ms": 10560,
-      "sha256": "e1b50196fcb473358d51813f2e68b252301d78dc3bc9fbd71db0a20549298497"
+      "sha256": "e227340134b947654e0ef79b915e3ca03f01adc76a82052521983aa19e3d11e9"
     },
     "quick-go.gif": {
-      "frames": 75,
+      "frames": 86,
       "duration_ms": 5240,
-      "sha256": "29c0571f8288cb93af875dfde170f789b0aac1ce2589921a1bb9ff54dc6db2e2"
+      "sha256": "3ef6bc886605f1b2ffcf72685d6a80d6d1839709363aefb7e706c509b54d4fbc"
     },
     "alternatives.gif": {
-      "frames": 105,
+      "frames": 102,
       "duration_ms": 11120,
-      "sha256": "8f2672ef70db7b9c26b991597660fb8aaa171a31e821ba07a619050f0e9f5d27"
+      "sha256": "84ae3cf13aea44af7aef71d0f8260b34c82112f60e91783571cc075b70ec667b"
     },
     "trip-legs.gif": {
-      "frames": 76,
+      "frames": 75,
       "duration_ms": 9640,
-      "sha256": "09f7df28ded9b132e0de519c620b4978c6e995c0497cc4a05c5fc4bb83c14d86"
+      "sha256": "b3a7056b41e72edf1c9302811a260b339a507f1878c7d2437969e55fc27e29af"
     },
     "nearby-stop.gif": {
-      "frames": 98,
+      "frames": 100,
       "duration_ms": 5720,
-      "sha256": "e511bdb2833a5449d1b067b74c35dba9b45841a3956d3a9e6b4d04efb268c185"
+      "sha256": "8c5a82368100924ec41ab666c4e56fa651d9f4bff06fbf7faccc8674d095a4e3"
     },
     "trips-empty-layout.gif": {
-      "frames": 42,
+      "frames": 41,
       "duration_ms": 3760,
-      "sha256": "ff27d2c267d1ccdd00adb066f21c00f5215e195ad5859355f6cef5716235e7b0"
+      "sha256": "1b93ce0d27817e550663dbd94e93b381f64fe7903ef711ccc018a6ee02ac4cbe"
     },
     "prompt.gif": {
-      "frames": 28,
+      "frames": 29,
       "duration_ms": 6080,
-      "sha256": "271df88b37647c28d62492486caef0548021770a67bb691eb1222c7095c73f59"
+      "sha256": "5fc1736073048d02655f397f9fedea0189d75ec7ae57dc9862f2daa984f290aa"
     },
     "trips-menu.gif": {
-      "frames": 52,
+      "frames": 53,
       "duration_ms": 4560,
-      "sha256": "ba775e7a7d08a37d6854a5f48aa4457205398e416477cdfe05328654d747fbc9"
+      "sha256": "c12fad0227fd608d5a4ad086451905c8dc7f8c7fc3be0504e811021973d20d66"
     },
     "startup-cabins.gif": {
-      "frames": 205,
+      "frames": 204,
       "duration_ms": 12400,
-      "sha256": "5595297bd5c1e3aa890e7b19f3febd55e7ee1dad675ca11b6144c21b899c6b5c"
+      "sha256": "f0ade6a7c4fd09b719899c2d2169201f8b1e076f7599c5d60ad6960786c92eec"
     },
     "personalisation.gif": {
-      "frames": 125,
+      "frames": 120,
       "duration_ms": 7200,
-      "sha256": "9c506a998e34bdc88f84086207eaf1aceed58b8a657bb34d8880a930635eaf91"
+      "sha256": "87f7c39600073eea64d1a036d71c1d545d54922daab10fd4a571dcc2f4e2f2ab"
     },
     "dashboard-layout.gif": {
-      "frames": 76,
+      "frames": 82,
       "duration_ms": 9200,
-      "sha256": "6ca35f2aed9fcefd01716a4605cd80b20f8134636b720e4424b0fecbf285fa2c"
+      "sha256": "7cd0dbcf397df5f0399c3280ae472b06b7381dbfa87087c8b90f9c096635aa23"
     },
     "gps-weather.gif": {
-      "frames": 123,
+      "frames": 124,
       "duration_ms": 6840,
-      "sha256": "fcd209e80529793e7f1eaa5e93f6d3048d3e912aaa0e50a53605c3141804a7a0"
+      "sha256": "588ec2db3986eb96d03f0aa9f989f7f4f9b86da3a5137d95669ef4557b0ec1e6"
     },
     "Widgets.gif": {
-      "frames": 153,
+      "frames": 151,
       "duration_ms": 8680,
-      "sha256": "1982aa36a3689362ac9899198a5bf7abf1374ca4da7ed090f5d14825e5461a67"
+      "sha256": "ccb82dfb2eb904adfd6651929f38f6e24719e4da3ac5cb5734ebc6a5f74a66f1"
     },
     "tabs.gif": {
-      "frames": 139,
+      "frames": 141,
       "duration_ms": 7920,
-      "sha256": "cd13b7ac0fc904e71d096594297333316b2d079a241f85fb9993e2ec12ac654b"
+      "sha256": "f95f519af08ee52a2c9a7a007ebd6c9d4c4c4121c5d238d35c66747d6fbaaba9"
     },
     "Menu.gif": {
       "frames": 41,
       "duration_ms": 3880,
-      "sha256": "ea342fa2e4ba36d94fc5ad4cf742ac6cfcda8519f4cc49fcbf428d0541de3c73"
+      "sha256": "ee8bde4fcd12782b1b99ab24d8d6253da057740f18f9a1b80fe3a701c9be2e0b"
     },
     "confirm.gif": {
-      "frames": 44,
+      "frames": 45,
       "duration_ms": 6640,
-      "sha256": "e5629aa7d4fd63845f902866b8d6ce8910fe77783ceae7a80399da7b2f523443"
+      "sha256": "149eba05d3e0647a8d0ffb40d187498ed21d674f972a1cc59733753927250e6c"
     },
     "now-playing.gif": {
-      "frames": 196,
+      "frames": 193,
       "duration_ms": 10400,
-      "sha256": "03c0efcad0745cda8f4d86fd6af8e4e136f21c34db6515f9e2f462801eaf8606"
+      "sha256": "769627f7f54f8327dcdbed9898323ab9e90f899ba665109161ac696609f2153d"
     },
     "media-status.gif": {
-      "frames": 58,
+      "frames": 57,
       "duration_ms": 6080,
-      "sha256": "0b02149f1e8338fde6a3a9f94b6cc477d63df1d94a032a7cd076b603de8625cb"
+      "sha256": "9de4e16da59a29d9696c1c651f5566ead1d54aa3d077ef4c3c82e282d85952bb"
     },
     "transport.gif": {
       "frames": 49,
       "duration_ms": 6000,
-      "sha256": "c09c014fc714b2ff22fd07869a3f8642b89ce25d81018ae5d579a5c63205faea"
+      "sha256": "771de044f038640a777bd50da4df8f35ff6638811ac05f57dfa23b1dfaa49a9e"
     },
     "status-notifications.gif": {
-      "frames": 26,
+      "frames": 27,
       "duration_ms": 4840,
-      "sha256": "bfb8644d8e49b4b0524a48ef2ab7f50c283efbba9961af9da9d08df68ef9870d"
+      "sha256": "1b05253ba96753e95b2b2fe56cc2e73db4be740f7ba6248a7062d1d6a60dbb6e"
     },
     "Sources.gif": {
-      "frames": 65,
+      "frames": 67,
       "duration_ms": 9280,
-      "sha256": "ed5c60dd1ed80eb7f6e0b01fa0f15cc1081996f9a2b09d54ee590533fb84ba57"
+      "sha256": "bf9c92ae45bee1a8f1d4a5bc1bd9d41d6c6f8dc807b0f9888193078eea2e8fe7"
     },
     "reconnect.gif": {
-      "frames": 51,
+      "frames": 52,
       "duration_ms": 6760,
-      "sha256": "4d2652ff0a6c78db1a83169412ca0ff67493a809b7d8eb8333df8109f51676c4"
+      "sha256": "093d95a0560f05a6263119d033d08c9b3e4b29e4dd4ca0b9cc625b9f3764afae"
     },
     "route-call.gif": {
-      "frames": 52,
+      "frames": 59,
       "duration_ms": 8600,
-      "sha256": "c53ada86b23a44cb491ab1873b65ca8e68cd43c93b4512629369b82de1210aaf"
+      "sha256": "0c4359f85e43d14bae8b188ddb41c59086ee0db419e594c97646761d84064e1d"
     },
     "calls.gif": {
-      "frames": 123,
+      "frames": 124,
       "duration_ms": 10480,
-      "sha256": "08a3f96cf334d7972cec7ca73c45410cab9a8b02494bbab0fe937c2c31cabb1e"
+      "sha256": "8d634335fb75146b0840af3b80f1e8c3980176a2cf732772e83c59895cd5cd61"
     },
     "call-map.gif": {
       "frames": 74,
       "duration_ms": 8160,
-      "sha256": "29db519a5e9631f737470b2ac16d8f80e0d6b7f9533576816095309b697b7d42"
+      "sha256": "bebe904a0b0495023ff5930ae39e89a9bafcda9a7a0d9776e459bdec73cbfc49"
     },
     "preview-status.gif": {
-      "frames": 33,
+      "frames": 32,
       "duration_ms": 5960,
-      "sha256": "f91707bfcdb46ffe16ace5b1e838d624138352539622c2b1110ad90ad0512a97"
+      "sha256": "e0e794246641224beee65872676cc0b1b0b9f6270b11ca9af9a1cc55c1824728"
     },
     "Notice.gif": {
       "frames": 91,
       "duration_ms": 5480,
-      "sha256": "58ddafa342266f2c04e4cedae0c99c1bb7cffd47d25eb70b227cbd05f8b79297"
+      "sha256": "08975d09cc946090894023406ad08b6f21165024fa2f2e8a34e0ec32f09ab5c4"
     },
     "Pairing.gif": {
-      "frames": 34,
+      "frames": 31,
       "duration_ms": 8080,
-      "sha256": "f3ce5a3f72ce477573e9c48a982fda550a87a2b73d4342a89e5e0959a3e3dd47"
+      "sha256": "29fbc30bb5b40ef9b0c13764de57913ef241f8061dcdc6127f079a822452c52f"
     },
     "Sync.gif": {
       "frames": 52,
       "duration_ms": 8520,
-      "sha256": "40698f4c8f5f49351b5ee37fdd543e0a35e9b43cbde19e1bf6fdc98d1598a0ae"
+      "sha256": "1eab21b54954284f31f73ce0c94278c2cf987c5b47b2579e0863b5bb1e5d20c2"
     },
     "trip-summary.gif": {
-      "frames": 62,
+      "frames": 66,
       "duration_ms": 6000,
-      "sha256": "ba145bcd239cae8899eb23a737361ba26f9954c1b2b98f87c8a3595396571962"
+      "sha256": "e3d90023440f4e9d461f6e35f63598e0ae7ae81629124789991713746342f283"
     }
   }
 }

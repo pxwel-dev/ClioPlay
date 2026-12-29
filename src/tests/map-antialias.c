@@ -145,7 +145,7 @@ static void diversion_colours(void){
   assert(phase==(90*256)%(17*256));
  }
 }
-static void diversion_badge(void){
+static void diversion_markers_clean(void){
  traffic_invalidate();pref.learn_history=pref.diversions=gps.fix=1;
  route_status=R_READY;route_head=0;route_n=4;traffic_begin_idx=1;traffic_join_idx=3;
  traffic_offer_revision=traffic_route_revision;traffic_region=atlas_route_region;traffic_offer_n=3;
@@ -164,18 +164,12 @@ static void diversion_badge(void){
   }
   memcpy(saved,fb,sizeof(fb));
   nlbox=0;nav_card_w=0;traffic_saving=1200;ni_offer_begin_view();
-  char amount[112];diversion_saving_text(amount,sizeof(amount));assert(streq(amount,"Save ~2 min"));
-  struct HudBox badge;assert(diversion_saving_box(5,width(amount,0)+18,&badge));
-  /* The badge is the same glass renderer as the main HUD, with exact
-   * glyph-ink centring. Compare the production map pass to that reference. */
-  hud_ink_alpha=16;hud_glass(badge,0);box_text(badge.x+6,badge.y,badge.w-12,badge.h,0,amount,hud_status_colour(HUD_SUCCESS,C_WHITE));
-  memcpy(saved,fb,sizeof(fb));
-  nlbox=0;clear();draw_diversion_markers(5);assert(!memcmp(saved,fb,sizeof(fb)));
-  memcpy(saved,fb,sizeof(fb));nlbox=0;clear();ni_offer_set_costs(7200,1200);draw_diversion_markers(5);assert(memcmp(saved,fb,sizeof(fb)));
-  diversion_saving_text(amount,sizeof(amount));assert(streq(amount,"Save ~10 min"));
-  /* A covering label forces the badge to stay hidden, not overlap. */
-  nlbox=1;lbox[0]=(struct LBox){0,0,W,H};assert(!diversion_saving_box(5,width(amount,0)+18,&badge));nlbox=0;
+  /* On-map markers stay strictly to the fork/rejoin ring dots; saving text
+   * lives only in the top status pill (never as a floating map badge). */
+  clear();draw_diversion_markers(5);assert(!memcmp(saved,fb,sizeof(fb)));
+  ni_offer_set_costs(7200,1200);
+  clear();draw_diversion_markers(5);assert(!memcmp(saved,fb,sizeof(fb)));
  }
  traffic_invalidate();freecam=0;clear();memcpy(saved,fb,sizeof(fb));draw_diversion_markers(5);assert(!memcmp(saved,fb,sizeof(fb)));
 }
-int main(void){strokes();thin_roads();minor_roads();polygons();joins();diversion_colours();diversion_badge();return 0;}
+int main(void){strokes();thin_roads();minor_roads();polygons();joins();diversion_colours();diversion_markers_clean();return 0;}

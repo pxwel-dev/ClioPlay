@@ -66,16 +66,16 @@ static void passive_pill(void){
  assert(streq(c->traffic_title[0]?c->traffic_title:c->title,"Likely traffic ahead")&&!passive_bar_pixels(c->box)&&hud_playback_fraction(942320)==16384u);
  fix(943000,5497150,-161000);ni_offer_update_distance();assert(ni_offer_view.remaining_m>=55&&ni_offer_view.remaining_m<=56&&ni_offer_view.initial_m==222);
  c=passive_draw(943000);assert(hud_playback_fraction(943320)==16384u);
- /* Both labels use the same estimate and rounding, including the reported 2:30 case. */
- char badge[112];ni_offer_set_costs(3000,1500);hud_passive_benefit(text,sizeof(text),0);diversion_saving_text(badge,sizeof(badge));
- assert(streq(text,"Alternative saves ~3 min")&&streq(badge,"Save ~3 min"));
+ /* Status-pill saving estimates and rounding, including the reported 2:30 case. */
+ ni_offer_set_costs(3000,1500);hud_passive_benefit(text,sizeof(text),0);
+ assert(streq(text,"Alternative saves ~3 min"));
  struct RenderMapScene before=render_map_scene();
  render_background_dirty=0;ni_offer_set_costs(3000,1600);struct RenderMapScene after=render_map_scene();assert(!render_same_scene(&before,&after)&&!render_same_comparison(&before,&after));
- assert(render_background_dirty);diversion_saving_text(badge,sizeof(badge));assert(streq(badge,"Save ~2 min"));
+ assert(render_background_dirty);hud_passive_benefit(text,sizeof(text),0);assert(streq(text,"Alternative saves ~2 min"));
  /* Stay in the current minute bucket around the 2:30 boundary, then
   * transition together at +/-5 seconds. Raw costs retain full precision. */
  ni_offer_set_costs(3000,1500);assert(ni_offer_view.delta_ds==1500&&traffic_saving==1500&&ni_offer_display_minutes()==2);
- hud_passive_benefit(text,sizeof(text),0);diversion_saving_text(badge,sizeof(badge));assert(streq(text,"Alternative saves ~2 min")&&streq(badge,"Save ~2 min"));
+ hud_passive_benefit(text,sizeof(text),0);assert(streq(text,"Alternative saves ~2 min"));
  ni_offer_set_costs(3000,1450);assert(ni_offer_display_minutes()==3);
  ni_offer_set_costs(3000,1510);assert(ni_offer_display_minutes()==3);
  ni_offer_set_costs(3000,1550);assert(ni_offer_display_minutes()==2);
@@ -84,10 +84,10 @@ static void passive_pill(void){
  assert(ni_rounded_minutes(-1500,-2)==-2&&ni_rounded_minutes(-1550,-2)==-3&&ni_rounded_minutes(-1450,-3)==-2);
  assert(ni_rounded_minutes(0,3)==0&&ni_rounded_minutes(300,-1)==0&&ni_rounded_minutes(0x7fffffff,0)>0);
  /* Signed habitual comparisons in minutes and a neutral band. */
- ml_offer_kind=1;ni_offer_set_costs(2000,2400);hud_passive_benefit(text,sizeof(text),0);assert(streq(text,"~1 min longer")&&!traffic_saving);diversion_saving_text(badge,sizeof(badge));assert(streq(badge,text));
+ ml_offer_kind=1;ni_offer_set_costs(2000,2400);hud_passive_benefit(text,sizeof(text),0);assert(streq(text,"~1 min longer")&&!traffic_saving);
  before=render_map_scene();render_background_dirty=0;ni_offer_set_costs(2000,2450);after=render_map_scene();assert(render_background_dirty&&!render_same_scene(&before,&after)&&!traffic_saving);
- ni_offer_set_costs(2400,2000);hud_passive_benefit(text,sizeof(text),0);assert(streq(text,"~1 min faster")&&traffic_saving==400);diversion_saving_text(badge,sizeof(badge));assert(streq(badge,"Save ~1 min"));
- ni_offer_set_costs(2000,2100);hud_passive_benefit(text,sizeof(text),0);assert(streq(text,"Similar journey time"));diversion_saving_text(badge,sizeof(badge));assert(streq(badge,text));
+ ni_offer_set_costs(2400,2000);hud_passive_benefit(text,sizeof(text),0);assert(streq(text,"~1 min faster")&&traffic_saving==400);
+ ni_offer_set_costs(2000,2100);hud_passive_benefit(text,sizeof(text),0);assert(streq(text,"Similar journey time"));
  c=passive_draw(944000);assert(streq(c->traffic_title[0]?c->traffic_title:c->title,"Usual route available")&&streq(c->traffic_detail,"Similar journey time"));
  /* New offer gets a new denominator; changing the route revision invalidates it. */
  fixture(950000);traffic_begin_idx=2;traffic_join_idx=4;traffic_offer_n=3;

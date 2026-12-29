@@ -4968,36 +4968,8 @@ static int crop_label_repeats_hud(const char*name){
   return crop_road_hud_shown(hud_now_ms())&&drive_label_eq(name,roadctx.street);
 }
 
-/* A single anti-aliased saving badge belongs beside the real decision
- * point, not halfway along the alternative. Only place it in clear map
- * space, outside the car, driving instruments and existing label boxes. */
-static void diversion_saving_text(char*b,unsigned cap){
- hud_passive_benefit(b,cap,1);
-}
-static int diversion_saving_box(int z,int w,struct HudBox*b){
- int qx,qy;map_project_q8(traffic_path[0].lat,traffic_path[0].lon,z,&qx,&qy);
- int x=qx>>8,y=qy>>8;
- if(x<6||x>W-6||y<6||y>H-6)return 0;
- int carx,cary,joinx,joiny;
- display_car_screen_xy(z,&carx,&cary);
- world_to_screen(traffic_path[traffic_offer_n-1].lat,traffic_path[traffic_offer_n-1].lon,z,&joinx,&joiny);
- const int h=20,gap=9;
- /* Try the sides first; keep all alternatives immediately adjacent. */
- const int xs[]={x+gap,x-w-gap,x+20,x-w-20,x-w/2,x-w/2,x+gap,x-w-gap};
- const int ys[]={y-h/2,y-h/2,y-h/2,y-h/2,y-h-gap,y+gap,y-h-gap,y-h-gap};
- for(unsigned i=0;i<sizeof(xs)/sizeof(xs[0]);i++){
-  int l=xs[i],t=ys[i];
-  if(t<40||t+h>HUD_BOTTOM_Y-8||l<4||l+w>W-4)continue;
-  struct HudBox next_turn=hud_tween[HC_TURN_NEXT].target.box;
-  if(next_turn.a&&l<next_turn.x+next_turn.w+4&&l+w>next_turn.x-4&&t<next_turn.y+next_turn.h+4&&t+h>next_turn.y-4)continue;
-  if(l<carx+19&&l+w>carx-19&&t<cary+19&&t+h>cary-19)continue;
-  if(l<joinx+6&&l+w>joinx-6&&t<joiny+6&&t+h>joiny-6)continue;
-  if(!label_free(l-2,t-2,l+w+2,t+h+2))continue;
-  *b=hud_box(l,t,w,h);return 1;
- }
- return 0;
-}
-static void box_text(int x,int y,int w,int h,int face,const char*s,u16 colour);
+/* Mark the exact diversion fork and rejoin points on the map; the saving text
+ * and distance countdown live in the top status pill (and Route Intel). */
 static void draw_diversion_markers(int z){
  if(!traffic_offer_valid())return;
  for(int k=0;k<2;k++){
@@ -5006,19 +4978,6 @@ static void draw_diversion_markers(int z){
   if(x>=6*256&&x<=(W-6)*256&&y>=6*256&&y<=(H-6)*256){
    map_dot_q8(x,y,C_ROUTE_DIVERSION,5);map_dot_q8(x,y,C_MAP_BG,3);
   }
- }
- if(!ni_offer_view_current()||!ni_offer_view.delta_known)return;
- char text[112];diversion_saving_text(text,sizeof(text));
- struct HudBox badge;int w=width(text,0)+18;
- if(w<=164&&diversion_saving_box(z,w,&badge)){
-  int old=hud_ink_alpha;hud_ink_alpha=16;
-  /* Sample the clean map framebuffer using the same frosted glass, rim
-   * and anti-aliased corners as the primary HUD. This background pass
-   * must not consume or reuse a foreground compositor cache slot. */
-  int glass_active=hud_glass_frame_active;hud_glass_frame_active=0;
-  hud_glass(badge,0);hud_glass_frame_active=glass_active;
-  box_text(badge.x+6,badge.y,badge.w-12,badge.h,0,text,ni_offer_display_minutes()>0?hud_status_colour(HUD_SUCCESS,C_WHITE):C_MUTED);
-  hud_ink_alpha=old;
  }
 }
 static int trip_matches_poi(s32 lat,s32 lon){

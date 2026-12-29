@@ -1,12 +1,17 @@
 # Changelog
 
+## Version 6.0.4 - Route Trail Precision & Cleaner Diversion Map
+
+- Fixed route-trail snapping at junctions and fork divergence: route adherence and progress now prefer the closest heading-aligned segment, keep corner vertices until turns are actually reached, and lock the original route origin to its fork vertex while turning onto a passive diversion or usual-route branch instead of rubber-banding across the map.
+- Removed the redundant floating on-map `Save ~X min` / `Similar journey time` badge from traffic diversion and usual-route forks; the dashed alternate line and fork/rejoin ring dots stay on the map while the saving and live distance countdown remain cleanly in the top status pill (and **Route Intel**).
+- Updated the README with descriptions beneath every gallery recording and refreshed the traffic diversion, usual route and familiar stops/parking demonstrations.
+
 ## Version 6.0.3 - Intelligent Navigation for Dashboard & Full Map
 
 - Unified all timed Intelligent Navigation suggestion reviews (suggested destinations, usual parking, usual stops and frequent places) inside the main **Dashboard** widget slot while keeping **Now Playing** intact below whenever music is playing.
 - Added animated **Start**, **Preview** and **Dismiss** controls for route suggestions (and **Yes / No** for frequent places) with smooth card enter/exit transitions, gliding focus highlights, and a continuous countdown progress bar; **Left / Right** remain dedicated to Bluetooth track skipping, and **BACK** or soft keys dismiss the card early without rejecting the candidate.
 - Updated **Full Map** to show a compact, full-width **BACK to review** top-corner pill that hands off smoothly into the Dashboard suggestion card (with a review timer grace window) so **OK** is never hijacked from Bluetooth play/pause.
 - Aligned **Route Intel** footer priority with its **OK** action so active traffic, parking and stop offers always take priority over passive notices, and restored Intelligent Navigation showcase recordings and documentation for the v6.0 layout.
-- Fixed a route-trail rendering bug where approaching a junction could trim the upcoming corner vertex early and pull the route line diagonally off the road; route adherence and progress now prefer the closest heading-aligned segment and preserve the corner vertex until the turn is actually reached.
 
 ## Version 6.0.2 - Link settings sync
 
