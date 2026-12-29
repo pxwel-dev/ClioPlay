@@ -2,29 +2,29 @@
   "machine": "ARM7TDMI / ARMv4T",
   "abi": "ELF32 EABI5 soft-float; Linux OABI syscalls",
   "entry": "0x32e40",
-  "bytes": 96948,
-  "sha256": "78d93137444bdf2771cf5d32ba8779ae9541b9dd40db25c58fc4a9df3f3923fa",
+  "bytes": 96640,
+  "sha256": "fc77adbb4e46e538f40b70ab5af7f9d6c7e0bae0f9c04c39d7a954dd9328c88c",
   "sections": {
     ".text": {
       "address": "0x32e24",
-      "bytes": 16524
+      "bytes": 16216
     },
     ".rodata": {
       "address": "0x10104",
       "bytes": 77088
     },
     ".data": {
-      "address": "0x46eb0",
+      "address": "0x46d7c",
       "bytes": 28
     },
     ".bss": {
-      "address": "0x46ecc",
+      "address": "0x46d98",
       "bytes": 399454
     }
   },
   "version": "6.0.0",
   "source": "clio843/src/cliospl.c",
-  "source_tree_sha256": "17219032cd827074f13cdb562b89e67dc46c673223c5307fd682c876726f3fc6",
+  "source_tree_sha256": "90328c492d35c49c9d5aea148772e13a09bb29a22eb756e2087672d4844bcf79",
   "inputs": {
     "clio843/src/a6_estimator.h": "8e7426f1a11371665cb698d712f0c39d1fc198caf9395f61b0e7ace067f261ec",
     "clio843/src/a6_revoke.h": "031d4b4ade4360208ea6c379c0b45c24e77ec1c4363d62d62b13ee55f9ac2994",
@@ -40,7 +40,7 @@
     "clio843/src/audio_chime.h": "05059a11671957e575fd6d623a66eccbc130237980145a539f55e34d95d41fc8",
     "clio843/src/audio_playback.h": "25e0f01cd52eb89d447c5ecdf34f57bebeef36135c2912eaa3d49ec1ee7f13e1",
     "clio843/src/audio_schedule.h": "bf37e189f7a0f372567287380820a357878fc1aaf519f85309224cd0d5ae85a6",
-    "clio843/src/boot_art.h": "c67219f80f305b3a28e265d9131ea1418b2495ba53e174c395bbde9a1e1abbef",
+    "clio843/src/boot_art.h": "5536dc4fdaac0672207fde5d1155bd287f37817f82fce6e8ea3abd2e914f287c",
     "clio843/src/boot_handoff.h": "085fda60af400019c684dd5ea9d12e799442cfc9b5e54456caf8d2415f66e23b",
     "clio843/src/boot_theme.h": "9fb627cdc3384a088a1ba09c699b6e8d42df19a421e09b004dbb5d400442d03a",
     "clio843/src/boot_transition.h": "4fabb5c477e5531fd734cbd11aba6533eb6ca676becfd6c6fc03b67cc134ca7b",
@@ -186,7 +186,7 @@
     "clio843/src/update/receive.h": "b9152fbd78f27c5b2029c08ea405baec3de9f65b5c3fc14cce25179606069cf2",
     "clio843/src/update/request.h": "330623514b200fdc5b0aa2c44783b830370cd22cdc74b738fcc164b987e4c5d9",
     "clio843/src/update/screen.h": "13a46e49cc594ba4be50823ffcd2c2be3b6818b96c718a4be9607090c1487c42",
-    "clio843/src/update/splash_payload.inc": "15f30ac8f1540393ee1071d3872ef261881a9a90a20fc50caf91ef51376e9988",
+    "clio843/src/update/splash_payload.inc": "74d1fbb50dce30720772cf6b38f11728d37bae104e476f0a10824b43fc705dec",
     "clio843/src/update/subband.h": "b50b2073fa9949954e831dd2828963e66ef0e2e0aa06a89ca9986f795f9a44e0",
     "clio843/src/update/subband_filters.h": "4bdcc83d3a5d5a794be0d5ccaa54fdfa30b0964aa59d298d8f8ea010f59ed891",
     "clio843/src/update/verify.h": "a4afa756e4459d93a37818ac0d029195c8e0ec0ac2766958deb219024b45a985",

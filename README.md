@@ -2,67 +2,83 @@
 
 <h1 align="center">ClioPlay</h1>
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
-<p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
+<p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="src/docs/demo/README.md">Gallery</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
 ## ClioPlay 6.0.0
 
-Start with the map and the information you need beside it. Press **BACK** for Full Map, **MAP** for Trips and **MENU** for Settings. Routes run on the Carminat using OpenStreetMap data on the SD card. A phone is optional.
+<p align="center">
+  <img src="src/docs/demo/Motion.gif" width="480" alt="Following a route through Manchester, expanding the map, comparing three routes in Trips and returning to the dashboard">
+</p>
 
-<table>
-<tr><th width="50%">Dashboard, Full Map and Trips</th><th width="50%">Route Intel and nearby stops</th></tr>
-<tr><td><img src="src/docs/demo/Motion.gif" width="100%" alt="Dashboard, Full Map and Trips"></td><td><img src="src/docs/demo/route-intel.gif" width="100%" alt="Route Intel and nearby stops"></td></tr>
-</table>
+Press **BACK** to expand the map, **MAP** to review your trip and **MENU** to change settings. ClioPlay calculates routes on the Carminat using OpenStreetMap data on your SD card. Leave the phone at home or connect it for music, calls and weather.
 
-## Dashboard
-
-In **Settings → Dashboard**, choose which side the map occupies, its width, the journey readout, glass strength and motion. Switch off widgets you rarely use. Soft keys move through tabs before continuing to the next widget.
-
-| Widget | What you can do |
-| --- | --- |
-| GPS and Weather | Check heading, reception and altitude, or scroll the forecast synced from Link. |
-| Quick Go | Choose a destination. During guidance this becomes Journey. |
-| Drive Intel | Check learned driving patterns. On a route, see ETA+ confidence, traffic estimates and the route outlook. |
-| Trip computer | Review distance, time and speed for the drive. |
-| Nearby | Find fuel, parking or a hospital. Add a stop or start a new route. |
-| Phone | Call a favourite or browse recent calls with an approved phone. |
-
-<table>
-<tr><th width="50%">Nearby and Phone tabs</th><th width="50%">Now Playing</th></tr>
-<tr><td><img src="src/docs/demo/tabs.gif" width="100%" alt="Nearby and Phone tabs"></td><td><img src="src/docs/demo/now-playing.gif" width="100%" alt="Now Playing"></td></tr>
-</table>
-
-**Left / Right** change tracks even when the player is hidden. **OK** follows the visible action or plays and pauses. Set **Now Playing → Status** to give the current widget more room. Radio changes, volume and short alerts share one corner.
+[Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
 
 ## Navigation
 
-Compare alternatives and review stops in Trips. In Explore, select a point to open the [compact route actions](src/docs/demo/prompt.gif). A camera warning temporarily takes the place of the motorway sign, keeping lane directions visible. Existing Global maps still work. Rebuild with lane data to add guidance where coverage is available.
+Choose a favourite in [Quick Go](src/docs/demo/quick-go.gif) or [pick a point on the map](src/docs/demo/prompt.gif). In Trips, compare the drive time and distance for each route. With several stops, use **Up / Down** to move the camera between legs.
 
 <table>
-<tr><th width="50%">Motorway signs and camera alerts</th><th width="50%">Answer a call during route review</th></tr>
-<tr><td><img src="src/docs/demo/motorway.gif" width="100%" alt="Motorway signs and camera alerts"></td><td><img src="src/docs/demo/route-call.gif" width="100%" alt="Answer a call during route review"></td></tr>
+<tr><th width="50%">Compare routes</th><th width="50%">Review each stop</th></tr>
+<tr><td><img src="src/docs/demo/alternatives.gif" width="100%" alt="Three routes to Old Trafford and the trip drawer"></td><td><img src="src/docs/demo/trip-legs.gif" width="100%" alt="The map pans from a pickup to the final leg in Scenic Aqua"></td></tr>
 </table>
 
-[Driving controls](#use-your-remote-or-console) · [Intelligent Navigation and ETA+](src/docs/intelligent-navigation.md) · [Phone setup and microphone options](src/docs/personalisation.md#phone-settings) · [All recordings](src/docs/demo/README.md)
+During guidance, **Quick Go** becomes **Journey** with a list of upcoming turns. **Route Intel** explains how your own driving history affects ETA+. It estimates traffic from past drives without a live traffic feed. A camera warning temporarily replaces the motorway sign while the lane arrows stay visible.
+
+<table>
+<tr><th width="50%">Route Intel and ETA+</th><th width="50%">Lane guidance and camera alerts</th></tr>
+<tr><td><img src="src/docs/demo/route-intel.gif" width="100%" alt="Journey, estimated delay, confidence and the breakdown of arrival time"></td><td><img src="src/docs/demo/motorway.gif" width="100%" alt="A speed camera warning replaces the sign while lane arrows stay on screen"></td></tr>
+</table>
+
+[How Intelligent Navigation works](src/docs/intelligent-navigation.md) · [Map coverage and lane data](src/docs/updating.md) · [Turn guidance](src/docs/demo/Guidance.gif)
+
+## Dashboard
+
+In **Settings → Dashboard**, choose the map side and width, glass strength, motion, journey readout and widgets. Use the **soft keys** to browse widgets and their tabs. Scroll with **Up / Down**.
+
+<table>
+<tr><th width="50%">Move and resize the map</th><th width="50%">GPS and six-hour forecast</th></tr>
+<tr><td><img src="src/docs/demo/dashboard-layout.gif" width="100%" alt="Switch the map to the right and select Wide in Dashboard settings"></td><td><img src="src/docs/demo/gps-weather.gif" width="100%" alt="Scroll from compass and reception to coordinates and the synced hourly forecast"></td></tr>
+</table>
+
+- **Nearby** finds fuel, parking and hospitals. [Add a stop](src/docs/demo/nearby-stop.gif) on your way or make it the new destination.
+- **Drive Intel** shows familiar roads and learned patterns. The [trip computer](src/docs/demo/Widgets.gif) keeps track of time, speed and distance.
+- **Phone** puts [favourites and recent calls](src/docs/demo/tabs.gif) together with battery and reception indicators.
+
+## Music and calls
+
+**Left / Right** change tracks from either driving view. **OK** plays or pauses when there is no selection or prompt to act on. Switch **Now Playing** to [Status](src/docs/demo/media-status.gif) to reclaim the widget space. [Radio and volume](src/docs/demo/status-notifications.gif) share one corner.
+
+<table>
+<tr><th width="50%">Bluetooth playback</th><th width="50%">Take a call during guidance</th></tr>
+<tr><td><img src="src/docs/demo/now-playing.gif" width="100%" alt="Track changes and a long title and artist scrolling below the forecast"></td><td><img src="src/docs/demo/route-call.gif" width="100%" alt="An incoming call closes Trips, then Full Map keeps the call timer visible beside the route"></td></tr>
+</table>
+
+[Playback in Full Map](src/docs/demo/transport.gif) · [Dial a contact](src/docs/demo/calls.gif) · [Hands-free setup and microphone options](src/docs/personalisation.md#phone-settings)
 
 ## Personalisation
 
-Choose Day and Night presets independently in **Settings → Display**. The startup dial, dashboard, menus, Trips and summary use the selected cabin colours. The five built-in startup sweeps play on a cold start and on Fast wake. Custom palettes use a still image.
+Choose independent Day and Night presets under **Settings → Display**. Watch the startup dial give way to a matching dashboard. Factory, Clio Orange, Megane Ivory, Scenic Aqua and Laguna Silver each have a distinct sweep. Custom palettes use a still startup image.
 
 <table>
-<tr><th width="50%">Five cabin instruments</th><th width="50%">Laguna Silver and Clio Orange</th></tr>
-<tr><td><img src="src/docs/demo/boot-night.gif" width="100%" alt="Five cabin instruments"></td><td><img src="src/docs/demo/personalisation.gif" width="100%" alt="Laguna Silver and Clio Orange"></td></tr>
+<tr><th width="50%">Five cabins from startup to map</th><th width="50%">Day and Night</th></tr>
+<tr><td><img src="src/docs/demo/startup-cabins.gif" width="100%" alt="Scenic, Clio, Megane, Laguna and Factory instrument sweeps fade into matching dashboards"></td><td><img src="src/docs/demo/personalisation.gif" width="100%" alt="Laguna Silver and Clio Orange dashboards in daylight and at night"></td></tr>
 </table>
 
 [Themes, saved colours and calibration](src/docs/personalisation.md) · [Settings reference](src/README.md#settings)
 
 ## ClioPlay Link
 
-[Open Link on your phone](https://pxwel-dev.github.io/ClioPlay-Link/). Plan a multi-stop journey, import GPX or KML, change which stop is the destination and send it to the car. Preview the Dashboard, Full Map and Trips before syncing a theme. Scan the trip summary to save a receipt.
+[Open Link on your phone](https://pxwel-dev.github.io/ClioPlay-Link/) to plan a multi-stop drive, import GPX or KML, set the final destination and send the trip to the car. Preview your theme in Dashboard, Full Map and Trips before syncing. At the end of a drive, scan the trip summary to save a receipt.
 
 <table>
-<tr><th width="50%">Pair and open Link</th><th width="50%">Trip summary and sync</th></tr>
-<tr><td><img src="src/docs/demo/Pairing.gif" width="100%" alt="Pair and open Link"></td><td><img src="src/docs/demo/trip-summary.gif" width="100%" alt="Trip summary and sync"></td></tr>
+<tr><th width="50%">Pair a phone</th><th width="50%">Save a trip receipt</th></tr>
+<tr><td><img src="src/docs/demo/Pairing.gif" width="100%" alt="Bluetooth pairing and the QR code that opens Link"></td><td><img src="src/docs/demo/trip-summary.gif" width="100%" alt="Trip distance, driving time and speed beside the QR transfer and sync confirmation"></td></tr>
 </table>
+
+[Tour the phone app](https://github.com/pxwel-dev/ClioPlay-Link/blob/main/demo/clioplay-link-tour.gif) · [Sync from Car](src/docs/demo/Sync.gif) · [Bluetooth update walkthrough](src/docs/demo/bluetooth-update.gif)
+
+*The recordings use the native 480 × 272 display renderer with a simulated drive, phone, weather and radio. Bluetooth features depend on [compatible hardware](#compatibility).*
 
 ## Fast wake
 

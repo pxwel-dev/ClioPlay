@@ -2,27 +2,18 @@
 #define CLIO_BOOT_ART_H
 #include "splash_icon.h"
 static u16 spl_accent,spl_base,spl_ink;
-static unsigned boot_bayer(unsigned x,unsigned y);
 static void spl_tile(int ix,int iy,u16 colour,int branded,int night){
- /* Composite canvas, blue tile and white mark once per pixel. The masks are
-  * sampled offline, so smooth edges add no large buffer or boot-time sampling.
-  * A single composite avoids a dark seam around the white arrow. */
+ /* Use one exact RGB565 fill for the entire tile. Ordered shading here
+  * turns into a visible stippled stripe on the LCD and indexed previews.
+  * Only the two coverage masks blend the outline and arrow edges. */
+ u16 mark=(branded?night:ap_lum(colour)>3000)?rgb(5,14,24):0xffff;
  for(int y=0;y<SPL_ICON_SIZE;y++){
-  int d=SPL_ICON_SIZE-1;
-  int k=256-48*y/d;
-  u16 blue=rgb(ap_chan(colour,0)*k>>8,ap_chan(colour,1)*k>>8,ap_chan(colour,2)*k>>8);
-  u16 mark=branded?(night?rgb(5,14,24):0xffff):(ap_lum(colour)>3000?rgb(5,14,24):0xffff);
   for(int x=0;x<SPL_ICON_SIZE;x++){
    int i=y*SPL_ICON_SIZE+x,a=spl_icon_outer[i],white=spl_icon_arrow[i];if(!a)continue;
-   /* Dither the cabin tile in RGB565 component space before compositing. */
-   if(branded){
-    int t=4*boot_bayer(x,y);
-    blue=(u16)(((((colour>>11)*k+t)>>8)<<11)|(((((colour>>5)&63)*k+t)>>8)<<5)|(((colour&31)*k+t)>>8));
-   }
    u16 bg=fb[(iy+y)*W+ix+x];int tile=a-white;
-   int r=(((bg>>11)&31)*(64-a)+((blue>>11)&31)*tile+(mark>>11)*white+32)>>6;
-   int g=(((bg>>5)&63)*(64-a)+((blue>>5)&63)*tile+((mark>>5)&63)*white+32)>>6;
-   int b=((bg&31)*(64-a)+(blue&31)*tile+(mark&31)*white+32)>>6;
+   int r=(((bg>>11)&31)*(64-a)+((colour>>11)&31)*tile+(mark>>11)*white+32)>>6;
+   int g=(((bg>>5)&63)*(64-a)+((colour>>5)&63)*tile+((mark>>5)&63)*white+32)>>6;
+   int b=((bg&31)*(64-a)+(colour&31)*tile+(mark&31)*white+32)>>6;
    px(ix+x,iy+y,(u16)((r<<11)|(g<<5)|b));
   }
  }

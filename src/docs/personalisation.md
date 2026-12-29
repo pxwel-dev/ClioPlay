@@ -12,7 +12,7 @@ Day and Night HUD colours also apply to POI badges on the map and in menus, the 
 
 ## Startup screen
 
-The icon and name sit directly on the Day or Night background. Each instrument lights around them. Scenic Aqua keeps the same tick spacing and shape throughout its sweep.
+The solid-colour icon and name sit directly on the Day or Night background. Each instrument lights around them. Scenic Aqua keeps the same tick spacing and shape throughout its sweep.
 
 | Cabin | Startup animation |
 | --- | --- |
@@ -22,7 +22,7 @@ The icon and name sit directly on the Day or Night background. Each instrument l
 | Scenic Aqua | Cyan arch with curved horizontal light guides |
 | Laguna Silver | Red pointer inside a double silver bezel |
 
-The sweep takes up to 600 ms and ends early if the launcher needs the screen. The map fades in over 250 ms. Fast wake prepares the same sweep before suspend. Custom palettes and legacy launchers show the completed image. [Watch all five](demo/boot-night.gif)
+The sweep takes up to 600 ms and ends early if the launcher needs the screen. The map fades in over 250 ms. Fast wake prepares the same sweep before suspend. Custom palettes and legacy launchers show the completed image. [Watch all five sweeps fade into their dashboards](demo/startup-cabins.gif)
 
 ## Frosted glass
 

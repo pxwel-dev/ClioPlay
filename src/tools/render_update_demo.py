@@ -13,9 +13,11 @@ from render_previews import (ROOT, PHONE_PANEL_BOX, PHONE_COMPOSITE_SIZE,
                              PHONE_HEAD_WIDTH, encode_gif, sha)
 
 DEMO = ROOT/'docs/demo'
-NAME = 'v500-bluetooth-update.gif'
+NAME = 'bluetooth-update.gif'
 MAP = DEMO/'trips-empty-layout.gif'
 SCREEN = ROOT/'clio843/src/update/screen.h'
+VERSION = (ROOT/'VERSION').read_text().strip()
+BUNDLE = f'clioplay-{VERSION}-0-from-5.3.4.cpupd'
 GROUPS = 0
 # Only the native draw routine is needed. The host must never run installation
 # code, write markers or touch the real Bluetooth interface.
@@ -26,7 +28,7 @@ HOST = r'''
 #include "clio040.c"
 #undef main
 #include <stdio.h>
-static char update_label[]="ClioPlay 6.0.0";
+static char update_label[]="ClioPlay " CLIOPLAY_VERSION;
 static u32 update_count,update_size;
 @DRAW@
 int main(void){
@@ -100,8 +102,8 @@ window.demoStart=release=>{
 
 def phone(work,link):
     release = json.loads((link/'release.json').read_text())
-    data = (link/'clioplay-6.0.0-0-from-5.3.4.cpupd').read_bytes()
-    assert release['version']=='6.0.0' and (len(data)+32767)//32768==GROUPS
+    data = (link/BUNDLE).read_bytes()
+    assert release['version']==VERSION and (len(data)+32767)//32768==GROUPS
     assert hashlib.sha256(data).hexdigest()==release['bluetooth']['0']['deltas']['5.3.4']['sha256']
     with sync_playwright() as api:
         browser=api.chromium.launch()
@@ -121,9 +123,9 @@ def phone(work,link):
             r.abort()
         page.route('**/*',route)
         page.on('pageerror',lambda error:print(error))
-        page.add_init_script("""localStorage.setItem('clp-app-theme','dark');
+        page.add_init_script(f"""localStorage.setItem('clp-app-theme','dark');
             localStorage.setItem('clp-app-lang','en');
-            localStorage.setItem('clioplay-link-dismissed-release','6.0.0');""")
+            localStorage.setItem('clioplay-link-dismissed-release','{VERSION}');""")
         page.goto('http://localhost/',wait_until='networkidle')
         page.evaluate('release=>demoStart(release)',release)
         def shot(key,selector=None):
@@ -203,7 +205,7 @@ def compose(work,link,taps,digest):
     frame('sent',GROUPS+4,1850,'9. Restart the car after the saved message','Use Sync from Car to check the new version.')
     report=encode_gif(work,work/NAME,sequence)
     assert report['duration_ms']<=15000
-    report.update(transport='simulated',example_version='6.0.0',from_version='5.3.4',viewport=[390,844],
+    report.update(transport='simulated',example_version=VERSION,from_version='5.3.4',viewport=[390,844],
                   native_rgb565_sha256=digest,
                   inputs={p.relative_to(ROOT).as_posix():sha(p) for p in
                           (SCREEN,MAP,ROOT/'tools/render_update_demo.py',ROOT/'clio843/font.bin')},
@@ -221,6 +223,6 @@ if __name__=='__main__':
     folder=parser.parse_args().link.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         work=Path(tmp)
-        size=(folder/'clioplay-6.0.0-0-from-5.3.4.cpupd').stat().st_size
+        size=(folder/BUNDLE).stat().st_size
         GROUPS=(size+32767)//32768
         compose(work,folder,phone(work,folder),native(work,(size+511)//512))

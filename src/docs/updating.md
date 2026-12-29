@@ -215,7 +215,7 @@ pairings and driving history stay in place during transfer. The first confirmed 
 the card and keep a full backup. The first installation of the Bluetooth
 updater requires a desktop SD-card update.
 
-![Link starts the update and the Carminat receives, verifies and saves it](demo/v500-bluetooth-update.gif)
+![Link starts the update and the Carminat receives, verifies and saves it](demo/bluetooth-update.gif)
 
 The walkthrough shows Link sending the v5.3.4 to v6.0.0 changes-only update. Bluetooth replies are simulated and the transfer is sped up.
 Availability and timing depend on the release, phone and car.

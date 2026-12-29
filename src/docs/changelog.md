@@ -4,10 +4,9 @@
 
 - Added Drive Intel and Route Intel with traffic probability, ETA+ confidence and a journey breakdown. Nearby places can become an extra stop or a new route.
 - Updated Link with dashboard and guidance settings, three theme previews and the option to make any stop the destination.
-- Redesigned all five startup instruments around the ClioPlay mark. Scenic Aqua now lights a fixed scale along the curved digital cluster.
+- Redesigned all five startup instruments around a solid ClioPlay mark that keeps a uniform colour throughout the sweep. Scenic Aqua now lights a fixed scale along the curved digital cluster.
 - Unified map point selection in the compact Explore action bar, including adding a stop and replacing the destination.
 - Added signed full and differential updates from standard v5.0.2 through v5.3.4.
-
 - Replaced the two driving interfaces with a single themed dashboard. The exposed map follows the car as the widget column opens, closes or changes sides.
 - Added a compact Full Map clock, journey details, animated road names and shared space for lane guidance, signs, camera alerts and turns.
 - Integrated Trips, Settings, call controls, pairing, optical sync and notifications. MENU closes Trips and opens Settings over the original driving view. Closing Settings keeps that view.

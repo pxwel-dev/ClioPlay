@@ -1,5 +1,5 @@
 {
-  "sha256": "78fbd5e1b50e07de55c1f02012fb0501baba38f75312c6a5962826cd9bcfbb36",
+  "sha256": "6caa98058299d5dee508c67345945857e0884fcaa15160784ed9c933344357da",
   "frames": 40,
   "duration_ms": 14510,
   "reserved_pointer_colours": [
@@ -31,15 +31,15 @@
     390,
     844
   ],
-  "native_rgb565_sha256": "aa3bc68667a3819c71bdc45170ab712d6b8a8fe0e8de8dce3191b81948df3192",
+  "native_rgb565_sha256": "fea9b16ca76e166abdf5010ddfa72eeb540e481208fb43553b514e7fffde73c3",
   "inputs": {
     "clio843/src/update/screen.h": "13a46e49cc594ba4be50823ffcd2c2be3b6818b96c718a4be9607090c1487c42",
-    "docs/demo/trips-empty-layout.gif": "3c228951b119190f747f3d5b0134483056ca7511c8ed6e6d3131729f11e8b786",
-    "tools/render_update_demo.py": "8a58fa6a955b00b6c48d9e439a6cc15f43154d488a59ac9201532b2cec49872c",
+    "docs/demo/trips-empty-layout.gif": "bc20954eaa24ea3c7b8958a89b41f08f87cf3cdaabfe6fb11fd116a29c6e6666",
+    "tools/render_update_demo.py": "33ec7d371c900eeb36e8c961f66f9c61202f839457dd659d67dbbf9e5626b68a",
     "clio843/font.bin": "f45a6b3a6d6c539e0e83556a49049bb2ee4df7a04f17f9a43dfee3a3e8760ea1"
   },
   "link": {
-    "release.json": "26f7269592748c7ad374fa80ce39c558f805c89e0e6923f846dbaa5e5e519341",
+    "release.json": "3a6b6b0acd9e9acd5a8f01a93f03f529f17940bd85dea3467d27e281b10e323e",
     "app.js": "fa6a6a40dee12d68d3f17eb1cabc392fc00806aef206f3e344673fee4671e968",
     "index.html": "4617789ecfbe90c74dc8d8c8099c65377d63913efe56d34afee1222de05f76c4",
     "styles.css": "f1b69df10c1e0af0b298abf5be6318a4c96eed4a81d341c8e3bee199e5b6b8f5",
@@ -49,23 +49,23 @@
   "browser_frames": {
     "phone0.png": "1284662e34bf54ef2a83572f46d67e0de7fdeadf75f0707c2683215b80dea3df",
     "phone1.png": "1d71dd7fc9b814794c1879b6e907be9fcb59a31cd30473fc2fc2209c84e3051a",
-    "phone10.png": "889b21904d258a86c97f4889ed7ccd6ace943afc69682a257fbc7f5a58f0e63a",
-    "phone11.png": "e5dab840932232dc6ce867fc459aeeedac9d40b51572b86756991a8a52c789a6",
+    "phone10.png": "e308e6b54dc9d5e2b463113e0661a847b469c97f0c292da0868b1db9edb6c6c8",
+    "phone11.png": "4ea5941abe862fa5b4b7e44a86fb495f5b4871130db1f5a1ea9b8f1b370bc6cd",
     "phone12.png": "cb66c3ee31d508e096da13380dfc2946d8ac20e7a1e9ab7457cfd338b543a3d1",
-    "phone13.png": "4a52d1688a56780a117e477c8ae0a1241a952cef3051155bff97e575d01128d0",
-    "phone14.png": "c774be00884a1df76fb8539b2e59a65d2103ba845ffbbae1861c7c2af3e2b22a",
-    "phone15.png": "9be8c184c29346d3fa62dc96233c0e4da9b86c821fc0506f820c8ab90051c2dc",
+    "phone13.png": "cfd7929311c951d1aba175cafb8d21900aa64e0b9a2cd864c99901c61ee57f95",
+    "phone14.png": "96513f022e5dd3a61d0239508e90c562c27366a6457081bf5bdbb0f0fcdad3ab",
+    "phone15.png": "9e103a4099e02eb035688b6a4d9b6c1bcd0b5b108a7fa3855631ce8d18f4a3d0",
     "phone16.png": "8fc25f585a0c7b2873e3e45cb221a891108713f7eb53f8bcc77284cd27deb724",
     "phone17.png": "63da82bcfee54397539ce26846e79e7704a434953a3c25a297cde7cd2ada3141",
-    "phone18.png": "ce40b4f0b743ded11cd17f65f213a6c72708f478caf340bb4ecdf30ba80c7528",
-    "phone19.png": "86d12fc7fe7b31fbe1ab367c4e3033f164743e54600fbe96028747a388eec5a5",
+    "phone18.png": "e35ec02cc17134fcee01e8c79b45b20f9d623ad76cf162714ec0d6be9d87e0c7",
+    "phone19.png": "447eab017699abcb4bd32b471dd39ab5cb9274cfe553586674ea207c50e3b110",
     "phone2.png": "c376ca75e453f225cb8942569d00903caaf4ed646e06faa154906615ad1dbdb2",
-    "phone20.png": "e714174d40666d467362df73a1731ad6bba4b4def92aebf737d75783994b334c",
-    "phone21.png": "987735bd5a3e3b95dfcd8990d9755b6bc8ed56e5c4327d6b207027d851ede078",
-    "phone22.png": "f2f3c2d81dcccfb3410f28dfefbd65b166ce18fe401cc33cfc32f0b3fcd03fa4",
+    "phone20.png": "9e39fef9b8ffb8adf945f88018add7197d8219a83a683dfa99ae23ba44958d18",
+    "phone21.png": "e0c84ecf84e8ad6ba39de1b27d628db266ee532adc20065c2c687e0a3756fa72",
+    "phone22.png": "5f6275da830c2f6fe20a2c961d536a92ca7914bdb54e2902a735050a4a0aa093",
     "phone3.png": "bff048c10b1c4b5a7adbd1dbb5d900624e1e9f3156eef30edc5fd57714e76dbe",
     "phone4.png": "573ad8bb1d0fb765d2bb92ff76c27e7e621181f811b9b49f4493f40cc4b7834b",
-    "phone5.png": "70ea534c4f9c038ef51b72111a3b22cf34cdfb36950afb1b4fa4784ca4649316",
+    "phone5.png": "afad4551132baef9a14699e77caa88360be82cdc308fa3927a7b100a725338dc",
     "phone6.png": "fc1c031bbcd3ee7e244667acd981be4c65ced22ccccb1ad0376d48ff3a2ec6bf",
     "phone7.png": "d88a84cc780afe74d0a657d74d9fda770a8f2d0c375d56559ab9ef4a13490353",
     "phone8.png": "d65aa5c9f8ca3520078611f3a35a76ec8b1ed11fa728952264261210023a0b7d",
@@ -75,6 +75,6 @@
     "phoneopen.png": "f353303d69ba1418acbd9f082fdf6d083e6bfc88ccf15b59cc53d93960a96f5e",
     "phoneprobe.png": "4f26425666e1ee7682d35f4f6c0e9808487f9df518cd2faa93b83d38ff39e359",
     "phonesent.png": "9aeaf97bde5f3e5b68595e845c1b5b32d2e3b062d6a338afa16dd028a0bbcd1a",
-    "phonestart.png": "3035d64908c2b8fd3c23bd7dc7215a4b775c2c87ae370a5066c957e03cd9fba1"
+    "phonestart.png": "6a80fe1837284da6598f7026bd56523552efa20e6850dbc5fa223903617c4ee8"
   }
 }

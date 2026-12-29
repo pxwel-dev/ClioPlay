@@ -164,7 +164,7 @@ After rebuilding the three ARM programs, run the following from the source direc
 
     python3 tools/render_previews.py --maps /absolute/path/to/maps
 
-This runs the native simulator with sanitizers in an isolated directory. It records the 480 × 272 framebuffer, encodes the sequences and updates the [capture index](demo/README.md) and provenance manifest. Review the animations.
+This runs the native simulator with sanitizers in an isolated directory. The [showcase driver](../prototype/showcase.c) records the 480 × 272 framebuffer independently of the regression tests. The encoder uses a fixed palette within each shot and decodes every GIF to check its timing and pixels. It also checks the logo fill throughout each startup sweep. Review the [capture index](demo/README.md) and the animations before publication.
 
 With the signed release metadata and packages in the companion checkout, use Pillow, Playwright and Chromium for the two offline browser recordings. Run from the head-unit source folder. The update capture pairs the native screen with Link and simulates the Bluetooth replies.
 

@@ -91,6 +91,14 @@ int main(int argc,char**argv){
   for(int m=0;m<2;m++){
    spl_render(m);
    if(a.enabled)assert(spl_accent==a.color[m][AP_ACCENT]&&spl_ink==a.color[m][AP_TEXT]&&(id<AP_CUSTOM&&!m?spl_base==0xffff:spl_base==a.color[m][AP_HUD]));
+   /* The logo interior must stay flat in every cabin and custom palette.
+    * Exclude antialiased edge coverage and the navigation arrow. */
+   u16 fill_colour=id<AP_CUSTOM?spl_signal(id):spl_accent;
+   for(int y=0;y<SPL_ICON_SIZE;y++)for(int x=0;x<SPL_ICON_SIZE;x++){
+    int k=y*SPL_ICON_SIZE+x;
+    if(spl_icon_outer[k]==64&&!spl_icon_arrow[k])
+     assert(fb[(90+y)*W+(W-SPL_ICON_SIZE)/2+x]==fill_colour);
+   }
    if(id<AP_CUSTOM){
     /* Check the lockup in the front-most layer: identical universal placement,
      * Day white canvas, Day/Night tile parity, wordmark, and sweep behind logo. */

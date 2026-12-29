@@ -46,7 +46,7 @@ def source_files(root, reports):
         report = reports[name]
         files['src/build-reports/' + report.name] = report
     demo = root/'docs/demo'
-    for name in ('README.md', 'manifest.json', 'update-demo.json', 'v500-bluetooth-update.gif', *PREVIEW_GIFS):
+    for name in ('README.md', 'manifest.json', 'update-demo.json', 'bluetooth-update.gif', *PREVIEW_GIFS):
         files['src/docs/demo/'+name] = demo/name
     return files
 

@@ -1,38 +1,58 @@
-# ClioPlay 6 screen captures
+# ClioPlay 6 in motion
 
-These 480 × 272 recordings come from the native renderer on a UK atlas. The drive, phone and radio are simulated. Frame timing illustrates the sequence and does not measure Carminat performance.
+Choose a recording to watch at the original 480 × 272 resolution. Each clip uses the native Carminat renderer with a UK atlas and simulated inputs, including the drive, phone, weather and radio. Timing illustrates the controls, not device performance.
 
-See the [simulator guide](../../prototype/README.md) for the controls. To regenerate the gallery on macOS, see the [release workflow](../release-workflow.md).
+[Simulator controls](../../prototype/README.md) · [Recording instructions](../release-workflow.md)
 
-- [Factory, Clio, Megane, Scenic and Laguna startup sweeps](boot-night.gif)
-- [Laguna Silver and Clio Orange in Day and Night](personalisation.gif)
-- [Dashboard, Full Map and Trips](Motion.gif)
-- [Trips with the map on the right](Map-right.gif)
-- [Open Trips without an active route](trips-empty-layout.gif)
-- [Source, volume and an incoming call in Trips](preview-status.gif)
-- [Take a call while reviewing a route](route-call.gif)
-- [Open Settings from Trips](trips-menu.gif)
-- [Street name entering and leaving Full Map](street.gif)
-- [Switch and scroll widgets](Widgets.gif)
-- [Journey, Route Intel, trip computer and Nearby stops](route-intel.gif)
-- [Nearby categories and the two Phone tabs](tabs.gif)
-- [Now Playing with scrolling title and artist](now-playing.gif)
-- [Source and volume in one notification](status-notifications.gif)
-- [Now Playing in Status mode](media-status.gif)
-- [End-of-drive summary and phone sync](trip-summary.gif)
-- [Message in the notification corner](Notice.gif)
-- [Directions and camera warnings](Guidance.gif)
-- [Lane guidance, signs and camera priority](motorway.gif)
-- [FM, MW, LW, AUX and Bluetooth](Sources.gif)
-- [Reconnect a paused session without changing sources](reconnect.gif)
-- [Music controls in Full Map](transport.gif)
-- [Open and close Settings](Menu.gif)
-- [Map position and journey information](sides.gif)
-- [Confirm a dashboard reset](confirm.gif)
-- [Explore a map point and review the route action](prompt.gif)
-- [Phone pairing](Pairing.gif)
-- [Optical transfer to Link](Sync.gif)
-- [Calling from Favourites and Recents](calls.gif)
-- [Keep a call active in Full Map](call-map.gif)
+## On the road
 
-The separate [Bluetooth update walkthrough](v500-bluetooth-update.gif) pairs Link with the native update screen. Bluetooth replies are simulated.
+- [Dashboard, Full Map and Trips on a live route](Motion.gif) · 9.6 s
+- [Turn distances and speed camera warnings](Guidance.gif) · 4.9 s
+- [Lane arrows stay visible during a camera alert](motorway.gif) · 7.6 s
+- [Upcoming turns, Route Intel, ETA+ and trip computer](route-intel.gif) · 9.9 s
+- [Trips with a wide map and the clock on the left](Map-right.gif) · 4.7 s
+- [Daytime guidance and music with the map on the right](sides.gif) · 6.6 s
+- [Street name entering and leaving Full Map](street.gif) · 3.4 s
+
+## Plan a journey
+
+- [Start guidance to a favourite with Quick Go](quick-go.gif) · 5.2 s
+- [Compare routes and inspect the itinerary](alternatives.gif) · 11.1 s
+- [Switch between a pickup and Old Trafford in Trips](trip-legs.gif) · 9.6 s
+- [Add a fuel stop or replace your destination](nearby-stop.gif) · 5.7 s
+- [Open Trips without an active route](trips-empty-layout.gif) · 3.8 s
+- [Explore a map point and review the route action](prompt.gif) · 6.1 s
+- [Open Settings from Trips and return to the dashboard](trips-menu.gif) · 4.6 s
+
+## Make the dashboard yours
+
+- [Scenic, Clio, Megane, Laguna and Factory sweeps into their Night dashboards](startup-cabins.gif) · 12.4 s
+- [Laguna Silver and Clio Orange in Day and Night](personalisation.gif) · 7.2 s
+- [Change the map side and width in Dashboard settings](dashboard-layout.gif) · 9.2 s
+- [GPS details and six hours of weather](gps-weather.gif) · 6.8 s
+- [Browse the dashboard widgets](Widgets.gif) · 8.7 s
+- [Nearby categories, Favourites and Recents](tabs.gif) · 7.9 s
+- [Open and close Settings](Menu.gif) · 3.9 s
+- [Review and cancel a dashboard reset](confirm.gif) · 6.6 s
+
+## Music and radio
+
+- [Change tracks and read scrolling titles and artists](now-playing.gif) · 10.4 s
+- [Now Playing in Status mode](media-status.gif) · 6.1 s
+- [Skip, pause and resume in Full Map](transport.gif) · 6.0 s
+- [Source and volume in one notification](status-notifications.gif) · 4.8 s
+- [FM, MW, LW, AUX and Bluetooth](Sources.gif) · 9.3 s
+- [Reconnect a paused session without changing sources](reconnect.gif) · 6.8 s
+
+## Phone and ClioPlay Link
+
+- [Answer a call from Trips and keep navigating](route-call.gif) · 8.6 s
+- [Call from Favourites and Recents](calls.gif) · 10.5 s
+- [Keep a call active in Full Map](call-map.gif) · 8.2 s
+- [Audio feedback and an incoming call in Trips](preview-status.gif) · 6.0 s
+- [Message in the notification corner](Notice.gif) · 5.5 s
+- [Pair a phone and scan the Link code](Pairing.gif) · 8.1 s
+- [Transfer data from the car to Link](Sync.gif) · 8.5 s
+- [Save an end-of-drive receipt](trip-summary.gif) · 6.0 s
+
+The [Bluetooth update walkthrough](bluetooth-update.gif) pairs Link with the native update screen. Bluetooth replies are simulated.

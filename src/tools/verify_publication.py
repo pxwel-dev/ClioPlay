@@ -97,6 +97,8 @@ def verify_previews(source, readme, retained=None):
         validate_version(retained['from_version'])
     if retained is None and set(manifest['native_sources']) != native_paths:
         raise ValueError('Preview native source list changed; run tools/render_previews.py')
+    if retained is None and manifest.get('version') != (source/'VERSION').read_text().strip():
+        raise ValueError('Record the dashboard and startup screens with the current version')
     for group in ('native_sources', 'generator_inputs'):
         for relative, digest in manifest[group].items():
             path = Path(relative)
@@ -135,11 +137,12 @@ def verify_previews(source, readme, retained=None):
 def verify_update_demo(source):
     # The offline browser capture is independent of retained map previews.
     demo = source / 'docs/demo'
-    path = demo / 'v500-bluetooth-update.gif'
+    path = demo / 'bluetooth-update.gif'
     report = json.loads((demo/'update-demo.json').read_text())
     inputs = ('clio843/src/update/screen.h', 'clio843/font.bin',
               'docs/demo/trips-empty-layout.gif', 'tools/render_update_demo.py')
-    if (report['inputs'] != {key: sha(source/key) for key in inputs}
+    if (report.get('example_version') != (source/'VERSION').read_text().strip()
+            or report['inputs'] != {key: sha(source/key) for key in inputs}
             or report['sha256'] != sha(path) or report['transport'] != 'simulated'
             or path.read_bytes()[:10] != b'GIF89a'+struct.pack('<HH',480,272)
             or report['frames'] < 2 or not 0 < report['duration_ms'] <= 15000):
