@@ -3290,6 +3290,7 @@ static void append_arrival_clock(char*b,unsigned cap,u32 ds){int mt=local_clock_
 static int route_draw_head(void){
  int head=route_head;
  if(head<=0||route_n<2)return head;
+ if(ni_route_branch.active&&ni_route_branch.pending&&head==traffic_begin_idx)return head;
  s32 dlat4=display_car_lat4(),dlon4=display_car_lon4();
  int cq=coslat_q15(q4_to_unit_round(dlat4));
  int lo=head>2?head-2:0;
@@ -3340,8 +3341,25 @@ static void route_stroke_w4(const int*x,const int*y,int n,u16 col,int wid_q4,int
  }
 }
 static void draw_future_trip_overlay(int z,int rw4,int rcas4,int passes);
+static int route_car_on_head_seg(int head){
+ if(head<0||head+1>=route_n)return 0;
+ s32 dlat4=display_car_lat4(),dlon4=display_car_lon4();
+ int cq=coslat_q15(q4_to_unit_round(dlat4));
+ s32 ax=(s32)(((long long)lon_delta4(route_lon[head]*16-dlon4)*cq)>>15);
+ s32 ay=route_lat[head]*16-dlat4;
+ s32 bx=(s32)(((long long)lon_delta4(route_lon[head+1]*16-dlon4)*cq)>>15);
+ s32 by=route_lat[head+1]*16-dlat4;
+ u32 d2=0u;(void)visual_snap_project_q16(ax,ay,bx,by,&d2);
+ if(ni_route_branch.active&&ni_route_branch.pending&&head==traffic_begin_idx){
+  if(d2>(24u*24u))return 0;
+  int hx=0,hy=0;
+  if(route_heading_vec(&hx,&hy)&&visual_snap_sin2_q8(bx-ax,by-ay,hx,hy)>=64u)return 0;
+  return 1;
+ }
+ return d2<=(56u*56u);
+}
 static void route_project_vertex_from(int idx,int head,int z,int*ox,int*oy){
- if(idx==head)map_project_q8_4(display_car_lat4(),display_car_lon4(),z,ox,oy);
+ if(idx==head&&route_car_on_head_seg(head))map_project_q8_4(display_car_lat4(),display_car_lon4(),z,ox,oy);
  else map_project_q8(route_lat[idx],route_lon[idx],z,ox,oy);
 }
 static void route_project_vertex(int idx,int z,int*ox,int*oy){

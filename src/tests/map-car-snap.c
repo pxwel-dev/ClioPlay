@@ -464,6 +464,34 @@ static void test_route_turn_trail_stays_on_road(void){
  map_project_q8(corner_lat-2,corner_lon-10,9,&qx,&qy);
  sx=(qx+128)>>8;sy=(qy+128)>>8;
  assert(sx>=0&&sx<W&&sy>=0&&sy<H&&fb[sy*W+sx]==C_MAP_BG);
+
+ /* 4. Diverging off-route onto an alternate branch while route_head is held
+  *    at the fork (ni_route_branch.pending): the original route MUST stay
+  *    anchored to its own fork vertex instead of rubber-banding to the car! */
+ reset_world(ty,tx,corner_lat,corner_lon-14,270,150);
+ tile_begin(&tc[0],tx,ty);
+ const u16 straight_north[2][2]={{2048,1024},{2048,3840}};
+ tile_add_road(&tc[0],6,straight_north,2);
+ tile_add_road(&tc[0],6,west_road,2);
+ route_status=R_READY;route_head=1;route_n=3;
+ route_lat[0]=ty*256+80;route_lon[0]=corner_lon;route_node[0]=ROUTE_NOARC;
+ route_lat[1]=corner_lat;route_lon[1]=corner_lon;route_node[1]=ROUTE_NOARC;
+ route_lat[2]=ty*256+210;route_lon[2]=corner_lon;route_node[2]=ROUTE_NOARC;
+ traffic_begin_idx=1;
+ ni_route_branch.active=1;ni_route_branch.pending=1;
+ update_visual_snap(9,1);
+ assert(!route_car_on_head_seg(1));
+ fill(0,0,W,H,C_MAP_BG);
+ draw_route_overlay(9);
+ /* Original north road ahead of the fork MUST still be painted on its own carriageway. */
+ map_project_q8(corner_lat+20,corner_lon,9,&qx,&qy);
+ sx=(qx+128)>>8;sy=(qy+128)>>8;
+ assert(sx>=0&&sx<W&&sy>=0&&sy<H&&fb[sy*W+sx]==C_ROUTE);
+ /* Empty block diagonally between the car on the west branch and the north road: MUST NOT be painted. */
+ map_project_q8(corner_lat+14,corner_lon-10,9,&qx,&qy);
+ sx=(qx+128)>>8;sy=(qy+128)>>8;
+ assert(sx>=0&&sx<W&&sy>=0&&sy<H&&fb[sy*W+sx]==C_MAP_BG);
+ ni_route_branch.active=0;ni_route_branch.pending=0;
 }
 
 int main(void){

@@ -17,8 +17,8 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 ## Intelligent Navigation
 
 - [Review a suggested destination in Dashboard and cancel automatic guidance](intel-destination.gif) · 10.9 s
-- [Avoid predicted traffic by following an alternative road](intel-traffic.gif) · 9.2 s
-- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 8.0 s
+- [Avoid predicted traffic by following an alternative road](intel-traffic.gif) · 9.7 s
+- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 9.0 s
 - [Review familiar stops and usual parking from the Dashboard suggestion card](intel-stops-parking.gif) · 10.6 s
 
 ## Plan a journey
