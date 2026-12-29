@@ -1,6 +1,6 @@
 {
   "format": "clioplay-latest-1",
-  "updated_at": "2026-12-29T22:18:12+00:00",
+  "updated_at": "2026-12-29T22:35:23+00:00",
   "edition": "Global",
   "version": "6.0.4",
   "payload": "Source package, current binaries, legacy bootstrap, fresh-install and software-update tools; no vendor firmware, navigation packs or companion website",
@@ -1494,7 +1494,7 @@
     "prototype/frames.m": "a04535c66a545b0561e72236cdebf3ca5b64be57e2bb165a81837aa29b03329a",
     "prototype/regression.py": "55697f8ebb63721c09f3919d458e7ffa536cfe77b3815976411d9a45ad02a732",
     "prototype/runtime.c": "6b1cb9c4caad488abe8c7da7ade821b4fb15e158b28b3d89205426c88c9b839b",
-    "prototype/showcase.c": "cdb77752462f426e2efef5e4f5f91e4381f83fe4bdd89bf03f88735a7e2bae66",
+    "prototype/showcase.c": "978aab14d67d22a8dd34a40213a596bb0793876a25cb2df5b45e28b2077a3c37",
     "prototype/verify_qr.py": "96d10eb620b68ee04ba83b772a5c93c0c65eb18554ac40a55ae02e89d493d3f3",
     "README.md": "ff828645006fb1b5792f70bc4cbf064e40c4f105aaa038875c82ba2ac27f5b9b",
     "VERSION": "c4110b1dbf3db8c1e3a48529012747f442eb1b023da8664e9d4165c06c3adde5",
@@ -1533,7 +1533,7 @@
     "clio843/clioa2dp": "c138dce42362cdffe78bcda53bb4508c32b26dc13b3b7222bfb03d6962a0a02d",
     "build-reports/clioa2dp.build.json": "4e181b433ee24619b88d43c996c697628f6d0c0434604023f88d6373750756f2",
     "docs/demo/README.md": "73306310de0339f80316640c0f4e6eeb4b90e18bb70edb8491c4bb0ebcff6cc3",
-    "docs/demo/manifest.json": "35805b7098ba92723e6cfa7e52a0d2cefb2b0fbe1da4b641bebc02a051f37e05",
+    "docs/demo/manifest.json": "4ee7718802caab95776baef8b8dcdac4e7efe56cf53015f07c8708e51030ffc1",
     "docs/demo/update-demo.json": "9944ebff8053810ebe7da7286c0fcce115d978015ec21c085692b4c193222046",
     "docs/demo/bluetooth-update.gif": "449b5fed65180877849c8c1006a18eb4179694efe86103de166abd59d984b7b0",
     "docs/demo/Motion.gif": "568050e7614d72b59329e89326fcf929a6f042dbb17ad82fdacefdd50afac179",
@@ -1546,9 +1546,9 @@
     "docs/demo/intel-destination.gif": "aca72fe71f4312b63bc1a996cea715d9958a0a90f495e8272015ecea4877ae4f",
     "docs/demo/intel-traffic.gif": "6d9c7c391d0f83110fac8d5b8d3caf2cc6cbcefe85bb5bfd6233ccb46be8805c",
     "docs/demo/intel-usual-route.gif": "efec9dfabe57b788169075f009ac094eddf2def8edceec68764463489396de5a",
-    "docs/demo/intel-stops-parking.gif": "e227340134b947654e0ef79b915e3ca03f01adc76a82052521983aa19e3d11e9",
+    "docs/demo/intel-stops-parking.gif": "13207ebdd6ffffb42e79d9824e4749b019c9c845a5d88a612e456d59ba100692",
     "docs/demo/quick-go.gif": "3ef6bc886605f1b2ffcf72685d6a80d6d1839709363aefb7e706c509b54d4fbc",
-    "docs/demo/alternatives.gif": "84ae3cf13aea44af7aef71d0f8260b34c82112f60e91783571cc075b70ec667b",
+    "docs/demo/alternatives.gif": "5d0fe129b8cdaea9608c6fe1e866b50b0124705e5868da5403bf81b284dc0d9f",
     "docs/demo/trip-legs.gif": "b3a7056b41e72edf1c9302811a260b339a507f1878c7d2437969e55fc27e29af",
     "docs/demo/nearby-stop.gif": "8c5a82368100924ec41ab666c4e56fa651d9f4bff06fbf7faccc8674d095a4e3",
     "docs/demo/trips-empty-layout.gif": "1b93ce0d27817e550663dbd94e93b381f64fe7903ef711ccc018a6ee02ac4cbe",
@@ -2769,7 +2769,7 @@
     "src/docs/demo/Sources.gif": "bf9c92ae45bee1a8f1d4a5bc1bd9d41d6c6f8dc807b0f9888193078eea2e8fe7",
     "src/docs/demo/Sync.gif": "1eab21b54954284f31f73ce0c94278c2cf987c5b47b2579e0863b5bb1e5d20c2",
     "src/docs/demo/Widgets.gif": "ccb82dfb2eb904adfd6651929f38f6e24719e4da3ac5cb5734ebc6a5f74a66f1",
-    "src/docs/demo/alternatives.gif": "84ae3cf13aea44af7aef71d0f8260b34c82112f60e91783571cc075b70ec667b",
+    "src/docs/demo/alternatives.gif": "5d0fe129b8cdaea9608c6fe1e866b50b0124705e5868da5403bf81b284dc0d9f",
     "src/docs/demo/bluetooth-update.gif": "449b5fed65180877849c8c1006a18eb4179694efe86103de166abd59d984b7b0",
     "src/docs/demo/call-map.gif": "bebe904a0b0495023ff5930ae39e89a9bafcda9a7a0d9776e459bdec73cbfc49",
     "src/docs/demo/calls.gif": "8d634335fb75146b0840af3b80f1e8c3980176a2cf732772e83c59895cd5cd61",
@@ -2777,10 +2777,10 @@
     "src/docs/demo/dashboard-layout.gif": "7cd0dbcf397df5f0399c3280ae472b06b7381dbfa87087c8b90f9c096635aa23",
     "src/docs/demo/gps-weather.gif": "588ec2db3986eb96d03f0aa9f989f7f4f9b86da3a5137d95669ef4557b0ec1e6",
     "src/docs/demo/intel-destination.gif": "aca72fe71f4312b63bc1a996cea715d9958a0a90f495e8272015ecea4877ae4f",
-    "src/docs/demo/intel-stops-parking.gif": "e227340134b947654e0ef79b915e3ca03f01adc76a82052521983aa19e3d11e9",
+    "src/docs/demo/intel-stops-parking.gif": "13207ebdd6ffffb42e79d9824e4749b019c9c845a5d88a612e456d59ba100692",
     "src/docs/demo/intel-traffic.gif": "6d9c7c391d0f83110fac8d5b8d3caf2cc6cbcefe85bb5bfd6233ccb46be8805c",
     "src/docs/demo/intel-usual-route.gif": "efec9dfabe57b788169075f009ac094eddf2def8edceec68764463489396de5a",
-    "src/docs/demo/manifest.json": "35805b7098ba92723e6cfa7e52a0d2cefb2b0fbe1da4b641bebc02a051f37e05",
+    "src/docs/demo/manifest.json": "4ee7718802caab95776baef8b8dcdac4e7efe56cf53015f07c8708e51030ffc1",
     "src/docs/demo/media-status.gif": "9de4e16da59a29d9696c1c651f5566ead1d54aa3d077ef4c3c82e282d85952bb",
     "src/docs/demo/motorway.gif": "19718a4753ac7932a85a72d5641a8acd38a48ceb626bc6205771cd9b5d8fdd82",
     "src/docs/demo/nearby-stop.gif": "8c5a82368100924ec41ab666c4e56fa651d9f4bff06fbf7faccc8674d095a4e3",
@@ -2903,7 +2903,7 @@
     "src/prototype/frames.m": "a04535c66a545b0561e72236cdebf3ca5b64be57e2bb165a81837aa29b03329a",
     "src/prototype/regression.py": "55697f8ebb63721c09f3919d458e7ffa536cfe77b3815976411d9a45ad02a732",
     "src/prototype/runtime.c": "6b1cb9c4caad488abe8c7da7ade821b4fb15e158b28b3d89205426c88c9b839b",
-    "src/prototype/showcase.c": "cdb77752462f426e2efef5e4f5f91e4381f83fe4bdd89bf03f88735a7e2bae66",
+    "src/prototype/showcase.c": "978aab14d67d22a8dd34a40213a596bb0793876a25cb2df5b45e28b2077a3c37",
     "src/prototype/verify_qr.py": "96d10eb620b68ee04ba83b772a5c93c0c65eb18554ac40a55ae02e89d493d3f3",
     "src/repository/.editorconfig": "70e0d0b849695d15411546b3d364a9f123e2187e097c80b146c24f07cebca65f",
     "src/repository/.gitattributes": "99bc2dcdd946a452d5683828e60986e27a29ae550d112413b4e715dfdcfad519",
@@ -3164,7 +3164,7 @@
     "src/tools/verify_splash.py": "b4070f1f9dde63797bdaeb8f250bfddcfad8880fc11b2fa7f28736e52e1a2a5a",
     "src/tools/verify_text_cache.py": "aa5cad2c209ae1e03e8cf28b60e4b2d5888a484b6a25475d2c2efd4d90b1f80a",
     "src/tools/verify_unicode.py": "ee9416a59d936efa7a266a46b79622d1950a198fe4f7afb8ef922430159fda52",
-    "SHA256SUMS": "4bf3fd3b99971c59d0cf7373cb40da6aac0df0694e875679b5fce91c812ffd87"
+    "SHA256SUMS": "fccff9e74b79922ea3d477f26bb932ba72da1440f5890f5950a04f51cd90f6d3"
   },
   "checks": {
     "publication": {
@@ -3219,7 +3219,7 @@
         },
         "intel-stops-parking.gif": {
           "duration_ms": 10560,
-          "frames": 145
+          "frames": 144
         },
         "quick-go.gif": {
           "duration_ms": 5240,
@@ -3227,7 +3227,7 @@
         },
         "alternatives.gif": {
           "duration_ms": 11120,
-          "frames": 102
+          "frames": 104
         },
         "trip-legs.gif": {
           "duration_ms": 9640,

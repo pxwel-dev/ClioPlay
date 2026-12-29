@@ -627,7 +627,7 @@
   "generator_inputs": {
     "tools/render_gallery.py": "26d3e1f37a2b9ed7a68172a3e6a4ea4eb2283c6aaf211a26dedd918edc1530ca",
     "tools/render_previews.py": "634bea049e66b3bf44b2b9f1eddd34cadee8107296c52fbe090c6554ff13e5ae",
-    "prototype/showcase.c": "cdb77752462f426e2efef5e4f5f91e4381f83fe4bdd89bf03f88735a7e2bae66",
+    "prototype/showcase.c": "978aab14d67d22a8dd34a40213a596bb0793876a25cb2df5b45e28b2077a3c37",
     "prototype/runtime.c": "6b1cb9c4caad488abe8c7da7ade821b4fb15e158b28b3d89205426c88c9b839b",
     "prototype/driving.h": "341f92a0866baa258fc7dd751d94e7b07d53541bdbdcdcc6aa5f0f0ce74ee522",
     "card-template/clio843/prefs.ini": "45823881fa6306c1b54f52e759fc3bdfb302a42d793ae9053352b3e7135fceda",
@@ -685,9 +685,9 @@
       "sha256": "efec9dfabe57b788169075f009ac094eddf2def8edceec68764463489396de5a"
     },
     "intel-stops-parking.gif": {
-      "frames": 145,
+      "frames": 144,
       "duration_ms": 10560,
-      "sha256": "e227340134b947654e0ef79b915e3ca03f01adc76a82052521983aa19e3d11e9"
+      "sha256": "13207ebdd6ffffb42e79d9824e4749b019c9c845a5d88a612e456d59ba100692"
     },
     "quick-go.gif": {
       "frames": 86,
@@ -695,9 +695,9 @@
       "sha256": "3ef6bc886605f1b2ffcf72685d6a80d6d1839709363aefb7e706c509b54d4fbc"
     },
     "alternatives.gif": {
-      "frames": 102,
+      "frames": 104,
       "duration_ms": 11120,
-      "sha256": "84ae3cf13aea44af7aef71d0f8260b34c82112f60e91783571cc075b70ec667b"
+      "sha256": "5d0fe129b8cdaea9608c6fe1e866b50b0124705e5868da5403bf81b284dc0d9f"
     },
     "trip-legs.gif": {
       "frames": 75,

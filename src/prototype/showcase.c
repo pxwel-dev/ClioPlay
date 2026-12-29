@@ -163,12 +163,17 @@ static void drive(void){
  press(K_MAP,34);press(K_BACK,29);finish();
  begin("guidance",22);press(307,71);assert(camera_visible);
  sample_camera=0;camera_clear();wait_ticks(30);finish();
- em_follow=0;em_speed=0;em_gps();wait_ticks(50);
+ /* Resolve the stationary fix before the first captured frame. At low
+  * speed the normal road scan can otherwise reuse the last driving limit. */
+ em_follow=0;em_speed=0;em_gps();
+ roadctx_pos_valid=0;update_road_context();wait_ticks(50);
+ assert(streq(dash_card(HC_SPEED)->detail,"--"));
  begin("alternatives",16);press(K_MAP,48);assert(rp_active&&rp_choice_tabs()>1);
  int choices=rp_choice_tabs();
  for(int i=1;i<choices;i++)press(K_RIGHT,42);
  for(int i=0;i<6&&!(rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_TRIP);i++)press(K_RIGHT,14);
- press(K_ENTER,41);assert(rp_drawer_open);press(K_BACK,23);press(K_MAP,24);finish();
+ press(K_ENTER,41);assert(rp_drawer_open);press(K_BACK,23);press(K_MAP,24);
+ assert(streq(dash_card(HC_SPEED)->detail,"--"));finish();
  begin("journey",19);press(K_SR,37);press(K_SR,44);press(K_SR,49);
  assert(dash_active_card()==DASH_CARD_INTEL&&route_prediction(hud_now_ms()).personal);
  press(K_DOWN,45);assert(dash_pages[DASH_CARD_INTEL]);press(K_UP,15);press(K_SR,39);finish();
@@ -422,6 +427,14 @@ static void intel_drive_fork_scene(const char*clip_name,int kind,s32 saving_ds,u
  wait_ticks(68);
  finish();
 }
+static void check_suggestion_approach(void){
+ const struct RpSugLeg*leg=&rp_sug_leg[0];
+ assert(leg->valid&&leg->pt_n>=2&&route_head+1<route_n);
+ for(int i=0;i<2;i++){
+  assert(leg->pt_lat[i]==route_lat[route_head+i]);
+  assert(leg->pt_lon[i]==route_lon[route_head+i]);
+ }
+}
 static void intel(void){
  /* 1. Familiar destinations: Full Map BACK-to-review handoff -> Dashboard
   * Suggestion Card (Start / Preview / Dismiss, Now Playing stays below!) ->
@@ -483,29 +496,17 @@ static void intel(void){
  wait_ticks(120);assert(trip.active&&route_status==R_READY);
  intel_drive_fork_scene("intel-usual-route",1,600,900u);
 
- /* 4. Usual stop & usual parking: Dashboard Suggestion Card (Start / Preview /
-  * Dismiss) with Now Playing preserved below -> live Trips Preview -> accept!
-  * Position cleanly at the midpoint of a straight stretch of Deansgate facing
-  * Old Trafford/Science Museum so both legs go straight ahead with zero jump. */
+ /* 4. Start at a shared routing node on the approach to Deansgate.
+  * Both previews follow the live route out of the close-up before turning.
+  * A mid-segment start near the turn gets simplified into a diagonal. */
  cabin(AP_LAGUNA,1);widget(DASH_CARD_GPS);
  em_follow=0;em_speed=0;clear_trip();
- em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
+ em_lat=5348052;em_lon=-224666;em_course=291;em_gps();
+ track_valid=track_q4_valid=0;
+ update_smooth_track();display_course=em_course;display_course_valid=1;
  set_destination("Old Trafford",5346320,-229100);
  drive_reset();drive_limit_mode=1;em_follow=0;
  wait_ticks(120);assert(trip.active&&route_status==R_READY);
- {
-  int on_road=route_head;u32 acc=0;
-  while(on_road+2<route_n&&(acc<520u||route_seg_m[on_road+1]<35u)){acc=sat_add32(acc,route_seg_m[on_road+1]);on_road++;}
-  em_lat=(route_lat[on_road]+route_lat[on_road+1])/2;
-  em_lon=(route_lon[on_road]+route_lon[on_road+1])/2;
-  em_course=(int)llround(drive_bearing_deg(route_lat[on_road],route_lon[on_road],route_lat[on_road+1],route_lon[on_road+1]));
-  em_course=(em_course+360)%360;
-  route_trim_prefix(on_road);
-  em_gps();track_valid=0;track_q4_valid=0;
-  update_smooth_track();display_course=em_course;display_course_valid=1;
-  update_visual_snap(active_zoom(),1);update_road_context();
-  render_background_dirty=1;wait_ticks(12);
- }
  ml_stop_habit.stop=(struct MobPoint){5347710,-225550};
  ml_stop_habit.dest=(struct MobPoint){5346320,-229100};
  copystr(ml_stop_habit.name,sizeof(ml_stop_habit.name),"Science Museum");
@@ -515,7 +516,14 @@ static void intel(void){
  assert(dash_suggest_visible()&&dash_sug.kind==HUD_INV_STOP&&dash_stack.media==DASH_MEDIA_H);
  press(K_DOWN,22);assert(dash_sug.focus==1);
  press(K_ENTER,44);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_STOP);
- press(K_ENTER,38);assert(!rp_active&&trip.count==2);
+ check_suggestion_approach();
+ demo_key(K_ENTER);assert(!rp_active&&trip.count==2&&trip_need_route);
+ /* Complete the queued leg between capture ticks so the zoom back to the
+  * stationary car never shows a blank road followed by a new trail. */
+ trip_request_route();
+ for(int i=0;i<100&&route_status==R_CALC;i++)route_service_until(s_now_ms()+12);
+ assert(route_status==R_READY);
+ wait_ticks(38);
  /* Now present usual parking in the Dashboard Suggestion Card! */
  ml_park_point=(struct MobPoint){5346480,-228850};
  ml_park_for_target=(struct MobPoint){5346320,-229100};
@@ -525,6 +533,7 @@ static void intel(void){
  assert(dash_suggest_visible()&&dash_sug.kind==HUD_INV_PARKING&&dash_stack.media==DASH_MEDIA_H);
  press(K_DOWN,20);assert(dash_sug.focus==1);
  press(K_ENTER,42);assert(rp_active&&rp_mode==RP_MODE_SUGGEST&&rp_sug_kind==RP_SUG_PARKING);
+ check_suggestion_approach();
  press(K_ENTER,36);assert(!rp_active&&!ml_park_valid);
  finish();
  em_follow=0;em_speed=0;clear_trip();
