@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 6.0.2 - Link settings sync
+
+- Fixed Bluetooth settings sync (`Settings v6`, 24-byte `CLP3:P` packets) in `clioa2dp` so changes made in ClioPlay Link apply to the car without timing out.
+
+See [ClioPlay v6.0.1](https://github.com/pxwel-dev/ClioPlay/releases/tag/v6.0.1) and [ClioPlay v6.0.0](https://github.com/pxwel-dev/ClioPlay/releases/tag/v6.0.0) for earlier v6 changes.
+
 ## Version 6.0.1 - Phone pairing
 
 - Fixed a jump when opening **Pair new phone**. The QR code stays in the Bluetooth menu column and remains in place when the phone connects.

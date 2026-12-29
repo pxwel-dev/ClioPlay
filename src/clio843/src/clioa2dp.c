@@ -401,7 +401,7 @@ static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
  }
  if(act=='P'||act=='A'){
   int len=(int)(fe[2]-fs[2]);
-  int ok_len=act=='P'?(len==24||len==26||len==38):(len==84||len==158||len==166);
+  int ok_len=act=='P'?(len==24||len==26||len==38||len==48):(len==84||len==158||len==166);
   if(nf!=5||!ok_len)return 0;
   for(int i=0;i<len;i++){
    int h=hexval0(fs[2][i]);if(h<0)return 0;

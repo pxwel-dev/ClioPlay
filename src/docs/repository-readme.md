@@ -88,7 +88,7 @@ Choose independent Day and Night presets under **Settings → Display**. Watch t
 
 ## Update from your phone
 
-Standard **v5.0.2 through v6.0.0** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
+Standard **v5.0.2 through v6.0.1** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
 
 Use the desktop software-only updater for earlier cards or the no-antialiasing build. [Update walkthrough, full download and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
 

@@ -416,6 +416,10 @@ static void clp3_link_checks(void){
  assert(nav_packet_parse_ex(pkt,&np)&&np.ver==3&&np.action=='F'&&np.a==1);
  clp3_signed(pkt,sizeof(pkt),"CLP3:P:013209030200A40174043C00:0104");
  assert(nav_packet_parse_ex(pkt,&np)&&np.action=='P'&&streq(np.hex,"013209030200A40174043C00"));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:P:013209030200A40174043C00295A23142868017B40750000:0104");
+ assert(nav_packet_parse_ex(pkt,&np)&&np.action=='P'&&streq(np.hex,"013209030200A40174043C00295A23142868017B40750000"));
+ clp3_signed(pkt,sizeof(pkt),"CLP3:P:013209030200A40174043C00295A23142868017B407500:0104");
+ assert(!nav_packet_parse_ex(pkt,&np));
  clp3_signed(pkt,sizeof(pkt),"CLP3:C:X:0105");
  assert(nav_packet_parse_ex(pkt,&np)&&np.action=='C'&&np.sub=='X');
  clp3_signed(pkt,sizeof(pkt),"CLP3:C:K:0106");

@@ -1,11 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-app="../../Release-6.0.1/ClioPlay 6.app/Contents"
+app="../../Release-6.0.2/ClioPlay 6.app/Contents"
 atlas="${CLIO_MAPS:-$HOME/Desktop/CLIOPLAY/Github/ClioPlay/src/navigation-output}"
 # The GUI can have different Desktop permissions from Terminal. Stage an
 # independent APFS copy next to the app on first build. Never replace user maps.
-maps="../../Release-6.0.1/Simulator/state/clio843/maps"
+maps="../../Release-6.0.2/Simulator/state/clio843/maps"
 if [[ ! -f "$maps/atlas.cpa" ]]; then
  if [[ ! -f "$atlas/atlas.cpa" ]]; then echo "Set CLIO_MAPS to the local UK atlas directory."; exit 1; fi
  if [[ -e "$maps" || -L "$maps" ]]; then echo "Incomplete simulator maps at $maps"; exit 1; fi
@@ -24,7 +24,7 @@ cat > "$app/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>ClioPlay</string>
 <key>CFBundleIdentifier</key><string>dev.clioplay.simulator6</string>
 <key>CFBundleName</key><string>ClioPlay 6</string>
-<key>CFBundleShortVersionString</key><string>6.0.1</string>
+<key>CFBundleShortVersionString</key><string>6.0.2</string>
 <key>CFBundleVersion</key><string>600</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSHighResolutionCapable</key><true/>
