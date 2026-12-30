@@ -155,5 +155,18 @@ int main(int argc,char**argv){assert(argc==3&&load_font()&&cliou_load(argv[1]));
   btui.title[0]=0;nbtdev=1;copystr(btdev[0].name,sizeof(btdev[0].name),"Bluetooth Phone");copystr(btdev[0].addr,18,"00:11:22:33:44:00");menu_open(P_PHONE,1,hud_now_ms());key_handle(K_ENTER);draw();menu_settle(hud_now_ms());menu_draw(hud_now_ms());nbtdev=0;
   menu_reset(hud_now_ms());screen=SCR_MAP;af.station[0]=af.freq[0]=car.source[0]=0;copystr(af.band,sizeof(af.band),"FM");hud_pulse(&hud_source,HUD_TRACK,BT_TRACK_MS);draw();hud_settle_for_capture(hud_now_ms());draw();
  }
+ /* Exercise both instrument layouts with three digits, including RTL
+  * and the narrower map side, using only normal dashboard entry points. */
+ modal=MOD_NONE;screen=SCR_MAP;menu_reset(hud_now_ms());dash_expanded=0;
+ trip.active=trip.count=0;route_status=R_IDLE;gps.fix=1;gps.mph10=1050;
+ mob_suggest_valid=0;pref.dash_card=DASH_CARD_GPS;pref.dash_motion=2;
+ for(int lang=0;lang<UI_LANGUAGE_COUNT;lang++)for(int only=0;only<=1;only++){
+  pref.language=lang;pref.map_right=lang&1;pref.wide_map=(lang>>1)&1;
+  hud_reset_animations();deck_request(only,hud_now_ms());
+  draw();hud_settle_for_capture(hud_now_ms());draw();
+  assert(!dash_expanded&&deck_fraction(hud_now_ms())==256*only);
+  char file[640];snprintf(file,sizeof(file),"%s/%s-%s.rgb565",argv[2],ui_language_codes[lang],only?"instruments":"split");
+  FILE*f=fopen(file,"wb");assert(f);fwrite(fb,1,sizeof(fb),f);fclose(f);frames++;
+ }
  assert(!cliou_missing());printf("Interface languages: %d complete dictionaries, glyphs including Arabic/Hebrew bidi and CJK/Devanagari, UTF8 buffers, remote wrap, saved settings, translated phone labels/source states, unchanged units/policies/names and %d actual native framebuffer captures passed.\n",UI_LANGUAGE_COUNT,frames);return 0;
 }

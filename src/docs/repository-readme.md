@@ -4,15 +4,47 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="src/docs/demo/README.md">Gallery</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## ClioPlay 6.1 · Dashboard and Full Map
+## ClioPlay 6.2 · Split, Dashboard Only and Full Map
 
 <p align="center">
-  <img src="src/docs/demo/Motion.gif" width="480" alt="Following a route through Manchester, expanding the map, comparing three routes in Trips and returning to the dashboard">
+  <img src="src/docs/demo/Motion.gif" width="480" alt="Following a route through Manchester across Split, Full Map, Dashboard Only and Trips">
 </p>
 
-Press **BACK** to expand the map, **MAP** to review your trip and **MENU** to change settings. ClioPlay calculates routes on the Carminat using OpenStreetMap data on your SD card. Leave the phone at home or connect it for music, calls and weather.
+From Split, press **BACK** once to expand the map or twice quickly for Dashboard Only. Press **MAP** to review your trip and **MENU** to change settings. ClioPlay calculates routes on the Carminat using OpenStreetMap data on your SD card. Leave the phone at home or connect it for music, calls and weather.
 
-[What’s new in v6.0.0](CHANGELOG.md#version-600---dashboard-full-map-and-clioplay-link) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
+[What’s new in v6.2.0](CHANGELOG.md#version-620---driving-layouts-and-speedometer) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
+
+Split and Full Map share a compact speedometer. It marks confirmed limits and shows the amount over the limit. An amber down arrow previews a lower limit when the road ahead is clear. In a detected average speed section, the camera row keeps the section average separate from current speed. [Read the instruments](src/README.md#driving-and-map-browsing).
+
+<table>
+  <tr>
+    <th width="50%">Dashboard Only instruments</th>
+    <th width="50%">Adaptive speedometer and limit previews</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/dashboard-only.gif" width="100%" alt="Switching to Dashboard Only, opening docked Settings, browsing widgets and answering a call while the driving instruments stay in place"></td>
+    <td><img src="src/docs/demo/speedometer.gif" width="100%" alt="40 to 30 mph speed limit transition on the B5158 with amber lower-limit preview, confirmed limit marker and adaptive scale across Split, Full Map and Dashboard Only"></td>
+  </tr>
+  <tr>
+    <td valign="top">Double-press <strong>BACK</strong> to replace the map with full-height driving instruments, adaptive speed scale and turn footer. Docked <strong>Settings</strong> and incoming calls open in the widget column while the instruments stay in place.</td>
+    <td valign="top">Speed and limit share a centreline across all three driving views, with a confirmed-limit marker, numerical overspeed difference and an amber down arrow previewing a lower limit ahead when the continuation is clear.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th width="50%">Average speed camera sections</th>
+    <th width="50%">Road, destination and status header</th>
+  </tr>
+  <tr>
+    <td><img src="src/docs/demo/average-speed.gif" width="100%" alt="Paired average speed camera section tracking live section progress, distance remaining and independent section average across Split and Dashboard Only"></td>
+    <td><img src="src/docs/demo/road-status.gif" width="100%" alt="Dashboard Only header showing current road and destination sharing space with volume, a connection notice and track changes"></td>
+  </tr>
+  <tr>
+    <td valign="top">Inside a paired camera section, the camera row tracks section progress, distance remaining and your independent section average across Split and Dashboard Only.</td>
+    <td valign="top">During navigation, <strong>Dashboard Only</strong> shows the current road above your destination. Brief status updates, volume changes and track notices share the destination row cleanly before the destination returns.</td>
+  </tr>
+</table>
 
 ## Navigation
 
@@ -50,7 +82,7 @@ During guidance, **Quick Go** becomes **Journey**. The map moves closer as you a
   </tr>
 </table>
 
-[How Intelligent Navigation works](src/docs/intelligent-navigation.md) · [Map coverage and lane data](src/docs/updating.md) · [Turn guidance](src/docs/demo/Guidance.gif)
+[How Intelligent Navigation works](src/docs/intelligent-navigation.md) · [Map coverage and lane data](src/docs/updating.md) · [Turn guidance](src/docs/demo/Guidance.gif) · [Road name pill in Full Map](src/docs/demo/street.gif)
 
 ## Intelligent Navigation 2.0
 
@@ -104,7 +136,7 @@ Intelligent mode is the default after the first stationary notice. Press **BACK*
 
 ## Dashboard
 
-In **Settings → Dashboard**, choose the map side and width, glass strength, motion, journey readout and widgets. Use the **soft keys** to browse widgets and their tabs. Scroll with **Up / Down**. In **Dashboard → Widgets**, use **Soft Left / Soft Right** to move a widget up or down.
+In **Settings → Dashboard**, choose the map side and width, glass strength, motion, journey readout and widgets. Every widget adapts across both **Balanced** and **Wide** map widths whether a journey or music player is active or not. Use the **soft keys** to browse widgets and their tabs. Scroll with **Up / Down**. In **Dashboard → Widgets**, use **Soft Left / Soft Right** to move a widget up or down.
 
 <table>
   <tr>
@@ -196,7 +228,7 @@ Choose independent Day and Night presets under **Settings → Display**. Motorwa
 
 ## Update from your phone
 
-Standard **v5.0.2 through v6.0.3** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
+Standard **v5.0.2 through v6.1.0** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
 
 Use the desktop software-only updater for earlier cards or the no-antialiasing build. [Update walkthrough, full download and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
 
@@ -244,9 +276,22 @@ Cards older than v5.0.3 archive previous driving logs once. [Preserve and restor
 
 ## Use your remote or console
 
-| Control | Dashboard | Full Map |
+**Split** keeps the vehicle centred across the map card. Speed, guidance and notices float over the road. The map stays the same size as warnings appear. The vehicle sits lower on open roads and leaves room for directions during navigation. Lane arrows can raise it further.
+
+**Dashboard Only** replaces the map with larger instruments. The speed scale marks a confirmed limit. The space below the speed readout can show a second turn, motorway sign or camera warning. Without guidance the bottom row shows trip figures, or a compass when the trip computer already shows those figures. The widget column stays on the same side.
+
+During navigation, Dashboard Only shows the current road above a chequered flag and the destination. A brief status update takes the destination row, then the destination returns. A volume change appears in the centre, on its own or alongside the active notice. When lane guidance needs room, a notice can briefly replace the single road line. Opening Settings or taking a call leaves the driving column in place.
+
+**Full Map** expands the map to the screen edges. Closing Trips returns to the view you started from.
+
+| Driving view | BACK | Double BACK within 350 ms |
 | --- | --- | --- |
-| BACK | Dismiss a suggestion card or expand the map | Restore the dashboard (and review a live suggestion) |
+| Split | Full Map | Dashboard Only |
+| Dashboard Only | Split | Full Map |
+| Full Map | Split | Dashboard Only |
+
+| Control | Split and Dashboard Only | Full Map |
+| --- | --- | --- |
 | Left or right soft key | Previous or next tab or widget | Restore the current widget |
 | Up or down | Scroll the current widget or suggestion buttons | Restore the current widget |
 | Left or right | Previous or next Bluetooth track | Previous or next Bluetooth track |
@@ -257,7 +302,7 @@ Cards older than v5.0.3 archive previous driving logs once. [Preserve and restor
 
 In Nearby, **OK** plays or pauses until you highlight a place using **Up / Down** or the knob. Press **OK** on a place to preview the trip or add a stop. Scroll back to the tabs to restore playback control.
 
-A visible navigation action takes priority. Follow its **OK** or **BACK** hint. In Trips, **MENU** closes the preview and opens Settings. Press **BACK** to return to the driving view you started from, either Dashboard or Full Map. Press **MAP** to open Trips again. In Explore the soft keys zoom out and in, the joystick pans and **OK** selects a point.
+A visible navigation action takes priority. Follow its **OK** or **BACK** hint. In Trips, **MENU** closes the preview and opens Settings. Press **BACK** to return to the driving view you started from, including Dashboard Only. Press **MAP** to open Trips again. In Explore the soft keys zoom out and in, the joystick pans and **OK** selects a point.
 
 [Detailed controls](src/README.md#remote-and-console-controls) · [All screen captures](src/docs/demo/README.md)
 

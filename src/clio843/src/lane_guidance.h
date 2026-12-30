@@ -538,7 +538,7 @@ static struct LgTheme lg_country_theme_for_iso(u8 tier,int night,char c0,char c1
 }
 
 static int lg_signboard_prepare(u32 now,struct HudCard*road,int max_w,int*out_w,int*out_h){
- if(pref.signs_off||!lg_ok||screen!=SCR_MAP||freecam||modal!=MOD_NONE||rp_active||ts_active){
+ if(pref.signs_off||!lg_ok||(screen!=SCR_MAP&&!dash_menu_docked())||freecam||modal!=MOD_NONE||rp_active||ts_active){
   lg_signboard_reset_hold();return 0;
  }
  if(!lg_passive()&&(!trip.active||trip.paused||!gps.fix||route_status!=R_READY||nav_man_type==MAN_NONE||nav_man_idx<0)){
@@ -725,7 +725,7 @@ enum {LG_HUD_GAP=6,LG_HUD_H=26};
 
 static int lg_hud_eligible(void){
  return !ts_active && pref.lane_guidance && lg_ok &&
-            screen == SCR_MAP && !sheet_page && !freecam && modal == MOD_NONE && !rp_active &&
+            ((screen == SCR_MAP && !sheet_page) || dash_menu_docked()) && !freecam && modal == MOD_NONE && !rp_active &&
             (lg_passive()||(trip.active && !trip.paused && gps.fix && route_status == R_READY &&
             nav_man_type != MAN_NONE && nav_man_idx >= 0));
 }
@@ -808,8 +808,10 @@ static void lg_draw_strip(struct HudBox b){
  int alpha=b.a;
  if(!alpha)return;
  int n = (int)lg_hud_cache.count;
- int cw = 21;
  int lx=b.x,ly=b.y,lw=b.w,lh=b.h;
+ int cw=n>0?(lw-10)/n:21;
+ if(cw>36)cw=36;
+ if(cw<21)cw=21;
  dash_glass(b,0);
  int start_x = lx + (lw - n * cw) / 2;
  for(int i = 0; i < n; i++){

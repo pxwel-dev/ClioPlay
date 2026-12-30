@@ -49,6 +49,7 @@ int main(void){
  assert(!car.volume[0]);set_band("CD");rebuild_source();bt_source_service();prepare();
  assert(streq(c->tag,"BT")&&bt_controls_available());gate(1);
  key_handle(K_BACK);assert(!dash_expanded&&dash_player_visible());
+ hud_capture_ms+=DASH_BACK_WINDOW_MS+1;
  key_handle(K_BACK);assert(dash_expanded&&bt_controls_available());
  /* No readable source permits independent BT, without inventing a volume. */
  baseline();bt_source_service();prepare();

@@ -19,9 +19,10 @@ static void dash_forecast_row(struct HudBox b,int y,int h,const struct ForecastP
   int icon=slot->valid&&slot->cond<=LW_COND_ICE;
   int glyph=slot->moon?LW_ICON_MOON:slot->cond;
   if(h>=59){
-   box_text(x,y+1,w,16,0,hour,C_MUTED);
-   if(icon)dash_sky_glyph(x+w/2,y+h/2-2,glyph);
-   call_text(x+1,y+h-21,w-2,17,1,*temp?temp:"--",C_WHITE);
+   int tight=h<66;
+   box_text(x,y+1,w,tight?14:16,0,hour,C_MUTED);
+   if(icon)dash_sky_glyph(x+w/2,y+h/2-(tight?1:2),glyph);
+   call_text(x+1,y+h-(tight?18:21),w-2,tight?16:17,1,*temp?temp:"--",C_WHITE);
   }else{
    box_text(x,y+1,w,h/2,0,hour,C_MUTED);
    int iw=icon?16:0,tw=width(temp,0),ix=x+(w-iw-tw)/2;
@@ -74,27 +75,29 @@ static int dash_page_count(int card,int height,const struct ForecastPanelSnapsho
  int rows=dash_hours(s,0)+dash_hours(s,3);
  return rows&&height<28+(height<120?21:25)*dash_readings(s)+(height<120?21:24)*dest+34*rows?2:1;
 }
-static void dash_fix_metrics(struct HudBox b,int y,int h){
+static void dash_fix_metrics(struct HudBox b,int y,int h,int right_pad){
  char accuracy[20]="--",sats[12]="",key[64];
- int dm=gps.fix?gps_accuracy_dm():-1,half=(b.w-12)/2;
+ int dm=gps.fix?gps_accuracy_dm():-1,half=(b.w-12-right_pad)/2;
  if(dm>=0)gps_accuracy_text(accuracy,sizeof(accuracy),dm);
  append_int(sats,sizeof(sats),gps.sats);
  copystr(key,sizeof(key),ui_tr("Satellites: "));
  unsigned n=slen(key);while(n&&(key[n-1]==' '||key[n-1]==':'))key[--n]=0;
- dash_rule(b,y);dash_divider(b.x+b.w/2,y+6,h-12);
+ if(y>b.y+4)dash_rule(b,y);
+ dash_divider(b.x+6+half,y+6,h-12);
  dash_metric(b.x+6,y,half,h,ui_tr("Accuracy"),accuracy,dm>=0?gps_error_colour(dm):C_MUTED);
  dash_metric(b.x+6+half,y,half,h,key,sats,C_WHITE);
 }
-static void dash_coordinates(struct HudBox b,int y){
+static void dash_coordinates(struct HudBox b,int y,int right_pad){
  char lat[28],lon[28],alt[24]="--";
  gps_coordinate_text(lat,sizeof(lat),gps.lat,'N','S');
  gps_coordinate_text(lon,sizeof(lon),gps.lon,'E','W');
  if(gps.alt_valid)gps_altitude_text(alt,sizeof(alt),gps.alt_dm);
- dash_rule(b,y);
+ if(y>b.y+4)dash_rule(b,y);
+ struct HudBox pb=b;pb.w-=right_pad;
  int rh=(b.y+b.h-y-4)/3;
- dash_pair(b,y,rh,ui_tr("Altitude"),alt,dash_accent());
- dash_pair(b,y+rh,rh,ui_tr("Lat"),lat,C_WHITE);
- dash_pair(b,y+2*rh,rh,ui_tr("Lon"),lon,C_WHITE);
+ dash_pair(pb,y,rh,ui_tr("Altitude"),alt,dash_accent());
+ dash_pair(pb,y+rh,rh,ui_tr("Lat"),lat,C_WHITE);
+ dash_pair(pb,y+2*rh,rh,ui_tr("Lon"),lon,C_WHITE);
 }
 #include "dashboard_deck.h"
 
@@ -104,42 +107,44 @@ static void dash_gps_widget(struct HudBox b,int page){
  if(!gps.fix){
   int solar=b.h>=110&&dash_gps_solar_ok();
   int h=solar?b.h/2:b.h;
-  dash_fix_metrics(b,b.y,h);
+  dash_fix_metrics(b,b.y,h,0);
   if(solar)dash_solar_strip(b,b.y+h,b.h-h,0);
   return;
  }
  int coordinates=dash_gps_fits(b.h);
+ int right_pad=coordinates?0:8;
  int solar=!coordinates&&b.h>=166&&dash_gps_solar_ok();
  int quality=b.h>=(solar?166:106)&&gps.fix;
  if(page){
   int y=b.y+3;
   if(!quality){
-   if(b.h>=108){dash_fix_metrics(b,y,40);y+=40;}
+   if(b.h>=108){dash_fix_metrics(b,y,40,right_pad);y+=40;}
    else{
     int dm=gps_accuracy_dm();char accuracy[20]="--",sats[12]="";
     if(dm>=0)gps_accuracy_text(accuracy,sizeof(accuracy),dm);
     append_int(sats,sizeof(sats),gps.sats);
     gps_signal_bars(b.x+13,y+6,1,gps.sats,dm);
     dash_line(b.x+28,y,40,22,1,sats,C_WHITE);
-    dash_line(b.x+b.w-15-width(accuracy,1),y,width(accuracy,1)+1,22,1,accuracy,dash_accent());
+    dash_line(b.x+b.w-15-right_pad-width(accuracy,1),y,width(accuracy,1)+1,22,1,accuracy,dash_accent());
     y+=22;
    }
   }
-  if(!solar&&b.y+b.h-y>=100&&dash_gps_solar_ok()){dash_solar_strip(b,y,34,8);y+=34;}
-  dash_coordinates(b,y);return;
+  if(!solar&&b.y+b.h-y>=100&&dash_gps_solar_ok()){dash_solar_strip(b,y,34,right_pad);y+=34;}
+  dash_coordinates(b,y,right_pad);return;
  }
- const char*road=gps.fix?hud_current_road_name():"";
+ /* The instruments already name the road in Dashboard Only. */
+ const char*road=gps.fix&&!deck_view.only?hud_current_road_name():"";
  int foot=b.h>=160?40:b.h>=116?34:31;
  int head=*road?(b.h>=160?34:b.h>=116?24:21):0;
  if(head){
-  call_text(b.x+10,b.y,b.w-20,head,head>30?4:3,road,C_WHITE);
+  call_text(b.x+10,b.y,b.w-20-right_pad,head,head>30?4:3,road,C_WHITE);
   dash_rule(b,b.y+head);
  }
  int y=b.y+b.h-(solar+quality)*foot-(coordinates?62:0);
- dash_course(hud_box(b.x,b.y+head,b.w,y-b.y-head),!coordinates?8:0);
- if(quality){dash_fix_metrics(b,y,foot);y+=foot;}
- if(solar)dash_solar_strip(b,y,foot,8);
- if(coordinates)dash_coordinates(b,y);
+ dash_course(hud_box(b.x,b.y+head,b.w,y-b.y-head),right_pad);
+ if(quality){dash_fix_metrics(b,y,foot,right_pad);y+=foot;}
+ if(solar)dash_solar_strip(b,y,foot,right_pad);
+ if(coordinates)dash_coordinates(b,y,0);
 }
 static void dash_weather_widget(struct HudBox b,const struct ForecastPanelSnapshot*s,int page,int pages){
  int right_pad=pages>1?8:0;
@@ -229,7 +234,7 @@ static void dash_weather_widget(struct HudBox b,const struct ForecastPanelSnapsh
   const char*status=s->state==WX_PANEL_OFF?"Weather is off":
    s->state==WX_PANEL_EXPIRED?"Forecast expired":"No forecast synced";
   dash_rule(b,y);
-  if(s->state==WX_PANEL_GPS){dash_fix_metrics(b,y,b.h-head);return;}
+  if(s->state==WX_PANEL_GPS){dash_fix_metrics(b,y,b.h-head,right_pad);return;}
   int help=b.h>=135;
   call_text(b.x+8,y,b.w-16,b.h-head-20*help,1,ui_tr(status),s->state==WX_PANEL_EXPIRED?C_WARN:C_MUTED);
   if(help)call_text(b.x+8,y+13,b.w-16,b.h-head-2,0,ui_tr(s->state==WX_PANEL_OFF?"Enable in ClioPlay Link":"Sync from Link to update"),dash_accent());

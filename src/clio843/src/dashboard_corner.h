@@ -30,7 +30,7 @@ static int dash_corner_room(void){
  }
  int panel=dash_panel_width();
  if(dash_journey()&&panel<DASH_FULL_JOURNEY+DASH_MARGIN)panel=DASH_FULL_JOURNEY+DASH_MARGIN;
- return W-panel-2*DASH_MARGIN;
+ return W-panel-((rp_active||deck_view.only)?2:3)*DASH_MARGIN;
 }
 static struct HudBox dash_notice_pose(const struct DashItem*i,u32 now){
  return popup_lerp_box(i->from,i->target,frame_ease(now-i->at,DN_MOVE));
@@ -219,7 +219,18 @@ static void dash_corner_sample(u32 now){
  }
 }
 
-static void dash_paint_media_notice(const struct DashNotice*n,struct HudBox b,u32 age,u32 now){
+static void dash_notice_media_line(int x,int y,int w,int h,int face,const char*text,u16 ink,u32 age,int centre){
+ /* Use up to three pixels of each text inset before scrolling.
+  * Centre the visible glyphs, including their side bearings. */
+ if(centre){
+  struct Ink a=*ink_bounds(text,face);
+  if(a.w<=w+6){
+   label(x+(w-a.w)/2-a.l,y+(h-a.h)/2-a.t,face,text,ink,0);return;
+  }
+ }
+ dash_media_line(x,y,w,h,face,text,ink,age,1);
+}
+static void dash_paint_media_notice(const struct DashNotice*n,struct HudBox b,u32 age,u32 now,int centre){
  int rtl=ui_language_rtl(),cx=rtl?b.x+b.w-20:b.x+20,cy=b.y+b.h/2;
  int q=frame_ease(age,210u);
  if(n->media==D_MEDIA_PLAY||n->media==D_MEDIA_PAUSE){
@@ -231,11 +242,11 @@ static void dash_paint_media_notice(const struct DashNotice*n,struct HudBox b,u3
     skip?16:0,now);
  }
  int x=b.x+(rtl?10:39),w=b.w-49;
- dash_media_line(x,b.y+(n->detail[0]?4:12),w,20,3,n->title,C_WHITE,age,1);
- if(n->detail[0])dash_media_line(x,b.y+23,w,15,0,n->detail,C_MUTED,age,1);
+ dash_notice_media_line(x,b.y+(n->detail[0]?4:12),w,20,3,n->title,C_WHITE,age,centre);
+ if(n->detail[0])dash_notice_media_line(x,b.y+23,w,15,0,n->detail,C_MUTED,age,centre);
 }
-static void dash_notice_ink(const struct DashNotice*n,struct HudBox b,u32 age,u32 now){
- if(n->media){dash_paint_media_notice(n,b,age,now);return;}
+static void dash_notice_ink(const struct DashNotice*n,struct HudBox b,u32 age,u32 now,int in_header){
+ if(n->media){dash_paint_media_notice(n,b,age,now,in_header);return;}
  int x=b.x+10,w=b.w-20,rtl=ui_language_rtl();
  if(n->message||n->weather){
   int ix=rtl?x+w-16:x;
@@ -255,7 +266,10 @@ static void dash_notice_ink(const struct DashNotice*n,struct HudBox b,u32 age,u3
  char steady[193];const char*measure=dash_notice_measure(n,steady);
  if(n->detail[0]){
   int tf=dash_fit(measure,w,3);
-  if(rtl){
+  if(in_header){
+   box_text(x,b.y+3,w,20,tf,n->title,n->ink);
+   box_text(x,b.y+23,w,15,0,n->detail,C_MUTED);
+  }else if(rtl){
    int tw=width(n->title,tf);if(tw>w)tw=w;
    int dw=width(n->detail,0);if(dw>w)dw=w;
    dash_line(x+w-tw,b.y+3,tw+1,20,tf,n->title,n->ink);
@@ -267,11 +281,17 @@ static void dash_notice_ink(const struct DashNotice*n,struct HudBox b,u32 age,u3
  }else{
   char a[193],z[193];
   if(b.h>32&&width(measure,1)>w&&hud_split_title(n->title,1,w,a,z)){
-   compact_fit(x,b.y+4,w,1,a,n->ink);
-   compact_fit(x,b.y+22,w,1,z,n->ink);
+   if(in_header){
+    box_text(x,b.y+3,w,18,1,a,n->ink);
+    box_text(x,b.y+21,w,18,1,z,n->ink);
+   }else{
+    compact_fit(x,b.y+4,w,1,a,n->ink);
+    compact_fit(x,b.y+22,w,1,z,n->ink);
+   }
   }else{
    int tf=dash_fit(measure,w,3);
-   if(rtl){
+   if(in_header)box_text(x,b.y,w,b.h-(n->progress?6:0),tf,n->title,n->ink);
+   else if(rtl){
     int tw=width(n->title,tf);if(tw>w)tw=w;
     dash_line(x+w-tw,b.y,tw+1,b.h-(n->progress?6:0),tf,n->title,n->ink);
    }else dash_line(x,b.y,w,b.h-(n->progress?6:0),tf,n->title,n->ink);
@@ -321,15 +341,28 @@ static void dash_paint_volume(struct HudBox b,int amount,u32 now){
  box_text(cx,cy-9+(256-q)*18/256,20,18,1,s,C_WHITE);
  clip_y=oy;clip_bottom=ob;hud_ink_alpha=alpha;
 }
-static void dash_paint_notices(u32 now){
+static void dash_paint_notices(u32 now,int pad,int room,const struct HudBox*slot){
  const struct DashItem*i=&dash_corner.item;
  if(!i->key)return;
  struct HudBox b=dash_notice_pose(i,now);
+ if(slot){
+  /* Travel inside the header's clipped row. The header owns the glass. */
+  /* Use the animated width of the whole group, including its icon
+   * and any volume readout. Both map orientations share one centre. */
+  if(b.w>slot->w)b.w=slot->w;
+  b.x=slot->x+(slot->w-b.w)/2;b.a=slot->a;
+  b.y=slot->y+(slot->h-b.h)/2+hud_lerp(7,0,b.a);
+ }else hud_place_in_map(&b,pad,room);
  if(!b.a||b.y+b.h<=clip_y)return;
  int ox=clip_x,orr=clip_right,oy=clip_y,ob=clip_bottom,oa=hud_ink_alpha;
- if(clip_y<dash_corner.top)clip_y=dash_corner.top;
+ if(clip_y<dash_corner.top+pad)clip_y=dash_corner.top+pad;
  if(clip_bottom>dash_corner.bottom)clip_bottom=dash_corner.bottom;
- dash_glass(b,0);
+ if(slot){
+  if(clip_y<slot->y)clip_y=slot->y;
+  if(clip_bottom>slot->y+slot->h)clip_bottom=slot->y+slot->h;
+ }else{
+  struct HudBox glass=b;glass.a=(b.a*oa+8)/16;dash_glass(glass,0);
+ }
  if(clip_x<b.x+3)clip_x=b.x+3;
  if(clip_right>b.x+b.w-3)clip_right=b.x+b.w-3;
  if(clip_y<b.y+2)clip_y=b.y+2;
@@ -355,19 +388,25 @@ static void dash_paint_notices(u32 now){
    struct HudBox old=b;
    /* Clip outgoing labels at their original type size as glass contracts. */
    int room=dash_notice_target(&i->old,0,0).w;
-   if(room>old.w){if(pref.map_right)old.x-=room-old.w;old.w=room;}
+   if(room>old.w){
+    if(slot)old.x-=(room-old.w)/2;
+    else if(pref.map_right)old.x-=room-old.w;
+    old.w=room;
+   }
    old.y-=q*(b.h-4)/256;
    hud_ink_alpha=a*(256-q)/256;
-   if(hud_ink_alpha)dash_notice_ink(&i->old,old,now-i->old_at,now);
+   if(hud_ink_alpha)dash_notice_ink(&i->old,old,now-i->old_at,now,slot!=0);
   }
   if(q<256&&b.w<i->target.w-dash_corner.volume_to){
    int w=i->target.w-dash_corner.volume_to;
-   if(pref.map_right)b.x-=w-b.w;
+   if(slot)b.x-=(w-b.w)/2;
+   else if(pref.map_right)b.x-=w-b.w;
    b.w=w;
   }
   b.y+=(256-q)*(b.h-4)/256;
   hud_ink_alpha=a*q/256;
-  if(b.w>=56&&hud_ink_alpha&&i->notice.title[0])dash_notice_ink(&i->notice,b,now-i->text_at,now);
+  if(b.w>=56&&hud_ink_alpha&&i->notice.title[0])
+   dash_notice_ink(&i->notice,b,now-i->text_at,now,slot!=0);
  }
  clip_x=ox;clip_right=orr;clip_y=oy;clip_bottom=ob;hud_ink_alpha=oa;
 }

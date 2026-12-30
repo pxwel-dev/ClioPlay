@@ -88,8 +88,9 @@ int main(void){
   for(int full=0;full<2;full++){
    dash_expanded=full;dash_sample_camera(hud_now_ms(),1);
    int extent=full?0:dash_column_width();
-   assert(drive_cx==(W+(side?extent:-extent))/2);
-   struct HudBox deck=dash_drive_box(side?extent:0,W-extent);
+   int edge=full?0:extent-DASH_MARGIN;
+   assert(drive_cx==(W+(side?edge:-edge))/2);
+   struct HudBox deck=dash_drive_box(side?edge:0,W-edge,full?0:DASH_MARGIN);
    struct HudBox first=dash_slot(deck,dash_half(deck,0)),second=dash_slot(deck,dash_half(deck,1));
    assert(side?first.x>second.x:first.x<second.x);
    dash_clock_view(dash_clock_box(),0,hud_now_ms(),full?256:0);

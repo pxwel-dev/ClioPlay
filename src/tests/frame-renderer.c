@@ -6,6 +6,7 @@
 #include <assert.h>
 #include <string.h>
 static void setup(int status,u32 now){
+ memzero(&deck_view,sizeof(deck_view));
  dash_expanded=pref.dash_card=pref.map_right=0;dash_pages[0]=dash_pages[1]=0;hud_capture_clock=1;hud_capture_ms=now;screen=SCR_MAP;modal=MOD_NONE;pref.debug=0;pref.language=0;
  mapok=0;gps.fix=0;gps.mph10=0;track_valid=1;gps.hour=12;gps.min=35;car.tempok=0;
  track_lat=track_lon=gps.lat=gps.lon=0;track_course=display_course=70;display_course_valid=1;
@@ -200,10 +201,10 @@ static void prepared_overlay_checks(void){
   key_handle(K_BACK);service_until(121850,122000);
   assert(dash_expanded&&dash_motion.active&&drive_cx<W/2);
   key_handle(K_BACK);service_until(122000,122450);
-  assert(!dash_expanded&&!dash_motion.active&&drive_cx==(W-dash_panel_width())/2);
+  assert(!dash_expanded&&deck_view.only&&!dash_motion.active&&drive_cx==(W-dash_panel_width()+DASH_MARGIN)/2);
   assert(render_stats.dash_prepared>0);
   key_handle(K_MENU);at(122460,0);
-  assert(sheet_page==P_SETTINGS&&!dash_motion.active&&drive_cx==(W-DASH_BALANCED)/2);
+  assert(sheet_page==P_SETTINGS&&!dash_motion.active&&drive_cx==(W-DASH_BALANCED+DASH_MARGIN)/2);
   service_until(122461,123000);
   assert(sheet_page==P_SETTINGS&&!dash_change.active&&!dash_motion.active);
   key_handle(K_DOWN);service_until(123000,123020);

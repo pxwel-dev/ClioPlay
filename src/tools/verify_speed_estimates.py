@@ -52,6 +52,24 @@ def main():
                 y=lat+i*.0003
                 objects.append(json.dumps({'type':'Feature','properties':props,
                     'geometry':{'type':'LineString','coordinates':[[lon-.001,y],[lon+.001,y]]}})+'\n')
+        # Separate two-way roads with a limit change, a fork, a variable
+        # limit, or a reversed way carrying distinct directional metadata.
+        for case in range(4):
+            y=48.95+case*.01
+            legs=[([[2.3503,y],[2.3513,y]],{'maxspeed':'50'})]
+            if case==3:
+                legs.append(([[2.3523,y],[2.3513,y]],
+                             {'maxspeed:forward':'70','maxspeed:backward':'30'}))
+            else:
+                tags={'maxspeed':'30'}
+                if case==2:tags['maxspeed:conditional']='20 @ (wet)'
+                legs.append(([[2.3513,y],[2.3523,y]],tags))
+            if case==1:legs.append(([[2.3513,y],[2.3523,y+.0004]],{'maxspeed':'40'}))
+            for coords,tags in legs:
+                wid+=1
+                objects.append(json.dumps({'type':'Feature','properties':
+                    {'@id':wid,'highway':'tertiary','name':'Through Road',**tags},
+                    'geometry':{'type':'LineString','coordinates':coords}})+'\n')
         build_streams(iter(objects),iter(()),maps/'map.cpm',work,demo=True)
         targets=work/'targets.txt';targets.write_text(''.join(expected))
         for source,args in [('speed-estimates',[]),('speed-map',[str(targets)])]:

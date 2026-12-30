@@ -406,6 +406,15 @@ static void hud_glass_role_accent(struct HudBox b,int role,u16 accent){
  u16 edge=hud_mix16(base,accent,8u);
  hud_glass_surface(b,tint,edge,theme_resolved?12u:11u,0);
 }
+/* A live rounded hole in the same full-width glass used by Trip Summary.
+ * Interior pixels come directly from this frame's map, even in Explore. */
+static struct {struct HudBox box;int radius,open;} map_window;
+static int map_cover(int x,int y,int w,int h,int r){
+ if(x<0||y<0||x>=w||y>=h)return 0;
+ if(x>w-1-x)x=w-1-x;
+ if(y>h-1-y)y=h-1-y;
+ return x>=r||y>=r?16:round_corner_coverage(x,y,r);
+}
 static void hud_glass_bay(int x,int w,u16 tint,u16 edge,unsigned frost,int left_side,int fade_q8,int night,int spread){
  if(w<=0||fade_q8<=0)return;
  if(x<0){w+=x;x=0;}
@@ -457,7 +466,28 @@ static void hud_glass_bay(int x,int w,u16 tint,u16 edge,unsigned frost,int left_
   }
   if(first>=last)continue;
   u16*dest=&fb[sy*W+x+first];
-  if(q_bay==16u){
+  const struct HudBox*cut=&map_window.box;
+  if(map_window.open&&sy>=cut->y&&sy<cut->y+cut->h){
+   int v=sy-cut->y,r=map_window.radius;
+   int middle=v>=r&&v<cut->h-r;
+   u16 rim=hud_mix16(edge,tint,6);
+   int rim_q=(map_window.open*(r>10?10:r)+128)>>8;
+   for(int i=first;i<last;i++,dest++){
+    int u=x+i-cut->x;
+    if(middle&&map_window.open==256&&u>=1&&u<cut->w-1){
+     int skip=cut->w-1-u;if(skip>last-i)skip=last-i;
+     i+=skip-1;dest+=skip-1;continue;
+    }
+    int outer=map_cover(u,v,cut->w,cut->h,r);
+    int inner=outer?map_cover(u-1,v-1,cut->w-2,cut->h-2,r?r-1:0):0;
+    int visible=(outer*map_window.open+128)>>8;
+    if(visible<16){
+     u16 frost_px=hud_glass_quantize_row(hud_glass_mix(row_a[i],row_b[i],fy),bias_row,x+i);
+     *dest=visible?hud_mix16(frost_px,*dest,visible):frost_px;
+    }
+    if(inner<outer)*dest=hud_mix16(*dest,rim,((outer-inner)*rim_q+8)>>4);
+   }
+  }else if(q_bay==16u){
    for(int i=first;i<last;i++,dest++)*dest=hud_glass_quantize_row(hud_glass_mix(row_a[i],row_b[i],fy),bias_row,x+i);
   }else if(q_bay){
    for(int i=first;i<last;i++,dest++)*dest=hud_glass_quantize_row(hud_glass_mix(hud_glass_expand(*dest),hud_glass_mix(row_a[i],row_b[i],fy),q_bay),bias_row,x+i);

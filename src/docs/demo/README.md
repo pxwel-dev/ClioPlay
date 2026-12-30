@@ -6,19 +6,23 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 
 ## On the road
 
-- [Dashboard, Full Map and Trips on a live route](Motion.gif) · 9.6 s
+- [Split, Full Map, Dashboard Only and Trips on a live route](Motion.gif) · 10.3 s
+- [Dashboard Only instruments with docked Settings and calls](dashboard-only.gif) · 10.3 s
+- [Adaptive speedometer, confirmed limit marker and lower-limit preview](speedometer.gif) · 11.9 s
+- [Average speed camera section with live progress and independent average](average-speed.gif) · 10.3 s
+- [Road and destination header with volume and status updates in Dashboard Only](road-status.gif) · 12.2 s
 - [Turn distances and speed camera warnings](Guidance.gif) · 4.9 s
 - [Lane arrows stay visible during a camera alert](motorway.gif) · 7.6 s
 - [Upcoming turns, Route Intel, ETA+ and trip computer](route-intel.gif) · 9.9 s
 - [Trips with a wide map and the clock on the left](Map-right.gif) · 4.7 s
 - [Daytime guidance and music with the map on the right](sides.gif) · 6.6 s
-- [Street name entering and leaving Full Map](street.gif) · 3.4 s
+- [Street name pill aligned along the lower edge in Full Map](street.gif) · 3.4 s
 
 ## Intelligent Navigation
 
 - [Review a suggested destination in Dashboard and cancel automatic guidance](intel-destination.gif) · 10.9 s
 - [Avoid predicted traffic by following an alternative road](intel-traffic.gif) · 9.6 s
-- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 8.6 s
+- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 8.8 s
 - [Review familiar stops and usual parking from the Dashboard suggestion card](intel-stops-parking.gif) · 10.6 s
 
 ## Plan a journey

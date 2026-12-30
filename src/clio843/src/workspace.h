@@ -49,9 +49,14 @@ static void dash_preview_transition(u32 now){
  int off=hud_lerp(panel,0,tilt);
  int vis=extent>off?extent-off:0;
  int extra=!rp_active&&dash_phone_overlay()?0:hud_lerp(0,dash_stack.extra,tilt);
- if(!rp_active)dash_drive(left?extent:0,W-extent,dash_expanded?256:0,now);
+ int seam=hud_lerp(0,DASH_MARGIN,tilt);
+ if(vis>0)deck_surface(left?vis-seam:0,W-vis+seam,256-tilt,now,tilt);
+ if(!rp_active){
+  int ink=hud_ink_alpha;
+  int gap=extent?DASH_MARGIN:0;
+  dash_drive(left?extent-gap:0,W-extent+gap,dash_expanded?256:0,now);hud_ink_alpha=ink;
+ }
  if(vis>0){
-  dash_bay_draw(vis,left);
   int ox=clip_x,orr=clip_right;
   if(left){if(clip_right>vis)clip_right=vis;}
   else{if(clip_x<W-vis)clip_x=W-vis;}

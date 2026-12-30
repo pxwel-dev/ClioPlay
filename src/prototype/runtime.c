@@ -183,6 +183,23 @@ static void em_phone(u32 now){
   em_published_state=em_call.state;em_published=now;
  }
 }
+/* Desktop-only comparison drive along the B5158. Pass the trace through
+ * normal GPS and atlas matching, including the change in speed limit. */
+static void em_speed_trace(void){
+ static const int path[][2]={
+  {5343842,-238848},{5343979,-238936},{5343993,-238945},{5344000,-238949},
+  {5344014,-238958},{5344019,-238958},{5344023,-238957},{5344026,-238955},
+  {5344029,-238952},{5344034,-238944},{5344059,-238905},{5344074,-238883},
+  {5344086,-238862},{5344092,-238852},{5344094,-238848},{5344109,-238817},
+  {5344120,-238790},{5344139,-238739},{5344159,-238689}
+ };
+ cruise.n=sizeof(path)/sizeof(path[0]);
+ for(int i=0;i<cruise.n;i++){cruise.lat[i]=path[i][0];cruise.lon[i]=path[i][1];}
+ drive_auto=drive_limit_mode=0;
+ em_lat=5343870;em_lon=-238866;em_course=340;em_speed=370;
+ drive_target_speed=430;em_follow=0;drive_reset();em_gps();
+ update_road_context();render_background_dirty=1;
+}
 static int em_sample_receipt;
 static void em_step(void){
  if(em_sample_receipt&&!ts_active){
@@ -192,6 +209,7 @@ static void em_step(void){
  int model_due=frame_due(now,em_next_model);
  if(model_due){
  em_next_model=frame_after(em_next_model,now,FRAME_MODEL_MS);
+ if(cruise.n&&!drive_limit_mode&&em_lat>=5343950)drive_target_speed=280;
  if(em_fix)drive_follow(now);
  em_last_move=now;
  if(!em_last_sample||now-em_last_sample>=1000){em_gps();em_last_sample=now;}
@@ -284,9 +302,34 @@ void demo_key(int key){
  unsigned seq=bt_cmd_seq;
  u32 now=s_now_ms();
  switch(key){
+ case 315: /* Simulator shortcut for comparing layouts without timing taps. */
+  if(!sheet_page&&!rp_active&&!freecam&&!ts_active&&!qr_pill_presenting()&&
+     !dash_phone_overlay()&&modal==MOD_NONE&&!dash_suggest_visible()){
+   int target=!deck_view.only;
+   deck_view.armed=0;deck_view.wait_split=target&&dash_expanded;
+   dash_expanded=0;deck_request(target,now);
+  }
+  break;
  case 300: pref.theme=theme_resolved?THEME_DAY:THEME_NIGHT;refresh_theme();prefs_mark_dirty();break;
+ case 317:
+  if(modal!=MOD_NONE||sheet_page||rp_active||ts_active||freecam||trip.active||!em_fix)break;
+  em_speed_trace();em_follow=1;
+  break;
+ case 316: /* Continue along the simulated road without directions. */
+  if(modal!=MOD_NONE||sheet_page||rp_active||ts_active||freecam)break;
+  if(cruise.n){
+   cruise.n=0;em_follow=em_speed=0;drive_reset();em_gps();
+  }else if(trip.active&&route_status==R_READY&&route_head+1<route_n){
+   int start=route_head;
+   cruise.n=route_n-start;
+   if(cruise.n>CRUISE_SAMPLES)cruise.n=CRUISE_SAMPLES;
+   for(int i=0;i<cruise.n;i++){cruise.lat[i]=route_lat[start+i];cruise.lon[i]=route_lon[start+i];}
+   clear_trip();drive_reset();em_follow=drive_limit_mode=1;
+  }
+  break;
  case 301:
   if(modal!=MOD_NONE||sheet_page||rp_active||ts_active||freecam)break;
+  cruise.n=0;
   if(trip.active){em_follow=0;em_speed=0;clear_trip();}
   else {set_destination("Old Trafford",5346320,-229100);drive_reset();drive_limit_mode=1;em_follow=1;}
   break;
@@ -310,7 +353,7 @@ void demo_key(int key){
   break;
  case 302:notice_success("Phone connected");break;
  case 303:em_fix=!em_fix;em_gps();break;
- case 304:if(!trip.active)break;em_follow=!em_follow;em_speed=0;drive_reset();break;
+ case 304:if(!trip.active&&!cruise.n)break;em_follow=!em_follow;em_speed=0;drive_reset();break;
  case 305:
   if(modal==MOD_NONE&&!rp_active&&!ts_active&&!freecam&&!sheet_page){
    dash_expanded=0;menu_open(P_LAYOUT,0,now);
@@ -389,7 +432,7 @@ const char*demo_status(void){
   if(dash_expanded)copystr(view,sizeof(view),"Full map");
   else if(card==DASH_CARD_PHONE)copystr(view,sizeof(view),dash_phone_overlay()?"Phone call":dash_phone_recent()?"Phone · Recents":"Phone · Favourites");
   else if(card==DASH_CARD_NEARBY)snprintf(view,sizeof(view),"Nearby · %s",nearby_cat_title(dash_nearby_cat));
-  else snprintf(view,sizeof(view),"Split · %s",cards[card]);
+  else snprintf(view,sizeof(view),deck_view.only?"Dashboard · %s":"Split · %s",cards[card]);
  }
  snprintf(status,sizeof(status),"SIM   /   %s   ·   %s   ·   %s   ·   %s   ·   %s",
   !mapok?"Atlas unavailable":!routeok?"No routing":"UK atlas",

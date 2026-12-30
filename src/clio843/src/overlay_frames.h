@@ -68,8 +68,8 @@ static u32 overlay_model(void){
  OVERLAY_HASH(lg_hud_at);OVERLAY_HASH(ts_opened_ms);OVERLAY_HASH(qr_pill_started_ms);
  OVERLAY_HASH(overlay_input_serial);OVERLAY_HASH(hud_glass_background);OVERLAY_HASH(qr_pill_serial);OVERLAY_HASH(rp_serial);if(rp_itinerary_edit){OVERLAY_HASH(trip_draft_valid);OVERLAY_HASH(trip_start_pending);OVERLAY_HASH(trip_preview_failed);OVERLAY_HASH(trip_draft);}OVERLAY_HASH(ts_serial);OVERLAY_HASH(lw_state.serial);
  OVERLAY_HASH(hud_tween);OVERLAY_HASH(hud_status_layout);OVERLAY_HASH(hud_progress_at);
- OVERLAY_HASH(nearby_detour_serial);OVERLAY_HASH(dash_order);OVERLAY_HASH(dash_nearby_cat);OVERLAY_HASH(dash_nearby_sel);OVERLAY_HASH(dash_nearby_pick);OVERLAY_HASH(dash_nearby_pick_sel);OVERLAY_HASH(dash_controls);OVERLAY_HASH(dash_pages);OVERLAY_HASH(dash_slide.at);OVERLAY_HASH(dash_slide.active);
- OVERLAY_HASH(dash_track.at);OVERLAY_HASH(dash_track.slide_active);OVERLAY_HASH(dash_track.slide_at);OVERLAY_HASH(dash_stack.at);OVERLAY_HASH(dash_stack.target);OVERLAY_HASH(dash_stack.route);
+ OVERLAY_HASH(deck_view);OVERLAY_HASH(nearby_detour_serial);OVERLAY_HASH(dash_order);OVERLAY_HASH(dash_nearby_cat);OVERLAY_HASH(dash_nearby_sel);OVERLAY_HASH(dash_nearby_pick);OVERLAY_HASH(dash_nearby_pick_sel);OVERLAY_HASH(dash_controls);OVERLAY_HASH(dash_pages);OVERLAY_HASH(dash_slide.at);OVERLAY_HASH(dash_slide.active);
+ OVERLAY_HASH(dash_track.at);OVERLAY_HASH(dash_track.slide_active);OVERLAY_HASH(dash_track.slide_at);OVERLAY_HASH(dash_stack.at);OVERLAY_HASH(dash_stack.target);OVERLAY_HASH(dash_stack.route);OVERLAY_HASH(dash_stack.road);
  OVERLAY_HASH(dash_corner.serial);OVERLAY_HASH(dash_change.at);OVERLAY_HASH(dash_transport);
  OVERLAY_HASH(contact_index);OVERLAY_HASH(recent_index);OVERLAY_HASH(bt_link_stream);OVERLAY_HASH(btui.playing);
  OVERLAY_HASH(btui.title);OVERLAY_HASH(btui.artist);OVERLAY_HASH(btui.album);
@@ -133,7 +133,7 @@ static void overlay_release(void){
  overlay.frames=0;overlay_invalidate();
 }
 static int overlay_eligible(void){
- if(dash_motion.active)return 0;
+ if(dash_motion.active||deck_moving(menu_presented_at))return 0;
  return !(screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&traffic_offer_valid())&&
   !(hud_tween[HC_STATUS].target.box.a&&hud_tween[HC_STATUS].target.traffic_serial)&&!ni_passive_notice_live(hud_now_ms())&&
   !ni_action_live(hud_now_ms())&&!hud_inv_timed_card(&hud_tween[HC_STATUS].target)&&renderer.valid&&!renderer.pending&&!renderer.building&&renderer.theme==theme_resolved&&

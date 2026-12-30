@@ -35,8 +35,17 @@ static void trip_transition(int opening){
  struct HudBox clock=dash_clock_box();
  demo_key(K_MAP);int samples=0,levels=0;
  int last=freecam_frame_from_zoom_q8;
- for(int i=0;i<28&&(i<16||freecam_transition_active());i++){
+ /* A live recalculation can supply a new overview after the initial
+  * departure. Verify the same time bound for each distinct camera move. */
+ u32 serial=freecam_anim_serial;
+ int age=0;
+ for(int i=0;i<56&&(i<16||freecam_transition_active());i++){
   frames(1);
+  if(serial!=freecam_anim_serial){
+   fprintf(stderr,"Camera retargeted at tick %d, tilt %d, route %d\n",i,map_tilt_q8,route_status);
+   serial=freecam_anim_serial;age=0;
+  }
+  assert(++age<=28);
   if(!dash_expanded&&!hud_box_eq(clock,dash_presented_clock)){
    fprintf(stderr,"clock mismatch open=%d step=%d side=%d tilt=%d shown=%d,%d %dx%d expected=%d,%d %dx%d\n",opening,i,dash_motion.side,map_tilt_q8,dash_presented_clock.x,dash_presented_clock.y,dash_presented_clock.w,dash_presented_clock.h,clock.x,clock.y,clock.w,clock.h);
    assert(hud_box_eq(clock,dash_presented_clock));
@@ -91,18 +100,20 @@ static void verify_panel_geometry(void){
  int cases=0;
  for(int wide=0;wide<2;wide++)for(int side=0;side<2;side++){
   int column=wide?DASH_WIDE:DASH_BALANCED;
-  struct HudBox deck=dash_drive_box(side?column:0,W-column);
+  int boundary=column-DASH_MARGIN;
+  struct HudBox deck=dash_drive_box(side?boundary:0,W-boundary,DASH_MARGIN);
   struct HudBox left=dash_half(deck,0),right=dash_half(deck,1);
   assert(left.x+left.w==right.x&&left.w==right.w&&left.y==right.y);
-  assert(deck.y+deck.h==H-DASH_MARGIN);
+  assert(deck.y+deck.h==H-2*DASH_MARGIN);
   int saved_side=pref.map_right;pref.map_right=side;
   for(int t=0;t<=256;t++){
    int extent=hud_lerp(column,0,t);
-   struct HudBox base=dash_drive_box(side?extent:0,W-extent);
+   int pad=dash_map_seam(t),edge=extent-pad;
+   struct HudBox base=dash_drive_box(side?edge:0,W-edge,pad);
    struct HudBox speed=base;speed.w=hud_lerp(deck.w/2,HUD_SIDE_W,t);
    struct HudBox turn=speed;turn.x=base.x+base.w-turn.w;
    speed=dash_slot(base,speed);turn=dash_slot(base,turn);
-   assert(side?speed.x+speed.w==W-DASH_MARGIN:speed.x==DASH_MARGIN);
+   assert(side?speed.x+speed.w==W-DASH_MARGIN-pad:speed.x==DASH_MARGIN+pad);
    assert(side?turn.x+turn.w<=speed.x:speed.x+speed.w<=turn.x);
    if(t==256)assert(side?turn.x==DASH_MARGIN:turn.x+turn.w==W-DASH_MARGIN);
   }
@@ -178,8 +189,8 @@ int main(void){
  key(K_ROTCCW);assert(!song);key(K_ESC);frames(14);assert(!dash_slide.active&&dash_active_card()==DASH_CARD_GPS);
 
  /* BACK toggles between the two dashboard views. */
- int split_cx=(W-dash_panel_width())/2;
- frames(15);assert(drive_cx==split_cx&&drive_cy==184);
+ int split_cx=(W-dash_panel_width()+DASH_MARGIN)/2;
+ frames(15);assert(drive_cx==split_cx&&drive_cy==dash_target_y(dash_motion.side));
  key(K_BACK);frames(15);assert(dash_expanded&&drive_cx==240);snap("full");check_full();
  assert(dash_presented_clock.w==(dash_card(HC_CLOCK)->detail[0]?DASH_FULL_WEATHER:80)&&dash_presented_clock.h==DASH_FULL_H);
  motion=fopen("transport.rgb565","wb");frames(6);
@@ -246,9 +257,10 @@ int main(void){
  key(K_ENTER);frames(12);assert(dash_stack.media==DASH_MEDIA_H);
  fclose(motion);motion=0;frames(230);
 
- /* Rapid BACK reversal check. */
+ /* A rapid double BACK opens the instruments, then one press restores Split. */
  key(K_BACK);int halfway=drive_cx;key(K_BACK);assert(drive_cx<=halfway);
- frames(15);assert(drive_cx==split_cx&&!dash_expanded);
+ frames(15);assert(drive_cx==split_cx&&!dash_expanded&&deck_view.only);
+ key(K_BACK);frames(14);assert(!deck_view.only&&!dash_expanded);
 
  /* Notices keep both widgets and clock intact. */
  assert(dash_stack.media==DASH_MEDIA_H);
@@ -355,10 +367,10 @@ int main(void){
  for(int i=0;i<50&&renderer.pending;i++){em_clock_offset+=10;demo_frame();}
  assert(!renderer.pending);capture("route");
  assert(dash_motion.y1==dash_target_y(dash_motion.side)&&dash_stack.extra==DASH_JOURNEY_H&&dash_stack.media==DASH_MEDIA_H);
- struct HudBox sign=dash_half(dash_drive_box(0,W-dash_column_width()),1);
- assert(dash_label_blocked(sign.x,193,sign.x+20,201));
- assert(sign.y==DASH_PILL_Y&&sign.x==(W-dash_column_width())/2);
- assert(DASH_PILL_Y==216&&DASH_BODY_Y==56&&DASH_BODY_H==210);
+ struct HudBox sign=dash_half(dash_drive_box(0,W-dash_column_width()+DASH_MARGIN,DASH_MARGIN),1);
+ assert(dash_label_blocked(sign.x,sign.y-2,sign.x+20,sign.y+4));
+ assert(sign.y==DASH_PILL_Y-DASH_MARGIN&&sign.x==split_cx);
+ assert(DASH_PILL_Y==206&&DASH_BODY_Y==56&&DASH_BODY_H==210);
  FILE*map=fopen("underlay.raw","wb");assert(map);
  fwrite(*render_front,1,sizeof(*render_front),map);fclose(map);
  int changed=0;
@@ -375,7 +387,7 @@ int main(void){
  assert(dash_corner.to==32+DASH_GAP&&dash_card(HC_TURN)->box.a&&dash_motion.y1==dash_target_y(dash_motion.side));
  for(int i=0;i<=dash_corner.to;i++){
   struct HudBox moving=dash_notice_pose(&dash_corner.item,dash_corner.item.at+i*DN_MOVE/dash_corner.to);
-  assert(moving.y+moving.h<sign.y&&hud_box_eq(sign,dash_half(dash_drive_box(0,W-dash_column_width()),1)));
+  assert(moving.y+moving.h<sign.y&&hud_box_eq(sign,dash_half(dash_drive_box(0,W-dash_column_width()+DASH_MARGIN,DASH_MARGIN),1)));
   assert(moving.x+moving.w+DASH_GAP<=dash_presented_clock.x);
  }
  frames(110);assert(!dash_corner.to);fclose(motion);motion=0;
@@ -494,7 +506,7 @@ int main(void){
  /* Route Preview with Map Right: clock MUST stay on LEFT, rp_pill on RIGHT! */
  pref.dash_card=DASH_CARD_GPS;frames(15);
  motion=fopen("mirrored.rgb565","wb");assert(motion);snap("wide");
- assert(drive_cx==(W+dash_panel_width())/2);
+ assert(drive_cx==(W+dash_panel_width()-DASH_MARGIN)/2);
  trip_transition(1);frames(15);snap("preview-mirrored");assert(rp_active);
  {
   struct HudBox clk=dash_clock_box();
@@ -528,7 +540,7 @@ int main(void){
  key(302);snap("full-notice");
  assert(!dash_corner.active&&dash_corner.to);check_full();
  frames(110);assert(!dash_corner.to);
- key(K_BACK);frames(5);assert(drive_cx==split_cx&&drive_cy==184);pref.dash_motion=0;
+ key(K_BACK);frames(5);assert(drive_cx==split_cx&&drive_cy==dash_target_y(dash_motion.side));pref.dash_motion=0;
  /* Docked personalisation editors & scrolling Navigation settings values. */
  editor(P_SET_MAP,"colours");editor(P_SET_COLOURS,"hud-colours");
  menu_open(P_SET_HISTORY,1,hud_now_ms());snap("nav-intel-settings");

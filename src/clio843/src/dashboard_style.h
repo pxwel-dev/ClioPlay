@@ -70,8 +70,9 @@ static void dash_metric(int x,int y,int w,int h,const char*label_text,const char
  int face=h>=45?4:h>=36?3:1;
  int block=h>=45?42:h>=36?35:31;
  int top=y+(h-block)/2;
- call_text(x+2,top,w-4,14,0,label_text,C_MUTED);
- call_text(x+2,top+14,w-4,block-14,face,value,ink);
+ int pad=w<86?1:2;
+ call_text(x+pad,top,w-2*pad,14,0,label_text,C_MUTED);
+ call_text(x+pad,top+14,w-2*pad,block-14,face,value,ink);
 }
 static void dash_divider(int x,int y,int h){
  round_rect(x,y,1,h,0,C_BORDER,10);

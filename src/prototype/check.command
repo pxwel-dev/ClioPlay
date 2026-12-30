@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build
 python3 tools/text_engine.py --target host
-clang -O0 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-strict-aliasing -DCLIO_UNICODE=1 -Iclio843/src prototype/check.c build/text-host/libtext.a -lc++ -o build/check
+clang -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-strict-aliasing -DCLIO_UNICODE=1 -Iclio843/src prototype/check.c build/text-host/libtext.a -lc++ -o build/check
 dir=$(mktemp -d "$PWD/build/check.XXXXXX")
 echo "Captures in $dir"
 mkdir -p "$dir/state/clio843"

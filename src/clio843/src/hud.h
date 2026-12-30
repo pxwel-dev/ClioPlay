@@ -617,6 +617,7 @@ static int hud_is_overspeed(void){
  if(roadctx.speed_flags&2)return gps.mph10>roadctx.speed*10;
  return (long long)gps.mph10*160934>=(long long)roadctx.speed*1000000+1;
 }
+#include "speed_model.h"
 static int hud_speed_red(u32 now){
  u32 age=now-hud_speed_at;
  if(age<360u)return hud_lerp(hud_speed_from,hud_speed_over?256:0,hud_ease(age,360));
@@ -694,6 +695,7 @@ static void hud_driver_prepare(u32 now){
   road_name.box=hud_box(0,-23,1,1);
   copystr(road_name.title,sizeof(road_name.title),name);
  }
+ speed_sample(now);
  int over=show_speed&&hud_is_overspeed();
  if(over!=hud_speed_over){hud_speed_from=hud_speed_red(now);hud_speed_over=over;hud_speed_at=now;}
  int cam_over=camera&&camera_is_overspeed();
@@ -986,10 +988,16 @@ static void hud_draw_camera_icon(int ox,int oy,int kind,int over,u16 ink){
  }
 }
 /* Invitations have their own timer and need exact presentation feedback. */
-static void hud_draw_guidance(u32 now){
+static void hud_place_in_map(struct HudBox*b,int pad,int room){
+ if(b->w>room)b->w=room;
+ b->x=pref.map_right?W-DASH_MARGIN-pad-b->w:DASH_MARGIN+pad;
+ b->y+=pad;
+}
+static void hud_draw_guidance_in_map(u32 now,int pad,int room){
  hud_inv_disarm();ni_action_drawn=0;
  struct HudTween*t=&hud_tween[HC_STATUS];if(!t->seen)return;
  struct HudBox b=hud_status_pose(now);if(b.a<=0)return;
+ if(pad)hud_place_in_map(&b,pad,room);
  int alpha,shift;
  const struct HudCard*c=hud_ink_card(t,now,&alpha,&shift);
  dash_glass(b,0);
@@ -1001,6 +1009,7 @@ static void hud_draw_guidance(u32 now){
  hud_draw_status(b,c,now);
  hud_ink_alpha=oa;clip_x=ox;clip_y=oy;clip_right=orr;clip_bottom=ob;
 }
+static void hud_draw_guidance(u32 now){hud_draw_guidance_in_map(now,0,W);}
 /* New content and geometry may request buffering. Include the final frame
  * after a transition ends. */
 static int hud_menu_animating(u32 now){
@@ -1027,6 +1036,7 @@ static void hud_reset_animations(void){
  memzero(hud_tween,sizeof(hud_tween));hud_last_road[0]=0;hud_road_at=0;hud_road_live=0;lg_signboard_reset_hold();lg_hud_reset();
  hud_status_reset();hud_playback_reset();dash_sug_reset();
  hud_speed_over=hud_speed_from=0;hud_speed_at=0;
+ memzero(&dial,sizeof(dial));memzero(&speed_look,sizeof(speed_look));
  hud_camera_over=hud_camera_from=0;hud_camera_at=0;memzero(&hud_camera_bar,sizeof(hud_camera_bar));
  hud_status_map=hud_status_page=-1;hud_status_frame_at=0;hud_suggestion_invited=hud_parking_invited=hud_stop_invited=hud_favourite_invited=0;
  bt_transport_press.kind=0;bt_playback_request=-1;
@@ -1035,6 +1045,7 @@ static void hud_settle_for_capture(u32 now){
  popup_settle_for_capture(now);
  for(int i=0;i<HC_COUNT;i++)if(hud_tween[i].seen){hud_tween[i].pos_delay=0;hud_tween[i].position_at=now-320u;hud_tween[i].content_at=hud_tween[i].fast_content_at=now-220u;}
  hud_status_layout.at=now-320u;
+ dial.at=dial.sign_at=dial.range_at=dial.fix_at=dial.drop_at=now-1000u;
  if(hud_camera_bar.valid)hud_camera_bar.at=now-320u;
  lg_hud_settle(now);
  rp_settle_for_capture(now);

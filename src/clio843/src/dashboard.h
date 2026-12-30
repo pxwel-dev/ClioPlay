@@ -1,12 +1,42 @@
-/* ClioPlay dashboard layout, shared clock, contextual driving cards
- * and input dispatch for ClioPlay v6.0. */
+/* Driving layouts, shared clock, contextual instruments and input dispatch. */
 enum {
  DASH_BODY_Y = DASH_MARGIN + DASH_TOP_H + DASH_GAP,
  DASH_BODY_H = H - DASH_MARGIN - DASH_BODY_Y,
- DASH_PILL_H = 50,
- DASH_PILL_Y = H - DASH_MARGIN - DASH_PILL_H
+ DASH_PILL_H = 60,
+ DASH_PILL_Y = H - DASH_MARGIN - DASH_PILL_H,
+ DASH_BACK_WINDOW_MS = 350
 };
 
+/* Keep Trips and modal ownership orthogonal to the driving layout.
+ * BACK is armed only when it actually changed the driving view. */
+static struct {
+ int only,from,to,armed,was_only,wait_split;
+ u32 last,at,ms;
+} deck_view;
+static int deck_fraction(u32 now){
+ if((s32)(now-deck_view.at)<0)return deck_view.from;
+ return hud_lerp(deck_view.from,deck_view.to,frame_ease(now-deck_view.at,deck_view.ms));
+}
+static int deck_moving(u32 now){
+ return deck_view.ms&&(s32)(now-deck_view.at)<(s32)deck_view.ms;
+}
+static void deck_request(int only,u32 now){
+ deck_view.from=deck_fraction(now);
+ deck_view.to=only?256:0;deck_view.only=only;deck_view.at=now;
+ deck_view.ms=pref.dash_motion==2?0:pref.dash_motion?150u:300u;
+ render_background_dirty=1;
+}
+static void deck_back(u32 now){
+ if(deck_view.armed&&now-deck_view.last<=DASH_BACK_WINDOW_MS){
+  int was=deck_view.was_only;
+  dash_expanded=was;deck_request(!was,now);
+  deck_view.wait_split=!was&&pref.dash_motion!=2;
+  deck_view.armed=0;return;
+ }
+ deck_view.wait_split=0;deck_view.armed=1;deck_view.last=now;deck_view.was_only=deck_view.only;
+ if(deck_view.only)deck_request(0,now);
+ else dash_expanded=!dash_expanded;
+}
 static int dash_pages[DASH_CARD_COUNT];
 static int dash_go_sel,dash_nearby_cat,dash_nearby_sel;
 static int dash_nearby_pick,dash_nearby_pick_sel;
@@ -76,7 +106,7 @@ static int dash_sync_call_state(void){
   dash_call_minimized=0;
  }else if(dash_last_call_state<CALL_RING){
   dash_call_minimized=0;
-  dash_expanded=0;
+  dash_expanded=0;deck_view.armed=0;
  }
  dash_last_call_state=st;
  return st;
@@ -137,13 +167,22 @@ static void dash_time(char*b,unsigned size,u32 sec){
  append_int(b,size,sec/60);appendstr(b,size,sec%60<10?":0":":");append_int(b,size,sec%60);
 }
 
+enum { DASH_ALERT_H=44, DASH_ALERT_COMPACT_H=40 };
 enum { DASH_BALANCED=224,DASH_WIDE=194,DASH_MENU_W=254,DASH_FULL_WEATHER=152,DASH_FULL_JOURNEY=166,DASH_FULL_H=32,DASH_FULL_JOURNEY_H=22 };
 static int dash_column_width(void){return pref.wide_map?DASH_WIDE:DASH_BALANCED;}
+/* The edge between columns already supplies one outer margin. Use the
+ * same measurement for the vehicle, crop, glass opening and instrument row. */
+static int dash_expansion(int extent){
+ int w=dash_column_width();
+ return extent>=w?0:256-extent*256/w;
+}
+static int dash_map_seam(int expand){return hud_lerp(DASH_MARGIN,0,expand);}
 static int dash_menu_docked(void){return sheet_page&&dash_page(sheet_page);}
 static int dash_panel_width(void){
- if(ts_active||qr_pill_presenting())return DASH_BALANCED;
- if(modal!=MOD_NONE)return DASH_MENU_W;
- if(sheet_page)return DASH_BALANCED;
+ /* Docked pages, calls and optical transfers inherit the widget column.
+  * Only the separate shutdown workspace and disclosures have their own size. */
+ if(ts_active)return DASH_BALANCED;
+ if(modal!=MOD_NONE&&!qr_pill_presenting())return DASH_MENU_W;
  return dash_column_width();
 }
 static struct HudBox dash_clock_box(void){
@@ -210,22 +249,34 @@ static struct ForecastPanelSnapshot dash_weather(u32 now){
  return s;
 }
 /* Link's current-only packet has no probability field. Distribute
- * existing readings evenly instead of drawing an empty rain column. */
+ * existing readings proportionally to their widths so narrow Wide-map
+ * columns never truncate wind or visibility while rain has spare room. */
 static void dash_weather_strip(struct HudBox b,const struct ForecastPanelSnapshot*s,int right_pad){
- int count=s->has_pop+s->has_wind+s->has_vis;
- if(!count)return;
- int w=(b.w-12-right_pad)/count,x=b.x+6;
+ int ids[3],widths[3],count=0,used=0;
+ char texts[3][24];
  for(int i=0;i<3;i++){
   if(!(i==0?s->has_pop:i==1?s->has_wind:s->has_vis))continue;
-  char txt[24]="";
-  if(!i){append_int(txt,sizeof(txt),s->pop_pct);appendstr(txt,sizeof(txt),"%");}
-  else if(i==1)wx_format_wind(txt,sizeof(txt),s->wind_kmh);
-  else wx_format_vis(txt,sizeof(txt),s->vis_10m);
+  texts[count][0]=0;
+  if(!i){append_int(texts[count],sizeof(texts[count]),s->pop_pct);appendstr(texts[count],sizeof(texts[count]),"%");}
+  else if(i==1)wx_format_wind(texts[count],sizeof(texts[count]),s->wind_kmh);
+  else wx_format_vis(texts[count],sizeof(texts[count]),s->vis_10m);
+  ids[count]=i;
+  widths[count]=width(texts[count],0)+15;
+  used+=widths[count];
+  count++;
+ }
+ if(!count)return;
+ int total=b.w-12-right_pad,spare=total-used,x=b.x+6;
+ for(int k=0;k<count;k++){
+  int i=ids[k];
+  int w=spare>=0?widths[k]+(spare*(k+1)+count/2)/count-(spare*k+count/2)/count
+                :(total*(k+1)+count/2)/count-(total*k+count/2)/count;
   u16 ink=i==0&&s->pop_pct>=10?C_CYAN:(i==1&&s->wind_kmh>=55)||(i==2&&s->vis_10m<100)?C_WARN:C_WHITE;
-  int left=x+(w-width(txt,0)-13)/2;if(left<x+2)left=x+2;
-  if(x>b.x+6)hud_rect_ink(x,b.y+32,1,12,C_BORDER);
+  int need=width(texts[k],0)+13;
+  int left=x+(w-need)/2;if(left<x+2)left=x+2;
+  if(k>0)hud_rect_ink(x,b.y+32,1,12,C_BORDER);
   wx_draw_micro_icon(left,b.y+34,i,ink==C_WHITE?C_MUTED:ink);
-  compact_fit(left+13,b.y+31,x+w-left-15,0,txt,ink);
+  compact_fit(left+13,b.y+31,x+w-left-14,0,texts[k],ink);
   x+=w;
  }
 }
@@ -774,11 +825,11 @@ static void dash_card_phone(struct HudBox b,u32 now,int recents){
   call_text(x+6,y+b.h-37,w-12,29,1,ui_tr("OK: Phone"),dash_accent());
   return;
  }
- int compact=b.h<150,tab_h=compact?23:27,header=tab_h+(compact?8:12);
+ int compact=b.h<150,narrow=b.w<200,tab_h=compact?23:27,header=tab_h+(compact?8:12);
  int tab_y=y+(compact?5:7);
- call_meters(b,tab_y+tab_h/2,8);
+ call_meters(b,tab_y+tab_h/2,narrow?5:8);
  const char*labels[]={"Favourites","Recents"};
- x+=dash_tabs(DASH_CARD_PHONE,x+23,tab_y,w-49,tab_h,recents,2,labels,now);
+ x+=dash_tabs(DASH_CARD_PHONE,narrow?b.x+27:x+23,tab_y,narrow?b.w-56:w-49,tab_h,recents,2,labels,now);
  int total=dash_phone_count(recents),selected=recents?recent_index:contact_index;
  const struct Contact*rows=recents?recent_calls:contacts;
  if(!total){
@@ -797,19 +848,20 @@ static void dash_card_phone(struct HudBox b,u32 now,int recents){
   int ty=y+header+span*i/visible-list.shift;
   int h=span*(i+1)/visible-span*i/visible-2;
   int extra=h>=37&&rows[idx].number[0]&&!streq(rows[idx].name,rows[idx].number);
-  int radius=h>=40?14:h>=25?10:h>=21?9:8;
+  int radius=h>=40?(narrow?11:14):h>=25?(narrow?9:10):h>=21?9:8;
   int light=dash_row_light(idx,selected,now);
   if(sel)dash_contact_y=ty+h/2;
   if(light)round_rect(rx,ty,tw,h,6,C_ACTIVE,(15*light+8)/16);
   else if(i>0&&idx-1!=selected)round_rect(rx+(rtl?7:32),ty-2,tw-39,1,0,C_BORDER,6);
   u16 ink=hud_mix16(C_WHITE,C_ACTIVE_TEXT,light);
+  int mpad=narrow?4:6,mgap=narrow?10:13;
   if(rtl){
-   dash_monogram(rx+tw-6-radius,ty+h/2,radius,rows[idx].name,light);
-   int right=rx+tw-2*radius-13,left=rx+6;
+   dash_monogram(rx+tw-mpad-radius,ty+h/2,radius,rows[idx].name,light);
+   int right=rx+tw-2*radius-mpad-(mgap-mpad),left=rx+mpad;
    if(recents&&slen(rows[idx].time)==11){
     int time=width("88:88",0)+4;
-    call_text(rx+5,ty,time,h,0,rows[idx].time+6,sel?ink:C_MUTED);
-    left+=time+3;
+    call_text(rx+4,ty,time,h,0,rows[idx].time+6,sel?ink:C_MUTED);
+    left+=time+2;
    }
    int room=right-left;
    int face=dash_fit(rows[idx].name,room,h>=34?3:1),nw=width(rows[idx].name,face);
@@ -820,12 +872,12 @@ static void dash_card_phone(struct HudBox b,u32 now,int recents){
     dash_line(right-numw,ty+h/2+2,numw+1,17,0,rows[idx].number,sel?ink:C_MUTED);
    }
   }else{
-   dash_monogram(rx+6+radius,ty+h/2,radius,rows[idx].name,light);
-   int left=rx+2*radius+13,room=rx+tw-left-6;
+   dash_monogram(rx+mpad+radius,ty+h/2,radius,rows[idx].name,light);
+   int left=rx+2*radius+mgap,room=rx+tw-left-mpad;
    if(recents&&slen(rows[idx].time)==11){
     int time=width("88:88",0)+4;
-    call_text(rx+tw-time-5,ty,time,h,0,rows[idx].time+6,sel?ink:C_MUTED);
-    room-=time+3;
+    call_text(rx+tw-time-4,ty,time,h,0,rows[idx].time+6,sel?ink:C_MUTED);
+    room-=time+2;
    }
    dash_line(left,ty,room,h-(extra?16:0),dash_fit(rows[idx].name,room,h>=34?3:1),rows[idx].name,ink);
    if(extra)dash_line(left,ty+h/2+2,room,17,0,rows[idx].number,sel?ink:C_MUTED);
@@ -856,12 +908,19 @@ static int dash_motion_from_full(void){
 }
 
 /* Reserve a street name only when the dashboard is actually showing it. */
-static int dash_road_visible(void){
+static int dash_road_in_widget(void){
  if(!dash_motion.side||dash_expanded||sheet_page||modal!=MOD_NONE||
     freecam||rp_active||!gps.fix||!roadctx.valid||!roadctx.street[0])return 0;
  if(hw_bluetooth_enabled&&handset.state>=CALL_RING&&!dash_call_minimized)return 0;
  if(dash_suggest_visible())return 0;
  return dash_active_card()==DASH_CARD_GPS&&!dash_pages[0];
+}
+static int dash_road_visible(void){
+ /* The free-drive footer can name the street too. Do not print it a
+  * second time on the road beneath, or hide it when a warning takes over. */
+ if(dash_road_in_widget())return 1;
+ return dash_motion.side&&!dash_expanded&&!freecam&&!rp_active&&gps.fix&&
+  !dash_card(HC_TURN)->box.a&&!dash_card(HC_ROAD)->kind&&roadctx.valid&&roadctx.street[0];
 }
 static int dash_label_margin(void){
  return !freecam&&!rp_active?dash_motion.side:0;
@@ -875,21 +934,19 @@ static int dash_guidance_stacked(int side){
 }
 static int dash_target_y(int side){
  if(!side)return 184;
- /* The marker and its position halo need clearance below their centre.
-  * Reserve only rows that actually extend across the exposed map. */
- int stacked=dash_guidance_stacked(side),gap=stacked?4:DASH_GAP;
- int top=DASH_PILL_Y;
- if(dash_card(HC_ROAD)->kind==HUD_ROAD_SIGNBOARD||
-    (dash_card(HC_TURN)->box.a&&(dash_has_camera()||dash_card(HC_TURN_NEXT)->box.a)))
-  top-=gap+dash_alert_height();
- if(lg_hud_to)top-=(stacked?4:LG_HUD_GAP)+LG_HUD_H;
- int clear=stacked?18:22;
- return top-clear<184?top-clear:184;
+ /* Keep a stable sightline for a whole drive. The main row and one
+  * optional alert row fit below the car. Only dedicated lane guidance
+  * needs a third row. A notice or camera never moves the car. */
+ int guided=(trip.active&&!trip.paused)||lg_passive();
+ int bottom=DASH_PILL_Y-DASH_MARGIN;
+ if(guided)bottom-=DASH_ALERT_H+DASH_GAP;
+ if(lg_hud_to)bottom-=LG_HUD_H+4;
+ return bottom-23;
 }
 static int dash_label_top(int side){
  /* Transient glass sits over the label layer. Changing volume or adding
   * a stacked row must never invalidate the road map beneath it. */
- int top=dash_guidance(dash_card(HC_STATUS))?dash_card(HC_STATUS)->box.h+DASH_GAP:0;
+ int top=dash_guidance(dash_card(HC_STATUS))?dash_card(HC_STATUS)->box.h+2*DASH_MARGIN:DASH_MARGIN;
  (void)side;
  return top+4;
 }
@@ -908,20 +965,27 @@ static void dash_sample_camera(u32 now,int first){
   m->from=m->side;m->y0=m->cy;m->to=want;m->y1=y;m->at=now;
   m->duration=pref.dash_motion==1?150u:300u;
   if(want==m->from&&y<m->y0)m->duration/=2;
+  if(deck_view.wait_split&&want!=m->from&&want)m->duration=iabs32(want-m->from)>90?210:110;
+  if(!want&&m->from&&deck_view.armed&&!deck_view.was_only&&pref.dash_motion==0)m->duration=410;
   m->active=1;
  }
  if(m->active){
-  int q=frame_ease(now-m->at,m->duration);
+  u32 age=now-m->at;
+  int q=frame_ease(age,m->duration);
+  /* Lift the card edges first so two taps do not fling the panel away. */
+  if(m->duration==410)q=age<150?frame_ease(age,150)/32:8+hud_lerp(0,248,frame_ease(age-150,260));
   m->clock=hud_lerp(m->clock0,m->clock1,q);
   m->side=hud_lerp(m->from,m->to,q);m->cy=hud_lerp(m->y0,m->y1,q);
   if(q==256)m->active=0;
  }
  /* Do not flash a dashboard widget while the optical panel retracts to Full Map. */
  if(want||!m->side)m->sync=ts_active||qr_pill_presenting();
- drive_cx=(W+m->side)/2;drive_cy=m->cy;
+ int extent=iabs32(m->side);
+ int seam=dash_map_seam(dash_expansion(extent));
+ drive_cx=(W+m->side+(m->side<0?seam:-seam))/2;
+ drive_cy=m->cy;
  /* Keep the marker above a warning until it has moved into the centre gap. */
- if(m->side&&m->from!=m->to){
-  int extent=m->side<0?-m->side:m->side;
+ if(m->side&&m->from!=m->to&&(lg_hud_to||dash_has_camera()||dash_card(HC_ROAD)->kind==HUD_ROAD_SIGNBOARD)){
   int ceiling=dash_target_y(m->side);
   if(extent<60)ceiling=hud_lerp(184,ceiling,extent*256/60);
   if(drive_cy>ceiling)drive_cy=ceiling;
@@ -937,14 +1001,34 @@ static struct HudBox dash_clock_pose(void){
  return clock;
 }
 #include "dashboard_drive.h"
+#include "driving_deck.h"
 
 /* The speed and turn halves separate along the same curve as the map.
  * Keep follow-up instructions above the turn throughout. */
+static void dash_followup(struct HudBox base,const struct HudCard*road,const struct HudCard*next,u32 now,int sign){
+  int next_a=hud_pose(&hud_tween[HC_TURN_NEXT],now).a;
+  const struct HudCard*nc=next->box.a?next:(next_a&&hud_tween[HC_TURN_NEXT].previous.box.a?&hud_tween[HC_TURN_NEXT].previous:0);
+  if(sign&&nc&&next_a){
+   struct HudBox then=dash_half(base,1);
+   int gap=lg_hud_to?4:DASH_GAP;
+   then.x+=DASH_GAP/2;then.w-=DASH_GAP/2;
+   then.h=dash_alert_height();then.y-=then.h+gap;
+   then.a=next_a;then.y+=(256-next_a)*gap/256;
+   then=dash_slot(base,then);
+   dash_glass(then,0);
+   int ink=hud_ink_alpha;hud_ink_alpha=(next_a+8)>>4;
+   dash_manoeuvre(then,nc,1);
+   hud_ink_alpha=ink;
+  }else if(!sign)dash_alert_row(base,road,next,now);
+}
 static void dash_drive(int x,int w,int q,u32 now){
  const struct HudCard*speed=dash_card(HC_SPEED),*turn=dash_card(HC_TURN);
  const struct HudCard*road=dash_card(HC_ROAD),*next=dash_card(HC_TURN_NEXT);
  const struct HudCard*status=dash_card(HC_STATUS);
- struct HudBox base=dash_drive_box(x,w),left=dash_half(base,0),right=dash_half(base,1);
+ int cluster=deck_fraction(now);
+ int pad=hud_lerp(dash_map_seam(q),0,cluster);
+ struct HudBox base=dash_drive_box(x,w,pad);
+ struct HudBox left=dash_half(base,0),right=dash_half(base,1);
  /* Read the outgoing name as well as the target. Position and content
   * have independent clocks, so a street change can reverse a dismissal. */
  const struct HudTween*street=&hud_tween[HC_ROAD_NAME];
@@ -954,13 +1038,19 @@ static void dash_drive(int x,int w,int q,u32 now){
  int fade=16,shift=0;
  const struct HudCard*label=hud_ink_card(street,now,&fade,&shift);
  int visibility=hud_pose(street,now).a;
- int idle=visibility&&!sheet_page&&modal==MOD_NONE&&!popup_pose(now).a&&
-    !turn->box.a&&!road->kind&&!dash_road_visible();
  if(dash_guidance(status)){
-  if(!dash_notice_blocked()&&modal==MOD_NONE)hud_draw_guidance(now);
- }else dash_paint_notices(now);
+  if(!dash_notice_blocked()&&modal==MOD_NONE){
+   if(pad)hud_draw_guidance_in_map(now,pad,base.w);
+   else hud_draw_guidance(now);
+  }
+ }else if(cluster<128||q){
+  int saved=hud_ink_alpha;
+  if(!q)hud_ink_alpha=saved*(256-2*cluster)/256;
+  dash_paint_notices(now,pad,base.w,0);
+  hud_ink_alpha=saved;
+ }
  int camera=dash_has_camera(),sign=road->kind==HUD_ROAD_SIGNBOARD;
- int paired=turn->box.a||camera||idle;
+ int paired=turn->box.a||camera;
  /* Signboard shields keep regional colours. Lanes use the native cached
   * lane masks, with placement relative to this view's turn stack. */
  /* Signboards and cameras share the same slot. hud_driver_prepare
@@ -974,13 +1064,14 @@ static void dash_drive(int x,int w,int q,u32 now){
   int above=(turn->box.a&&next->box.a)||((sign||(camera&&turn->box.a))&&q<256);
   int gap=(above&&!q)?4:DASH_GAP,lg_gap=(above&&!q)?4:LG_HUD_GAP;
   int ly=base.y-lg_gap-LG_HUD_H-(above?dash_alert_height()+gap:0);
-  struct HudBox lanes=hud_box(base.x+base.w-lg_hud_cache.lw,ly,lg_hud_cache.lw,LG_HUD_H);
+  int lane_w=hud_lerp(lg_hud_cache.lw,base.w,q?0:cluster);
+  struct HudBox lanes=hud_box(base.x+base.w-lane_w,ly,lane_w,LG_HUD_H);
   lanes.a=lg_hud_alpha_raw(now);lg_draw_strip(dash_slot(base,lanes));
  }
  int red=hud_speed_red(now);
  if(!turn->box.a&&camera&&hud_camera_red(now)>red)red=hud_camera_red(now);
  if(q){
-  int from=(W-dash_column_width()-2*DASH_MARGIN)/2;
+  int from=(W-dash_column_width()-3*DASH_MARGIN)/2;
   right.w=left.w=hud_lerp(from,HUD_SIDE_W,q);
   right.x=base.x+base.w-right.w;
   int gap=right.x-left.x-left.w;
@@ -992,10 +1083,7 @@ static void dash_drive(int x,int w,int q,u32 now){
    if(next->box.a){
     struct HudBox then=right;
     then.h=dash_alert_height();then.y-=then.h+DASH_GAP;
-    if(!advisory){
-     then.w=hud_lerp(2*from,HUD_SIDE_W,q);
-     then.x=base.x+base.w-then.w;
-    }
+    /* A follow-up stays attached to the turn as the two halves split. */
     then=dash_slot(base,then);
     dash_glass(then,0);dash_manoeuvre(then,next,1);
    }
@@ -1030,7 +1118,7 @@ static void dash_drive(int x,int w,int q,u32 now){
    /* Blend in as space opens between the two moving instruments. */
    int room=gap-2*DASH_GAP;
    int fit=room>=120?256:(room-24)*256/96;
-   struct HudBox name=hud_box(left.x+left.w+DASH_GAP,base.y+16,room,34);
+   struct HudBox name=hud_box(left.x+left.w+DASH_GAP,base.y+base.h-34,room,34);
    name.a=(visibility*fit+128)>>8;
    name.y+=hud_lerp(9,0,name.a);
    name=dash_slot(base,name);
@@ -1045,43 +1133,48 @@ static void dash_drive(int x,int w,int q,u32 now){
   }
   return;
  }
- if(!paired&&left.w>140)left.w=140;
- struct HudBox speed_box=dash_slot(base,left),turn_box=dash_slot(base,right);
- struct HudBox glass=paired?base:speed_box;
- if(idle){
-  glass.w=hud_lerp(left.w,base.w,visibility);
-  if(pref.map_right)glass.x+=base.w-glass.w;
- }
- if(!speed->box.a&&!paired)return;
- dash_glass(speed->box.a?glass:turn_box,red);
- if(speed->box.a)dash_speed(speed_box,speed,now);
- if(!paired)return;
- if(idle){
-  int save=hud_ink_alpha;
-  hud_ink_alpha=visibility>128?(fade*(visibility-128)+64)>>7:0;
-  if(hud_ink_alpha){
-   if(speed->box.a)dash_divider(pref.map_right?speed_box.x:turn_box.x,base.y+8,base.h-16);
-   call_text(turn_box.x+6,turn_box.y+shift,turn_box.w-12,turn_box.h,3,label->title,C_WHITE);
+ if(cluster){
+  int saved=hud_ink_alpha;
+  int fade=cluster<128?256-2*cluster:0;
+  if(!fade){
+   if(turn->box.a)dash_followup(base,road,next,now,sign);
+   if(cluster>128)deck_footer(base,turn,road,now,(cluster-128)*2);
+   return;
   }
-  hud_ink_alpha=save;return;
+  hud_ink_alpha=(saved*fade+128)/256;
  }
+ if(!paired&&speed->box.a){
+  dash_glass(base,red);
+  struct HudBox speed_box=dash_slot(base,left),tail=dash_slot(base,right);
+  dash_speed(speed_box,speed,now);
+  dash_divider(pref.map_right?speed_box.x:tail.x,base.y+8,base.h-16);
+  const char*street=gps.fix?hud_current_road_name():"";
+  if(*street&&!dash_road_in_widget()){
+   int room=tail.w-12;
+   char line[193],rest[193];
+   if(width(street,1)>room&&hud_split_title(street,1,room,line,rest)){
+    call_text(tail.x+6,tail.y+tail.h/2-20,room,20,1,line,C_WHITE);
+    call_text(tail.x+6,tail.y+tail.h/2,room,20,1,rest,C_WHITE);
+   }else call_text(tail.x+6,tail.y,room,tail.h,3,street,C_WHITE);
+  }
+  else if(dash_active_card()==DASH_CARD_TRIP&&!dash_pages[DASH_CARD_TRIP]){
+   char alt[24]="--";
+   if(gps.alt_valid)gps_altitude_text(alt,sizeof(alt),gps.alt_dm);
+   dash_metric(tail.x,tail.y,tail.w,tail.h,ui_tr("Altitude"),alt,dash_accent());
+  }else{
+   char dist[24]="";append_miles_hud(dist,sizeof(dist),ts_live.cur.dist_m);
+   dash_metric(tail.x,tail.y,tail.w,tail.h,ui_tr("Distance"),dist,C_WHITE);
+  }
+  return;
+ }
+ if(!paired)return;
+ struct HudBox speed_box=dash_slot(base,left),turn_box=dash_slot(base,right);
+ dash_glass(speed->box.a?base:turn_box,red);
+ if(speed->box.a)dash_speed(speed_box,speed,now);
  if(speed->box.a)dash_divider(pref.map_right?speed_box.x:turn_box.x,base.y+8,base.h-16);
  if(turn->box.a){
   dash_manoeuvre(turn_box,turn,0);
-  int next_a=hud_pose(&hud_tween[HC_TURN_NEXT],now).a;
-  const struct HudCard*nc=next->box.a?next:(next_a&&hud_tween[HC_TURN_NEXT].previous.box.a?&hud_tween[HC_TURN_NEXT].previous:0);
-  if(sign&&nc&&next_a){
-   struct HudBox then=dash_half(base,1);
-   int gap=lg_hud_to?4:DASH_GAP;
-   then.x+=DASH_GAP/2;then.w-=DASH_GAP/2;
-   then.h=dash_alert_height();then.y-=then.h+gap;
-   then.a=next_a;then.y+=(256-next_a)*gap/256;
-   then=dash_slot(base,then);
-   dash_glass(then,0);
-   int ink=hud_ink_alpha;hud_ink_alpha=(next_a+8)>>4;
-   dash_manoeuvre(then,nc,1);
-   hud_ink_alpha=ink;
-  }else if(!sign)dash_alert_row(base,road,next,now);
+  dash_followup(base,road,next,now,sign);
  }else if(camera)dash_camera(turn_box,road,now);
 
 }
@@ -1135,6 +1228,7 @@ static int dash_call_key(int code,u32 now){
  if(code==K_BACK){
   if(st==CALL_ACTIVE||st==CALL_DIAL){
    call_actions=call_row=0;call_serial++;
+   memzero(&deck_view,sizeof(deck_view));
    dash_expanded=1;render_background_dirty=1;return 1;
   }
   if(call_actions){call_actions=call_row=0;call_serial++;return 1;}
@@ -1176,7 +1270,10 @@ static int dash_key(int code,u32 now){
    int k=dash_suggest_live_kind(now);
    if(k)hud_inv_extend(k,now,15000u);
   }
-  dash_nearby_pick=0;dash_expanded=!dash_expanded;render_background_dirty=1;return 1;
+  dash_nearby_pick=0;
+  if(code==K_BACK)deck_back(now);
+  else dash_expanded=0;
+  render_background_dirty=1;return 1;
  }
  int phone=!dash_expanded&&card==DASH_CARD_PHONE;
  int interactive=!dash_expanded&&dash_card_interactive(card);
@@ -1290,7 +1387,7 @@ static int dash_key(int code,u32 now){
 /* Drive, Settings and both sync surfaces use exactly the same moving
  * column. A Full Map reveal translates the panel without scaling its text. */
 static struct HudBox dash_body_pose(int extent,int left,int extra){
- int panel=dash_motion.sync?DASH_BALANCED:dash_panel_width();
+ int panel=dash_panel_width();
  if(dash_motion.active&&dash_motion.from&&dash_motion.to&&extent>=dash_column_width())
   panel=extent;
  int sx=left?extent-panel+DASH_MARGIN:W-extent+DASH_MARGIN;
@@ -1324,7 +1421,7 @@ static void dashboard_paint(u32 now){
  /* Keep the driving clock on the same edge throughout Trips. */
  if(!sheet_page&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&(rp_active)){
   rp_draw_overlay(now);
-  if(dash_idle_preview())dash_paint_notices(now);
+  if(dash_idle_preview())dash_paint_notices(now,0,W,0);
   dash_clock(dash_clock_box());
   return;
  }
@@ -1335,9 +1432,13 @@ static void dashboard_paint(u32 now){
  int left=side>0||(!side&&pref.map_right);
  int x=left?extent:0,mw=W-extent;
  int extra=dash_stack.extra;
- int q=extent<dash_column_width()?256-extent*256/dash_column_width():0;
- dash_drive(x,mw,q,now);
- if(extent)dash_bay_draw(extent,left);
+ int q=dash_expansion(extent);
+ int seam=dash_map_seam(q);
+ if(left)x-=seam;
+ mw+=seam;
+ if(extent)deck_surface(x,mw,q,now,256);
+ int ink=hud_ink_alpha;
+ dash_drive(x,mw,q,now);hud_ink_alpha=ink;
  dash_clock_view(dash_clock_pose(),extra,now,q);
  if(!extent||(!qr_pill_presenting()&&modal!=MOD_NONE))return;
  struct HudBox body=dash_body_pose(extent,left,extra);

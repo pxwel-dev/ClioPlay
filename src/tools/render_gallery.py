@@ -8,13 +8,17 @@ ROOT = Path(__file__).resolve().parents[1]
 # by task so that it can be browsed without downloading every animation.
 CHAPTERS = {
     "On the road": (
-        ('motion', 'Motion', 'Dashboard, Full Map and Trips on a live route'),
+        ('motion', 'Motion', 'Split, Full Map, Dashboard Only and Trips on a live route'),
+        ('dashboard-only', 'dashboard-only', 'Dashboard Only instruments with docked Settings and calls'),
+        ('speedometer', 'speedometer', 'Adaptive speedometer, confirmed limit marker and lower-limit preview'),
+        ('average-speed', 'average-speed', 'Average speed camera section with live progress and independent average'),
+        ('road-status', 'road-status', 'Road and destination header with volume and status updates in Dashboard Only'),
         ('guidance', 'Guidance', 'Turn distances and speed camera warnings'),
         ('motorway', 'motorway', 'Lane arrows stay visible during a camera alert'),
         ('journey', 'route-intel', 'Upcoming turns, Route Intel, ETA+ and trip computer'),
         ('mirrored', 'Map-right', 'Trips with a wide map and the clock on the left'),
         ('sides', 'sides', 'Daytime guidance and music with the map on the right'),
-        ('street', 'street', 'Street name entering and leaving Full Map'),
+        ('street', 'street', 'Street name pill aligned along the lower edge in Full Map'),
     ),
     "Intelligent Navigation": (
         ('intel-destination', 'intel-destination', 'Review a suggested destination in Dashboard and cancel automatic guidance'),

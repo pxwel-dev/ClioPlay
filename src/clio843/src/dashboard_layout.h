@@ -32,6 +32,7 @@ static int dash_phone_overlay(void){
 }
 struct DashStack {
  int ready,active,target,route,media,extra,from_media,from_extra;
+ int road,from_road,road_extra;
  u32 at,ms;
 };
 static struct DashStack dash_stack;
@@ -90,6 +91,7 @@ static void dash_stack_pose(u32 now){
  int q=frame_ease(now-s->at,s->ms);
  s->media=hud_lerp(s->from_media,s->target,q);
  s->extra=hud_lerp(s->from_extra,s->route?DASH_JOURNEY_H:0,q);
+ s->road_extra=hud_lerp(s->from_road,s->road,q);
  if(q==256)s->active=0;
 }
 static void dash_stack_sample(u32 now){
@@ -98,15 +100,19 @@ static void dash_stack_sample(u32 now){
   * Trips Preview even if a live-origin route recalculation starts on entry. */
  if(s->ready&&rp_active&&freecam_transition_active())return;
  int route=dash_journey()&&!ts_active&&!sheet_page&&!qr_pill_presenting()&&(!dash_phone_overlay()||dash_expanded)&&modal==MOD_NONE,media=dash_media_height(now);
+ /* The instrument header belongs to the route, even while another
+  * surface temporarily needs the ETA row on the widget side. */
+ int road=dash_journey()?DASH_JOURNEY_H:0;
  int extra=route?DASH_JOURNEY_H:0;
  if(dash_phone_overlay()&&freecam_returning()){
-  *s=(struct DashStack){.ready=1};return;
+  *s=(struct DashStack){.ready=1,.road=road,.road_extra=road};return;
  }
  if(pref.dash_motion==2||rp_active||freecam||!s->ready){
-  *s=(struct DashStack){.ready=1,.target=media,.route=route,.media=media,.extra=extra};
+  *s=(struct DashStack){.ready=1,.target=media,.route=route,.media=media,.extra=extra,.road=road,.road_extra=road};
   return;
  }
- if(s->target!=media||s->route!=route){
+ if(s->target!=media||s->route!=route||s->road!=road){
+  s->from_road=s->road_extra;s->road=road;
   s->from_media=s->media;s->from_extra=s->extra;s->target=media;s->route=route;
   s->at=now;s->ms=pref.dash_motion?145:250;s->active=1;
  }

@@ -1,5 +1,20 @@
 # Changelog
 
+## Version 6.2.0 - Driving layouts and speedometer
+
+- Split keeps the live map in one full-height rounded card. Notices appear opposite the clock. Speed, turns, camera warnings, signs and lanes share the lower edge.
+- Double BACK opens Dashboard Only. Live instruments replace the map while the clock, widgets, calls and media stay available. Press BACK once to return to Split.
+- Both views open Trips and Settings. The map expands to Full Map or Trips from its current side.
+- Upcoming Turns starts after the manoeuvres already shown in the driving instructions. Long street names can wrap onto two lines in Split.
+- The speedometer adds an adaptive scale, a confirmed limit marker and a numerical overspeed difference. Speed and limit share a centreline in all three views. Dashboard Only places the unit between the readings. Split and Full Map show it below the speed, alongside the compact scale.
+- Aligned the Full Map road name pill flush with the bottom edge of the speed and turn pills.
+- Dashboard Only keeps the current road above the destination during guidance. Notifications appear centred in the destination row, with volume alongside the active notice.
+- Docked menus and incoming calls leave the driving instruments in place on either side of the screen.
+- An amber down arrow previews a lower limit on a clear continuation. During navigation the route must also follow that road.
+- Paired camera sections use GPS sample times and retain fractional metres between fixes. The average appears after the first two seconds of continuous readings.
+- Refined all dashboard widgets (GPS, Weather, Quick Go / Upcoming turns, Drive Intel / Route Intel, Trip computer, Nearby and Phone) and suggestion cards across Balanced and Wide map widths with or without an active journey or music player: proportional Weather reading columns prevent truncation in Wide mode, GPS page 2 removes stray top dividers and respects page-indicator margins, Drive Intel and Driving profile fit narrow headers and labels cleanly, Trip computer uses compact moving/stopped durations in Wide mode, Last trip balances its rows across all heights, and Phone gives Favourites / Recents tabs and contact numbers extra horizontal room.
+- On the Mac simulator, press D to start guidance, then F to keep driving without a route. Press V with guidance off to try the B5158 limit change.
+
 ## Version 6.1.0 - Guidance, widgets and map colours
 
 - Motorway signs use the cabin glass and accent colours, keeping the regional road shield. A camera warning takes the same space, then returns it to a still-relevant sign. Lane guidance stays visible.

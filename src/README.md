@@ -84,7 +84,7 @@ preparation, use [BUILDING.md](BUILDING.md).
   wake and measured sleep timings. Hardware standby draw and resume behaviour
   still require physical validation.
 
-- The dashboard shares its clock, weather, journey information and map with Full Map. Alerts appear opposite the clock. The road name appears briefly on entering a
+- Split and Dashboard Only share the same clock, weather, journey information and widgets. Full Map keeps the clock on the same side. Alerts appear opposite the clock. The road name appears briefly on entering a
   named road. The camera alert takes priority over a motorway sign. A **Then …** pill shows a
   follow-up manoeuvre within 250 m of the next one. Active and upcoming stops
   have route-coloured endpoint rings; the final destination has a bullseye or a
@@ -226,9 +226,28 @@ coordinate-entry and dialog instructions:
 
 ### Driving and map browsing
 
-| Control | Dashboard | Full Map |
+**Split** keeps the vehicle centred across the map card. Speed, guidance and notices float over the road. The map stays the same size as warnings appear. The vehicle sits lower on open roads and leaves room for directions during navigation. Lane arrows can raise it further.
+
+**Dashboard Only** replaces the map with larger instruments. The speed scale marks a confirmed limit. The space below the speed readout can show a second turn, motorway sign or camera warning. Without guidance the bottom row shows trip figures, or a compass when the trip computer already shows those figures. The widget column stays on the same side.
+
+During navigation, Dashboard Only shows the current road above a chequered flag and the destination. A brief status update takes the destination row, then the destination returns. A volume change appears in the centre, on its own or alongside the active notice. When lane guidance needs room, a notice can briefly replace the single road line. Opening Settings or taking a call leaves the driving column in place.
+
+**Full Map** expands the map to the screen edges. Closing Trips returns to the view you started from.
+
+**Speed and limits** use the selected units. The speed number follows the latest GPS fix. Split and Full Map share the same compact scale. Dashboard Only adds numbered marks and a short pointer trail. A red triangle marks a confirmed limit. In Split and Full Map, the unit appears under the speed and the scale under the limit. In Dashboard Only the unit sits between the two readings. A positive difference such as **+3** shows how far the rounded reading exceeds the displayed limit. The warning uses the unrounded GPS reading, so it can start before the difference rounds to one.
+
+An amber down arrow gives advance notice of a lower limit on an unambiguous continuation. During guidance the route must follow the same stretch. The current sign changes only when the road match changes. Estimated limits carry a question mark. Variable, unrestricted, estimated and missing limits have no warning threshold.
+
+Inside a detected average camera section, the camera row tracks the average, remaining distance and progress independently of current speed. Allow at least two seconds for the first reading. A lost GPS fix clears the section. All map and GPS readings are advisory.
+
+| Driving view | BACK | Double BACK within 350 ms |
 | --- | --- | --- |
-| BACK | Expand the map | Restore the dashboard |
+| Split | Full Map | Dashboard Only |
+| Dashboard Only | Split | Full Map |
+| Full Map | Split | Dashboard Only |
+
+| Control | Split and Dashboard Only | Full Map |
+| --- | --- | --- |
 | Left or right soft key | Previous or next tab or widget | Restore the current widget |
 | Up or down | Scroll the current widget | Restore the current widget |
 | Left or right | Previous or next Bluetooth track | Previous or next Bluetooth track |
@@ -237,7 +256,7 @@ coordinate-entry and dialog instructions:
 | MAP | Open Trips | Open Trips |
 | MENU | Open Settings | Open Settings |
 
-A visible navigation action takes priority. Follow its **OK** or **BACK** hint. In Trips, **MENU** closes the preview and opens Settings. Press **BACK** to return to the driving view you started from, either Dashboard or Full Map. Press **MAP** to open Trips again. In Explore the soft keys zoom out and in, the joystick pans and **OK** selects a point.
+A visible navigation action takes priority. Follow its **OK** or **BACK** hint. In Trips, **MENU** closes the preview and opens Settings. Press **BACK** to return to the driving view you started from, including Dashboard Only. Press **MAP** to open Trips again. In Explore the soft keys zoom out and in, the joystick pans and **OK** selects a point.
 
 #### Widgets
 
@@ -249,11 +268,11 @@ Choose **Settings → Dashboard → Widgets** to show or hide GPS, Weather, Quic
 - **Phone** groups Favourites and Recents. A soft key at the end of a tab list moves to the neighbouring widget.
 - **Trip computer** has two pages of driving figures. GPS and Weather can also scroll when the player is visible.
 
-The map fills the screen behind the glass. Choose **Settings → Dashboard**, directly below **Display**, to put the map on either side, adjust its width, choose arrival time or time left, change motion or reset the layout. Day and night colours follow **Personalisation**.
+In Split the map fills a rounded card. Notices, speed and guidance appear inside its edges. Choose **Settings → Dashboard**, directly below **Display**, to put the map on either side, adjust its width, choose arrival time or time left, change motion or reset the layout. Day and night colours follow **Personalisation**.
 
 **Smooth**, **Quick** and **Reduced** control large movements such as map reframing and switching panels. Playback indicators, scrolling track names, menu focus and phone highlights respond at the same speed in all three modes.
 
-Press **BACK** for Full Map. The clock stays on the same side, with the time at the outside edge and journey information towards the centre. Speed stays on the map side and directions move opposite. Motorway signs follow the active cabin theme and retain local road shield colours. Camera warnings replace signs in the same space. Signs return if still relevant. New optional suggestions wait until a close turn or camera warning has passed. Lane arrows remain visible when available.
+In Split, press **BACK** for Full Map. The clock stays on the same side, with the time at the outside edge and journey information towards the centre. Speed stays on the map side and directions move opposite, with the road name pill aligned along the lower edge between them. Motorway signs follow the active cabin theme and retain local road shield colours. Camera warnings replace signs in the same space. Signs return if still relevant. New optional suggestions wait until a close turn or camera warning has passed. Lane arrows remain visible when available.
 
 Choose **Settings → Dashboard → Now Playing** on a Bluetooth-equipped unit.
 

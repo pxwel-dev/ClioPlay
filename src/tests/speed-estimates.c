@@ -44,6 +44,38 @@ int main(void){
  char b[32]="";iso("GB");region_flags=1;pref.units=0;r.speed=30;r.speed_flags=3;
  append_road_limit(b,sizeof(b),&r);assert(!strcmp(b,"30?"));
  pref.units=1;b[0]=0;append_road_limit(b,sizeof(b),&r);assert(!strcmp(b,"48?"));
+ /* Speed dial hysteresis, monotonic interpolation across clock wrap,
+  * transient GPS loss, unit switching and independent warning threshold. */
+ gps.fix=1;gps.mph10=300;roadctx=r;roadctx.speed_flags=2;pref.units=2;
+ speed_sample(0xffffff80u);
+ assert(dial.step==10&&dial.limit==30&&!speed_excess()&&!hud_is_overspeed());
+ gps.mph10=340;speed_sample(0xffffff90u);
+ assert(speed_excess()==4&&hud_is_overspeed()&&speed_pointer(0xffffff90u)==30*256);
+ assert(speed_pointer(0x12u)==32*256&&speed_pointer(0x94u)==34*256);
+ assert(!speed_animating(0x500u));
+ gps.mph10=370;speed_sample(2000);assert(dial.step==15);
+ gps.mph10=350;speed_sample(3000);assert(dial.step==15);
+ gps.mph10=300;speed_sample(4000);assert(dial.step==10);
+ gps.mph10=301;speed_sample(5000);assert(!speed_excess()&&hud_is_overspeed());
+ gps.fix=0;speed_sample(6000);assert(!dial.valid&&!speed_animating(6010));
+ gps.fix=1;pref.units=1;speed_sample(7000);
+ assert(dial.limit==48&&speed_pointer(7000)==display_speed()*256);
+ assert(!speed_fixed(0,0)&&!speed_fixed(30,1)&&!speed_fixed(30,8)&&!speed_fixed(30,4));
+ /* A lower limit on a different branch must never be offered. */
+ pref.units=2;gps.mph10=270;
+ speed_look.count=1;speed_look.value=20;speed_look.source=30;speed_look.flags=2;
+ speed_look.metres=111;speed_look.side=1;
+ speed_look.path[0].elat=100;speed_look.lat=120;
+ trip.active=0;assert(speed_drop()==20);
+ trip.active=1;route_status=R_READY;route_head=0;route_n=3;
+ route_lat[0]=0;route_lat[1]=100;route_lat[2]=140;
+ route_lon[0]=route_lon[1]=route_lon[2]=0;
+ assert(speed_drop()==20);
+ route_lat[2]=100;route_lon[2]=50;assert(!speed_drop());
+ route_status=R_CALC;assert(!speed_drop());
+ trip.active=0;roadctx.speed_flags=3;assert(!speed_drop());
+ roadctx.speed_flags=2;speed_look.metres=310;assert(!speed_drop());
+ speed_look.metres=50;speed_look.value=40;assert(!speed_drop());
  puts("Speed estimates passed: urban evidence threshold, metric/imperial, regional exclusions, local consensus/conflicts, explicit/variable/unrestricted priority and visible ?.");
  return 0;
 }

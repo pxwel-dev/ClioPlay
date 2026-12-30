@@ -47,7 +47,7 @@ struct DashTurnItem {
  u32 dist_m;
 };
 static struct {
- int valid, head, n, count;
+ int valid, head, n, count, after;
  u32 rev;
  struct DashTurnItem item[DASH_TURN_MAX];
 } dash_turns;
@@ -73,17 +73,24 @@ static const char* dash_turn_label(const struct DashTurnItem*t,char buf[64]){
 }
 static void dash_turns_refresh(void){
  if(!dash_journey()){dash_turns.valid=0;dash_turns.count=0;return;}
- if(dash_turns.valid&&dash_turns.head==route_head&&dash_turns.n==route_n&&dash_turns.rev==traffic_route_revision)return;
- dash_turns.valid=1;dash_turns.head=route_head;dash_turns.n=route_n;dash_turns.rev=traffic_route_revision;
+ /* Anchor the lookahead to the last instruction actually on screen.
+  * Distances alone cannot distinguish close turns or roundabout exits. */
+ int after=route_head;
+ if(dash_card(HC_TURN)->box.a&&nav_man_idx>after&&nav_man_idx<route_n){
+  after=nav_man_idx;
+  if(dash_card(HC_TURN_NEXT)->box.a&&nav_next_idx>after&&nav_next_idx<route_n)after=nav_next_idx;
+ }
+ if(dash_turns.valid&&dash_turns.after==after&&dash_turns.head==route_head&&dash_turns.n==route_n&&dash_turns.rev==traffic_route_revision)return;
+ dash_turns.valid=1;dash_turns.after=after;dash_turns.head=route_head;dash_turns.n=route_n;dash_turns.rev=traffic_route_revision;
  dash_turns.count=0;
  if(route_n-route_head<3)return;
- int pos=route_head,has_last=0;
+ int pos=after,has_last=0;
  u32 cum=0,last_cum=0;
  u8 last_type=MAN_NONE;
  int limit=route_head+2048;
  if(limit>route_n-1)limit=route_n-1;
  struct CprBase first;
- if(nav_round_info(route_head+1,&first)&&(first.flags&4)){
+ if(after==route_head&&nav_round_info(route_head+1,&first)&&(first.flags&4)){
   int exits=0,idx=0;
   if(nav_round_scan_ex(route_head,1,&exits,&idx)){
    dash_turns.item[dash_turns.count++]=(struct DashTurnItem){MAN_ROUNDABOUT,(u8)exits,0,0};
@@ -91,6 +98,8 @@ static void dash_turns_refresh(void){
    pos=idx;
   }
  }
+ for(int i=route_head+1;i<=pos&&i<limit;i++)
+  cum=sat_add32(cum,nav_seg_m(route_lat[i-1],route_lon[i-1],route_lat[i],route_lon[i]));
  for(int i=pos+1;i<limit&&dash_turns.count<DASH_TURN_MAX-1;i++){
   cum=sat_add32(cum,nav_seg_m(route_lat[i-1],route_lon[i-1],route_lat[i],route_lon[i]));
   u32 in=route_seg_phys[i],out=route_seg_phys[i+1];
@@ -171,7 +180,7 @@ static void dash_solar_strip(struct HudBox b,int y,int h,int right_pad){
  dash_format_clock_hm(sr,dawn);
  dash_format_clock_hm(ss,dusk);
  int half=(b.w-12-right_pad)/2;
- dash_rule(b,y);
+ if(y>b.y+4)dash_rule(b,y);
  dash_divider(b.x+6+half,y+6,h-12);
  dash_metric(b.x+6,y,half,h,ui_tr("Sunrise"),sr,dash_accent());
  dash_metric(b.x+6+half,y,half,h,ui_tr("Sunset"),ss,C_WHITE);
@@ -181,7 +190,7 @@ static void dash_solar_strip(struct HudBox b,int y,int h,int right_pad){
 static void dash_card_go(struct HudBox b,u32 now){
  int x=b.x+8,y=b.y,w=b.w-16;
  int header=b.h>=140?30:21;
- dash_line(x+2,y,w-4,header,header>26?3:1,ui_tr("Quick Go"),dash_accent());
+ dash_line(x+2,y,w-4,header,dash_fit(ui_tr("Quick Go"),w-4,header>26?3:1),ui_tr("Quick Go"),dash_accent());
  dash_rule(b,y+header);
  struct DashGoItem items[DASH_GO_MAX];
  int total=dash_go_items(items);
@@ -212,10 +221,11 @@ static void dash_card_go(struct HudBox b,u32 now){
    dash_line(x+8,ty+2,tw-16,17,1,nm,ink);
    dash_line(x+8,ty+18,tw-16,13,0,tag,tag_col);
   }else{
-   int badge_w=items[idx].kind==0?width(tag,0)+8:0;
+   int hpad=tw<170?5:8;
+   int badge_w=items[idx].kind==0?width(tag,0)+(tw<170?4:8):0;
    if(badge_w>tw/2)badge_w=0;
-   dash_line(x+8,ty,tw-16-badge_w,rh,1,nm,ink);
-   if(badge_w)dash_line(x+tw-badge_w-2,ty,badge_w,rh,0,tag,tag_col);
+   dash_line(x+hpad,ty,tw-2*hpad-badge_w,rh,1,nm,ink);
+   if(badge_w)dash_line(x+tw-badge_w-(tw<170?3:2),ty,badge_w,rh,0,tag,tag_col);
   }
  }
  dash_scroll_end(list);
@@ -237,21 +247,10 @@ static void dash_card_journey(struct HudBox b){
  char stop_tag[16]="";
  if(trip.count>1){append_int(stop_tag,sizeof(stop_tag),trip.active_idx+1);appendstr(stop_tag,sizeof(stop_tag),"/");append_int(stop_tag,sizeof(stop_tag),trip.count);}
  int sw=stop_tag[0]?width(stop_tag,0)+6:0;
- dash_line(x+2,y,w-4-sw,header,header>24?3:header>20?1:0,ui_tr("Upcoming turns"),dash_accent());
+ dash_line(x+2,y,w-4-sw,header,dash_fit(ui_tr("Upcoming turns"),w-4-sw,header>24?3:header>20?1:0),ui_tr("Upcoming turns"),dash_accent());
  if(sw)dash_line(x+w-sw,y,sw,header,0,stop_tag,C_MUTED);
  dash_rule(b,y+header);
- /* Leave the immediate instructions to the instrument row. Only skip
-  * exact matches so a second turn in the same direction is not lost. */
- int first=0;
- const struct DashTurnItem*current=&dash_turns.item[0];
- if(dash_turns.count&&dash_card(HC_TURN)->box.a&&current->type==nav_man_type&&
-    current->exit==nav_man_exit&&iabs32((int)current->dist_m-(int)nav_man_m)<35){
-  first=1;
-  const struct DashTurnItem*after=&dash_turns.item[1];
-  if(dash_turns.count>1&&dash_card(HC_TURN_NEXT)->box.a&&after->type==nav_next_type&&
-     after->exit==nav_next_exit&&iabs32((int)after->dist_m-(int)(current->dist_m+nav_next_m))<35)first++;
- }
- int total=dash_turns.count-first;
+ int total=dash_turns.count;
  if(!total){
   call_text(x,y+header,w,b.h-header,1,dest,C_WHITE);return;
  }
@@ -262,7 +261,7 @@ static void dash_card_journey(struct HudBox b){
   int ty=y+header+2+span*i/visible;
   int rh=y+header+2+span*(i+1)/visible-ty-2;
   if(i>0)round_rect(x+28,ty-1,w-32,1,0,C_BORDER,6);
-  const struct DashTurnItem*t=&dash_turns.item[first+i];
+  const struct DashTurnItem*t=&dash_turns.item[i];
   char lb[64]="",db[32]="";
   const char*txt=t->type==MAN_NONE?dest:dash_turn_label(t,lb);
   if(t->type==MAN_NONE)append_miles_hud(db,sizeof(db),t->dist_m);
@@ -287,13 +286,14 @@ static void dash_card_trip(struct HudBox b,int page,int pages){
  int x=b.x+6,y=b.y,w=b.w-12-right_pad;
  if(page){
   /* Page 2: Altitude + Last Trip Summary */
-  int header=b.h>=136?28:22;
-  dash_line(x+4,y,w-8,header,header>24?3:1,ui_tr("Last trip"),dash_accent());
+  int header=b.h>=136?28:20;
+  dash_line(x+4,y,w-8,header,dash_fit(ui_tr("Last trip"),w-8,header>24?3:1),ui_tr("Last trip"),dash_accent());
   dash_rule(b,y+header);
   char alt[24]="--",mov[24]="--";
   if(gps.fix&&gps.alt_valid)gps_altitude_text(alt,sizeof(alt),gps.alt_dm);
   ts_format_duration(mov,sizeof(mov),ts_live.cur.moving_s);
-  int top_h=b.h>=120?44:34,half=w/2;
+  int avail=b.h-header;
+  int top_h=avail>=120?48:avail>=105?42:37,half=w/2;
   dash_divider(x+half,y+header+6,top_h-12);
   dash_metric(x,y+header,half,top_h,ui_tr("Altitude"),alt,dash_accent());
   dash_metric(x+half,y+header,w-half,top_h,ui_tr("Moving"),mov,C_WHITE);
@@ -305,8 +305,8 @@ static void dash_card_trip(struct HudBox b,int page,int pages){
   }
   int rem_h=b.y+b.h-ly;
   const char*dn=ts_last.dest_name[0]?place_display_name(ts_last.dest_name):ui_tr("Last trip");
-  int nh=rem_h>=54?20:0;
-  if(nh){dash_line(x+4,ly+2,w-8,nh,1,dn,C_WHITE);ly+=nh;rem_h-=nh;}
+  int nh=rem_h>=54?(rem_h>=82?24:19):0;
+  if(nh){dash_line(x+4,ly+(rem_h>=82?4:1),w-8,nh,1,dn,C_WHITE);ly+=nh+(rem_h>=82?4:1);rem_h=b.y+b.h-ly;}
   char ld[24]="",lt[24]="";
   append_miles_hud(ld,sizeof(ld),ts_last.dist_m);
   ts_format_duration(lt,sizeof(lt),ts_last.dur_s);
@@ -318,7 +318,7 @@ static void dash_card_trip(struct HudBox b,int page,int pages){
  /* Page 1: Live Trip Computer 2x2 Grid (+ Moving/Stopped strip when tall) */
  int header=b.h>=140?28:b.h>=96?22:17;
  int moving=gps.fix&&gps.mph10>=15;
- dash_line(x+4,y,w-20,header,header>24?3:header>20?1:0,ui_tr("Trip computer"),dash_accent());
+ dash_line(x+4,y,w-20,header,dash_fit(ui_tr("Trip computer"),w-20,header>24?3:header>20?1:0),ui_tr("Trip computer"),dash_accent());
  gps_ring((x+w-8)*8,(y+header/2)*8,24,0,moving?dash_green():C_MUTED,moving?15:7);
  dash_rule(b,y+header);
  int foot_h=b.h-header>=100?22:0;
@@ -346,6 +346,16 @@ static void dash_card_trip(struct HudBox b,int page,int pages){
   else copystr(ss,sizeof(ss),"0 min");
   copystr(line,sizeof(line),ui_tr("Moving"));appendstr(line,sizeof(line)," ");appendstr(line,sizeof(line),ms);
   appendstr(line,sizeof(line),"  ·  ");appendstr(line,sizeof(line),ui_tr("Stopped"));appendstr(line,sizeof(line)," ");appendstr(line,sizeof(line),ss);
+  if(width(line,0)>w-4){
+   char mc[16]="",sc[16]="";
+   u32 mm=(ts_live.cur.moving_s+30u)/60u,sm=(stop_s+30u)/60u;
+   if(mm>=60u){append_int(mc,sizeof(mc),(int)(mm/60u));appendstr(mc,sizeof(mc),"h");if(mm%60u){append_int(mc,sizeof(mc),(int)(mm%60u));appendstr(mc,sizeof(mc),"m");}}
+   else{append_int(mc,sizeof(mc),(int)mm);appendstr(mc,sizeof(mc),"m");}
+   if(sm>=60u){append_int(sc,sizeof(sc),(int)(sm/60u));appendstr(sc,sizeof(sc),"h");if(sm%60u){append_int(sc,sizeof(sc),(int)(sm%60u));appendstr(sc,sizeof(sc),"m");}}
+   else{append_int(sc,sizeof(sc),(int)sm);appendstr(sc,sizeof(sc),"m");}
+   copystr(line,sizeof(line),ui_tr("Moving"));appendstr(line,sizeof(line)," ");appendstr(line,sizeof(line),mc);
+   appendstr(line,sizeof(line)," · ");appendstr(line,sizeof(line),ui_tr("Stopped"));appendstr(line,sizeof(line)," ");appendstr(line,sizeof(line),sc);
+  }
   int fy=y2+r2;
   dash_rule(b,fy);
   call_text(x+2,fy,w-4,foot_h,0,line,C_MUTED);

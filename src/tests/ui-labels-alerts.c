@@ -108,7 +108,8 @@ static void test_speed_limit_glass(void){
  };
  gps.fix=1;gps.mph10=240;roadctx.valid=1;pref.units=2;
  freecam=0;camera_visible=0;
- int sample=(HUD_BOTTOM_Y+12)*W+HUD_BOTTOM_MARGIN+HUD_SIDE_W-29;
+ struct HudBox pill=hud_box(DASH_MARGIN,DASH_PILL_Y,HUD_SIDE_W,DASH_PILL_H);
+ int sample=(pill.y+14)*W+pill.x+pill.w-29;
  for(unsigned i=0;i<sizeof(limits)/sizeof(limits[0]);i++){
   u16 backing[2];
   roadctx.speed=limits[i].speed;roadctx.speed_flags=limits[i].flags;
@@ -118,12 +119,12 @@ static void test_speed_limit_glass(void){
    assert(streq(speed->detail,limits[i].text));
    assert(!speed->tag[0]);
    assert(speed->flags==(i==0));
-   fill(0,0,W,H,0);hud_glass(speed->box,0);
+   fill(0,0,W,H,0);hud_glass(pill,0);
    u16 outer=fb[sample];
-   fill(0,0,W,H,0);dash_speed(speed->box,speed,1320);
+   fill(0,0,W,H,0);dash_speed(pill,speed,1320);
    backing[night]=fb[sample];
    assert(backing[night]!=outer);
-   fill(0,0,W,H,0xffff);dash_speed(speed->box,speed,1320);
+   fill(0,0,W,H,0xffff);dash_speed(pill,speed,1320);
    assert(((fb[sample]>>5)&63)>((backing[night]>>5)&63)); /* Translucent glass lens lets pill frost show through. */
   }
   assert(((backing[0]>>5)&63)>((backing[1]>>5)&63));

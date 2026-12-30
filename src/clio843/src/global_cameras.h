@@ -5,6 +5,7 @@
 struct Camera {s32 lat,lon,endlat,endlon;u32 id;u16 heading,speed;u8 flags,kind;char iso[2];u32 waylo,wayhi;};
 static int camerafd=-1,camera_visible=0,camera_average=0;
 static u32 camera_recsize=32,camera_count=0,camera_next_ms=0,camera_distance=0,camera_prev_ms=0,camera_entry_ms=0,camera_average_m=0;
+static u32 camera_fraction_cm,camera_section_fix_ms;
 static u32 camera_warn_span_m=0,camera_avg_min_dist=0,camera_avg_diverge_ms=0,camera_last_gps_ms=0;
 static int camera_average_speed=0,camera_candidate_valid=0,camera_prev_valid=0;
 static s32 camera_prev_lat=0,camera_prev_lon=0;
@@ -30,6 +31,7 @@ static int camera_has_limit(void){return camera_is_speed_alert()&&camera_current
 static int camera_is_overspeed(void){
  if(!camera_visible||!camera_has_limit())return 0;
  if(camera_average){
+  if(camera_average_speed<0)return 0;
   if(camera_current.flags&2)return (long long)camera_average_speed*100000>(long long)camera_current.speed*160934;
   return camera_average_speed>(int)camera_current.speed;
  }
@@ -130,9 +132,22 @@ static void camera_sound_service(u32 now){
   camera_sound_request(camera_current.id,1u);
  }
 }
+/* Small inter-fix steps need a Euclidean length. The coarse routing
+ * approximation can over-read on diagonals, especially when rounded to
+ * whole metres on every fix. Q7 components fit a 32-bit squared norm
+ * within the existing 150 m jump guard. */
+static u32 camera_step_cm(s32 a,s32 b,s32 c,s32 d){
+ int dy=c-a,dx=lon_delta(d-b);
+ if(iabs32(dy)>150||iabs32(dx)>100000)return 15001;
+ dx=lon_scale(dx*128,coslat_q15((a+c)/2));
+ if(iabs32(dx)>150*128)return 15001;
+ dy*=128;
+ return (isqrt32((u32)(dx*dx+dy*dy))*1112u+640u)/1280u;
+}
 static void camera_enter_average(struct Camera c,u32 now){
  camera_average=1;camera_visible=1;camera_current=c;camera_entry_ms=now;
- camera_average_m=0;camera_average_speed=0;
+ camera_average_m=camera_fraction_cm=0;camera_average_speed=-1;
+ camera_section_fix_ms=gps_fix_ms;
  u32 rem=0;
  if(!camera_route_remaining(c.endlat,c.endlon,&rem))rem=geo_seg_m(gps.lat,gps.lon,c.endlat,c.endlon);
  camera_distance=rem;camera_avg_min_dist=rem;camera_avg_diverge_ms=0;
@@ -147,10 +162,22 @@ static void camera_service(void){
  if(!pref.cameras||!gps.fix||!gps_fix_ms||now-gps_fix_ms>5000||!(region_flags&2)||camerafd<0){camera_clear();camera_sound_request(0,0);return;}
  if(camera_prev_valid&&now-camera_prev_ms>3000)camera_clear();
  if(camera_average){
-  u32 step=camera_prev_valid?geo_seg_m(camera_prev_lat,camera_prev_lon,gps.lat,gps.lon):0;
-  if(step>150||camera_current.iso[0]!=region_iso[0]||camera_current.iso[1]!=region_iso[1]){camera_clear();return;}
-  camera_average_m+=step;u32 seconds=(now-camera_entry_ms)/1000;
-  camera_average_speed=seconds?(int)udiv32(camera_average_m*36u,seconds*10u):0;
+  u32 step=camera_prev_valid?camera_step_cm(camera_prev_lat,camera_prev_lon,gps.lat,gps.lon):0;
+  if(step>15000u||now-gps_fix_ms>3000u||gps_fix_ms-camera_section_fix_ms>3000u||
+     camera_current.iso[0]!=region_iso[0]||camera_current.iso[1]!=region_iso[1]){camera_clear();return;}
+  camera_section_fix_ms=gps_fix_ms;
+  u32 elapsed=gps_fix_ms-camera_entry_ms,seconds=elapsed/1000u;
+  /* Update the distance and clock together. Keep the entry placeholder
+   * until there is a useful baseline and ignore timer-only redraws. */
+  if(new_fix||step){
+   step+=camera_fraction_cm;
+   camera_average_m+=step/100u;camera_fraction_cm=step%100u;
+   if(elapsed>=2000u){
+    if(camera_average_m>1000000u||camera_average_m>elapsed/8u){camera_clear();return;}
+    u32 scaled=camera_average_m*3600u+camera_fraction_cm*36u;
+    camera_average_speed=(int)udiv32(scaled+elapsed/2u,elapsed);
+   }
+  }
   u32 exit_geo=geo_seg_m(gps.lat,gps.lon,camera_current.endlat,camera_current.endlon);
   u32 rem=0;if(!camera_route_remaining(camera_current.endlat,camera_current.endlon,&rem))rem=exit_geo;
   camera_distance=rem;
@@ -171,11 +198,13 @@ static void camera_service(void){
   /* High-speed segment crossing: if a 1 Hz fix jumped straight past a tracked
    * average-speed entry gantry, still enter the zone instead of skipping it. */
   if(camera_candidate_valid&&camera_candidate.kind==3&&camera_candidate_distance>20u&&camera_prev_valid&&
+     (camera_candidate.endlat||camera_candidate.endlon)&&
+     geo_seg_m(camera_candidate.lat,camera_candidate.lon,camera_candidate.endlat,camera_candidate.endlon)>25u&&
      camera_candidate.iso[0]==region_iso[0]&&camera_candidate.iso[1]==region_iso[1]&&
      camera_heading_ok(&camera_candidate)&&
      ((found&&selected.id==camera_candidate.id&&best<=25u)||
       camera_crossed_point(camera_prev_lat,camera_prev_lon,gps.lat,gps.lon,camera_candidate.lat,camera_candidate.lon))){
-   camera_enter_average(camera_candidate,now);
+   camera_enter_average(camera_candidate,gps_fix_ms);
   }else{
    camera_visible=found;
    if(found){
@@ -196,7 +225,8 @@ static void camera_title_text(char*b,int size){
  if(camera_average){
   appendstr(b,size,ui_tr("Avg "));
   int v=display_imperial()?(camera_average_speed*100000+80467)/160934:camera_average_speed;
-  append_int(b,size,v);appendstr(b,size,display_imperial()?" mph":" km/h");
+  if(camera_average_speed<0)appendstr(b,size,"--");else append_int(b,size,v);
+  appendstr(b,size,display_imperial()?" mph":" km/h");
  }else appendstr(b,size,camera_current.kind==2?ui_tr("Red light"):camera_current.kind==3?ui_tr("Average check"):ui_tr("Speed camera"));
 }
 static void camera_limit_text(char*b,int size){

@@ -57,11 +57,22 @@ int main(int argc,char**argv){
  camera_distance=180;camera_distance_text(dbuf,sizeof(dbuf));assert(streq(dbuf,"200 yd"));
  pref.units=0;
 
+ /* Approximately 16.6 m on a diagonal at 53.44 N. Reversing east
+  * and west must not change the measured average. */
+ u32 east=camera_step_cm(5343910,-238892,5343924,-238883);
+ u32 west=camera_step_cm(5343910,-238892,5343924,-238901);
+ assert(east>=1650&&east<=1680&&iabs32((int)east-(int)west)<=1);
+ assert(camera_step_cm(5343900,-238892,5343900,-238892)==0);
+ assert(camera_step_cm(5343900,-238892,5344200,-238892)>15000);
  /* Average fixture is east of the fixed camera, entry northbound at 40.4170, exit 40.4200. */
  camera_clear();gps.mph10=500;gps.lon=-369000;gps.lat=4041650;
  tick();assert(camera_visible&&camera_current.kind==3&&!camera_average);
  gps.lat=4041690;tick();assert(camera_average);
+ assert(camera_average_speed<0&&!camera_is_overspeed());
+ char avg[48];camera_title_text(avg,sizeof(avg));assert(strstr(avg,"--"));
  camera_entry_ms=s_now_ms()-10000;gps.lat=4041790;tick();assert(camera_average&&camera_average_speed>0);
+ int held=camera_average_speed;camera_entry_ms-=500;camera_next_ms=0;
+ camera_service();assert(camera_average_speed==held);
  gps.lat=4041890;tick();assert(camera_average);
  gps.lat=4041990;tick();assert(!camera_average); /* exit is 40.4200 */
 

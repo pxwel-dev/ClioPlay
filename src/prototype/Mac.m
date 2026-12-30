@@ -62,7 +62,7 @@ extern const char *demo_status(void);
  int height=width*272/480;
  self.window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,width+32,height+177)
    styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
- self.window.title=@"ClioPlay 6.0.0   /   Simulator";
+ self.window.title=@"ClioPlay 6.2   /   Driving simulator";
  self.window.delegate=self;self.window.releasedWhenClosed=NO;
  self.window.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
  self.window.backgroundColor=[NSColor colorWithSRGBRed:.065 green:.076 blue:.095 alpha:1];
@@ -70,15 +70,15 @@ extern const char *demo_status(void);
  self.screen.imageScaling=NSImageScaleAxesIndependently;
  [self.window.contentView addSubview:self.screen];
  self.pixels=[[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:480 pixelsHigh:272 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:480*4 bitsPerPixel:32];
- [self row:@[@"Widget ‹ (Q)",@"MENU",@"BACK",@"MAP",@"↑",@"↓",@"←",@"OK",@"→",@"Widget › (E)"] keys:@[@1,@68,@13,@67,@103,@108,@105,@28,@106,@14] y:117 width:width];
+ [self row:@[@"Widget ‹ (Q)",@"MENU",@"BACK",@"Dash (B)",@"Trips (N)",@"↑",@"↓",@"←",@"OK",@"→",@"Widget › (E)"] keys:@[@1,@68,@13,@315,@67,@103,@108,@105,@28,@106,@14] y:117 width:width];
  [self row:@[@"Layout",@"Sync (S)",@"Drive / end",@"Park / resume",@"Day / night",@"Notice",@"Camera",@"GPS on/off",@"Source (A)",@"BT on/off",@"Call"] keys:@[@305,@311,@301,@304,@300,@302,@307,@303,@310,@306,@308] y:76 width:width];
  self.status=[NSTextField labelWithString:@""];
  self.status.font=[NSFont monospacedDigitSystemFontOfSize:13 weight:NSFontWeightMedium];
  self.status.frame=NSMakeRect(19,41,width-6,22);[self.window.contentView addSubview:self.status];
- NSTextField *hint=[NSTextField labelWithString:@"Q/E Widgets   •   ←→ Track   •   ↑↓ Scroll   •   [ ] Knob   •   −/+ Volume   •   OK Play or dial   •   Esc Full Map   •   M Menu   •   N Trips   •   W Weather"];
+ NSTextField *hint=[NSTextField labelWithString:@"Esc Split / Map   ·   Double Esc Dashboard   ·   B Dashboard / Split   ·   D Route   ·   F Continue unguided   ·   Q/E Widgets"];
  hint.textColor=NSColor.secondaryLabelColor;hint.frame=NSMakeRect(19,13,width-6,22);
  [self.window.contentView addSubview:hint];
- NSDictionary *keymap=@{@"-":@313,@"=":@314,@"+":@314,@"t":@312,@"s":@311,@"m":@68,@"n":@67,@"c":@308,@"a":@310,@"w":@309,@"d":@301,@"q":@1,@"e":@14,@"[":@192,@"]":@191,@" ":@28};
+ NSDictionary *keymap=@{@"b":@315,@"f":@316,@"v":@317,@"-":@313,@"=":@314,@"+":@314,@"t":@312,@"s":@311,@"m":@68,@"n":@67,@"c":@308,@"a":@310,@"w":@309,@"d":@301,@"q":@1,@"e":@14,@"[":@192,@"]":@191,@" ":@28};
  self.keyboard=[NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent*(NSEvent*ev){
   if(ev.modifierFlags&NSEventModifierFlagCommand)return ev;
   NSNumber *key=@{@123:@105,@124:@106,@125:@108,@126:@103,@36:@28,@53:@13}[ @(ev.keyCode) ];

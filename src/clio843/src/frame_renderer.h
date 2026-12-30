@@ -234,7 +234,7 @@ static void render_paint_overlay(u32 now,u8*rows);
 #include "dashboard_transitions.h"
 #include "explore_frames.h"
 static int dashboard_overlay_active(void){
- return dash_change.active||dash_slide.active||dash_corner.active||dash_stack.active;
+ return deck_moving(menu_presented_at)||dash_change.active||dash_slide.active||dash_corner.active||dash_stack.active;
 }
 static int render_transition_active(u32 now){
  if(dashboard_overlay_active()||dash_track_sliding(now)||dash_sug_animating(now))return 1;
@@ -253,8 +253,8 @@ static int render_transition_active(u32 now){
 }
 static int route_throttled;
 static int render_animation_active(u32 now){
- if(dash_motion.active||dash_controls_moving(menu_presented_at)||dash_notice_animating(menu_presented_at))return 1;
- if(render_transition_active(now)||
+ if(deck_moving(menu_presented_at)||dash_motion.active||dash_controls_moving(menu_presented_at)||dash_notice_animating(menu_presented_at))return 1;
+ if((screen==SCR_MAP&&!rp_active&&!freecam&&!ts_active&&speed_animating(menu_presented_at))||render_transition_active(now)||
     (screen==SCR_MAP&&(hud_inv_timed_card(&hud_tween[HC_STATUS].target)||dash_suggest_visible()||ni_action_live(now)||ni_action_presented))||
     ((rp_active&&rp_countdown_active)||rp_loading())||
     (ts_active&&(ts_mode==1||ts_mode==2))||
@@ -306,7 +306,7 @@ static int render_camera_follow_blocked(u32 now){
  * frames are allocated for a play/pause pulse. */
 static int render_only_transport(u32 now){
  return dash_underlay.ready&&dash_controls.visible&&!renderer.model_pending&&
-  !renderer.building&&!overlay.built&&!dash_motion.active&&!dash_expanded&&
+  !renderer.building&&!overlay.built&&!deck_moving(menu_presented_at)&&!dash_motion.active&&!dash_expanded&&
   !sheet_page&&!rp_active&&!freecam&&!ts_active&&modal==MOD_NONE&&
   !qr_pill_presenting()&&!dash_phone_overlay()&&!dash_suggest_visible()&&!dash_sug_animating(now)&&!bt_link_stream&&
   !hud_camera_bar.valid&&!dash_guidance(dash_card(HC_STATUS))&&!dash_corner.progress&&!dash_notice_animating(menu_presented_at)&&
@@ -511,6 +511,11 @@ static void render_background(void){
  u32 elapsed=hud_now_ms()-begin;if(elapsed>render_stats.max_map_ms)render_stats.max_map_ms=elapsed;
 }
 static void render_runtime_reset(u32 now){
+ /* Settle a suspended transition and discard the old controller deadline. */
+ deck_view.armed=deck_view.wait_split=0;
+ if(dash_expanded)deck_view.only=0;
+ deck_view.from=deck_view.to=deck_view.only?256:0;
+ deck_view.at=now;deck_view.ms=0;
  dash_ahead.ready=0;dash_change.ready=dash_change.active=0;dash_presented_glass.count=0;
  dash_underlay.ready=0;dash_prepare_play_masks();memzero(&dash_controls,sizeof(dash_controls));
  dash_slide_reset();dash_sug_reset();dash_track.slide_active=0;memzero(&dash_stack,sizeof(dash_stack));memzero(&dash_corner,sizeof(dash_corner));memzero(&dash_motion,sizeof(dash_motion));drive_cx=MAP_ANCHOR_X;drive_cy=DRIVE_ANCHOR_Y;
@@ -595,6 +600,11 @@ static void render_runtime_step(u32 now,int model_changed){
     route_changed||calculating||render_background_dirty)dash_ahead.ready=0;
  if(!renderer.valid||frame_due(now,renderer.ui.next))
   dash_sample_camera(dash_ahead.ready?dash_ahead.due:now,!renderer.valid);
+ if(deck_view.wait_split){
+  /* Sample only on the live pass, never while preparing future map frames. */
+  deck_view.at=now;
+  if(!dash_motion.active||pref.dash_motion==2||rp_active||freecam)deck_view.wait_split=0;
+ }
  dash_change_sample(now);
  renderer.last_freecam=freecam;
  if(renderer.valid&&renderer.theme==theme_resolved)renderer.page=screen;
@@ -686,6 +696,15 @@ static void render_runtime_step(u32 now,int model_changed){
      scene.state[SCENE_DASH_SIDE]!=renderer.scene.state[SCENE_DASH_SIDE])){
   hud_map_defer=0;scene_changed=1;
  }
+ /* Keep the last clean map as a still backdrop for the frosted glass.
+  * Tracking and routing continue. Refresh before unveiling the map. */
+ int buried_sheet=!sheet_page||(dash_menu_docked()&&sheet_page!=P_SET_DISPLAY&&
+  sheet_page!=P_SET_HUD&&sheet_page!=P_SET_COLOURS&&sheet_page!=P_SET_THEMES&&sheet_page!=P_SET_MAP);
+ int buried=deck_view.only&&!deck_moving(now)&&!deck_view.wait_split&&
+  !dash_motion.active&&!dash_expanded&&!freecam&&!rp_active&&!freecam_transition_active()&&
+  buried_sheet&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&!queued&&
+  !invalid&&renderer.theme==theme_resolved&&!camera_due;
+ if(buried){scene_changed=live_map_due=0;render_background_dirty=0;}
  int showing_queued=queued&&!explore_preparing()&&ui_due;
  int resume_clean=renderer.explore_resume_dirty;
  if(showing_queued){

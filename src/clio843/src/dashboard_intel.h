@@ -108,7 +108,7 @@ static void dash_card_intel(struct HudBox b,int page,int pages,u32 now){
   int wx_ok=forecast_route_outlook_at(now,&wx);
   if(page){
    /* Page 2: Baseline Map ETA vs ETA+, Weather/Road factor & Learned hazards */
-   dash_line(x+2,y,w-4,header,header>=22?3:1,ui_tr("Route breakdown"),dash_accent());
+   dash_line(x+2,y,w-4,header,dash_fit(ui_tr("Route breakdown"),w-4,header>=22?3:1),ui_tr("Route breakdown"),dash_accent());
    dash_rule(b,y+header);
    int rem_h=b.h-header;
    int top_h=rem_h>=84?42:rem_h/2;
@@ -159,7 +159,7 @@ static void dash_card_intel(struct HudBox b,int page,int pages,u32 now){
   /* Page 1: Delay indication, ETA+ pace and spread & Route Outlook */
   const char*badge="ETA+";
   int bw=pr.personal?width(badge,0)+10:0;
-  dash_line(x+2,y,w-bw-6,header,header>=22?3:1,ui_tr("Route Intel"),dash_accent());
+  dash_line(x+2,y,w-bw-6,header,dash_fit(ui_tr("Route Intel"),w-bw-6,header>=22?3:1),ui_tr("Route Intel"),dash_accent());
   if(pr.personal){
    int bh=15,by=y+(header-bh)/2;
    u16 bg=dash_accent(),fg=ap_lum(bg)>3000?rgb(5,14,24):0xffff;
@@ -227,29 +227,30 @@ static void dash_card_intel(struct HudBox b,int page,int pages,u32 now){
  }
  /* Free Drive (Idle): Page 2 = Driving Profile 2x2 Grid */
  if(page){
-  dash_line(x+2,y,w-4,header,header>=22?3:1,ui_tr("Driving profile"),dash_accent());
+  dash_line(x+2,y,w-4,header,dash_fit(ui_tr("Driving profile"),w-4,header>=22?3:1),ui_tr("Driving profile"),dash_accent());
   dash_rule(b,y+header);
-  int grid_h=b.h-header,r1=grid_h/2,r2=grid_h-r1,half=w/2;
+  int gx=b.x+4,gw=b.w-8-right_pad;
+  int grid_h=b.h-header,r1=grid_h/2,r2=grid_h-r1,half=gw/2;
   int y1=y+header,y2=y1+r1;
   char trips_s[16]="",roads_s[16]="",haz_s[16]="";
   append_int(trips_s,sizeof(trips_s),(int)mob.n);
   append_int(roads_s,sizeof(roads_s),dash_intel_cache.known_roads);
   append_int(haz_s,sizeof(haz_s),dash_intel_cache.total_hazards);
   const char*aut=ui_tr(pref.nav_autonomy==2?"Auto":pref.nav_autonomy==1?"Ask":"Manual");
-  dash_divider(x+half,y1+6,r1-12);
-  dash_metric(x,y1,half,r1,ui_tr("Trips learned"),trips_s,dash_accent());
-  dash_metric(x+half,y1,w-half,r1,ui_tr("Known roads"),roads_s,C_WHITE);
+  dash_divider(gx+half,y1+6,r1-12);
+  dash_metric(gx,y1,half,r1,ui_tr("Trips learned"),trips_s,dash_accent());
+  dash_metric(gx+half,y1,gw-half,r1,ui_tr("Known roads"),roads_s,C_WHITE);
   dash_rule(b,y2);
-  dash_divider(x+half,y2+6,r2-12);
-  dash_metric(x,y2,half,r2,ui_tr("Caution spots"),haz_s,dash_intel_cache.total_hazards?C_WARN:C_WHITE);
-  dash_metric(x+half,y2,w-half,r2,ui_tr("Autonomy"),aut,dash_green());
+  dash_divider(gx+half,y2+6,r2-12);
+  dash_metric(gx,y2,half,r2,ui_tr("Caution spots"),haz_s,dash_intel_cache.total_hazards?C_WARN:C_WHITE);
+  dash_metric(gx+half,y2,gw-half,r2,ui_tr("Autonomy"),aut,dash_green());
   return;
  }
  /* Free Drive (Idle): Page 1 = Predicted Destination + Area Flow + Road Conditions */
  int ready=a6_runtime.ready&&mob.n>0u;
  const char*st=ui_tr(ready?"ETA+ ready":"Learning");
  int sw=width(st,0)+6;
- dash_line(x+2,y,w-sw-4,header,header>=22?3:1,ui_tr("Drive Intel"),dash_accent());
+ dash_line(x+2,y,w-sw-4,header,dash_fit(ui_tr("Drive Intel"),w-sw-4,header>=22?3:1),ui_tr("Drive Intel"),dash_accent());
  dash_line(x+w-sw,y,sw,header,0,st,ready?dash_green():C_MUTED);
  dash_rule(b,y+header);
  int rem_h=b.h-header;

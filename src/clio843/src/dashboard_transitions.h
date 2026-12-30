@@ -49,10 +49,9 @@ static int dash_change_region(int x,int y){
  int side=dash_change.side?x:W-1-x;
  if(dash_change.mask&DX_RECEIPT)return side>=dash_change.width;
  if(dash_change.mask&DX_WORKSPACE){
-  /* Entering Trips Preview animates the live dashboard bay (plus its 5 px
-   * outer shadow inside the 6 px map gap) and widgets off-screen; never
-   * snapshot or ghost-fade the bay or vertical divider shadow over it. */
-  if(dash_change.trip&&dash_change.trip_enter&&!dash_change.full&&side<dash_change.width+DASH_MARGIN)return 0;
+  /* The rounded map starts exactly at the panel boundary. Keep its
+   * entire footprint, including the inner six pixels of the speed card. */
+  if(dash_change.trip&&dash_change.trip_enter&&!dash_change.full&&side<dash_change.width)return 0;
   return y>=DASH_BODY_Y||side>=dash_change.width;
  }
  /* Keep the recessed frosted glass bay surround and cut-glass seam 100% live
@@ -175,6 +174,9 @@ static void dash_change_paint(u32 now,u8*rows){
  int q=frame_ease(now-dash_change.at,dash_change.ms);
  if(q>=256||pref.dash_motion==2){dash_change.active=0;return;}
  int out=(256-q+8)>>4,in=16-out;
+ /* A single tall instrument face spans the old header/body cut line.
+  * Dissolve it intact before the map is exposed under the Trips dock. */
+ int leaving_deck=dash_change.trip&&dash_change.trip_enter&&deck_view.only;
  int origin=dash_change.reveal_y;
  int radius=origin-DASH_BODY_Y;
  if(radius<H-origin)radius=H-origin;
@@ -191,7 +193,7 @@ static void dash_change_paint(u32 now,u8*rows){
  for(int y=0;y<H;y++){
   int first,end;if(!dash_change_span(y,&first,&end))continue;
   int sy=y;
-  if(dash_change.trip)sy+=y<DASH_BODY_Y?(q*48+128)>>8:-((q*20+128)>>8);
+  if(dash_change.trip&&!leaving_deck)sy+=y<DASH_BODY_Y?(q*48+128)>>8:-((q*20+128)>>8);
   int valid=sy>=0&&sy<H&&((sy<DASH_BODY_Y)==(y<DASH_BODY_Y));
   int blend=in;
   if(origin){
@@ -207,6 +209,13 @@ static void dash_change_paint(u32 now,u8*rows){
    int i=y*W+x;
    u16 old=valid&&(sy==y||dash_change_region(x,sy))?dash_change.ink[sy*W+x]:1;
    u16 back=(*render_front)[i],fresh=fb[i];
+   /* Opening Trips already animates the aperture. Don't fade it twice
+    * where the sliding widget column previously ended. */
+   if(leaving_deck){
+    if(old!=1&&in<8){fb[i]=hud_mix16(old,fresh,(unsigned)(in*2));dirty=1;}
+    continue;
+   }
+   if(old==1&&dash_change.trip&&dash_change.trip_enter&&y<DASH_PILL_Y-8)continue;
    if(old==1&&fresh==back)continue;
    if(old==1)old=back;
    int mix=blend;

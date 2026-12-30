@@ -184,10 +184,10 @@ static void dash_sug_draw_card(struct HudBox b,int kind,int count,int focus,int 
  int rtl=ui_language_rtl();
  if(rtl){
   if(tw)dash_line(x+2,y,tw,hdr_h,0,timer,C_MUTED);
-  dash_line(x+2+tw,y,w-4-tw,hdr_h,compact?1:3,hdr,dash_accent());
+  dash_line(x+2+tw,y,w-4-tw,hdr_h,dash_fit(hdr,w-4-tw,compact?1:3),hdr,dash_accent());
  }else{
   gps_ring((x+5)*8,(y+hdr_h/2)*8,22,0,dash_accent(),14);
-  dash_line(x+13,y,w-15-tw,hdr_h,compact?1:3,hdr,dash_accent());
+  dash_line(x+13,y,w-15-tw,hdr_h,dash_fit(hdr,w-15-tw,compact?1:3),hdr,dash_accent());
   if(tw)dash_line(x+w-tw-2,y,tw,hdr_h,0,timer,C_MUTED);
  }
  dash_rule(b,y+hdr_h);
@@ -208,7 +208,7 @@ static void dash_sug_draw_card(struct HudBox b,int kind,int count,int focus,int 
  }
 
  /* Vertical action buttons: Start / Preview / Dismiss (or Yes / No for favourite) */
- int bar_pad=7;
+ int bar_pad=9;
  int btn_top=ty+title_h+sub_h+(compact?3:5);
  int avail=b.y+b.h-bar_pad-btn_top;
  int gap=compact?3:5;
@@ -247,15 +247,15 @@ static void dash_sug_draw_card(struct HudBox b,int kind,int count,int focus,int 
  }
 
  /* Smooth continuous draining countdown progress bar along the bottom */
- int track=w,py=b.y+b.h-4;
+ int track=w-8,px=x+4,py=b.y+b.h-5;
  if(track>=8){
-  round_rect(x,py,track,2,1,C_BORDER,8);
+  round_rect(px,py,track,2,1,C_BORDER,8);
   if(rem_ms>0){
    u32 clamped=rem_ms>NI_INV_DURATION_MS?NI_INV_DURATION_MS:rem_ms;
    int fw=(int)((clamped*(u32)track+NI_INV_DURATION_MS/2)/NI_INV_DURATION_MS);
    if(fw<2)fw=2;
    if(fw>track)fw=track;
-   round_rect(rtl?x+track-fw:x,py,fw,2,1,dash_accent(),15);
+   round_rect(rtl?px+track-fw:px,py,fw,2,1,dash_accent(),15);
   }
  }
 

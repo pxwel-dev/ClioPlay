@@ -23,6 +23,7 @@ static void wait_ticks(int n){
  for(int i=0;i<n;i++){em_clock_offset+=40;write_tick(demo_frame());}
 }
 static void press(int code,int ticks){demo_key(code);wait_ticks(ticks);}
+static void twice(void){press(K_BACK,4);press(K_BACK,19);}
 static void begin(const char *name,int lead){
  char path[128];snprintf(path,sizeof(path),"%s.rgb565",name);
  assert(!movie);movie=fopen(path,"wb");assert(movie);
@@ -128,7 +129,8 @@ static void audio(void){
  begin("transport",22);press(K_RIGHT,33);press(K_ENTER,32);press(K_ENTER,30);press(K_LEFT,33);finish();
  wait_ticks(115);
  begin("street",17);hud_last_road[0]=0;render_background_dirty=1;wait_ticks(45);
- assert(dash_presented_road.a);hud_road_at=hud_now_ms()-HUD_ROAD_NAME_MS;
+ assert(dash_presented_road.a&&dash_presented_road.y+dash_presented_road.h==DASH_PILL_Y+DASH_PILL_H);
+ hud_road_at=hud_now_ms()-HUD_ROAD_NAME_MS;
  render_background_dirty=1;wait_ticks(22);assert(!dash_presented_road.a);finish();
  press(K_BACK,24);
  begin("notice",18);hud_queue_notice("Alex Rivera",HUD_INFO,"Meet at the station");wait_ticks(119);finish();
@@ -162,9 +164,11 @@ static void phone(void){
 static void drive(void){
  cabin(AP_LAGUNA,1);widget(DASH_CARD_GPS);
  song=0;sample_song();press(301,213);assert(trip.active&&route_status==R_READY&&em_speed>0);
- begin("motion",47);press(K_BACK,47);assert(dash_expanded);
- press(K_MAP,82);assert(rp_active&&rp_choice_tabs()>1);
- press(K_MAP,34);press(K_BACK,29);finish();
+ begin("motion",36);press(K_BACK,38);assert(dash_expanded);
+ twice();assert(deck_view.only&&!dash_expanded);wait_ticks(26);
+ press(K_MAP,74);assert(rp_active&&rp_choice_tabs()>1);
+ press(K_MAP,32);assert(!rp_active&&deck_view.only);
+ press(K_BACK,28);assert(!deck_view.only&&!dash_expanded);finish();
  begin("guidance",22);press(307,71);assert(camera_visible);
  sample_camera=0;camera_clear();wait_ticks(30);finish();
  /* Resolve the stationary fix before the first captured frame. At low
@@ -565,6 +569,68 @@ static void intel(void){
  finish();
  em_follow=0;em_speed=0;clear_trip();
 }
+static void v62_layouts(void){
+ /* 1. Dashboard Only: live instruments, docked Settings and calls with the road column pinned. */
+ cabin(AP_LAGUNA,1);pref.map_right=0;pref.wide_map=0;pref.dash_media_status=0;
+ set_band("");btui.connected=1;btui.playing=1;dash_media_session=1;song=0;sample_song();
+ widget(DASH_CARD_WEATHER);
+ em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
+ press(301,180);assert(trip.active&&route_status==R_READY);
+ begin("dashboard-only",18);
+ twice();assert(deck_view.only&&!dash_expanded);wait_ticks(26);
+ press(K_MENU,28);assert(sheet_page&&deck_view.only);
+ press(K_BACK,22);assert(!sheet_page&&deck_view.only);
+ press(K_SR,26);
+ press(308,30);assert(dash_phone_overlay()&&deck_view.only);
+ press(K_ENTER,36);assert(handset.state==CALL_ACTIVE);
+ press(308,22);press(K_BACK,26);assert(!deck_view.only&&!dash_expanded);
+ finish();
+
+ /* 2. Road and status header in Dashboard Only: volume, connection notice and track change. */
+ widget(DASH_CARD_WEATHER);press(315,24);assert(deck_view.only);wait_ticks(68);
+ begin("road-status",18);
+ press(314,10);press(314,50);press(302,18);press(314,66);
+ pref.dash_media_status=1;press(K_RIGHT,34);press(314,34);wait_ticks(76);
+ finish();
+ pref.dash_media_status=0;press(315,24);assert(!deck_view.only);
+ em_follow=0;em_speed=0;clear_trip();wait_ticks(20);
+
+ /* 3. Adaptive speedometer and 40 -> 30 mph lower-limit preview on the real UK atlas B5158 trace. */
+ int saved_units=pref.units;
+ pref.units=2;em_speed_trace();
+ cabin(AP_SCENIC,1);widget(DASH_CARD_WEATHER);wait_ticks(42);
+ assert(dial.drop&&dial.drop<dial.limit&&dial.metres>0);
+ em_follow=1;begin("speedometer",56);
+ press(315,34);assert(deck_view.only);
+ press(K_BACK,22);assert(!deck_view.only&&!dash_expanded);
+ press(K_BACK,34);assert(dash_expanded);
+ press(K_BACK,20);press(315,20);assert(deck_view.only);
+ wait_ticks(112);finish();
+ assert(!dial.drop&&dial.limit==30);
+ if(deck_view.only)press(315,18);
+
+ /* 4. Paired average speed camera section in Clio Orange across Split and Dashboard Only. */
+ int saved_fd=camerafd;u32 saved_count=camera_count,saved_size=camera_recsize;
+ FILE*fixture=tmpfile();assert(fixture);
+ u8 record[32]={0};
+ const u32 words[]={5343910,(u32)-238892,5344000,(u32)-238949,812,340|(40u<<16)};
+ for(int i=0;i<6;i++)for(int j=0;j<4;j++)record[i*4+j]=(u8)(words[i]>>(8*j));
+ record[24]=2;record[25]=3;record[26]='G';record[27]='B';
+ u8 header[16]={'C','P','C','1',1,0,32,0,1,0,0,0,16};
+ assert(fwrite(header,1,sizeof(header),fixture)==sizeof(header));
+ assert(fwrite(record,1,sizeof(record),fixture)==sizeof(record));fflush(fixture);
+ camera_clear();camera_count=1;camera_recsize=32;camerafd=fileno(fixture);pref.cameras=1;
+ em_speed_trace();em_speed=350;drive_target_speed=370;drive_reset();em_gps();
+ cabin(AP_CLIO_ORANGE,1);wait_ticks(50);assert(camera_visible&&!camera_average);
+ em_follow=1;begin("average-speed",85);assert(camera_average);
+ for(int i=0;i<75&&camera_average_speed<0;i++)wait_ticks(1);
+ assert(camera_average_speed>=0&&camera_average_m&&camera_distance);
+ press(315,31);assert(deck_view.only&&camera_average);
+ wait_ticks(135);assert(!camera_average);finish();
+ camerafd=saved_fd;camera_count=saved_count;camera_recsize=saved_size;
+ fclose(fixture);camera_clear();
+ pref.units=saved_units;
+}
 int main(void){
  demo_init(1);assert(mapok&&routeok);wait_ticks(110);
  if(modal==MOD_INTELLIGENCE_NOTICE)press(K_ENTER,23);
@@ -573,6 +639,6 @@ int main(void){
  add_fave_place("Old Trafford",5346320,-229100);
  add_fave_place("Manchester Piccadilly",5347700,-223000);
  wait_ticks(175);
- startup();parked();audio();phone();drive();intel();
+ startup();parked();audio();phone();drive();intel();v62_layouts();
  return 0;
 }

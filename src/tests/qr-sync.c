@@ -319,10 +319,10 @@ int main(void){
  qr_pill_service(f1 + 2250u);
  assert(qr_pill_idx == (2 % qr_pill_total));
  /* Sync occupies the widget column on either side, clear of driving cues. */
- for(int side=0;side<=1;side++){
-  pref.map_right=side;
+ for(int side=0;side<=1;side++)for(int wide=0;wide<2;wide++){
+  pref.map_right=side;pref.wide_map=wide;
   struct HudBox qb=dash_qr_box(256);
-  assert(qb.y==DASH_BODY_Y&&qb.h==DASH_BODY_H&&qb.w==DASH_BALANCED-2*DASH_MARGIN);
+  assert(qb.y==DASH_BODY_Y&&qb.h==DASH_BODY_H&&qb.w==(wide?DASH_WIDE:DASH_BALANCED)-2*DASH_MARGIN);
   assert(qb.x==dash_clock_box().x&&qb.w==dash_clock_box().w);
   assert(qb.x>=0&&qb.x+qb.w<=W&&qb.y+qb.h<=H);
  }
@@ -389,7 +389,9 @@ int main(void){
   menu_open(P_PHONE,0,tick);
   dash_sample_camera(tick,1);
   struct HudBox menu=dash_qr_box(256);
-  assert(menu.w==DASH_BALANCED-2*DASH_MARGIN);
+  int panel=wide?DASH_WIDE:DASH_BALANCED;
+  assert(menu.w==panel-2*DASH_MARGIN);
+  assert(dash_motion.side==(side?panel:-panel));
   int cx=drive_cx;
   int pages[]={P_PAIR,P_PHONE_ACTIONS};
   for(int i=0;i<2;i++){
@@ -397,7 +399,7 @@ int main(void){
    for(int t=0;t<=320;t+=40){
     dash_sample_camera(tick+t,0);
     assert(drive_cx==cx&&hud_box_eq(menu,dash_qr_box(256)));
-    assert(hud_box_eq(menu,dash_body_pose(DASH_BALANCED,side,0)));
+    assert(hud_box_eq(menu,dash_body_pose(panel,side,0)));
    }
    tick+=350;menu_back(tick);
    assert(sheet_page==P_PHONE&&hud_box_eq(menu,dash_qr_box(256)));

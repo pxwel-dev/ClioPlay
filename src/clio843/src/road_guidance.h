@@ -91,7 +91,7 @@ static struct {
 static void lg_passive_clear(void){memzero(&lg_free,sizeof(lg_free));}
 static void lg_passive_service(u32 now){
  if(!lg_ok||!routeok||pref.passive_off||pref.signs_off||trip.active||route_status==R_CALC||
-    !gps.fix||!display_course_valid||gps.mph10<100||freecam||rp_active||screen!=SCR_MAP){
+    !gps.fix||!display_course_valid||gps.mph10<100||freecam||rp_active||(screen!=SCR_MAP&&!dash_menu_docked())){
   lg_passive_clear();return;
  }
  if(!lg_free.matched&&lg_free.next&&(s32)(now-lg_free.next)<0)return;
