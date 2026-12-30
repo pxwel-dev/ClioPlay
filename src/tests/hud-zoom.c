@@ -143,5 +143,28 @@ int main(void){
  key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_GPS&&active_zoom()==z_drive);
  key_handle(K_MAP);prepare(10400);assert(freecam&&rp_active&&rp_mode==RP_MODE_IDLE&&!rp_pill.cur.count);
  auto_zoom_bands();point_confirmation();driving_controls();
+ struct Appearance a;assert(phone_appearance(&a,"BAAHAAAA_____6MIZxlcrqMIiwlogJBjgwiDCP__XufKGf___47a_Nd8gv__v-9WZXhMWr68plWeUOGD66MIKyryQ1dMQgBMGkorNvvo9Pp6v6MfAACj8E8A-A")&&a.revision==7&&a.map.color[1][MP_TRAFFIC]==63488);
+ gps.fix=trip.active=1;trip.paused=trip_draft_valid=freecam=rp_active=trip_preview_replaced_route=0;
+ gps.mph10=300;route_status=R_READY;nav_man_type=MAN_ROUNDABOUT;nav_man_idx=1;
+ nav_man_m=220;junction_zoom_service();assert(!junction_zoom);
+ nav_man_m=145;junction_zoom_service();assert(junction_zoom&&speed_auto_zoom()==6);
+ nav_man_m=160;junction_zoom_service();assert(junction_zoom);
+ nav_man_m=90;assert(hud_busy_approach());nav_man_m=500;assert(!hud_busy_approach());
+ camera_visible=1;assert(hud_busy_approach());camera_visible=0;
+ trip.paused=1;junction_zoom_service();assert(!junction_zoom);
+ /* Cancelling a yielded cost query must not wipe the active CH result. */
+ route_best=999;route_meet=18;route_expanded=77;
+ tp_save_leg0();route_best=123;route_meet=4;route_expanded=9;tp_active=1;tp_leg=-1;
+ tp_yield_slice();nearby_probe_cancel();
+ assert(!tp_active&&route_best==999&&route_meet==18&&route_expanded==77);
+ trip.active_idx=0;trip.count=2;route_result_m=1000;nearby_scope=NEARBY_SCOPE_ROUTE;
+ trip_legs[1].status=TLEG_READY;trip_legs[1].dist_m=800;
+ struct NearbyPoi poi={.dist_m=850};assert(nearby_insert_index(&poi)==0);
+ poi.dist_m=1500;assert(nearby_insert_index(&poi)==1);
+ int pace=0;struct RoutePrediction pr={0};traffic_warn=0;
+ assert(dash_delay_level(&pr,&pace)<0&&!pace);
+ pr.personal=1;pr.nominal_ds=6000;pr.contextual_ds=7200;
+ assert(dash_delay_level(&pr,&pace)==2&&pace==2);
+ pr.contextual_ds=5400;assert(dash_delay_level(&pr,&pace)==0&&pace==-1);
  puts("Selected-point routing & unified driving controls passed.");
 }

@@ -7,7 +7,8 @@ static int dash_has_camera(void){
 }
 static int dash_alert_height(void){
  const struct HudCard*road=dash_card(HC_ROAD);
- int single=!road->kind||(road->kind==HUD_ROAD_SIGNBOARD&&!road->title[0]);
+ int single=!road->kind||(road->kind==HUD_ROAD_SIGNBOARD&&(!road->title[0]||
+  (!dash_card(HC_TURN_NEXT)->box.a&&lg_inline(road,W-dash_motion.side-2*DASH_MARGIN))));
  if(single&&dash_card(HC_TURN_NEXT)->kind!=MAN_ROUNDABOUT)return 31;
  return dash_motion.side&&lg_hud_to?DASH_ALERT_COMPACT_H:DASH_ALERT_H;
 }

@@ -469,13 +469,13 @@ static void lg_draw_lane_branch(int cx,int cy,u8 bit,u16 col,int a){
 }
 
 static void lg_draw_lane_cell(int cx,int cy,u8 mask,u8 rec_mask,int active,int alpha){
- u16 dim=theme_resolved?rgb(112,130,148):rgb(122,138,154);
- u16 hi=theme_resolved?map_label_primary():rgb(16,32,46);
+ u16 dim=C_MUTED;
+ u16 hi=C_CYAN;
  const u8 order[6]={LG_LANE_UTURN,LG_LANE_LEFT,LG_LANE_SLEFT,LG_LANE_THRU,LG_LANE_SRIGHT,LG_LANE_RIGHT};
  /* Pass 1: non-recommended branches dimmed */
  for(int i=0;i<6;i++){
   u8 b=order[i];
-  if((mask&b)&&(!active||!(rec_mask&b)))lg_draw_lane_branch(cx,cy,b,rec_mask?dim:C_MUTED,((rec_mask?10:15)*alpha+128)/256);
+  if((mask&b)&&(!active||!(rec_mask&b)))lg_draw_lane_branch(cx,cy,b,rec_mask?dim:C_MUTED,((rec_mask?8:15)*alpha+128)/256);
  }
  /* Pass 2: recommended branches crisp bright on top */
  if(active){
@@ -593,28 +593,21 @@ static int lg_signboard_prepare(u32 now,struct HudCard*road,int max_w,int*out_w,
 
 enum { LG_SIGNBOARD_RADIUS=10, LG_SIGNBOARD_INSET=4 };
 
-/* Draw the same ClioPlay frosted-glass backdrop tinted gently with the country's
- * authentic signboard hue so it blends seamlessly in both Light and Dark modes. */
+/* The route shield keeps the regional identity. Everything else is HUD glass. */
 static void lg_draw_signboard_glass(struct HudBox b,const struct HudCard*c){
- if(b.a>0)overlay_mark_rows(b.y,b.y+b.h);
- u8 tier=(u8)(c->flags&3u);
- char c0=(char)((c->value>>8)&0xff),c1=(char)(c->value&0xff);
- struct LgTheme th=lg_country_theme_for_iso(tier,theme_resolved,c0,c1);
- u16 base_tint=theme_resolved?rgb(13,21,33):rgb(247,251,255);
- u16 base_edge=theme_resolved?rgb(125,152,184):rgb(128,151,174);
- {base_tint=appearance_role(AP_HUD,base_tint);base_edge=C_BORDER;}
- u16 tint=base_tint,edge=base_edge;
- if(tier!=LG_TIER_URBAN){
-  /* Subtle country hue tint into ClioPlay's frosted glass (strong enough for
-   * immediate motorway blue / UK green / DE yellow recognition, restrained enough
-   * to keep high legibility and native glass harmony in both Light & Dark). */
-  tint=hud_mix16(base_tint,th.board,theme_resolved?6u:4u);
-  u16 accent_edge=theme_resolved?hud_mix16(th.board,rgb(220,236,250),7u):th.board;
-  edge=hud_mix16(base_edge,accent_edge,9u);
- }
- hud_glass_pill_shadow(b,edge,LG_SIGNBOARD_RADIUS,theme_resolved);
- hud_glass_surface_round(b,tint,edge,theme_resolved?12u:11u,0,1,LG_SIGNBOARD_RADIUS);
- hud_glass_top_bevel(b,edge,LG_SIGNBOARD_RADIUS,theme_resolved);
+ (void)c;dash_glass(b,0);
+}
+static int lg_badge_width(const char*s,int min){
+ if(!*s)return 0;
+ int w=ink_bounds(s,0)->w+12;return w<min?min:w;
+}
+static int lg_shared_distance(const struct HudCard*c){
+ const struct HudCard*t=&hud_tween[HC_TURN].target;
+ return t->box.a&&t->title[0]&&streq(c->detail,t->title);
+}
+static int lg_inline(const struct HudCard*c,int w){
+ return c->title[0]&&!(c->flags>>4)&&(!c->detail[0]||lg_shared_distance(c))&&
+  width(c->title,1)+lg_badge_width(c->tag,28)+lg_badge_width(c->badge,24)+32<=w;
 }
 
 /* Ink-centred text inside any pill/row: guarantees zero characters touch edges. */
@@ -638,21 +631,23 @@ static void lg_draw_signboard_content(struct HudBox b,const struct HudCard*c,int
  int ry=b.y+(has_dest?LG_SIGNBOARD_INSET+shift:(b.h-pill_h)/2);
  int rtl=ui_language_rtl();
 
- int sh_w=c->tag[0]?(ink_bounds(c->tag,0)->w+12):0;
- if(sh_w&&sh_w<28)sh_w=28;
- int ex_w=c->badge[0]?(ink_bounds(c->badge,0)->w+12):0;
- if(ex_w&&ex_w<24)ex_w=24;
+ int sh_w=lg_badge_width(c->tag,28),ex_w=lg_badge_width(c->badge,24);
  int sym_w=syms?16:0;
- int max_row=b.w-16;
- if(sh_w+ex_w+sym_w+8>max_row&&ex_w){
-  int room=max_row-sh_w-sym_w-8;
-  if(room<22)ex_w=0;else if(ex_w>room)ex_w=room;
+ int compact=lg_inline(c,b.w);
+ int show_dist=c->detail[0]&&!lg_shared_distance(c);
+ int room=b.w-16-sym_w-(syms?5:0)-(sh_w&&ex_w?8:0);
+ if(sh_w+ex_w>room){
+  if(ex_w>room/2&&sh_w>room/2)ex_w=room/2;
+  if(sh_w>room-ex_w)sh_w=room-ex_w;
  }
-
- int rx=b.x+8;
+ int group=sh_w+sym_w+(sh_w&&sym_w?5:0)+ex_w+((sh_w||sym_w)&&ex_w?8:0);
+ int center=!show_dist&&!compact;
+ int pad=center?(b.w-group)/2:8;
+ int rx=b.x+pad;
+ if(compact)ry=b.y+(b.h-pill_h)/2;
  /* 1. Authentic country-coloured road shield pill (M60, A57(M), A1, B9) */
  if(c->tag[0]&&sh_w>0){
-  int bx=rtl?(b.x+b.w-8-sh_w):rx;
+  int bx=rtl?(b.x+b.w-pad-sh_w):rx;
   u16 sbg=(tier==LG_TIER_PRIMARY&&(c0=='G'&&c1=='B'))?(theme_resolved?rgb(10,74,50):rgb(0,96,64)):th.shield_bg;
   hud_glass_surface_round((struct HudBox){bx,ry,sh_w,pill_h,a*17},sbg,th.shield_rim,12u,0,1,LG_SIGNBOARD_RADIUS-LG_SIGNBOARD_INSET);
   lg_center_ink(bx+2,ry+1,sh_w-4,pill_h-2,0,c->tag,th.shield_fg);
@@ -660,28 +655,27 @@ static void lg_draw_signboard_content(struct HudBox b,const struct HudCard*c,int
  }
  /* 2. Optional facility symbol (Airport / Ferry / Services) */
  if(syms){
-  int ix=rtl?(b.x+b.w-8-(sh_w?sh_w+5:0)-sym_w):rx;
-  hud_glass_surface_round((struct HudBox){ix,ry,sym_w,pill_h,a*17},theme_resolved?0x10e4:0xf7be,th.shield_rim,8u,0,1,LG_SIGNBOARD_RADIUS-LG_SIGNBOARD_INSET);
-  lg_draw_symbol(ix,ry,syms,map_label_primary());
+  int ix=rtl?(b.x+b.w-pad-(sh_w?sh_w+5:0)-sym_w):rx;
+  hud_glass_surface_round((struct HudBox){ix,ry,sym_w,pill_h,a*17},appearance_role(AP_HUD,C_PANEL),C_BORDER,8u,0,1,LG_SIGNBOARD_RADIUS-LG_SIGNBOARD_INSET);
+  lg_draw_symbol(ix,ry,syms,C_WHITE);
  }
- if(c->detail[0]){
+ if(show_dist){
   int start=b.x+8+(rtl?ex_w:sh_w+sym_w+(sym_w?5:0));
   int end=b.x+b.w-8-(rtl?sh_w+sym_w+(sym_w?5:0):ex_w);
-  if(end-start>=ink_bounds(c->detail,0)->w+4)lg_center_ink(start,ry,end-start,pill_h,0,c->detail,th.text);
+  if(end-start>=ink_bounds(c->detail,0)->w+4)lg_center_ink(start,ry,end-start,pill_h,0,c->detail,C_WHITE);
  }
  /* 3. Exit badge pill on opposite corner (J12, J68) */
  if(c->badge[0]&&ex_w>0){
-  int ex=rtl?(b.x+8):(b.x+b.w-8-ex_w);
-  u16 ebg=theme_resolved?hud_mix16(rgb(26,38,54),th.board,5u):hud_mix16(rgb(232,240,248),th.board,4u);
-  u16 erim=theme_resolved?hud_mix16(rgb(138,162,188),th.board,6u):hud_mix16(rgb(112,136,160),th.board,7u);
-  hud_glass_surface_round((struct HudBox){ex,ry,ex_w,pill_h,a*17},ebg,erim,8u,0,1,LG_SIGNBOARD_RADIUS-LG_SIGNBOARD_INSET);
-  lg_center_ink(ex+2,ry+1,ex_w-4,pill_h-2,0,c->badge,map_label_primary());
+  int ex=rtl?b.x+pad:b.x+b.w-pad-ex_w;
+  hud_glass_surface_round((struct HudBox){ex,ry,ex_w,pill_h,a*17},C_ACTIVE,C_BORDER,15u,0,1,6);
+  lg_center_ink(ex+2,ry+1,ex_w-4,pill_h-2,0,c->badge,C_ACTIVE_TEXT);
  }
- /* 4. Ink-centred destination line cleanly inside bottom half of card */
- if(has_dest){
-  int dy=b.y+21+shift,dh=17,avail=b.w-16;
-  int face=(width(c->title,1)<=avail)?1:0;
-  lg_center_ink(b.x+8,dy,avail,dh,face,c->title,map_label_primary());
+ if(compact){
+  lg_center_ink(b.x+16+(rtl?ex_w:sh_w),b.y,b.w-sh_w-ex_w-32,b.h,1,c->title,C_WHITE);
+ }else if(has_dest){
+  int avail=b.w-16;
+  int face=width(c->title,3)<=avail?3:width(c->title,1)<=avail?1:0;
+  lg_center_ink(b.x+8,b.y+22+shift,avail,17,face,c->title,C_WHITE);
  }
 }
 

@@ -1,6 +1,6 @@
 /* Intelligent Navigation Dashboard Widget ("Drive Intel" / "Route Intel").
- * Surfaces real on-device ML predictions: historical traffic/slowdown risk,
- * ETA+ pace delta & confidence, route weather/hazard outlook, and learned profile.
+ * Surfaces real on-device ML predictions: qualitative delay risk,
+ * ETA+ pace delta and spread, route weather/hazard outlook, and learned profile.
  * Pure freestanding 32-bit integer C, zero heap allocation, 18-language Unicode. */
 #pragma once
 
@@ -51,83 +51,41 @@ static void dash_intel_refresh(void){
  dash_intel_cache.rev=traffic_route_revision;
 }
 
-static int dash_intel_traffic_pct(const struct RoutePrediction*pr,const struct WxrSummary*wx,int wx_ok,int route_hazards,int*out_pace_min){
- if(out_pace_min)*out_pace_min=0;
- if(dash_journey()){
-  int has_signal=pr->personal||traffic_warn||traffic_offer_valid()||ml_route_var_ds>0u||mob.n>0u||route_hazards>0;
-  if(!has_signal)return -1;
-  int pct=12;
-  if(pr->personal&&pr->nominal_ds>0u){
-   s32 diff=(s32)pr->contextual_ds-(s32)pr->nominal_ds;
-   if(out_pace_min)*out_pace_min=diff>=0?(int)((diff+300)/600):-(int)((-diff+300)/600);
-   if(diff>0){
-    int ratio=(int)udiv32((u32)diff*120u,pr->nominal_ds);
-    if(ratio>42)ratio=42;
-    pct+=ratio;
-   }
-  }else if(traffic_offer_valid()&&out_pace_min){
-   s32 save=ni_offer_display_minutes();
-   if(save>0)*out_pace_min=(int)save;
+/* A qualitative indication of delay, never a calibrated probability.
+ * Nearby hazards and weather have their own rows. */
+static int dash_delay_level(const struct RoutePrediction*pr,int*pace){
+ *pace=0;
+ int level=-1;
+ if(pr->personal&&pr->nominal_ds){
+  s32 diff=(s32)pr->contextual_ds-(s32)pr->nominal_ds;
+  *pace=diff>=0?(diff+300)/600:-((-diff+300)/600);
+  level=0;
+  if(diff>=600){
+   if((u32)diff>=pr->nominal_ds/5u)level=2;
+   else if((u32)diff>=pr->nominal_ds/10u)level=1;
   }
-  u32 var_ds=pr->variance_ds?pr->variance_ds:ml_route_var_ds;
-  if(var_ds>0u&&pr->total_ds>0u){
-   int vp=(int)udiv32(var_ds*80u,pr->total_ds)/2;
-   if(vp>18)vp=18;
-   pct+=vp;
-  }
-  if(traffic_warn)pct+=28;
-  if(traffic_offer_valid()&&ml_offer_kind==0)pct+=18;
-  if(ml_slowdown_cold||(wx_ok&&wx->outlook_kind!=WXR_NONE))pct+=12;
-  if(route_hazards>0)pct+=route_hazards>2?12:route_hazards*6;
-  if(pct<5)pct=5;
-  if(pct>95)pct=95;
-  return pct;
  }
- if(!mob.n&&!a6_runtime.ready&&!ml_session_saw_cold&&!dash_intel_cache.total_hazards)return -1;
- int pct=14;
- if(ml_session_saw_cold)pct+=16;
- if(forecast_local_current(hud_now_ms())&&wxr_adverse_sample(&forecast_local)!=WXR_NONE)pct+=18;
- else if(lw_valid(hud_now_ms())&&lw_cond()>=LW_COND_RAIN)pct+=14;
- if(dash_intel_cache.total_hazards>=2)pct+=10;
- if(pct>75)pct=75;
- return pct;
+ if(traffic_warn)return 2;
+ if(traffic_offer_valid()&&ml_offer_kind==0&&level<1)return 1;
+ return level;
 }
-
-static u16 dash_intel_risk_colour(int pct){
- if(pct<0)return C_MUTED;
- if(pct<25)return dash_green();
- if(pct<65)return C_WARN;
- return dash_red();
-}
-static const char* dash_intel_risk_label(int pct){
- if(pct<0)return ui_tr("Learning");
- if(pct<25)return ui_tr("Low");
- if(pct<65)return ui_tr("Moderate");
- return ui_tr("High");
-}
-static void dash_intel_risk_bar(int x,int y,int w,int h,int pct){
- char val[48]="";
- copystr(val,sizeof(val),dash_intel_risk_label(pct));
- if(pct>=0){
-  appendstr(val,sizeof(val)," · ");
-  append_int(val,sizeof(val),pct);
-  appendstr(val,sizeof(val),"%");
- }
- u16 col=dash_intel_risk_colour(pct);
- int vw=width(val,1)+4;
- int row_h=h>=30?15:13;
+static void dash_intel_risk_bar(int x,int y,int w,int h,int level){
+ const char*val=ui_tr(level<0?"Learning":level==0?"Low":level==1?"Moderate":"High");
+ u16 col=level<0?C_MUTED:level==0?dash_green():level==1?C_WARN:dash_red();
+ int vw=width(val,1)+4,row_h=h>=30?15:13;
  dash_line(x+2,y+1,w-vw-4,row_h,0,ui_tr("Traffic risk"),C_MUTED);
  dash_line(x+w-vw,y+1,vw,row_h,1,val,col);
- int by=y+row_h+4,bw=w-4;
- if(by+5<=y+h){
-  round_rect(x+2,by,bw,5,2,C_BORDER,9);
-  if(pct>0){
-   int fw=(bw*pct+50)/100;
-   if(fw<6)fw=6;
-   if(fw>bw)fw=bw;
-   round_rect(x+2,by,fw,5,2,col,15);
-  }
+ int by=y+row_h+4,bw=(w-10)/3;
+ if(by+5<=y+h)for(int i=0;i<3;i++)
+  round_rect(x+2+i*(bw+3),by,bw,5,2,i<=level?col:C_BORDER,i<=level?15:9);
+}
+static const char*dash_intel_conditions(u32 now){
+ if(ml_session_saw_cold)return ui_tr("Cold roads");
+ if(forecast_local_current(now)){
+  int cond=forecast_local_display_condition_at(now);
+  if(cond>=0&&cond<=7)return wx_cond_label(cond);
  }
+ return lw_valid(now)?wx_cond_label(lw_cond()):"—";
 }
 static void dash_intel_eta_text(char*out,unsigned cap,u32 ds){
  out[0]=0;
@@ -178,8 +136,8 @@ static void dash_card_intel(struct HudBox b,int page,int pages,u32 now){
     copystr(wx_line,sizeof(wx_line),wx_cond_label(lw_cond()));
     wx_col=dash_accent();
    }else{
-    copystr(wx_line,sizeof(wx_line),ui_tr("Dry roads"));
-    wx_col=dash_green();
+    copystr(wx_line,sizeof(wx_line),dash_intel_conditions(now));
+    wx_col=C_MUTED;
    }
    dash_line(x+2,ry,w-4,r1,1,wx_line,wx_col);
    /* Row 3: Learned caution spots / habits */
@@ -192,47 +150,38 @@ static void dash_card_intel(struct HudBox b,int page,int pages,u32 now){
     appendstr(hz_line,sizeof(hz_line)," ");
     appendstr(hz_line,sizeof(hz_line),ui_tr(dash_intel_cache.route_hazards==1?"Caution spot":"Caution spots"));
     hz_col=C_WARN;
-   }else if(ml_park_valid){
-    copystr(hz_line,sizeof(hz_line),ui_tr("Usual parking available"));
-    hz_col=dash_accent();
-   }else if(ml_stop_valid){
-    copystr(hz_line,sizeof(hz_line),ui_tr("Usual stop available"));
-    hz_col=dash_accent();
    }else{
-    copystr(hz_line,sizeof(hz_line),ui_tr("No hazards ahead"));
-    hz_col=dash_green();
+    copystr(hz_line,sizeof(hz_line),ui_tr("Caution spots"));appendstr(hz_line,sizeof(hz_line)," · 0");
    }
    dash_line(x+2,r2y,w-4,r2,1,hz_line,hz_col);
    return;
   }
-  /* Page 1: Live Traffic Probability, ETA+ Pace/Confidence & Route Outlook */
-  const char*badge=pr.personal?"ETA+":ui_tr("Learning");
-  int bw=width(badge,0)+10;
+  /* Page 1: Delay indication, ETA+ pace and spread & Route Outlook */
+  const char*badge="ETA+";
+  int bw=pr.personal?width(badge,0)+10:0;
   dash_line(x+2,y,w-bw-6,header,header>=22?3:1,ui_tr("Route Intel"),dash_accent());
   if(pr.personal){
    int bh=15,by=y+(header-bh)/2;
    u16 bg=dash_accent(),fg=ap_lum(bg)>3000?rgb(5,14,24):0xffff;
    round_rect(x+w-bw,by,bw,bh,5,bg,14);
    call_text(x+w-bw,by,bw,bh,0,badge,fg);
-  }else{
-   dash_line(x+w-bw,y,bw,header,0,badge,C_MUTED);
   }
   dash_rule(b,y+header);
   int pace_min=0;
-  int pct=dash_intel_traffic_pct(&pr,&wx,wx_ok,dash_intel_cache.route_hazards,&pace_min);
+  int level=dash_delay_level(&pr,&pace_min);
   int rem_h=b.h-header;
   int has_foot=rem_h>=84;
   int foot_h=has_foot?(rem_h>=120?24:19):0;
   int bar_h=rem_h-foot_h>=72?32:27;
   int mid_h=rem_h-foot_h-bar_h;
-  dash_intel_risk_bar(x,y+header+1,w,bar_h-1,pct);
+  dash_intel_risk_bar(x,y+header+1,w,bar_h-1,level);
   int my=y+header+bar_h,half=w/2;
   dash_rule(b,my);
   dash_divider(x+half,my+6,mid_h-12);
   char pace_s[24]="",conf_s[24]="";
   u16 pace_col=C_WHITE,conf_col=C_WHITE;
-  if(!pr.personal&&!traffic_offer_valid()){
-   copystr(pace_s,sizeof(pace_s),ui_tr("Learning"));pace_col=C_MUTED;
+  if(!pr.personal){
+   copystr(pace_s,sizeof(pace_s),"—");pace_col=C_MUTED;
   }else if(pace_min>0){
    appendstr(pace_s,sizeof(pace_s),"+");append_int(pace_s,sizeof(pace_s),pace_min);appendstr(pace_s,sizeof(pace_s),"m");
    pace_col=pace_min>=5?dash_red():C_WARN;
@@ -243,34 +192,23 @@ static void dash_card_intel(struct HudBox b,int page,int pages,u32 now){
    copystr(pace_s,sizeof(pace_s),ui_tr("On pace"));pace_col=dash_green();
   }
   u32 var_ds=pr.variance_ds?pr.variance_ds:ml_route_var_ds;
-  if(!pr.personal&&!var_ds){
-   copystr(conf_s,sizeof(conf_s),ui_tr("Learning"));conf_col=C_MUTED;
+  if(!var_ds){
+   copystr(conf_s,sizeof(conf_s),"—");conf_col=C_MUTED;
   }else{
    int spread=(int)((var_ds+300u)/600u);
-   if(spread<1)spread=1;
-   if(spread>15)spread=15;
-   copystr(conf_s,sizeof(conf_s),"±");append_int(conf_s,sizeof(conf_s),spread);appendstr(conf_s,sizeof(conf_s),"m");
+   if(var_ds<600u)copystr(conf_s,sizeof(conf_s),"<1");
+   else append_int(conf_s,sizeof(conf_s),spread);
+   appendstr(conf_s,sizeof(conf_s),"m");
    conf_col=spread<=2?dash_green():spread<=5?dash_accent():C_WARN;
   }
   dash_metric(x,my,half,mid_h,ui_tr("Pace"),pace_s,pace_col);
-  dash_metric(x+half,my,w-half,mid_h,ui_tr("Confidence"),conf_s,conf_col);
+  dash_metric(x+half,my,w-half,mid_h,ui_tr("Spread"),conf_s,conf_col);
   if(has_foot){
    int fy=my+mid_h;
    dash_rule(b,fy);
    char out[64]="";
    u16 ocol=dash_green();
-   if(traffic_offer_valid()){
-    copystr(out,sizeof(out),ui_tr(ml_offer_kind==1?"Usual route available":"Faster route"));
-    s32 sv=ni_offer_display_minutes();
-    if(sv>0){appendstr(out,sizeof(out)," · -");append_int(out,sizeof(out),(int)sv);appendstr(out,sizeof(out),"m");}
-    ocol=dash_accent();
-   }else if(ml_park_valid){
-    copystr(out,sizeof(out),ui_tr("Usual parking available"));
-    ocol=dash_accent();
-   }else if(ml_stop_valid){
-    copystr(out,sizeof(out),ui_tr("Usual stop available"));
-    ocol=dash_accent();
-   }else if(wx_ok&&wx.outlook_kind!=WXR_NONE){
+   if(wx_ok&&wx.outlook_kind!=WXR_NONE&&!lw_banner_active(now)){
     forecast_format_alert(out,sizeof(out),wx.outlook_kind,wx.outlook_ds,wx.outlook_vis_10m,wx.outlook_gust_kmh,0);
     ocol=C_WARN;
    }else if(dash_intel_cache.route_hazards>0){
@@ -281,7 +219,7 @@ static void dash_card_intel(struct HudBox b,int page,int pages,u32 now){
     }
     ocol=C_WARN;
    }else{
-    copystr(out,sizeof(out),ui_tr("Clear ahead"));
+    copystr(out,sizeof(out),dash_intel_conditions(now));ocol=C_MUTED;
    }
    dash_line(x+2,fy,w-4,foot_h,0,out,ocol);
   }
@@ -335,15 +273,14 @@ static void dash_card_intel(struct HudBox b,int page,int pages,u32 now){
  }
  int by=y+header+top_h;
  dash_rule(b,by);
- struct RoutePrediction empty={0};
- int pct=dash_intel_traffic_pct(&empty,0,0,0,0);
- dash_intel_risk_bar(x,by+2,w,bar_h-2,pct);
+ char known[16]="";append_int(known,sizeof(known),dash_intel_cache.known_roads);
+ dash_line(x+2,by,w-46,bar_h,1,ui_tr("Known roads"),C_MUTED);
+ dash_line(x+w-44,by,42,bar_h,1,known,C_WHITE);
  if(foot_h){
   int fy=by+bar_h;
   dash_rule(b,fy);
-  const char*cond=ml_session_saw_cold?ui_tr("Cold roads"):
-   (lw_valid(now)&&lw_cond()>=LW_COND_RAIN)?wx_cond_label(lw_cond()):ui_tr("Dry roads");
-  u16 ccol=ml_session_saw_cold?C_WARN:(lw_valid(now)&&lw_cond()>=LW_COND_RAIN)?dash_accent():dash_green();
+  const char*cond=dash_intel_conditions(now);
+  u16 ccol=ml_session_saw_cold?C_WARN:C_MUTED;
   dash_line(x+2,fy,w-4,foot_h,0,cond,ccol);
  }
 }

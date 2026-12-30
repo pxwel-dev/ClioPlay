@@ -52,11 +52,11 @@ static void phone_menu_draw(int page,struct HudBox b,int selected,int opacity){
   phone_row_text(page,i,num,&label,&value);
   /* A number or call time needs more space than a settings value.
    * Retain the shared baseline and centre the two labels as one unit. */
-  int active=i==selected,adjust=phone_adjustable(page,i);
+  int light=focus_light(menu_list_pose(selected),i),adjust=phone_adjustable(page,i);
   int face=width(value,1)>(b.w-36)/2-(adjust?28:0)?0:1;
   struct RowPair pair=pair_layout_inset(b,face,label,value,adjust,18);
   row_selection(b,y,i,selected,alpha,pitch-2,pitch);hud_ink_alpha=alpha;
-  pair_draw(&pair,y,pitch-2,face,active?C_ACTIVE_TEXT:C_WHITE,active?C_ACTIVE_TEXT:C_MUTED,1,1);
+  pair_draw(&pair,y,pitch-2,face,hud_mix16(C_WHITE,C_ACTIVE_TEXT,light),hud_mix16(C_MUTED,C_ACTIVE_TEXT,light),1,1);
  }
  menu_rows_end(rows,b.x+b.w-6,pitch,count,opacity);
 }

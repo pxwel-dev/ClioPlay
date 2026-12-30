@@ -701,6 +701,7 @@ static void phone_profile_checks(void){
  char payload[180],pkt[200];struct NavPacket np;
  strcpy(payload,"CLP3:A:");memset(payload+7,'A',166);strcpy(payload+173,":0011");
  clp3_signed(pkt,sizeof(pkt),payload);assert(nav_packet_parse_ex(pkt,&np)&&strlen(np.hex)==166);
+ assert(nav_packet_parse_ex("CLP3:A:BAAHAAAA_____6MIZxlcrqMIiwlogJBjgwiDCP__XufKGf___47a_Nd8gv__v-9WZXhMWr68plWeUOGD66MIKyryQ1dMQgBMGkorNvvo9Pp6v6MfAACj8E8A-A:0001:7DEB",&np)&&!strcmp(np.hex,"BAAHAAAA_____6MIZxlcrqMIiwlogJBjgwiDCP__XufKGf___47a_Nd8gv__v-9WZXhMWr68plWeUOGD66MIKyryQ1dMQgBMGkorNvvo9Pp6v6MfAACj8E8A-A"));
 }
 static void check_voice_queue(void){
  for(int drift=-1;drift<=1;drift++){

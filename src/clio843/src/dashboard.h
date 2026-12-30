@@ -14,15 +14,11 @@ static struct NearbyPoi dash_nearby_pick_poi;
 static int dash_call_minimized;
 static int dash_last_call_state,dash_contact_y;
 
-/* Logical deck presentation order while preserving legacy enum IDs 0..3. */
-static const u8 dash_card_order[]={
- DASH_CARD_GPS,DASH_CARD_WEATHER,DASH_CARD_NAV,DASH_CARD_INTEL,DASH_CARD_TRIP,
- DASH_CARD_NEARBY,DASH_CARD_PHONE
-};
 static int dash_phone_recent(void){return pref.dash_card==DASH_PREF_RECENTS;}
 static int dash_weather_available(void){
  if(forecast_weather_disabled())return 0;
- return forecast_panel_snapshot(hud_now_ms())->state==WX_PANEL_OK;
+ int state=forecast_panel_snapshot(hud_now_ms())->state;
+ return state==WX_PANEL_OK||state==WX_PANEL_EXPIRED;
 }
 static int dash_intel_available(void){
  return ni_history_enabled()&&pref.nav_autonomy!=NI_MANUAL;
@@ -40,8 +36,8 @@ static int dash_card_enabled(int card){
 }
 static int dash_dock_list(int out[DASH_CARD_COUNT]){
  int n=0;
- for(unsigned i=0;i<sizeof(dash_card_order)/sizeof(dash_card_order[0]);i++){
-  int c=dash_card_order[i];
+ for(int i=0;i<DASH_WIDGETS;i++){
+  int c=dash_widget_ids[dash_order[i]-'0'];
   if(dash_card_enabled(c))out[n++]=c;
  }
  if(!n)out[n++]=DASH_CARD_GPS;
@@ -103,7 +99,7 @@ static int dash_active_card(void){
  if(st>=CALL_RING&&!dash_call_minimized)return DASH_CARD_PHONE;
  int list[DASH_CARD_COUNT],n=dash_dock_list(list);
  int c=dash_widget_id(pref.dash_card);
- if(dash_call_minimized&&c==DASH_CARD_PHONE)return list[0];
+ if(dash_call_minimized&&c==DASH_CARD_PHONE)for(int i=0;i<n;i++)if(list[i]!=DASH_CARD_PHONE)return list[i];
  for(int i=0;i<n;i++)if(list[i]==c)return c;
  return list[0];
 }
@@ -176,7 +172,7 @@ static int dash_notice_blocked(void){
 #include "dashboard_layout.h"
 #include "dashboard_controls.h"
 enum { D_MEDIA_TRACK=4,D_MEDIA_PLAY,D_MEDIA_PAUSE };
-struct DashNotice {char title[193],detail[193],tag[32];u16 ink;int message,weather,progress,value,media;};
+struct DashNotice {char title[193],detail[193],tag[32];u16 ink;int message,weather,progress,value,media,counter;};
 static int dash_notice(struct DashNotice*out,const struct HudCard*s){
  const char*title=s->title,*detail="";
  out->ink=hud_status_colour(s->ink&3,C_WHITE);
@@ -195,6 +191,7 @@ static int dash_notice(struct DashNotice*out,const struct HudCard*s){
  }else{
   out->weather=s->flags&HUD_WEATHER_ICON;
   out->progress=s->flags&HUD_PROGRESS?s->flags:0;
+  if(s->kind==HUD_CALC&&(s->flags&HUD_PROGRESS_FILL))out->counter=2;
   out->value=s->value<0?0:s->value>256?256:s->value;
  }
  if(!*title||streq(title,ui_tr("No active route")))return 0;
@@ -405,13 +402,12 @@ static void dash_settings_rows(struct HudBox b,u32 now){
    box_text(b.x+10,b.y+68,w,18,0,a,C_MUTED);box_text(b.x+10,b.y+87,w,18,0,d,C_MUTED);
   }else box_text(b.x+10,b.y+70,w,22,0,detail,C_MUTED);
   if(history)box_text(b.x+9,b.y+112,w,20,0,ui_tr("Based on driving history"),C_CYAN);
-  int step=(b.w-12)/2,bw=(b.w-24)/2,focus=sheet_focus*step;
-  if(focus_at!=menu_at&&sheet_old_focus>=0&&sheet_old_focus<2)
-   focus=hud_lerp(sheet_old_focus*step,focus,frame_ease(now-focus_at,MENU_FOCUS_MS));
+  int step=(b.w-12)/2,bw=(b.w-24)/2,pose=menu_focus_pose(now);
+  int focus=(pose*step+128)/256;
   round_rect(b.x+9+focus,b.y+b.h-58,bw,42,9,C_ACTIVE,15);
   for(int i=0;i<2;i++){
    int x=b.x+9+i*step;
-   box_text(x,b.y+b.h-58,bw,42,1,ui_tr(i?"No":"Yes"),sheet_focus==i?C_ACTIVE_TEXT:C_WHITE);
+   box_text(x,b.y+b.h-58,bw,42,1,ui_tr(i?"No":"Yes"),hud_mix16(C_WHITE,C_ACTIVE_TEXT,focus_light(pose,i)));
   }
   return;
  }
@@ -438,15 +434,21 @@ static void dash_settings_rows(struct HudBox b,u32 now){
  int max_vis=preview?4:5;
  int visible=count<max_vis?count:max_vis;
  if(!count)return;
- int first=focus-1;
- if(first>count-visible)first=count-visible;
- if(first<0)first=0;
+ int pose=focus==sheet_focus?menu_focus_pose(now):focus*256;
+ int scroll=pose-256;
+ if(scroll>(count-visible)*256)scroll=(count-visible)*256;
+ if(scroll<0)scroll=0;
  const char*options[6]={0};
  if(sheet_page==P_HOME||sheet_page==P_SOURCE)menu_options(sheet_page,options);
  int pitch=(b.h-8)/visible;if(pitch>42)pitch=42;
  int line_h=pitch-2<18?pitch-2:18;
- for(int i=first;i<first+visible&&i<count;i++){
-  int y=b.y+4+(i-first)*pitch,active=focus==i;
+ int top=b.y+4,offset=(scroll*pitch+128)/256;
+ int cy=clip_y,cb=clip_bottom;
+ if(clip_y<top)clip_y=top;
+ if(clip_bottom>top+pitch*visible)clip_bottom=top+pitch*visible;
+ round_rect(b.x+(rtl?9:5),top+(pose*pitch+128)/256-offset,b.w-14,pitch-2,8,C_ACTIVE,15);
+ for(int i=offset/pitch;i<count&&i*pitch<offset+visible*pitch;i++){
+  int y=top+i*pitch-offset,active=focus==i;
   int row_id=settings_group(sheet_page)>=0?settings_row(sheet_page,i):-1;
   char buf[96]={0};const char*name,*val="";
   if(sheet_page==P_SETTINGS)name=menu_group_label(i);
@@ -466,15 +468,8 @@ static void dash_settings_rows(struct HudBox b,u32 now){
     copystr(buf,sizeof(buf),value);val=buf;
    }
   }
-  u16 ink=active?C_ACTIVE_TEXT:C_WHITE;
-  if(active){
-   int old=sheet_old_focus;
-   int delta=old-focus;
-   if(delta>1||delta< -1||old<first||old>=first+visible)delta=0;
-   int q=frame_ease(now-focus_at,MENU_FOCUS_MS);
-   int dy=hud_lerp(delta*pitch,0,q);
-   round_rect(b.x+(rtl?9:5),y+dy,b.w-14,pitch-2,8,C_ACTIVE,15);
-  }
+  int light=focus_light(pose,i);
+  u16 ink=hud_mix16(C_WHITE,C_ACTIVE_TEXT,light);
   u32 scroll_age=active?(now-menu_interaction_at):0u;
   int line_y=y+(pitch-2-line_h)/2;
   if(!*val){
@@ -499,6 +494,11 @@ static void dash_settings_rows(struct HudBox b,u32 now){
     if(child)menu_chevron(b.x+b.w-23,y+pitch/2,1,active?ink:C_MUTED);
    }
   }else{
+   if(active&&sheet_page==P_SET_WIDGETS){
+    if(i>0)menu_chevron(tx+4,y+pitch/2,-1,ink);
+    if(i+1<count)menu_chevron(tx+room-4,y+pitch/2,1,ink);
+    tx+=12;room-=24;
+   }
    int swatch=(hud_edit&&row_id==28)||(map_edit&&row_id==MAP_ELEMENT);
    int sw_pad=swatch?14:0;
    int avail_room=room-sw_pad;
@@ -514,7 +514,7 @@ static void dash_settings_rows(struct HudBox b,u32 now){
     if(name_w<24)name_w=24;
     if(val_w<24)val_w=24;
    }
-   u16 val_ink=active?ink:C_MUTED;
+   u16 val_ink=hud_mix16(C_MUTED,C_ACTIVE_TEXT,light);
    int nx=rtl?tx+room-name_w:tx;
    int vx=rtl?tx:tx+room-val_w;
    if(nw>name_w){
@@ -535,10 +535,11 @@ static void dash_settings_rows(struct HudBox b,u32 now){
    }else dash_line(vx,y,val_w+1,pitch-2,0,val,val_ink);
   }
  }
+ clip_y=cy;clip_bottom=cb;
  if(sheet_page==P_PHONE&&!nbtdev)box_text(b.x+9,b.y+106,b.w-18,40,1,ui_tr("No saved phones"),C_MUTED);
  if(count>visible){
   int h=(b.h-18)*visible/count;if(h<6)h=6;
-  round_rect(b.x+(rtl?4:b.w-6),b.y+9+first*(b.h-18-h)/(count-visible),2,h,1,C_CYAN,15);
+  round_rect(b.x+(rtl?4:b.w-6),b.y+9+scroll*(b.h-18-h)/((count-visible)*256),2,h,1,C_CYAN,15);
  }
  if(preview){
   dash_rule(full,full.y+full.h-(map_edit?56:42));
@@ -788,14 +789,13 @@ static void dash_card_phone(struct HudBox b,u32 now,int recents){
  int span=b.h-header-2,capacity=span/(compact?21:26);
  if(capacity<1)capacity=1;
  int visible=total>capacity?capacity:total;
- int first=selected-visible/2;
- if(first<0)first=0;
- if(first+visible>total)first=total-visible;
+ struct DashScroll list=dash_scroll_begin(DASH_CARD_PHONE,selected,total,visible,y+header,span,now);
  int rtl=ui_language_rtl();
  int tw=w-(total>visible?6:0),rx=x+(rtl&&total>visible?6:0);
- for(int i=0;i<visible;i++){
-  int idx=first+i,sel=idx==selected,ty=y+header+span*i/visible;
-  int h=y+header+span*(i+1)/visible-ty-2;
+ for(int i=0;i<list.end;i++){
+  int idx=list.first+i,sel=idx==selected;
+  int ty=y+header+span*i/visible-list.shift;
+  int h=span*(i+1)/visible-span*i/visible-2;
   int extra=h>=37&&rows[idx].number[0]&&!streq(rows[idx].name,rows[idx].number);
   int radius=h>=40?14:h>=25?10:h>=21?9:8;
   int light=dash_row_light(idx,selected,now);
@@ -831,10 +831,11 @@ static void dash_card_phone(struct HudBox b,u32 now,int recents){
    if(extra)dash_line(left,ty+h/2+2,room,17,0,rows[idx].number,sel?ink:C_MUTED);
   }
  }
+ dash_scroll_end(list);
  if(total>visible){
   int thumb=span*visible/total;
   if(thumb<6)thumb=6;
-  int offset=(span-thumb)*first/(total-visible);
+  int offset=(span-thumb)*list.offset/((total-visible)*256);
   int sx=rtl?b.x+6:b.x+b.w-8;
   round_rect(sx,y+header,2,span,1,C_BORDER,6);
   round_rect(sx,y+header+offset,2,thumb,1,dash_accent(),15);
@@ -1010,6 +1011,9 @@ static void dash_drive(int x,int w,int q,u32 now){
     if(drop>256)drop=256;
     int start_w=next->box.a?from:2*from;
     int ah=dash_alert_height();
+    /* A one-line sign can wrap as the instruments separate. Reserve the
+     * second line before shrinking the available width. */
+    if(sign&&road->title[0]&&ah<40)ah=40;
     cam.w=step<256?hud_lerp(start_w,140,step):hud_lerp(140,end_w,drop);
     cam.x=hud_lerp(base.x,base.x+(base.w-cam.w)/2,step);
     cam.y=hud_lerp(base.y-DASH_GAP-ah,base.y,drop);
@@ -1250,7 +1254,7 @@ static int dash_key(int code,u32 now){
    dash_nearby_pick=0;
    ml_record_poi_use(poi.kind,poi.lat,poi.lon,poi.name);
    if(action==0&&trip.active){
-    int idx=trip_itinerary_add(trip.active_idx,poi.name,poi.lat,poi.lon);
+    int idx=trip_itinerary_add(nearby_insert_index(&poi),poi.name,poi.lat,poi.lon);
     if(idx>=0)rp_open_itinerary(idx,now);
     else notice_fail(ui_tr("Trip full - stop not added"));
    }else{

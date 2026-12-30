@@ -1,7 +1,7 @@
 /* Only live samples change targets. Frame preparation reads these clocks
  * without advancing them or sending a second transport command. */
 struct DashControlMotion {
- int visible,from,to,group,old_row,row;
+ int visible,from,to,group,old_row,row,row_from;
  u32 at,ms,focus_at,focus_ms,press[3],last_press;
  int last_button;
  int tab_card,tab_from,tab_to;
@@ -27,6 +27,10 @@ static int dash_controls_moving(u32 now){
  if(m->ms&&(s32)(now-m->at)<(s32)m->ms)return 1;
  return m->last_button&&(s32)(now-m->last_press)<BT_PRESS_MS;
 }
+static int dash_row_pose(u32 now){
+ const struct DashControlMotion*m=&dash_controls;
+ return hud_lerp(m->row_from,m->row*256,frame_ease(now-m->focus_at,m->focus_ms));
+}
 static void dash_controls_sample(u32 now){
  struct DashControlMotion*m=&dash_controls;
  if(!dash_eligible(now)||sheet_page||dash_expanded||modal!=MOD_NONE||qr_pill_presenting()){
@@ -47,14 +51,15 @@ static void dash_controls_sample(u32 now){
  int changed=tab_card!=m->tab_card||tab!=m->tab_to;
  if(changed){
   m->tab_from=dash_tab_pose(now);m->tab_to=tab;m->tab_at=now;
-  m->tab_ms=tab_card==m->tab_card?(pref.dash_motion==1?95u:145u):0;
+  m->tab_ms=tab_card==m->tab_card?(pref.dash_motion==1?115u:155u):0;
   m->tab_card=tab_card;
  }else if(now-m->tab_at>1000u)m->tab_ms=0;
  if(changed||!group||group!=m->group){
   m->group=group;m->row=m->old_row=row;m->focus_ms=0;
  }else if(row!=m->row){
+  m->row_from=focus_start(dash_row_pose(now),m->row,row);
   m->old_row=m->row;m->row=row;m->focus_at=now;
-  m->focus_ms=125u;
+  m->focus_ms=pref.dash_motion==1?105u:125u;
  }
  if(m->focus_ms&&now-m->focus_at>1000u)m->focus_ms=0;
  int visible=dash_stack.target>0&&!dash_phone_overlay();
@@ -82,9 +87,23 @@ static void dash_controls_sample(u32 now){
 static int dash_row_light(int row,int selected,u32 now){
  const struct DashControlMotion*m=&dash_controls;
  if(!m->group||m->row!=selected||m->old_row==selected)return row==selected?16:0;
- int q=6+(10*frame_ease(now-m->focus_at,m->focus_ms)+128)/256;
- return row==selected?q:row==m->old_row?16-q:0;
+ return focus_light(dash_row_pose(now),row);
 }
+/* A partial row at each edge keeps both the contents and the thumb
+ * moving together. Clip before painting text, icons or separators. */
+struct DashScroll {int first,end,shift,offset,cy,cb;};
+static struct DashScroll dash_scroll_begin(int group,int selected,int count,int visible,int top,int span,u32 now){
+ int pose=dash_controls.group==group&&dash_controls.row==selected?dash_row_pose(now):selected*256;
+ int offset=pose-(visible/2)*256;
+ if(offset<0)offset=0;
+ if(offset>(count-visible)*256)offset=(count-visible)*256;
+ int frac=offset%256;
+ struct DashScroll s={offset/256,visible+(frac!=0),(frac*span+128*visible)/(256*visible),offset,clip_y,clip_bottom};
+ if(clip_y<top)clip_y=top;
+ if(clip_bottom>top+span)clip_bottom=top+span;
+ return s;
+}
+static void dash_scroll_end(struct DashScroll s){clip_y=s.cy;clip_bottom=s.cb;}
 static int dash_press_light(int index,u32 now){
  if(!dash_controls.last_button)return 0;
  u32 age=now-dash_controls.press[index],end=BT_PRESS_MS;

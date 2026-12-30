@@ -4,10 +4,11 @@
 #define AP_ROLES 9
 #define AP_BYTES 42
 #define AP_LEGACY_EXT_BYTES 79
-#define AP_EXT_BYTES 83
+#define AP_V3_BYTES 83
+#define AP_EXT_BYTES 91
 #define AP_HEX (AP_EXT_BYTES*2)
 enum {MP_MATCH,MP_ORIGINAL,MP_CUSTOM};
-enum {MP_LAND,MP_MINOR,MP_MAJOR,MP_MOTORWAY,MP_OUTLINE,MP_WATER,MP_GREEN,MP_ROUTE,MP_CAR,MP_FUTURE,MP_ROLES};
+enum {MP_LAND,MP_MINOR,MP_MAJOR,MP_MOTORWAY,MP_OUTLINE,MP_WATER,MP_GREEN,MP_ROUTE,MP_CAR,MP_FUTURE,MP_ALTERNATE,MP_TRAFFIC,MP_ROLES};
 struct MapPalette {u8 mode,saved;u16 color[2][MP_ROLES];};
 enum {AP_HUD,AP_MENU,AP_TEXT,AP_MUTED,AP_FOCUS,AP_FOCUS_TEXT,AP_ACCENT,AP_LINE,AP_BORDER};
 struct Appearance {u32 revision;u8 enabled;u16 color[2][AP_ROLES];struct MapPalette map;};
@@ -48,9 +49,35 @@ static const u16 ap_linear[256]={
 static unsigned ap_lum(u16 c){return (2126u*ap_linear[ap_chan(c,0)]+7152u*ap_linear[ap_chan(c,1)]+722u*ap_linear[ap_chan(c,2)]+5000u)/10000u;}
 static int ap_contrast(u16 a,u16 b,unsigned ratio10){unsigned x=ap_lum(a)+500,y=ap_lum(b)+500;return (x>y?x:y)*10u >= (x>y?y:x)*ratio10;}
 static u16 mp_future_default(int m){return m?0xa3bf:0x7afa;}
+/* Dash pattern and contrasting casing remain independent of colour.
+ * Old maps derive two distinct inks from their actual road colours. */
+static int mp_distinct(u16 a,u16 b){
+ for(int i=0;i<3;i++){
+  int d=(int)ap_chan(a,i)-(int)ap_chan(b,i);
+  if(d>=72||d<=-72)return 1;
+ }
+ return 0;
+}
+static int mp_overlay_ok(const u16*c,int role,u16 ink){
+ return ap_contrast(c[MP_LAND],ink,30)&&mp_distinct(c[MP_ROUTE],ink)&&
+  mp_distinct(c[MP_FUTURE],ink)&&(role==MP_ALTERNATE||mp_distinct(c[MP_ALTERNATE],ink));
+}
+static u16 mp_overlay_default(const u16*c,int m,int role){
+ static const u16 choices[2][8]={
+  {0x046b,0x11dc,0x7215,0x0181,0xa300,0xb02a,0x581e,0x0000},
+  {0x4ff0,0x365f,0xfd82,0xfbf8,0xfcac,0xff44,0xf3ff,0xffff}
+ };
+ int start=role==MP_ALTERNATE?0:m?2:4;
+ for(int i=0;i<8;i++){
+  u16 ink=choices[m][(start+i)%8];
+  if(mp_overlay_ok(c,role,ink))return ink;
+ }
+ return m?65535:0;
+}
 static int mp_valid(const u16*c,int night){
  unsigned light=ap_lum(c[MP_LAND]);
- return (night?light<=1200:light>=5800)&&ap_contrast(c[MP_ROUTE],c[MP_LAND],30)
+ return mp_overlay_ok(c,MP_ALTERNATE,c[MP_ALTERNATE])&&mp_overlay_ok(c,MP_TRAFFIC,c[MP_TRAFFIC])
+  &&(night?light<=1200:light>=5800)&&ap_contrast(c[MP_ROUTE],c[MP_LAND],30)
   &&(c[MP_FUTURE]==mp_future_default(night)||ap_contrast(c[MP_FUTURE],c[MP_LAND],30))
   &&ap_contrast(c[MP_CAR],c[MP_LAND],15)&&ap_contrast(c[MP_MINOR],c[MP_OUTLINE],12)
   &&ap_contrast(c[MP_MOTORWAY],c[MP_LAND],14);
@@ -74,7 +101,11 @@ static int ap_valid(const struct Appearance*p){
 static int ap_pack(const struct Appearance*p,u8*out){
  int extended=p->map.mode||p->map.saved;
  int future=p->map.saved&&(p->map.color[0][MP_FUTURE]!=mp_future_default(0)||p->map.color[1][MP_FUTURE]!=mp_future_default(1));
- out[0]=future?3:extended?2:1;out[1]=p->enabled;
+ int overlays=0;
+ if(p->map.saved)for(int m=0;m<2;m++)for(int r=MP_ALTERNATE;r<MP_ROLES;r++){
+  const u16*c=p->map.color[m];if(c[r]!=mp_overlay_default(c,m,r))overlays=1;
+ }
+ out[0]=overlays?4:future?3:extended?2:1;out[1]=p->enabled;
  for(int i=0;i<4;i++)out[2+i]=(u8)(p->revision>>(8*i));
  int n=6;
  for(int m=0;m<2;m++)for(int r=0;r<AP_ROLES;r++){
@@ -86,12 +117,15 @@ static int ap_pack(const struct Appearance*p,u8*out){
    u16 c=p->map.saved?p->map.color[m][r]:0;
    out[n++]=(u8)c;out[n++]=(u8)(c>>8);
   }
-  if(future)for(int m=0;m<2;m++){u16 c=p->map.color[m][MP_FUTURE];out[n++]=(u8)c;out[n++]=(u8)(c>>8);}
+  if(overlays||future)for(int m=0;m<2;m++){u16 c=p->map.color[m][MP_FUTURE];out[n++]=(u8)c;out[n++]=(u8)(c>>8);}
+  if(overlays)for(int m=0;m<2;m++)for(int r=MP_ALTERNATE;r<MP_ROLES;r++){
+   u16 c=p->map.color[m][r];out[n++]=(u8)c;out[n++]=(u8)(c>>8);
+  }
  }
  return n;
 }
 static int ap_unpack(struct Appearance*out,const u8*in,int n){
- if(!((n==AP_BYTES&&in[0]==1)||(n==AP_LEGACY_EXT_BYTES&&in[0]==2)||(n==AP_EXT_BYTES&&in[0]==3))||in[1]>1)return 0;
+ if(!((n==AP_BYTES&&in[0]==1)||(n==AP_LEGACY_EXT_BYTES&&in[0]==2)||(n==AP_V3_BYTES&&in[0]==3)||(n==AP_EXT_BYTES&&in[0]==4))||in[1]>1)return 0;
  struct Appearance p={0};p.enabled=in[1];
  for(int i=0;i<4;i++)p.revision|=(u32)in[2+i]<<(8*i);
  int at=6;
@@ -102,9 +136,13 @@ static int ap_unpack(struct Appearance*out,const u8*in,int n){
    p.map.color[m][r]=(u16)(in[at]|((u16)in[at+1]<<8));at+=2;
    if(!p.map.saved&&p.map.color[m][r])return 0;
   }
-  if(n==AP_EXT_BYTES&&!p.map.saved)return 0;
+  if(n>=AP_V3_BYTES&&!p.map.saved)return 0;
   if(p.map.saved)for(int m=0;m<2;m++){
-   p.map.color[m][MP_FUTURE]=n==AP_EXT_BYTES?(u16)(in[at]|((u16)in[at+1]<<8)):mp_future_default(m);
+   p.map.color[m][MP_FUTURE]=n>=AP_V3_BYTES?(u16)(in[at]|((u16)in[at+1]<<8)):mp_future_default(m);
+   if(n>=AP_V3_BYTES)at+=2;
+  }
+  if(p.map.saved)for(int m=0;m<2;m++)for(int r=MP_ALTERNATE;r<MP_ROLES;r++){
+   p.map.color[m][r]=n==AP_EXT_BYTES?(u16)(in[at]|((u16)in[at+1]<<8)):mp_overlay_default(p.map.color[m],m,r);
    if(n==AP_EXT_BYTES)at+=2;
   }
  }
@@ -241,20 +279,20 @@ static int ap_reset_retired(struct Appearance *p){
  return changed;
 }
 static const u16 mp_presets[AP_CUSTOM][2][MP_ROLES]={
- {{0xffff,0xefbf,0x6556,0x4c78,0xbe5a,0xa6bc,0x9e55,0xe150,0xeb83,0x7afa},
-  {0x08a3,0x2a2b,0x43f2,0x4c57,0x0042,0x1a4c,0x2b4a,0xfb36,0xf4e8,0xa3bf}},
- {{0xffff,0xffde,0xd5d3,0xa347,0xbd32,0x9e3b,0xbeb3,0xca00,0x4922,0x4b12},
-  {0x1040,0x3944,0x6a66,0xab89,0x0820,0x1146,0x1923,0xfb22,0xff9b,0x7d5d}},
- {{0xffff,0xffde,0xb593,0x7b66,0xbdb4,0x9e3c,0xb6b4,0x9b40,0x2124,0x4b6c},
-  {0x0841,0x31a6,0x630a,0x9cb0,0x0000,0x1146,0x1923,0xff06,0xffdc,0x9e3d}},
- {{0xffff,0xf7df,0x7db8,0x2bd1,0x9db7,0x8e1c,0xaed6,0x0350,0x09a8,0x2ab2},
-  {0x0062,0x19c8,0x2b2e,0x4c94,0x0020,0x0968,0x0964,0x2f1f,0xefff,0x75bf}},
- {{0xffff,0xef9e,0x9d15,0x5b2e,0xb5f8,0xae3b,0xbeb8,0xb8c4,0x2167,0x5b50},
-  {0x0862,0x29a7,0x52ed,0x8494,0x0021,0x10e5,0x10e3,0xf207,0xef9f,0xa598}}
+ {{0xffff,0xefbf,0x6556,0x4c78,0xbe5a,0xa6bc,0x9e55,0xe150,0xeb83,0x7afa,0x046b,0xa300},
+  {0x08a3,0x2a2b,0x43f2,0x4c57,0x0042,0x1a4c,0x2b4a,0xfb36,0xf4e8,0xa3bf,0x4ff0,0xfd82}},
+ {{0xffff,0xffde,0xd5d3,0xa347,0xbd32,0x9e3b,0xbeb3,0xca00,0x4922,0x4b12,0x046b,0xb02a},
+  {0x1040,0x3944,0x6a66,0xab89,0x0820,0x1146,0x1923,0xfb22,0xff9b,0x7d5d,0x4ff0,0xfd82}},
+ {{0xffff,0xffde,0xb593,0x7b66,0xbdb4,0x9e3c,0xb6b4,0x9b40,0x2124,0x4b6c,0x046b,0xb02a},
+  {0x0841,0x31a6,0x630a,0x9cb0,0x0000,0x1146,0x1923,0xff06,0xffdc,0x9e3d,0x4ff0,0xfbf8}},
+ {{0xffff,0xf7df,0x7db8,0x2bd1,0x9db7,0x8e1c,0xaed6,0x0350,0x09a8,0x2ab2,0x11dc,0xa300},
+  {0x0062,0x19c8,0x2b2e,0x4c94,0x0020,0x0968,0x0964,0x2f1f,0xefff,0x75bf,0x4ff0,0xfd82}},
+ {{0xffff,0xef9e,0x9d15,0x5b2e,0xb5f8,0xae3b,0xbeb8,0xb8c4,0x2167,0x5b50,0x046b,0xa300},
+  {0x0862,0x29a7,0x52ed,0x8494,0x0021,0x10e5,0x10e3,0xf207,0xef9f,0xa598,0x4ff0,0xfd82}}
 
 };
 static void mp_resolve(const struct Appearance*p,int m,u16*out){
- int preset=ap_mode_id(p,m);
+ int preset=p->map.mode==MP_ORIGINAL?AP_FACTORY:ap_mode_id(p,m);
  const u16*base=mp_presets[preset==AP_CUSTOM?AP_FACTORY:preset][m];
  for(int i=0;i<MP_ROLES;i++)out[i]=p->map.mode==MP_CUSTOM?p->map.color[m][i]:base[i];
  if(p->map.mode!=MP_CUSTOM&&preset==AP_CUSTOM){

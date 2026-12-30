@@ -485,6 +485,23 @@ enum { DASH_MARGIN=6, DASH_TOP_H=44, DASH_GAP=6 };
 enum { DASH_CARD_GPS=0, DASH_CARD_WEATHER, DASH_CARD_PHONE, DASH_PREF_RECENTS, DASH_CARD_NAV, DASH_CARD_TRIP, DASH_CARD_NEARBY, DASH_CARD_INTEL, DASH_CARD_COUNT };
 /* Preserve saved widget IDs. ID 3 now selects the second Phone tab. */
 enum { DASH_PHONE_BITS=(1<<DASH_CARD_PHONE)|(1<<DASH_PREF_RECENTS) };
+/* Persistent deck positions are independent of the phone's Recents tab.
+ * Keep disconnected and disabled cards in the ordering. */
+enum { DASH_WIDGETS=DASH_CARD_COUNT-1 };
+static const u8 dash_widget_ids[DASH_WIDGETS]={
+ DASH_CARD_GPS,DASH_CARD_WEATHER,DASH_CARD_NAV,DASH_CARD_INTEL,DASH_CARD_TRIP,DASH_CARD_NEARBY,DASH_CARD_PHONE
+};
+static char dash_order[DASH_WIDGETS+1]="0123456";
+static void dash_order_load(const char*s){
+ unsigned seen=0;
+ if(slen(s)!=DASH_WIDGETS)return;
+ for(int i=0;i<DASH_WIDGETS;i++){
+  unsigned n=(unsigned)(s[i]-'0');
+  if(n>=DASH_WIDGETS||(seen&(1u<<n)))return;
+  seen|=1u<<n;
+ }
+ copystr(dash_order,sizeof(dash_order),s);
+}
 static int dash_widget_id(int id){return id==DASH_PREF_RECENTS?DASH_CARD_PHONE:id;}
 /* top_swap, bottom_swap and gps_hud are round-tripped for older Link clients only. */
 struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,trip_summary,lane_guidance,fast_wake,sleep_timeout,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual,date_offset_days,weather_off,habitual_weather,habitual_epoch,calls,reverse_knob,signs_off,passive_off,brief_signs,advance,glass,map_right,wide_map,dash_card,dash_motion,dash_arrival,dash_widgets_off,dash_media_status;};
@@ -586,6 +603,7 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  /* P1-P4 used 1 for Trip. Trips now lives exclusively on MAP. */
  else if(streq(ln,"dash_card"))pref.dash_card=v==2?DASH_CARD_WEATHER:v==4?DASH_CARD_PHONE:DASH_CARD_GPS;
  else if(streq(ln,"dash_main"))pref.dash_card=v==1?DASH_CARD_WEATHER:v==3?DASH_CARD_PHONE:DASH_CARD_GPS;
+ else if(streq(ln,"dash_order"))dash_order_load(eq);
  else if(streq(ln,"dash_widget"))pref.dash_card=v>=0&&v<DASH_CARD_COUNT?v:0;
  else if(streq(ln,"dash_widgets_off")){
   pref.dash_widgets_off=v&((1<<DASH_CARD_COUNT)-1);
@@ -623,7 +641,7 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"advance"))pref.advance=v>=0&&v<=2?v:0;
  else if(streq(ln,"reverseknob"))pref.reverse_knob=v==1;
  else if(streq(ln,"fastwake"))pref.fast_wake=v?1:0;}
-static void load_prefs(void){pref.map_right=pref.wide_map=pref.dash_card=pref.dash_motion=pref.dash_widgets_off=pref.dash_media_status=0;pref.dash_arrival=1;pref.signs_off=pref.passive_off=pref.brief_signs=pref.advance=pref.glass=0;pref.reverse_knob=0;voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;pref_appearance_migrated=0;char b[4096],ln[192];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
+static void load_prefs(void){dash_order_load("0123456");pref.map_right=pref.wide_map=pref.dash_card=pref.dash_motion=pref.dash_widgets_off=pref.dash_media_status=0;pref.dash_arrival=1;pref.signs_off=pref.passive_off=pref.brief_signs=pref.advance=pref.glass=0;pref.reverse_knob=0;voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;pref_appearance_migrated=0;char b[4096],ln[AP_HEX+32];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
  for(int m=0;m<2;m++)if(display_brightness[m]<0)display_brightness[m]=pref.bright;
  pref.bright=display_brightness[theme_resolved?1:0];
  if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}appearance_remember();if(!appearance_catalog_seen&&appearance_custom.enabled&&!ap_present(&appearance_library.slot[0]))
@@ -648,6 +666,7 @@ static void save_prefs(void){char b[4096];b[0]=0;appendstr(b,sizeof(b),"version=
  appendstr(b,sizeof(b),"\ndash_motion=");append_int(b,sizeof(b),pref.dash_motion);
  appendstr(b,sizeof(b),"\ndash_media_status=");append_int(b,sizeof(b),pref.dash_media_status);
  appendstr(b,sizeof(b),"\ndash_arrival=");append_int(b,sizeof(b),pref.dash_arrival);
+ appendstr(b,sizeof(b),"\ndash_order=");appendstr(b,sizeof(b),dash_order);
  appendstr(b,sizeof(b),"\ndash_widget=");append_int(b,sizeof(b),pref.dash_card);
  appendstr(b,sizeof(b),"\ndash_widgets_off=");append_int(b,sizeof(b),pref.dash_widgets_off);
  appendstr(b,sizeof(b),"\nhudtopswap=");append_int(b,sizeof(b),pref.top_swap);
@@ -1648,6 +1667,7 @@ static int map_tilt_q8=256;
 
 /* Driving autozoom covers Z9-Z4 with proportional speed hysteresis so speed
  * fluctuations near a boundary do not keep changing zoom. Indexed by z-4. */
+static int junction_zoom;
 static int speed_auto_zoom(void){
  static const int out_mph10[5]={680,480,270,140,60}; /* Z5->4, Z6->5, Z7->6, Z8->7, Z9->8 */
  static const int in_mph10[5]={620,420,230,100,40};  /* Z4->5, Z5->6, Z6->7, Z7->8, Z8->9 */
@@ -1667,7 +1687,7 @@ static int speed_auto_zoom(void){
 }
 enum { MIN_PREVIEW_ZOOM = -6 };
 static int preview_min_zoom(void){int lo=mapok?(int)mh.minlvl:0;return lo>0?lo:MIN_PREVIEW_ZOOM;}
-static int active_zoom(void){int z;if(freecam){int lo=freecam_preview_framed?preview_min_zoom():(mapok?(int)mh.minlvl:0);z=freecam_zoom;if(z<lo)z=lo;if(z>MAX_EXPLORE_ZOOM)z=MAX_EXPLORE_ZOOM;return z;}return clamp_view_zoom(speed_auto_zoom());}
+static int active_zoom(void){int z;if(freecam){int lo=freecam_preview_framed?preview_min_zoom():(mapok?(int)mh.minlvl:0);z=freecam_zoom;if(z<lo)z=lo;if(z>MAX_EXPLORE_ZOOM)z=MAX_EXPLORE_ZOOM;return z;}z=speed_auto_zoom();return clamp_view_zoom(z+(junction_zoom&&z<8));}
 static s32 car_lat(void){return track_valid?track_lat:gps.lat;}static s32 car_lon(void){return track_valid?track_lon:gps.lon;}
 static int track_q4_synced(void){return track_q4_valid&&track_valid&&track_lat==track_sync_lat&&track_lon==track_sync_lon;}
 static s32 car_lat4(void){return track_q4_synced()?track_lat4:car_lat()*16;}
@@ -2337,6 +2357,7 @@ static int ts_key(int code,u32 now);
 static int ts_service(u32 now,int onoff_active);
 static void ts_draw(u32 now);
 static int lw_valid(u32 now);
+static u32 lw_age_minutes(u32 now);
 static void lw_reset(void);
 static void lw_dismiss_banner(void);
 static int lw_temp_c(void);
@@ -5625,6 +5646,12 @@ static void phone_undo_snapshot(int can_add,const char*name,s32 lat,s32 lon){
 }
 #include "forecast_runtime.h"
 #include "native_intelligence_ui.h"
+static int phone_appearance(struct Appearance*p,const char*wire){
+ if(slen(wire)!=122)return ap_from_hex(p,wire);
+ u8 bytes[AP_EXT_BYTES];
+ return wx_b64decode(wire,80,bytes)==60&&wx_b64decode(wire+80,42,bytes+60)==31&&
+  ap_unpack(p,bytes,sizeof(bytes));
+}
 static void phone_destination_apply(void){
  if(!phone_dest.valid)return;
  u32 now=hud_now_ms();
@@ -5645,7 +5672,7 @@ static void phone_destination_apply(void){
  }
  if(act=='A'){
   appearance_init();struct Appearance incoming,previous=appearance;
-  int ok=phone_dest.ver>=3&&gps.mph10<50&&ap_from_hex(&incoming,phone_dest.hex)&&ap_accept(&appearance,&incoming);
+  int ok=phone_dest.ver>=3&&gps.mph10<50&&phone_appearance(&incoming,phone_dest.hex)&&ap_accept(&appearance,&incoming);
   if(ok&&(!ap_equal(&previous,&appearance)||prefs_dirty)){
    struct Appearance previous_custom=appearance_custom;
    appearance_remember();
@@ -6109,6 +6136,7 @@ static enum UpdateState update_state;
 #include "call_widget.h"
 #include "nav_actions.h"
 #include "dashboard.h"
+#include "nearby_detour.h"
 
 /* A stationary RMC observation window, independent of mobility recording.
  * Do not infer a stopped vehicle from a saved position or missing GPS. */
@@ -6687,7 +6715,27 @@ static void runtime_prepare_services(u32 tick){
  prefs_service();ui_anim_tick=tick;
 }
 #include "diagnostic_state.h"
+/* Keep speed hysteresis independent of the temporary junction override.
+ * Do not zoom past the approach, or chase noisy distance samples. */
+static void junction_zoom_service(void){
+ int next=0;
+ if(gps.fix&&trip.active&&!trip.paused&&!trip_draft_valid&&!trip_preview_replaced_route&&
+    !freecam&&!rp_active&&route_status==R_READY&&nav_man_idx>=0&&nav_man_type!=MAN_NONE){
+  int complex=nav_fork||nav_man_type==MAN_ROUNDABOUT||nav_man_type==MAN_UTURN||
+   nav_man_type==MAN_SHARP_LEFT||nav_man_type==MAN_SHARP_RIGHT||
+   (nav_next_type!=MAN_NONE&&nav_next_m<=150u);
+  int base=speed_auto_zoom();
+  if(base<8&&(complex||!(nav_man_type==MAN_SLIGHT_LEFT||nav_man_type==MAN_SLIGHT_RIGHT))){
+   unsigned lead=30u+udiv32((u32)gps.mph10*(complex?6u:4u),10u);
+   unsigned limit=base==7?75u:base==6?150u:base==5?300u:450u;
+   if(lead>limit)lead=limit;
+   next=nav_man_m<=lead+(junction_zoom?40u:0u);
+  }
+ }
+ if(next!=junction_zoom){junction_zoom=next;render_background_dirty=1;}
+}
 static void runtime_model_services(u32 now){
+ junction_zoom_service();
  a6_runtime_prepare(route_data_generation,atlas_route_region);
  forecast_date_service();forecast_habitual_service(now);forecast_query_service();clock_service();region_service();camera_service();refresh_theme();dash_call_interrupt(now);ni_notice_service(now);prediction_engine_service(now);predictive_receipt_service(now);mobility_service(now);diagnostic_state_service(now);
 }
@@ -6848,6 +6896,7 @@ static void run(void){
       trip_plan_service_until(now+budget);
       continue;
     }
+    if(budget)nearby_detour_service(now+(budget>4?4:budget));
     render_profile_service(s_now_ms());
     now=s_now_ms();if(!frame_due(now,wake)){u32 wait=wake-now;if(wait>FRAME_MODEL_MS)wait=FRAME_MODEL_MS;s_nanosleep((long)(wait/1000u),(long)(wait%1000u)*1000000L);}
   }

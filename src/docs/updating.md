@@ -217,7 +217,7 @@ updater requires a desktop SD-card update.
 
 ![Link starts the update and the Carminat receives, verifies and saves it](demo/bluetooth-update.gif)
 
-The walkthrough shows Link sending the v5.3.4 to v6.0.4 changes-only update. Bluetooth replies are simulated and the transfer is sped up.
+The walkthrough simulates a v5.3.4 to v6.1.0 changes-only transfer with a test-signed package, simulated Bluetooth replies and accelerated timing. Check Link for available releases.
 Availability and timing depend on the release, phone and car.
 
 Use **Sync from Car** in Link to check Bluetooth update compatibility. Link offers a smaller changes-only transfer for matching installations and a full download for supported builds. Existing matching guidance files work without a map rebuild. Use the desktop updater for other versions or the no-antialiasing build.

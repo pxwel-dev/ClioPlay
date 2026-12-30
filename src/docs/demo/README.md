@@ -17,8 +17,8 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 ## Intelligent Navigation
 
 - [Review a suggested destination in Dashboard and cancel automatic guidance](intel-destination.gif) · 10.9 s
-- [Avoid predicted traffic by following an alternative road](intel-traffic.gif) · 9.7 s
-- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 8.9 s
+- [Avoid predicted traffic by following an alternative road](intel-traffic.gif) · 9.6 s
+- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 8.6 s
 - [Review familiar stops and usual parking from the Dashboard suggestion card](intel-stops-parking.gif) · 10.6 s
 
 ## Plan a journey
@@ -59,7 +59,7 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 - [Audio feedback and an incoming call in Trips](preview-status.gif) · 6.0 s
 - [Message in the notification corner](Notice.gif) · 5.5 s
 - [Pair a phone and scan the Link code](Pairing.gif) · 8.1 s
-- [Transfer data from the car to Link](Sync.gif) · 8.5 s
+- [Transfer data from the car to Link](Sync.gif) · 6.8 s
 - [Save an end-of-drive receipt](trip-summary.gif) · 6.0 s
 
 The [Bluetooth update walkthrough](bluetooth-update.gif) pairs Link with the native update screen. Bluetooth replies are simulated.

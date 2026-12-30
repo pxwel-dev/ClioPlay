@@ -22,11 +22,6 @@ static void dash_forecast_row(struct HudBox b,int y,int h,const struct ForecastP
    box_text(x,y+1,w,16,0,hour,C_MUTED);
    if(icon)dash_sky_glyph(x+w/2,y+h/2-2,glyph);
    call_text(x+1,y+h-21,w-2,17,1,*temp?temp:"--",C_WHITE);
-   if(slot->valid&&slot->cond>=LW_COND_RAIN&&slot->cond<=LW_COND_ICE){
-    int bw=w-20;if(bw<10)bw=10;
-    u16 bar=slot->cond==LW_COND_STORM||slot->cond==LW_COND_ICE?C_WARN:dash_accent();
-    round_rect(x+(w-bw)/2,y+h-4,bw,2,1,bar,13);
-   }
   }else{
    box_text(x,y+1,w,h/2,0,hour,C_MUTED);
    int iw=icon?16:0,tw=width(temp,0),ix=x+(w-iw-tw)/2;
@@ -34,11 +29,6 @@ static void dash_forecast_row(struct HudBox b,int y,int h,const struct ForecastP
    if(icon)lw_draw_glyph(ix,y+h*3/4-9,glyph,16);
    if(*temp)dash_line(ix+iw,y+h/2-2,x+w-ix-iw-1,h/2,0,temp,C_WHITE);
    else if(!icon)box_text(x,y+h/2-2,w,h/2,0,"--",C_MUTED);
-   if(slot->valid&&slot->cond>=LW_COND_RAIN&&slot->cond<=LW_COND_ICE){
-    int bw=w-22;if(bw<8)bw=8;
-    u16 bar=slot->cond==LW_COND_STORM||slot->cond==LW_COND_ICE?C_WARN:dash_accent();
-    round_rect(x+(w-bw)/2,y+h-3,bw,2,1,bar,12);
-   }
   }
  }
 }
@@ -176,17 +166,30 @@ static void dash_weather_widget(struct HudBox b,const struct ForecastPanelSnapsh
  if(rows&&head<28)head=28;
  if(rows&&head>48)head=48;
  const char*condition=s->cond<=7?wx_cond_label(s->cond):ui_tr("Weather");
- int icon=s->cond<=7&&head>=36;
- int face=dash_fit(condition,b.w-20-36*icon,head>=48?5:head>=33?4:3);
+ int avail=b.w-right_pad;
+ if(s->has_age){
+  char age[16]="";
+  if(!s->age_min)appendstr(age,sizeof(age),"<");
+  append_int(age,sizeof(age),s->age_min>=60?s->age_min/60:s->age_min?s->age_min:1);
+  appendstr(age,sizeof(age),s->age_min>=60?"h":"m");
+  int aw=width(age,0),cx=b.x+avail-aw-18,cy=b.y+head/2;
+  u16 tint=s->aged?C_WARN:C_MUTED;
+  round_rect(cx-6,cy-6,13,13,6,tint,5);
+  round_rect(cx,cy-4,1,5,0,tint,15);round_rect(cx,cy,4,1,0,tint,15);
+  dash_line(cx+9,b.y,aw+1,head,0,age,tint);
+  avail-=aw+29;
+ }
+ int icon=s->cond<=7&&head>=36&&width(condition,1)<=avail-56;
+ int face=dash_fit(condition,avail-20-36*icon,head>=48?5:head>=33?4:3);
  int tw=width(condition,face);
  if(icon&&head>=82){
-  dash_weather_symbol(b.x+b.w/2,b.y+head/2-15,lw_current_glyph(s->cond),1);
-  call_text(b.x+10,b.y+head/2+10,b.w-20,30,5,condition,C_WHITE);
+  dash_weather_symbol(b.x+avail/2,b.y+head/2-15,lw_current_glyph(s->cond),1);
+  call_text(b.x+10,b.y+head/2+10,avail-20,30,5,condition,C_WHITE);
  }else if(icon){
-  int ix=b.x+(b.w-tw-34)/2;
+  int ix=b.x+(avail-tw-34)/2;
   dash_sky_glyph(ix+13,b.y+head/2,lw_current_glyph(s->cond));
   dash_line(ix+34,b.y,tw+1,head,face,condition,C_WHITE);
- }else call_text(b.x+8,b.y,b.w-16,head,face,condition,C_WHITE);
+ }else call_text(b.x+8,b.y,avail-16,head,face,condition,C_WHITE);
  int y=b.y+head;
  if(readings){
   dash_rule(b,y);
@@ -330,17 +333,21 @@ static struct HudBox dash_widget_content(struct HudBox b,int dots){
  return b;
 }
 #include "dashboard_suggest.h"
+static int dash_call_ink(u32 now);
 static void dash_draw_side_card(struct HudBox body,u32 now){
  int card=dash_active_card();
  if(dash_phone_overlay()){
   /* Let the player retract and grow the phone surface in the same frame.
    * Keep the call content anchored to its final layout during the reveal. */
   struct HudBox reveal=body;
-  reveal.h-=dash_media_space(dash_stack.media);
+  if(!freecam_returning())reveal.h-=dash_media_space(dash_stack.media);
   dash_card_glass(reveal,0,AP_HUD);
   int bottom=clip_bottom;
   if(clip_bottom>reveal.y+reveal.h-3)clip_bottom=reveal.y+reveal.h-3;
-  dash_card_phone(dash_content_box(body),now,0);clip_bottom=bottom;return;
+  int ink=hud_ink_alpha;
+  hud_ink_alpha=(ink*dash_call_ink(now)+8)/16;
+  if(hud_ink_alpha)dash_card_phone(dash_content_box(body),now,0);
+  hud_ink_alpha=ink;clip_bottom=bottom;return;
  }
  struct DashPanels p=dash_panels(body,dash_stack.media);
  int top=clip_y,bottom=clip_bottom,left=clip_x,right=clip_right;

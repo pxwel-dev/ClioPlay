@@ -377,11 +377,14 @@ static void render_present(void){
    hud_suggestion_invited=prepared->suggestion;
    hud_parking_invited=prepared->parking;hud_stop_invited=prepared->stop;hud_favourite_invited=prepared->favourite;
    hud_suggestion_place=prepared->place;paint_at=prepared->at;
+   dash_presented_glass=prepared->glass;
    dash_clock_footprint=prepared->clock;dash_contact_y=prepared->contact_y;
 #ifdef HOST_TEST
    dash_presented_clock=prepared->shown_clock;dash_presented_road=prepared->road;
 #endif
-  }else render_paint_overlay(now,current);
+  }else{
+   render_paint_overlay(now,current);dash_record_glass(&dash_presented_glass);
+  }
  }
  if(composited){
   if(dash_slide.active&&paint_at-dash_slide.at>=dash_slide.ms)dash_slide.active=0;
@@ -508,7 +511,7 @@ static void render_background(void){
  u32 elapsed=hud_now_ms()-begin;if(elapsed>render_stats.max_map_ms)render_stats.max_map_ms=elapsed;
 }
 static void render_runtime_reset(u32 now){
- dash_ahead.ready=0;dash_change.ready=dash_change.active=0;
+ dash_ahead.ready=0;dash_change.ready=dash_change.active=0;dash_presented_glass.count=0;
  dash_underlay.ready=0;dash_prepare_play_masks();memzero(&dash_controls,sizeof(dash_controls));
  dash_slide_reset();dash_sug_reset();dash_track.slide_active=0;memzero(&dash_stack,sizeof(dash_stack));memzero(&dash_corner,sizeof(dash_corner));memzero(&dash_motion,sizeof(dash_motion));drive_cx=MAP_ANCHOR_X;drive_cy=DRIVE_ANCHOR_Y;
  explore_dispose();overlay_release();overlay.alloc_failed=0;overlay.paint_ms=0;overlay.attempt_end=0;overlay.attempt_input=overlay_input_serial-1u;

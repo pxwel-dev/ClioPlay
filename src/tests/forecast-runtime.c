@@ -211,6 +211,7 @@ static void resume_tests(void){
  assert(forecast_local_valid&&!forecast_local_live&&forecast_readonly&&forecast_resume.rtc_provisional);
  assert(forecast_trust_utc==UTC);
  assert(forecast_panel_snapshot(t)->state==WX_PANEL_OK&&forecast_panel.slot[5].valid);
+ assert(forecast_panel.has_age&&forecast_panel.age_min==480&&forecast_panel.aged);
  assert(forecast_panel.temp_dc==100);
  /* Read-only provisional clock still rejects incoming forecast writes until C:T. */
  assert(!forecast_dispatch('b',42,n,0,t));

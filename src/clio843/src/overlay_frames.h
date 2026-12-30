@@ -8,6 +8,7 @@ struct OverlayFrame {
  u32 at,suggestion,parking,stop,favourite;
  struct SavedPlace place;
  struct HudBox clock;
+ struct DashFootprint glass;
  int contact_y;
 #ifdef HOST_TEST
  struct HudBox shown_clock,road;
@@ -56,7 +57,7 @@ static u32 overlay_model(void){
   OVERLAY_HASH(rp_drawer_rect_from);OVERLAY_HASH(rp_drawer_rect_to);
   OVERLAY_HASH(rp_sub_at);OVERLAY_HASH(rp_sub_from);
   OVERLAY_HASH(rp_crosshair_at);OVERLAY_HASH(rp_crosshair_from);OVERLAY_HASH(rp_crosshair_to);
-  OVERLAY_HASH(rp_focus_at);OVERLAY_HASH(rp_focus_group);OVERLAY_HASH(rp_focus_old);OVERLAY_HASH(rp_focus_cur);
+  OVERLAY_HASH(rp_focus_from);OVERLAY_HASH(rp_focus_at);OVERLAY_HASH(rp_focus_group);OVERLAY_HASH(rp_focus_old);OVERLAY_HASH(rp_focus_cur);
   OVERLAY_HASH(rp_pill);
   if(rp_mode==RP_MODE_IDLE&&rp_drawer_open){
    if(rp_drawer==RP_DRAWER_RECENTS){OVERLAY_HASH(nrecents);hash=mob_hash(hash,recents,(unsigned)nrecents*sizeof(*recents));}
@@ -67,7 +68,7 @@ static u32 overlay_model(void){
  OVERLAY_HASH(lg_hud_at);OVERLAY_HASH(ts_opened_ms);OVERLAY_HASH(qr_pill_started_ms);
  OVERLAY_HASH(overlay_input_serial);OVERLAY_HASH(hud_glass_background);OVERLAY_HASH(qr_pill_serial);OVERLAY_HASH(rp_serial);if(rp_itinerary_edit){OVERLAY_HASH(trip_draft_valid);OVERLAY_HASH(trip_start_pending);OVERLAY_HASH(trip_preview_failed);OVERLAY_HASH(trip_draft);}OVERLAY_HASH(ts_serial);OVERLAY_HASH(lw_state.serial);
  OVERLAY_HASH(hud_tween);OVERLAY_HASH(hud_status_layout);OVERLAY_HASH(hud_progress_at);
- OVERLAY_HASH(dash_nearby_cat);OVERLAY_HASH(dash_nearby_sel);OVERLAY_HASH(dash_nearby_pick);OVERLAY_HASH(dash_nearby_pick_sel);OVERLAY_HASH(dash_controls);OVERLAY_HASH(dash_pages);OVERLAY_HASH(dash_slide.at);OVERLAY_HASH(dash_slide.active);
+ OVERLAY_HASH(nearby_detour_serial);OVERLAY_HASH(dash_order);OVERLAY_HASH(dash_nearby_cat);OVERLAY_HASH(dash_nearby_sel);OVERLAY_HASH(dash_nearby_pick);OVERLAY_HASH(dash_nearby_pick_sel);OVERLAY_HASH(dash_controls);OVERLAY_HASH(dash_pages);OVERLAY_HASH(dash_slide.at);OVERLAY_HASH(dash_slide.active);
  OVERLAY_HASH(dash_track.at);OVERLAY_HASH(dash_track.slide_active);OVERLAY_HASH(dash_track.slide_at);OVERLAY_HASH(dash_stack.at);OVERLAY_HASH(dash_stack.target);OVERLAY_HASH(dash_stack.route);
  OVERLAY_HASH(dash_corner.serial);OVERLAY_HASH(dash_change.at);OVERLAY_HASH(dash_transport);
  OVERLAY_HASH(contact_index);OVERLAY_HASH(recent_index);OVERLAY_HASH(bt_link_stream);OVERLAY_HASH(btui.playing);
@@ -78,7 +79,7 @@ static u32 overlay_model(void){
  OVERLAY_HASH(pe_runtime.valid);OVERLAY_HASH(pe_runtime.point.ds);OVERLAY_HASH(pe_runtime.result.expected);OVERLAY_HASH(traffic_warn);OVERLAY_HASH(mob.n);
  if(sheet_page||sheet_old_page){
   OVERLAY_HASH(sheet_from_box);OVERLAY_HASH(sheet_to_box);
-  OVERLAY_HASH(menu_width_at);OVERLAY_HASH(menu_width_from);OVERLAY_HASH(menu_at);OVERLAY_HASH(focus_at);OVERLAY_HASH(bottom_at);OVERLAY_HASH(menu_interaction_at);
+  OVERLAY_HASH(menu_focus_from);OVERLAY_HASH(menu_focus_live);OVERLAY_HASH(menu_width_at);OVERLAY_HASH(menu_width_from);OVERLAY_HASH(menu_at);OVERLAY_HASH(focus_at);OVERLAY_HASH(bottom_at);OVERLAY_HASH(menu_interaction_at);
   OVERLAY_HASH(pref);OVERLAY_HASH(trip);OVERLAY_HASH(traffic_saving);
   if(sheet_page==P_SET_COLOURS||sheet_old_page==P_SET_COLOURS||sheet_page==P_SET_MAP||sheet_old_page==P_SET_MAP){
    OVERLAY_HASH(appearance_draft);OVERLAY_HASH(appearance_edit_mode);OVERLAY_HASH(appearance_edit_role);
@@ -216,7 +217,7 @@ static void overlay_build(u32 sample){
  struct HudBox shown=dash_presented_clock,road=dash_presented_road;
 #endif
  dash_stack_pose(sample);
- render_paint_overlay(f->at,f->rows);
+ render_paint_overlay(f->at,f->rows);dash_record_glass(&f->glass);
  /* Include the outgoing glass and widget pixels in the prepared rows.
   * Future samples never finish a live transition or arm a prompt. */
  int slide=dash_slide.active,change=dash_change.active,action=ni_action_drawn;

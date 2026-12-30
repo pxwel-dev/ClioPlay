@@ -7,18 +7,23 @@ int main(void){struct Appearance p,q,r;ap_reset(&p);assert(ap_valid(&p));
  for(int i=0;i<AP_CUSTOM;i++){ap_preset(&p,i);assert(ap_valid(&p));p.revision=0x12345678u;char hex[AP_HEX+1];ap_to_hex(&p,hex);assert(ap_from_hex(&q,hex)&&q.revision==p.revision&&ap_equal(&p,&q));puts(hex);}
  for(int i=0;i<AP_CUSTOM;i++){
   ap_preset(&p,i);mp_start_custom(&p);assert(ap_valid(&p)&&ap_present(&p));
-  u8 buf[AP_EXT_BYTES];int size=i?AP_EXT_BYTES:AP_LEGACY_EXT_BYTES;assert(ap_pack(&p,buf)==size);
+  u8 buf[AP_EXT_BYTES];int size=i?AP_V3_BYTES:AP_LEGACY_EXT_BYTES;assert(ap_pack(&p,buf)==size);
   assert(ap_unpack(&q,buf,size)&&ap_equal(&q,&p)&&ap_match_preset(&q)==i);
   assert(!ap_unpack(&q,buf,AP_BYTES));
   for(int m=0;m<2;m++){assert(q.map.color[m][MP_FUTURE]!=q.map.color[m][MP_ROUTE]);assert((q.map.color[m][MP_FUTURE]==mp_future_default(m))==!i);}
   p.map.color[0][MP_FUTURE]=0x001f;p.map.color[1][MP_FUTURE]=0xffe0;
-  assert(ap_pack(&p,buf)==AP_EXT_BYTES&&buf[0]==3);
-  assert(ap_unpack(&q,buf,AP_EXT_BYTES)&&ap_equal(&p,&q));
-  assert(!ap_unpack(&q,buf,AP_EXT_BYTES-1));
-  buf[42]=3;assert(!ap_unpack(&q,buf,AP_EXT_BYTES));
+  for(int m=0;m<2;m++)for(int k=MP_ALTERNATE;k<MP_ROLES;k++){u16*c=p.map.color[m];c[k]=mp_overlay_default(c,m,k);}
+  assert(ap_pack(&p,buf)==AP_V3_BYTES&&buf[0]==3);
+  assert(ap_unpack(&q,buf,AP_V3_BYTES)&&ap_equal(&p,&q));
+  assert(!ap_unpack(&q,buf,AP_V3_BYTES-1));
+  buf[42]=3;assert(!ap_unpack(&q,buf,AP_V3_BYTES));
   q.map.color[0][MP_FUTURE]=q.map.color[0][MP_LAND];assert(!ap_valid(&q));q=p;
   q.map.color[1][MP_ROUTE]=q.map.color[1][MP_LAND];assert(!ap_valid(&q));
  }
+ ap_preset(&p,0);mp_start_custom(&p);p.map.color[0][MP_ALTERNATE]=31;p.map.color[1][MP_TRAFFIC]=63488;
+ u8 raw[AP_EXT_BYTES];assert(ap_valid(&p)&&ap_pack(&p,raw)==91&&raw[0]==4);
+ assert(ap_unpack(&q,raw,91)&&ap_equal(&p,&q)&&!ap_unpack(&q,raw,90));
+ p.map.color[0][MP_TRAFFIC]=31;assert(!ap_valid(&p));
  for(int i=0;i<AP_CUSTOM;i++)for(int j=0;j<AP_CUSTOM;j++){
   ap_reset(&p);ap_select(&p,0,ap_palette(i,0));ap_select(&p,1,ap_palette(j,1));
   char hex[AP_HEX+1];ap_to_hex(&p,hex);assert(ap_from_hex(&q,hex));

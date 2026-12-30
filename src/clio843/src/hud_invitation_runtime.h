@@ -19,9 +19,19 @@ static void hud_inv_service(u32 now){
  if(hud_inv_book.session!=mob_session_generation)ni_inv_reset(&hud_inv_book,mob_session_generation);
  ni_inv_tick(&hud_inv_book,now);
 }
+/* Defer the first presentation only. A review that already owns the
+ * controls keeps its focus and its original on-screen deadline. */
+static int hud_busy_approach(void){
+ if(!gps.fix)return 0;
+ if(camera_visible)return 1;
+ if(!trip.active||trip.paused||route_status!=R_READY||nav_man_idx<0||nav_man_type==MAN_NONE)return 0;
+ return nav_man_m<=35u+udiv32((u32)gps.mph10*4u,10u);
+}
 static u32 hud_inv_remaining(int kind,u32 now){
  struct NiInviteKey k;
  if(!hud_inv_key(kind,&k))return 0;
+ if(hud_busy_approach()&&(hud_inv_book.session!=mob_session_generation||
+    ni_inv_index(&hud_inv_book,&k,hud_inv_equal)<0))return 0;
  if(hud_inv_book.session!=mob_session_generation)return NI_INV_DURATION_MS;
  return ni_inv_remaining(&hud_inv_book,&k,hud_inv_equal,now);
 }

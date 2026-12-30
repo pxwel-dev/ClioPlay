@@ -48,7 +48,7 @@ static void dash_preview_transition(u32 now){
  int extent=dash_expanded?0:panel;
  int off=hud_lerp(panel,0,tilt);
  int vis=extent>off?extent-off:0;
- int extra=hud_lerp(0,dash_stack.extra,tilt);
+ int extra=!rp_active&&dash_phone_overlay()?0:hud_lerp(0,dash_stack.extra,tilt);
  if(!rp_active)dash_drive(left?extent:0,W-extent,dash_expanded?256:0,now);
  if(vis>0){
   dash_bay_draw(vis,left);

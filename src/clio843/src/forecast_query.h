@@ -12,6 +12,7 @@ static const u16 wxq_gate[7]={15,6,10,0,0,20,0};
 struct WxqResult {
  s32 value[7];u32 spread[7];u16 support_q8[7],distance_dm[7];u8 samples[7];
  u8 valid,below,stale,hazard_known,hazard_present,hazard_possible,hazard_disagree,hazard_stale;
+ u32 fetched_utc;
 };
 /* Chord distance on a sphere; chord/arc difference negligible at our <=100 km
  * support limits. 1 degree Q24 sin table, linear interpolation, wrap longitude.
@@ -37,7 +38,7 @@ static u16 wxq_lead_q8(u32 lead){u32 h=udiv32(lead,3600u);if(h>=48)return wxq_le
 static s32 wxq_interp(s32 a,s32 b,u32 elapsed,u32 duration){s32 diff=b-a;u32 d=udiv32(wxq_abs(diff)*elapsed+duration/2u,duration);return diff<0?a-(s32)d:a+(s32)d;}
 /* 0 missing; 1 numeric; 2 below representable temperature range. */
 static int wxq_decode(u8 v,u32 f,s32*out){if(v==255)return 0;switch(f){case 0:if(v==253)return 2;if(v>230)return 0;*out=(s32)v*5-500;break;case 1:case 2:if(v>200)return 0;*out=v*2;break;case 5:if(v>20)return 0;*out=v*5;break;case 6:if(v>7)return 0;*out=v;break;default:return 0;}return 1;}
-struct WxqAnchor {s32 value[7];u32 id;u16 d,lead;u8 valid,below,stale,hazard;};
+struct WxqAnchor {s32 value[7];u32 id;u16 d,lead;u8 valid,below,stale,hazard;u32 fetched_utc;};
 static int wxq_nearer(const struct WxqAnchor*a,const struct WxqAnchor*b){return a->d<b->d||(a->d==b->d&&(a->lead>b->lead||(a->lead==b->lead&&a->id<b->id)));}
 static u16 wxq_support(const struct WxqAnchor*a,u32 radius){u32 spatial=256u-udiv32((u32)a->d*192u,radius);return (u16)((spatial*a->lead+128u)>>8);}
 /* Nearest-valid and two local blend comparators. Gated blends only continuous
@@ -45,6 +46,11 @@ static u16 wxq_support(const struct WxqAnchor*a,u32 radius){u32 spatial=256u-udi
  * tolerance. Strong disagreement -> nearest, not front smoothing. Visibility,
  * interval rain and condition categories never blended spatially. */
 /* Shared spatial aggregation; temporal decoding stays format-specific. */
+/* Report the oldest retrieval that actually contributed to the reading.
+ * Do not refresh a timestamp merely because the car polled the cache. */
+static void wxq_contributor(struct WxqResult*out,const struct WxqAnchor*a){
+ if(a->fetched_utc&&(!out->fetched_utc||a->fetched_utc<out->fetched_utc))out->fetched_utc=a->fetched_utc;
+}
 static int wxq_aggregate(const struct WxqAnchor*a,u32 n,int mode,struct WxqResult*out){
  for(u32 j=0;j<7;j++){
   u32 bit=1u<<j,radius=(u32)wxq_support_km[j]*100u,top[3]={16,16,16},count=0; s32 low=0,high=0;int have=0,below=0;
@@ -54,9 +60,11 @@ static int wxq_aggregate(const struct WxqAnchor*a,u32 n,int mode,struct WxqResul
   }
   if(!count)continue;const struct WxqAnchor*b=&a[top[0]];
   out->samples[j]=(u8)count;out->distance_dm[j]=b->d;out->support_q8[j]=wxq_support(b,radius);if(b->stale)out->stale|=(u8)bit;
-  if(b->below&bit){out->below|=(u8)bit;continue;}out->valid|=(u8)bit;out->value[j]=b->value[j];out->spread[j]=have?(u32)(high-low):0;
+  if(b->below&bit){out->below|=(u8)bit;continue;}
+  wxq_contributor(out,b);
+  out->valid|=(u8)bit;out->value[j]=b->value[j];out->spread[j]=have?(u32)(high-low):0;
   if(!mode||!wxq_gate[j]||count<2||b->d<=10u||below||(mode==WXQ_GATED&&out->spread[j]>wxq_gate[j]))continue;
-  s32 weighted=0;u32 weights=0;for(u32 k=0;k<3&&top[k]!=16;k++){const struct WxqAnchor*p=&a[top[k]];u32 w=udiv32((u32)p->lead*1000u,p->d+1000u);if(!w)w=1;weighted+=p->value[j]*(s32)w;weights+=w;if(p->stale)out->stale|=(u8)bit;}
+  s32 weighted=0;u32 weights=0;for(u32 k=0;k<3&&top[k]!=16;k++){const struct WxqAnchor*p=&a[top[k]];u32 w=udiv32((u32)p->lead*1000u,p->d+1000u);if(!w)w=1;weighted+=p->value[j]*(s32)w;weights+=w;wxq_contributor(out,p);if(p->stale)out->stale|=(u8)bit;}
   if(weights){u32 z=udiv32(wxq_abs(weighted)+weights/2u,weights);out->value[j]=weighted<0?-(s32)z:(s32)z;}
  }
  for(u32 bit=0;bit<6;bit++){

@@ -32,6 +32,7 @@ static struct {
  char summary[64];
 } lw_state;
 
+static u32 lw_age_minutes(u32 now){return time_before_u32(now,lw_state.updated_ms)?0:udiv32(now-lw_state.updated_ms,60000u);}
 static int lw_valid(u32 now){
  return hw_bluetooth_enabled&&!pref.weather_off&&lw_state.valid&&time_before_u32(now,lw_state.expires_ms);
 }

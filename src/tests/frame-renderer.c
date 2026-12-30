@@ -532,6 +532,34 @@ int main(void){
  trips_camera_checks();
  memory_and_overlay_model_checks();
  lcd_contrast_checks();
+ /* Once revealed, the in-call timer changes only the live digits. */
+ setup(R_IDLE,120000);menu_reset(120000);rp_close();
+ dash_expanded=hw_bluetooth_enabled=1;handset.state=CALL_ACTIVE;call_seconds=9;
+ dash_corner_sample(120000);
+ struct DashItem*timer=&dash_corner.item;
+ assert(timer->key==DN_CALL&&strstr(timer->notice.title,"0:09"));
+ u32 entered=timer->at,text_at=timer->text_at,serial=dash_corner.serial;
+ int pill_w=timer->target.w;
+ call_seconds=10;dash_corner_sample(121000);
+ assert(timer->at==entered&&timer->text_at==text_at&&!timer->change);
+ assert(timer->target.w==pill_w&&dash_corner.serial!=serial&&strstr(timer->notice.title,"0:10"));
+ /* A partial scroll paints the two exposed edges within the saved clip. */
+ dash_controls=(struct DashControlMotion){.group=DASH_CARD_PHONE,.row=4,.old_row=3,.row_from=768,.focus_ms=120,.focus_at=121000};
+ int cy=clip_y,cb=clip_bottom;
+ struct DashScroll list=dash_scroll_begin(DASH_CARD_PHONE,4,10,4,82,100,121060);
+ assert(list.first==1&&list.end==5&&list.shift==13&&list.offset==384);
+ assert(clip_y==82&&clip_bottom==182);dash_scroll_end(list);
+ assert(clip_y==cy&&clip_bottom==cb);
+ /* A map swap between presentations must never turn road pixels into
+  * retained HUD ink just because a pill occupies the same scanline. */
+ dash_change.mask=DX_WORKSPACE;dash_change.trip=dash_change.full=1;
+ dash_change.width=0;dash_clock_footprint=dash_change.clock_box=(struct HudBox){0};
+ dash_presented_glass.count=1;dash_presented_glass.box[0]=hud_box(10,10,90,32);
+ int row=20*W;
+ (*render_front)[row+50]=(*render_front)[row+200]=0;
+ display_fb[row+50]=display_fb[row+200]=0xffff;
+ dash_capture_trip();
+ assert(dash_change.ink[row+50]==0xffff&&dash_change.ink[row+200]==1);
  puts("Partial framebuffer output matches full presentation across pills, menus, popups, and map changes; a failed band restores the full frame.");
  puts("Prepared overlays and Explore play at 20 Hz without dropping queued frames, with immediate input, camera and route interrupts.");
  puts("Dashboard lookahead, camera reversals, Trips, menu interrupts and allocation fallback passed.");

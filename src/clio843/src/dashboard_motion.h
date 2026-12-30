@@ -38,7 +38,7 @@ static void dash_slide_begin(u32 now){
  if(!widget)dir=next.page>old.page?1:-1;
  int reverse=widget&&dash_slide.active&&dash_slide.widget&&card==dash_slide.outgoing&&dir!=dash_slide.dir;
  u32 elapsed=now-dash_slide.at;
- dash_slide.at=now;dash_slide.ms=pref.dash_motion?145u:260u;
+ dash_slide.at=now;dash_slide.ms=pref.dash_motion?140u:220u;
  if(reverse&&elapsed<dash_slide.ms)dash_slide.at-=dash_slide.ms-elapsed;
  dash_slide.dir=dir;dash_slide.widget=widget;dash_slide.outgoing=old.card;dash_slide.outgoing_recent=old.recent;
  if(widget){dash_slide.active=1;return;}

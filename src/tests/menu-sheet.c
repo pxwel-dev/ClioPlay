@@ -36,6 +36,15 @@ static void tabs(void){
   last=rows.offset;menu_rows_end(rows,450,22,12,16);
   assert(clip_y==0&&clip_bottom==H);
  }
+ /* A detent during travel must start at the current fractional position.
+  * A wrap must not fly across the whole directory. */
+ menu_open(P_PLACES,6,10000);selected_focus(7,10020);
+ int mid=menu_focus_pose(10082);
+ assert(mid>6*256&&mid<7*256&&sheet_focus==7);
+ selected_focus(6,10082);assert(sheet_focus==6&&menu_focus_pose(10082)==mid);
+ assert(menu_focus_pose(10250)==6*256);
+ selected_focus(0,10250);assert(menu_focus_pose(10250)==0);
+ menu_close(10260);
  places_tab=0;menu_open(P_PLACES,0,hud_now_ms());key_handle(K_SR);key_handle(K_ESC);assert(sheet_page==P_PLACES&&!places_tab&&sheet_focus==0);
  key_handle(K_UP);assert(sheet_focus==nrecents-1);key_handle(K_DOWN);assert(sheet_focus==0);
  for(int i=0;i<10;i++)key_handle(K_DOWN);assert(sheet_focus==10);
@@ -425,6 +434,12 @@ static void visit_settings_page(unsigned long long *seen,int *calibration_seen,i
   if(page==P_LAYOUT){
    if(id==LAYOUT_WIDGETS){
     key_handle(K_ENTER);assert(sheet_page==P_SET_WIDGETS&&menu_count(P_SET_WIDGETS)==7&&settings_row(P_SET_WIDGETS,6)==WIDGET_PHONE);
+    key_handle(K_SR);assert(sheet_focus==1&&settings_row(P_SET_WIDGETS,1)==WIDGET_GPS);
+    assert(settings_row(P_SET_WIDGETS,0)==WIDGET_WEATHER);
+    dash_order_load("0123345");assert(streq(dash_order,"1023456"));
+    save_prefs();dash_order_load("0123456");load_prefs();assert(streq(dash_order,"1023456"));
+    key_handle(K_ESC);assert(sheet_focus==0&&settings_row(P_SET_WIDGETS,0)==WIDGET_GPS);
+    key_handle(K_ESC);assert(sheet_focus==0&&streq(dash_order,"0123456"));
     int before=pref.dash_widgets_off;
     key_handle(K_ENTER);assert(pref.dash_widgets_off!=before);
     key_handle(K_ENTER);assert(pref.dash_widgets_off==before);

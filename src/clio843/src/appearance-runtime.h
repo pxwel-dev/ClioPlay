@@ -34,8 +34,11 @@ static int appearance_preset_index(void){return ap_mode_id(&appearance,theme_res
  * zoom thresholds, route alternatives and warning colours stay independent. */
 static void map_apply_palette(void){
  int m=theme_resolved;
- if(!ap_active(&appearance,theme_resolved)&&appearance.map.mode!=MP_CUSTOM)return;
  u16 v[MP_ROLES];mp_resolve(&appearance,m,v);
+ C_ROUTE_DIVERSION=v[MP_ALTERNATE];C_ROUTE_SKIPPED=v[MP_TRAFFIC];
+ C_ROUTE_DIVERSION_CASING=ap_lum(C_ROUTE_DIVERSION)>3000?AP_RGB(22,24,35):AP_RGB(255,250,241);
+ C_ROUTE_SKIPPED_CASING=ap_lum(C_ROUTE_SKIPPED)>3000?AP_RGB(22,24,35):AP_RGB(255,250,241);
+ if(appearance.map.mode==MP_ORIGINAL||(!ap_active(&appearance,theme_resolved)&&appearance.map.mode!=MP_CUSTOM))return;
  C_MAP_BG=v[MP_LAND];C_WATER=v[MP_WATER];C_GREEN=v[MP_GREEN];
  C_CAR=v[MP_CAR];C_ROUTE=v[MP_ROUTE];
  C_ROUTE_CASING=ap_lum(C_ROUTE)>3000?AP_RGB(22,24,35):AP_RGB(255,250,241);

@@ -95,6 +95,47 @@ static void em_intel(u32 now){
  }
 }
 #include "driving.h"
+
+/* A demonstration camera is a fixed point on the same polyline used by
+ * drive_follow. Walk from the fractional car position, including bends. */
+static struct Camera em_camera;
+enum {EM_CAMERA_AHEAD_M=42};
+static int em_camera_leg,em_camera_span;
+static u32 em_camera_revision;
+static int em_camera_next(void){
+ return em_follow&&drive_index>0&&drive_index<route_n?drive_index:route_head+1;
+}
+static void em_camera_place(u32 now,int metres){
+ sample_camera_at=now;sample_camera=1;em_camera_span=metres;
+ em_camera=(struct Camera){.kind=1,.speed=20,.flags=2,.id=98765,.iso={'G','B'}};
+ em_camera_leg=-1;em_camera_revision=traffic_route_revision;
+ double lat=em_lat,lon=em_lon,left=metres;
+ if(route_status==R_READY)for(int i=em_camera_next();i<route_n;i++){
+  double d=drive_distance(lat,lon,route_lat[i],route_lon[i]);
+  if(d>=left||i==route_n-1){
+   double t=d>left?left/d:1.;
+   em_camera.lat=(s32)lround(lat+t*(route_lat[i]-lat));
+   em_camera.lon=(s32)lround(lon+t*(route_lon[i]-lon));
+   em_camera_leg=i;return;
+  }
+  lat=route_lat[i];lon=route_lon[i];left-=d;
+ }
+ double heading=em_course*3.141592653589793/180.;
+ em_camera.lat=(s32)lround(lat+cos(heading)*metres/1.11195);
+ em_camera.lon=(s32)lround(lon+sin(heading)*metres/(1.11195*cos(lat*.00001*3.141592653589793/180.)));
+}
+static u32 em_camera_remaining(void){
+ double lat=em_lat,lon=em_lon,metres=0;
+ if(em_camera_leg>=0){
+  if(route_status!=R_READY||em_camera_revision!=traffic_route_revision||
+     em_camera_leg>=route_n||em_camera_next()>em_camera_leg)return 0;
+  for(int i=em_camera_next();i<em_camera_leg;i++){
+   metres+=drive_distance(lat,lon,route_lat[i],route_lon[i]);
+   lat=route_lat[i];lon=route_lon[i];
+  }
+ }
+ return (u32)lround(metres+drive_distance(lat,lon,em_camera.lat,em_camera.lon));
+}
 static void em_gps(void){
  u32 now=s_now_ms();time_t utc=time(0)+(time_t)(em_clock_offset/1000);struct tm t;gmtime_r(&utc,&t);
  int fix=em_fix;gps.lat=em_lat;gps.lon=em_lon;gps.fix=fix;gps.mph10=fix?em_speed:0;gps.course=em_course;
@@ -160,12 +201,13 @@ static void em_step(void){
  if(ts_active&&ts_mode==TS_SHUTDOWN&&ts_service(now,1))ts_close();
  if(sample_camera){
   u32 age=now-sample_camera_at;
-  if(age>6500||!gps.fix||!pref.cameras||!(region_flags&2)){
+  u32 remaining=em_camera_remaining();
+  if(remaining<3||age>6500||!gps.fix||!pref.cameras||!(region_flags&2)){
    sample_camera=0;camera_clear();camera_next_ms=0;
   }else{
    camera_visible=1;camera_average=0;
-   camera_current=(struct Camera){.kind=1,.speed=20,.flags=2,.id=98765,.iso={'G','B'}};
-   camera_distance=200-age/35;camera_warn_span_m=200;
+   camera_current=em_camera;
+   camera_distance=remaining;camera_warn_span_m=em_camera_span;
   }
  }
  }
@@ -181,7 +223,7 @@ static void em_step(void){
   * distinct; do not interleave route calculations inside model service. */
  if(model_due){
  if(route_status==R_CALC)route_service_until(s_now_ms()+12);
- if(route_status==R_READY){route_service_until(s_now_ms());if(trip_plan_pending())trip_plan_service_until(s_now_ms()+8);}
+ if(route_status==R_READY){route_service_until(s_now_ms());if(trip_plan_pending())trip_plan_service_until(s_now_ms()+8);else if(model_due)nearby_detour_service(s_now_ms()+4);}
  }
 }
 
@@ -284,7 +326,7 @@ void demo_key(int key){
   else if(em_weather==2)lw_apply(LW_COND_RAIN|(24u<<8)|(8u<<16),12,60,"Rain",now);
   else lw_apply(LW_COND_CLOUD|(18u<<8)|(12u<<16),13,60,"Cloudy",now);
   forecast_panel_dirty=1;em_outlook(now);render_background_dirty=1;break;
- case 307:sample_camera_at=now;sample_camera=1;break;
+ case 307:em_camera_place(now,EM_CAMERA_AHEAD_M);break;
  case K_ROTCW:case K_ROTCCW:{
   u8 b[28]={0};b[4]=5;b[8]=key==K_ROTCW?2:1;b[20]=1;b[24]=1;
   csw_feed(b,sizeof(b),now);int action=csw_next();if(action)console_key_handle(action);

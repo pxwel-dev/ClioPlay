@@ -69,7 +69,13 @@ static void hud_set_card(int id,struct HudCard target,u32 now){
  if(id==HC_TURN_NEXT)dy=3;
  if(!target.box.a){
   if(!t->target.box.a)return;
-  /* Keep the outgoing contents while fading and moving off their anchor. */
+  /* Keep outgoing ink for the fade, but revoke the invitation immediately.
+   * This matters when a fork is passed with no replacement status. */
+  if(id==HC_STATUS){
+   t->target.traffic_hint[0]=0;
+   t->target.traffic_serial=t->target.suggestion_serial=t->target.parking_serial=0;
+   t->target.stop_serial=t->target.favourite_serial=0;
+  }
   t->from=hud_pose(t,now);t->target.box.a=0;t->target.box.y+=dy;t->position_at=now;t->pos_delay=0;
   return;
  }
@@ -405,10 +411,13 @@ static void hud_glass_bay(int x,int w,u16 tint,u16 edge,unsigned frost,int left_
  if(x<0){w+=x;x=0;}
  if(x+w>W)w=W-x;
  if(w<=0)return;
- /* The receipt extends the same sample across both columns. Keep
-  * the bevel at the dashboard split and blur the map only once. */
+ /* The receipt moves the bay edge across the map. Keep its sampling
+  * grid fixed for the entire sweep, including the fully open frame. */
  int seam=left_side?x+w-1:x,in_dir=left_side?-1:1;
- if(spread){x=0;w=W;}
+ if(spread){
+  seam=hud_lerp(seam,left_side?W+5:-6,spread);
+  x=0;w=W;
+ }
  overlay_mark_rows(0,H);
  struct HudBox b={x,0,w,H,256};
  int cols=(w-1)/HUD_GLASS_STEP+2,rows=(H-1)/HUD_GLASS_STEP+2;
@@ -442,21 +451,19 @@ static void hud_glass_bay(int x,int w,u16 tint,u16 edge,unsigned frost,int left_
   const u32*bias_row=hud_glass_bias_row(sy);
   unsigned fy=(sy&(HUD_GLASS_STEP-1))*(16u/HUD_GLASS_STEP);
   int first=clip_x>x?clip_x-x:0,last=clip_right<x+w?clip_right-x:w;
+  if(spread){
+   if(left_side&&last>seam+1)last=seam+1;
+   if(!left_side&&first<seam)first=seam;
+  }
   if(first>=last)continue;
   u16*dest=&fb[sy*W+x+first];
-  if(spread&&spread<256){
-   unsigned alpha=((unsigned)spread*16u+128u)>>8;
-   for(int i=first;i<last;i++,dest++){
-    struct HudGlassColour glass=hud_glass_mix(row_a[i],row_b[i],fy);
-    if(left_side?i>seam:i<seam)glass=hud_glass_mix(hud_glass_expand(*dest),glass,alpha);
-    *dest=hud_glass_quantize_row(glass,bias_row,i);
-   }
-  }else if(q_bay==16u){
+  if(q_bay==16u){
    for(int i=first;i<last;i++,dest++)*dest=hud_glass_quantize_row(hud_glass_mix(row_a[i],row_b[i],fy),bias_row,x+i);
   }else if(q_bay){
    for(int i=first;i<last;i++,dest++)*dest=hud_glass_quantize_row(hud_glass_mix(hud_glass_expand(*dest),hud_glass_mix(row_a[i],row_b[i],fy),q_bay),bias_row,x+i);
   }
  }
+ if(spread==256)return;
  /* Cut-glass architectural seam: crisp luminous edge, soft 4px inner bevel
   * sheen inside the bay, and a 5px soft shadow inside the 6px map gap. */
  static const u8 in_a[4]={6,4,2,1},in_a_day[4]={6,3,2,1},out_a[5]={10,7,4,2,1};

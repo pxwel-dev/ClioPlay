@@ -241,11 +241,11 @@ A visible navigation action takes priority. Follow its **OK** or **BACK** hint. 
 
 #### Widgets
 
-Choose **Settings → Dashboard → Widgets** to show or hide GPS, Weather, Quick Go, Drive Intel, Trip computer, Nearby and Phone. Availability also depends on hardware, connection and permissions.
+Choose **Settings → Dashboard → Widgets** to show or hide GPS, Weather, Quick Go, Drive Intel, Trip computer, Nearby and Phone. Availability also depends on hardware, connection and permissions. In this list, move the selected widget up with **Soft Left** or down with **Soft Right**. The selection follows the widget and stops at either end. The car remembers order independently of visibility, including when the phone disconnects. Resetting the dashboard restores the original order.
 
 - **Quick Go** becomes **Journey** during guidance. Use the knob or Up and Down for lists and OK to act on the selection.
-- **Drive Intel** shows your learned profile. With guidance active, **Route Intel** shows traffic probability, ETA+ confidence and a breakdown of the journey. These are estimates from your history. Up and Down change pages.
-- **Nearby** steps through Fuel, Parking and Hospital. During guidance, select a place to add it as a stop or replace the current route.
+- **Drive Intel** shows your learned profile. With guidance active, **Route Intel** shows estimated delay risk, pace relative to the map ETA and time spread. A dash means there is insufficient evidence. Potential savings stay with the diversion offer. These are estimates from your history. Up and Down change pages.
+- **Nearby** steps through Fuel, Parking and Hospital. During guidance, **Along route** shows distance ahead and the estimated extra driving time to visit each place and continue to the next stop. The selected row updates first. The estimate excludes time spent at the stop. If either leg cannot be priced in the loaded region, only the distance appears. Select a place to add it on the corresponding leg or replace the current route.
 - **Phone** groups Favourites and Recents. A soft key at the end of a tab list moves to the neighbouring widget.
 - **Trip computer** has two pages of driving figures. GPS and Weather can also scroll when the player is visible.
 
@@ -253,7 +253,7 @@ The map fills the screen behind the glass. Choose **Settings → Dashboard**, di
 
 **Smooth**, **Quick** and **Reduced** control large movements such as map reframing and switching panels. Playback indicators, scrolling track names, menu focus and phone highlights respond at the same speed in all three modes.
 
-Press **BACK** for Full Map. The clock stays on the same side, with the time at the outside edge and journey information towards the centre. Speed stays on the map side and directions move opposite. Camera warnings take priority over motorway signs. Lane arrows remain visible when available.
+Press **BACK** for Full Map. The clock stays on the same side, with the time at the outside edge and journey information towards the centre. Speed stays on the map side and directions move opposite. Motorway signs follow the active cabin theme and retain local road shield colours. Camera warnings replace signs in the same space. Signs return if still relevant. New optional suggestions wait until a close turn or camera warning has passed. Lane arrows remain visible when available.
 
 Choose **Settings → Dashboard → Now Playing** on a Bluetooth-equipped unit.
 
@@ -271,6 +271,8 @@ Switching to FM, MW, LW or AUX releases the space for the current widget. Radio 
 #### Automatic driving zoom and close-up street names
 
 Speed-based automatic zoom is always active on the driving map across **Z9–Z4**, giving closer views at low speeds while keeping roughly 33–51 seconds of forward sightline across driving speeds. Separate speed thresholds for speeding up (zooming out) and slowing down (zooming in) create a hysteresis band around each boundary so small speed fluctuations do not keep changing the zoom; large speed jumps step straight to the matching level.
+
+With live GPS guidance the map temporarily moves one level closer on approach to a turn, up to Z8. Speed determines the lead distance. Forks, sharp turns, roundabouts and closely spaced manoeuvres get an earlier view. A distance buffer keeps the view steady near the threshold. The speed bands below apply outside junction approaches. Explore and Trips keep their own framing.
 
 | Zoom | Default speed band | Zooms out (speeding up) | Zooms in (slowing down) | Forward view | Where it fits |
 | --- | --- | --- | --- | --- | --- |
@@ -362,10 +364,7 @@ panel shows **Forecast expired** straight away. Later hours disappear as the
 forecast runs out. Alerts and driving predictions still require live GPS and
 fresher data.
 
-If cached weather has expired, has not been synced yet, or Adaptive weather is
-turned off, the Weather panel displays a clear reminder (`Forecast expired` /
-`No forecast synced` → `Sync from Link to update`, or `Weather is off` →
-`Enable in ClioPlay Link`).
+The small clock in Weather shows the age of the local update in minutes or hours. The age turns amber when the data is older than six hours or marked stale. It refers to the forecast, even when the temperature comes from the car. Expired forecasts show a sync reminder. Weather stays hidden when disabled or before the first sync.
 
 Settings, pairing and QR sync use the widget column. The selected widget returns when you close them. GPS accuracy uses a recent GST estimate when available, with HDOP as a
 fallback.

@@ -51,6 +51,7 @@ static void forecast_invalidate_local(void);
 enum {WX_PANEL_OFF=0,WX_PANEL_EMPTY=1,WX_PANEL_EXPIRED=2,WX_PANEL_OK=3,WX_PANEL_GPS=4};
 struct ForecastPanelSlot {u8 valid,cond,has_temp,moon;s16 temp_dc;};
 struct ForecastPanelSnapshot {
+ u16 age_min;u8 has_age,aged;
  u8 state,cond,has_temp,temp_from_sensor,has_wind,wind_is_gust,has_vis,has_pop,pop_pct;
  s16 temp_dc;
  u16 wind_kmh,vis_10m;
@@ -489,6 +490,11 @@ static void forecast_panel_refresh_at(u32 ms){
    int dc=0,tsrc=forecast_ambient_temperature_at(ms,&dc);
    if(cond>=0||tsrc!=WX_TEMP_NONE){
     have_local=1;
+    u32 utc;
+    if(forecast_local.fetched_utc&&wfc_clock_now(&forecast_clock,ms,&utc)&&utc>=forecast_local.fetched_utc){
+     next.age_min=(u16)udiv32(utc-forecast_local.fetched_utc,60u);next.has_age=1;
+     next.aged=forecast_local.stale!=0||utc-forecast_local.fetched_utc>WFC_FRESH_S;
+    }
     next.state=WX_PANEL_OK;
     if(cond>=0)next.cond=(u8)cond;
     if(tsrc!=WX_TEMP_NONE){next.has_temp=1;next.temp_dc=(s16)dc;next.temp_from_sensor=(tsrc==WX_TEMP_SENSOR);}
@@ -546,6 +552,7 @@ static void forecast_panel_refresh_at(u32 ms){
   if(!have_local){
    if(lw_valid(ms)){
     next.state=WX_PANEL_OK;
+    next.has_age=1;next.age_min=(u16)lw_age_minutes(ms);
     next.cond=lw_cond();
     next.has_temp=1;next.temp_dc=(s16)(lw_temp_c()*10);
    }else if(next.has_dest||next.has_route_support){
@@ -566,7 +573,7 @@ static void forecast_panel_refresh_at(u32 ms){
   if(next.slot[i].moon!=forecast_panel.slot[i].moon||next.slot[i].valid!=forecast_panel.slot[i].valid||next.slot[i].cond!=forecast_panel.slot[i].cond||
      next.slot[i].temp_dc!=forecast_panel.slot[i].temp_dc){slot_changed=1;break;}
  }
- if(slot_changed||next.state!=forecast_panel.state||next.cond!=forecast_panel.cond||next.has_temp!=forecast_panel.has_temp||
+ if(slot_changed||next.has_age!=forecast_panel.has_age||next.age_min!=forecast_panel.age_min||next.aged!=forecast_panel.aged||next.state!=forecast_panel.state||next.cond!=forecast_panel.cond||next.has_temp!=forecast_panel.has_temp||
     next.temp_dc!=forecast_panel.temp_dc||next.wind_kmh!=forecast_panel.wind_kmh||next.vis_10m!=forecast_panel.vis_10m||
     next.pop_pct!=forecast_panel.pop_pct||next.has_route!=forecast_panel.has_route||next.outlook_kind!=forecast_panel.outlook_kind||
     next.outlook_ds/600u!=forecast_panel.outlook_ds/600u||next.has_dest!=forecast_panel.has_dest||

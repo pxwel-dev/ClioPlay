@@ -1,13 +1,13 @@
-# ClioPlay 6.0.2
+# ClioPlay 6.1.0
 
-After building on macOS, open **ClioPlay 6.app** in **Release-6.0.2**. Keep the adjacent **Simulator** folder in place. The desktop app displays the native 480 × 272 framebuffer and uses the C dashboard, map, route engine and input handlers from the ARM build. GPS, phone contacts, calls, weather and audio are simulated. The simulator does not place real calls or play audio.
+After building on macOS, open **ClioPlay 6.app** in **Release-6.1.0**. Keep the adjacent **Simulator** folder in place. The desktop app displays the native 480 × 272 framebuffer and uses the C dashboard, map, route engine and input handlers from the ARM build. GPS, phone contacts, calls, weather and audio are simulated. The simulator does not place real calls or play audio.
 
 ## Try it
 
 - **D** starts the Manchester to Old Trafford drive. **Park / resume** pauses movement. **D** again cancels the route. Quit the simulator during a drive and reopen it to resume from the last simulated GPS fix. At the final destination, a corner notification replaces the arrival dialog. Intermediate stops keep their continuation workflow.
-- **Esc** toggles Full Map. Use either **↑** or **↓** to return to the same dashboard widget. Speed stays on the map side and directions move to the opposite corner. **Camera** and **Notice** exercise the lower warnings and the corner opposite the clock.
+- **Esc** toggles Full Map. Use either **↑** or **↓** to return to the same dashboard widget. Speed stays on the map side and directions move to the opposite corner. **Camera** places a fixed marker up to 42 metres along the route. Drive towards it to see the distance count down. **Notice** exercises the corner opposite the clock.
 - **N** opens Trips. Select a route or open Trip or Options. Press **M** to leave Trips and open Settings. Press **Esc** to return to the driving view you started from. Try this from both Dashboard and Full Map. Try the mirrored layout using **Layout** to put the map on the right.
-- **M** opens Settings. Choose **Dashboard** directly below **Display** to change the driving layout. The dashboard uses the global cabin colours, including day and night variants, focus, glass, text and accent roles. Warning and road-sign colours keep their own meanings. A fresh simulator starts in Laguna Silver Night.
+- **M** opens Settings. Choose **Dashboard** directly below **Display** to change the driving layout. The dashboard uses the global cabin colours, including day and night variants, focus, glass, text and accent roles. Motorway signs follow the cabin theme and retain the regional road shield. A fresh simulator starts in Laguna Silver Night.
 - **A** cycles FM, MW, LW, AUX, idle Bluetooth and playing Bluetooth. **← / →** change the track. **Return** pauses or resumes in Full Map and on GPS and Weather. Full Map shows track and playback changes in the opposite corner from the clock. Pausing keeps the player in Widget mode. Changing source or disconnecting the phone frees its space. Use **−** and **+** (or **=**) to simulate radio volume changes without changing Mac audio.
 - **W** cycles weather samples. The six-hour outlook fits above the player during free driving. When navigation leaves less space, use **↓** to see all six hours.
 - **C** simulates an incoming call. Select Answer with **Return**. Press **Esc** for Full Map with a live call timer. Press **Esc** again to return to the call. Use **Q / E** to browse other widgets during a call. **Return** opens actions. **C** ends the simulated call.
@@ -28,7 +28,7 @@ After building on macOS, open **ClioPlay 6.app** in **Release-6.0.2**. Keep the 
 | MAP | N | Open or close Trips |
 | MENU | M | Settings |
 
-**Q / E** step through GPS, Weather, Quick Go (Journey during navigation), Drive Intel (Route Intel during guidance), Trip computer, Nearby and Phone. Nearby has Fuel, Parking and Hospital tabs. Phone has Favourites and Recents tabs. Moving beyond either end of a tab group continues to the neighbouring widget. The round markers count enabled widgets. Use **Settings → Dashboard → Widgets** to choose which ones appear.
+**Q / E** step through GPS, Weather, Quick Go (Journey during navigation), Drive Intel (Route Intel during guidance), Trip computer, Nearby and Phone. Nearby has Fuel, Parking and Hospital tabs. Phone has Favourites and Recents tabs. Moving beyond either end of a tab group continues to the neighbouring widget. The round markers count enabled widgets. Use **Settings → Dashboard → Widgets** to show or hide widgets and **Q / E** to move the selected widget.
 
 In Nearby, use **← / →** for tracks and **Return** to play or pause. Use **↑ / ↓** or the knob to highlight a place, then **Return** opens it in Trips. During navigation this previews an additional stop. Scroll back to the tabs to restore playback on **Return**.
 
@@ -42,7 +42,7 @@ The [gallery](../docs/demo/README.md) contains native dashboard, menu, navigatio
 
 ## Rebuild on macOS
 
-Run these commands from the checkout's src directory with the project build prerequisites, Clang, LLVM, LLD and a Python environment with Shapely. The optional optical check uses OpenCV and NumPy. Set CLIO_MAPS to an absolute local UK atlas directory if needed. The Mac build uses an APFS clone for the first map copy. Output goes to ../../Release-6.0.2 relative to src.
+Run these commands from the checkout's src directory with the project build prerequisites, Clang, LLVM, LLD and a Python environment with Shapely. The optional optical check uses OpenCV and NumPy. Set CLIO_MAPS to an absolute local UK atlas directory if needed. The Mac build uses an APFS clone for the first map copy. Output goes to ../../Release-6.1.0 relative to src.
 
     python3 prototype/bake_weather.py
     python3 tools/rebuild_arm.py

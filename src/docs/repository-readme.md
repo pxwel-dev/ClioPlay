@@ -4,7 +4,7 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="src/docs/demo/README.md">Gallery</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## ClioPlay 6 · Dashboard and Full Map
+## ClioPlay 6.1 · Dashboard and Full Map
 
 <p align="center">
   <img src="src/docs/demo/Motion.gif" width="480" alt="Following a route through Manchester, expanding the map, comparing three routes in Trips and returning to the dashboard">
@@ -33,7 +33,7 @@ Choose a favourite in [Quick Go](src/docs/demo/quick-go.gif) or [pick a point on
   </tr>
 </table>
 
-During guidance, **Quick Go** becomes **Journey** with a list of upcoming turns. **Route Intel** explains how your own driving history affects ETA+. It estimates traffic from past drives without a live traffic feed. A camera warning temporarily replaces the motorway sign while the lane arrows stay visible.
+During guidance, **Quick Go** becomes **Journey**. The map moves closer as you approach a junction. **Nearby** shows the extra driving minutes for a detour when the offline router can price both legs. **Route Intel** explains how your own driving history affects ETA+. It estimates traffic from past drives without a live traffic feed. A camera warning temporarily replaces the motorway sign while the lane arrows stay visible.
 
 <table>
   <tr>
@@ -41,7 +41,7 @@ During guidance, **Quick Go** becomes **Journey** with a list of upcoming turns.
     <th width="50%">Lane guidance and camera alerts</th>
   </tr>
   <tr>
-    <td><img src="src/docs/demo/route-intel.gif" width="100%" alt="Journey, estimated delay, confidence and the breakdown of arrival time"></td>
+    <td><img src="src/docs/demo/route-intel.gif" width="100%" alt="Journey, estimated delay, time spread and the breakdown of arrival time"></td>
     <td><img src="src/docs/demo/motorway.gif" width="100%" alt="A speed camera warning replaces the sign while lane arrows stay on screen"></td>
   </tr>
   <tr>
@@ -104,7 +104,7 @@ Intelligent mode is the default after the first stationary notice. Press **BACK*
 
 ## Dashboard
 
-In **Settings → Dashboard**, choose the map side and width, glass strength, motion, journey readout and widgets. Use the **soft keys** to browse widgets and their tabs. Scroll with **Up / Down**.
+In **Settings → Dashboard**, choose the map side and width, glass strength, motion, journey readout and widgets. Use the **soft keys** to browse widgets and their tabs. Scroll with **Up / Down**. In **Dashboard → Widgets**, use **Soft Left / Soft Right** to move a widget up or down.
 
 <table>
   <tr>
@@ -148,7 +148,7 @@ In **Settings → Dashboard**, choose the map side and width, glass strength, mo
 
 ## Personalisation
 
-Choose independent Day and Night presets under **Settings → Display**. Watch the startup dial give way to a matching dashboard. Factory, Clio Orange, Megane Ivory, Scenic Aqua and Laguna Silver each have a distinct sweep. Custom palettes use a still startup image.
+Choose independent Day and Night presets under **Settings → Display**. Motorway signs follow the cabin colours. **Map colours → Custom** lets you choose separate colours for alternate routes and expected heavy traffic. Watch the startup dial give way to a matching dashboard. Factory, Clio Orange, Megane Ivory, Scenic Aqua and Laguna Silver each have a distinct sweep. Custom palettes use a still startup image.
 
 <table>
   <tr>

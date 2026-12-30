@@ -102,21 +102,26 @@ static void ts_draw(u32 now){
  if(!ts_active)return;
  const struct TripReceipt*r=ts_current_receipt();
  if(!r)return;
- int q=frame_ease(now-ts_opened_ms,ts_transition_ms());
+ u32 age=now-ts_opened_ms,duration=ts_transition_ms();
+ u32 lead=duration/2;
+ int sweep=frame_ease(age,lead);
+ int q=age<lead?0:frame_ease(age-lead,duration-lead);
  int extent=dash_motion.ready?iabs32(dash_motion.side):DASH_BALANCED;
  int panel=extent>DASH_BALANCED?extent:DASH_BALANCED;
  int x=(pref.map_right?panel:0)+DASH_MARGIN,w=W-panel-2*DASH_MARGIN;
  struct HudBox head=hud_box(x,DASH_MARGIN,w,DASH_TOP_H);
  struct HudBox stats=hud_box(x,DASH_BODY_Y,w,DASH_BODY_H);
- dash_bay_surface(extent,pref.map_right,q);
+ dash_bay_surface(extent,pref.map_right,sweep);
  int column=dash_column_width(),compact=extent<column?256-extent*256/column:0;
  dash_clock_view(dash_clock_pose(),dash_stack.extra,now,compact);
  if(extent){
   struct HudBox sync=dash_body_pose(extent,pref.map_right,dash_stack.extra);
-  int done=qr_pill_active==2?frame_ease(now-qr_pill_done_ms,qr_transition_ms()):q;
+  int done=qr_pill_active==2?frame_ease(now-qr_pill_done_ms,qr_transition_ms()):sweep;
   dash_sync_surface(sync,done);
  }
- head.y-=hud_lerp(5,0,q);stats.y+=hud_lerp(6,0,q);
+ /* Reveal the statistics only over glass. The code never moves with the wipe. */
+ int entering=hud_lerp(pref.map_right?-10:10,0,q);
+ x+=entering;head.x=stats.x=x;
  head.a=stats.a=q;
  if(!q)return;
  dash_glass(head,0);dash_glass(stats,0);

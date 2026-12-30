@@ -68,7 +68,7 @@ static int dash_collect_notices(struct DashCandidate*list,u32 now){
  struct DashNotice n={0};
  if(hw_bluetooth_enabled&&handset.state==CALL_ACTIVE&&
     (dash_idle_preview()||dash_expanded||(dash_call_minimized&&hud_event_visible<0))){
-  char dur[16];call_time(dur);copystr(n.title,sizeof(n.title),ui_tr("In call"));
+  n.counter=1;char dur[16];call_time(dur);copystr(n.title,sizeof(n.title),ui_tr("In call"));
   appendstr(n.title,sizeof(n.title),"  ");appendstr(n.title,sizeof(n.title),dur);
   n.ink=hud_status_colour(HUD_SUCCESS,C_CYAN);dash_offer(list,&count,DN_CALL,2,now,&n);
  }
@@ -103,13 +103,21 @@ static int dash_collect_notices(struct DashCandidate*list,u32 now){
  if(!count&&!hud_audio.kind&&!gps.fix)dash_offer_text(list,&count,DN_GPS,HUD_INFO,now,ui_tr("Waiting for GPS"));
  return count;
 }
+/* Measure changing numbers consistently for both layout and text fitting. */
+static const char*dash_notice_measure(const struct DashNotice*n,char steady[193]){
+ if(!n->counter)return n->title;
+ copystr(steady,193,n->title);
+ for(char*p=steady;*p;p++)if(*p>='0'&&*p<='9')*p='8';
+ return steady;
+}
 static struct HudBox dash_notice_target(const struct DashNotice*n,int y,int volume){
  if(!n->title[0])return hud_box(pref.map_right?W-DASH_MARGIN-68:DASH_MARGIN,y,68,32);
- int w=width(n->title,3),d=width(n->detail,0);
+ char steady[193];const char*title=dash_notice_measure(n,steady);
+ int w=width(title,3),d=width(n->detail,0);
  int tag=n->tag[0]?width(n->tag,0)+18:0;
  int room=dash_corner_room();
  int h=!n->media&&!n->detail[0]&&!n->message&&!n->progress&&!n->weather&&
-   width(n->title,1)+tag+volume<=room-22?32:DASH_TOP_H;
+   width(title,1)+tag+volume<=room-22?32:DASH_TOP_H;
  w=(w>d?w:d)+(n->media?51:20+(n->message||n->weather?23:0)+tag);
  if(n->media&&w<128)w=128;
  if(w<56)w=56;
@@ -118,7 +126,7 @@ static struct HudBox dash_notice_target(const struct DashNotice*n,int y,int volu
  return hud_box(pref.map_right?W-DASH_MARGIN-w:DASH_MARGIN,y,w,h);
 }
 static int dash_notice_changed(const struct DashNotice*a,const struct DashNotice*b){
- return a->media!=b->media||a->message!=b->message||a->weather!=b->weather||
+ return a->counter!=b->counter||a->media!=b->media||a->message!=b->message||a->weather!=b->weather||
   a->ink!=b->ink||!streq(a->tag,b->tag)||!streq(a->title,b->title)||!streq(a->detail,b->detail);
 }
 static void dash_mark_event(int key){
@@ -152,7 +160,7 @@ static void dash_corner_sample(u32 now){
   dash_mark_event(key);
   /* Two short notices share the title and subtitle. Preserve paired
    * content (sender and message, track and artist, call actions). */
-  if(count>1&&!n.detail[0]&&!n.progress&&!n.media&&!n.message&&!n.weather&&
+  if(count>1&&list[0].priority==list[1].priority&&!hud_busy_approach()&&!n.detail[0]&&!n.progress&&!n.media&&!n.message&&!n.weather&&
      !list[1].notice.message&&!list[1].notice.progress&&!list[1].notice.weather&&key!=DN_CALL){
    const struct DashNotice*sub=&list[1].notice;
    if(sub->tag[0]){
@@ -186,7 +194,11 @@ static void dash_corner_sample(u32 now){
    copystr(dash_corner.volume,sizeof(dash_corner.volume),car.volume);
    dash_corner.value_at=now;dash_corner.serial++;
   }
-  if(!fresh&&(key!=i->key||dash_notice_changed(&i->notice,&n))){
+  /* One transition per event. Tick the call clock and transfer count
+   * in place without restarting the entrance or changing its deadline. */
+  int tick=key==i->key&&n.counter&&n.counter==i->notice.counter;
+  if(tick&&(!streq(n.title,i->notice.title)||n.value!=i->notice.value))dash_corner.serial++;
+  if(!fresh&&!tick&&(key!=i->key||dash_notice_changed(&i->notice,&n))){
    if(!i->change||now-i->text_at>=DN_CHANGE/2){
     i->old=i->notice;i->old_at=i->text_at;i->text_at=now;i->change=1;
    }
@@ -240,8 +252,9 @@ static void dash_notice_ink(const struct DashNotice*n,struct HudBox b,u32 age,u3
   if(!rtl)x+=tw;
   w-=tw;
  }
+ char steady[193];const char*measure=dash_notice_measure(n,steady);
  if(n->detail[0]){
-  int tf=dash_fit(n->title,w,3);
+  int tf=dash_fit(measure,w,3);
   if(rtl){
    int tw=width(n->title,tf);if(tw>w)tw=w;
    int dw=width(n->detail,0);if(dw>w)dw=w;
@@ -253,11 +266,11 @@ static void dash_notice_ink(const struct DashNotice*n,struct HudBox b,u32 age,u3
   }
  }else{
   char a[193],z[193];
-  if(b.h>32&&width(n->title,1)>w&&hud_split_title(n->title,1,w,a,z)){
+  if(b.h>32&&width(measure,1)>w&&hud_split_title(n->title,1,w,a,z)){
    compact_fit(x,b.y+4,w,1,a,n->ink);
    compact_fit(x,b.y+22,w,1,z,n->ink);
   }else{
-   int tf=dash_fit(n->title,w,3);
+   int tf=dash_fit(measure,w,3);
    if(rtl){
     int tw=width(n->title,tf);if(tw>w)tw=w;
     dash_line(x+w-tw,b.y,tw+1,b.h-(n->progress?6:0),tf,n->title,n->ink);

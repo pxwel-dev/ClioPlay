@@ -2491,6 +2491,18 @@
     "Usual stop": [
       "Étape habituelle",
       "Parada habitual"
+    ],
+    "Spread": [
+      "Écart",
+      "Variación"
+    ],
+    "Alternate route": [
+      "Itinéraire alternatif",
+      "Ruta alternativa"
+    ],
+    "Heavy traffic": [
+      "Trafic dense",
+      "Tráfico intenso"
     ]
   },
   "language_names": {

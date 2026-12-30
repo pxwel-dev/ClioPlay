@@ -13,6 +13,10 @@ static time_t showcase_time(time_t *out){
 
 static FILE *movie;
 static void write_tick(const u16 *pixels){
+ if(movie&&sample_camera&&camera_visible&&camera_current.id==98765){
+  assert(camera_current.lat==em_camera.lat&&camera_current.lon==em_camera.lon);
+  assert(camera_distance==em_camera_remaining()&&camera_distance>5&&camera_distance<=(u32)em_camera_span+2);
+ }
  if(movie&&fwrite(pixels,2,FB_PIX,movie)!=FB_PIX)abort();
 }
 static void wait_ticks(int n){
@@ -177,7 +181,22 @@ static void drive(void){
  begin("journey",19);press(K_SR,37);press(K_SR,44);press(K_SR,49);
  assert(dash_active_card()==DASH_CARD_INTEL&&route_prediction(hud_now_ms()).personal);
  press(K_DOWN,45);assert(dash_pages[DASH_CARD_INTEL]);press(K_UP,15);press(K_SR,39);finish();
+ u32 live_cost=route_result_cost;int live_n=route_n,live_head=route_head;
  press(K_SR,25);assert(dash_active_card()==DASH_CARD_NEARBY&&dash_nearby_row_count()>0);
+ for(int t=0;t<100&&!nearby_cost.valid[0];t++)wait_ticks(1);
+ assert(nearby_cost.valid[0]&&nearby_cost_current());
+ /* Verify the cost-only result against the full geometry solver. */
+ if(nearby_insert_index(&nearby_pois[0])==trip.active_idx){
+  s32 la[128],lo[128];u16 points;u32 a,b,metres;
+  struct NearbyPoi*p=&nearby_pois[0];struct TripTarget*dest=trip_current();
+  nearby_probe_cancel();
+  assert(tp_solve_preview_leg(car_lat(),car_lon(),p->lat,p->lon,la,lo,128,&points,&a,&metres));
+  assert(tp_solve_preview_leg(p->lat,p->lon,dest->lat,dest->lon,la,lo,128,&points,&b,&metres));
+  u32 spent=route_mul_q16(route_seg_cost[route_head+1],ni_offer_head_fraction());
+  u32 base=live_cost>spent?live_cost-spent:0;
+  assert(nearby_cost.extra[0]==(a+b>base?a+b-base:0));
+ }
+ assert(route_n==live_n&&route_head==live_head&&route_result_cost==live_cost);
  begin("nearby",28);press(K_DOWN,24);press(K_ENTER,36);assert(dash_nearby_pick);
  press(K_DOWN,30);press(K_BACK,25);finish();
  widget(DASH_CARD_GPS);
@@ -187,7 +206,7 @@ static void drive(void){
  copystr(record.dest,sizeof(record.dest),"Manchester / Salford");
  int old_lg=lg_ok;lg_set_test_record(&record,LG_LANE_SRIGHT);wait_ticks(23);
  assert(lg_hud_cache.valid);
- begin("motorway",35);press(307,43);assert(camera_visible);
+ begin("motorway",35);em_camera_place(s_now_ms(),18);wait_ticks(43);assert(camera_visible);
  sample_camera=0;camera_clear();wait_ticks(45);press(K_BACK,42);press(K_BACK,24);finish();
  lg_set_test_record(0,0);lg_ok=old_lg;wait_ticks(22);
  press(K_MAP,41);begin("route-call",32);press(308,42);assert(!rp_active&&dash_phone_overlay());
@@ -196,7 +215,7 @@ static void drive(void){
  pref.map_right=pref.wide_map=1;wait_ticks(29);
  begin("mirrored",27);press(K_MAP,54);press(K_MAP,37);finish();
  cabin(AP_LAGUNA,0);
- begin("sides",24);press(307,36);press(K_BACK,34);press(K_RIGHT,40);press(K_BACK,31);finish();
+ begin("sides",24);em_camera_place(s_now_ms(),26);wait_ticks(36);press(K_BACK,34);press(K_RIGHT,40);press(K_BACK,31);finish();
  wait_ticks(110);cabin(AP_SCENIC,1);
  assert(trip_add_stop("Meet Alex",5347124,-226045));
  wait_ticks(190);assert(route_status==R_READY&&trip.count==2);
@@ -440,7 +459,14 @@ static void intel(void){
   * Suggestion Card (Start / Preview / Dismiss, Now Playing stays below!) ->
   * immediate Start, plus Intelligent auto-start with BACK to cancel. */
  em_follow=0;em_speed=0;clear_trip();
- em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
+ /* The preceding itinerary demo repeatedly adds Meet Alex. Don't let
+  * that synthetic habit trigger a second invitation in this scene. */
+ memzero(mob_ml.stops,sizeof(mob_ml.stops));
+ /* Use a routable point rather than a courtyard across the junction.
+  * Flush the previous scene's filtered position before starting history. */
+ em_lat=5348052;em_lon=-224666;em_course=291;em_gps();
+ track_valid=track_q4_valid=0;update_smooth_track();
+ display_course=em_course;display_course_valid=1;update_visual_snap(active_zoom(),1);
  mob_session_begin(s_now_ms(),1,em_lat,em_lon);
  cabin(AP_LAGUNA,1);pref.map_right=pref.wide_map=0;pref.dash_media_status=0;
  pref.nav_autonomy=NI_ASSISTED;pref.learn_history=pref.destination_predictions=pref.diversions=1;
@@ -460,6 +486,7 @@ static void intel(void){
  press(K_UP,20);assert(dash_sug.focus==0);
  press(K_ENTER,46);
  assert(trip.active&&!dash_suggest_visible());
+ assert(route_status==R_READY&&drive_distance(car_lat(),car_lon(),route_lat[route_head],route_lon[route_head])<6.);
  /* Wait for Route started toast to clear, then show Intelligent auto-start with BACK to cancel. */
  wait_ticks(40);
  pref.nav_autonomy=NI_INTELLIGENT;

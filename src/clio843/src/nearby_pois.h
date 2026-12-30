@@ -20,6 +20,17 @@ struct NearbyPoi {s32 lat,lon;u32 dist_m,off_m;u8 kind,preferred;char name[113];
 static struct NearbyPoi nearby_pois[NEARBY_MAX];
 static int nearby_count=0,nearby_category=0,nearby_status=0,nearby_scope=NEARBY_SCOPE_NEARBY;
 
+static u32 nearby_scan_id,nearby_detour_serial;
+static int nearby_insert_index(const struct NearbyPoi*p){
+ int k=trip.active_idx;
+ if(nearby_scope!=NEARBY_SCOPE_ROUTE)return k;
+ u32 cum=route_result_m;
+ while(k<trip.count-1&&p->dist_m>cum+150u){
+  if(trip_legs[++k].status!=TLEG_READY)return trip.count-1;
+  cum=sat_add32(cum,trip_legs[k].dist_m);
+ }
+ return k;
+}
 static int nearby_kind_for_cat(int cat){
  return cat==NEARBY_CAT_FUEL?6:(cat==NEARBY_CAT_PARKING?7:8);
 }
@@ -289,6 +300,7 @@ static void nearby_scan_route(int cat){
  if(blvl!=5)nearby_scan_route_level(blvl,want,NEARBY_ROUTE_MAX_DIST_M,NEARBY_ROUTE_TILES);
 }
 static void nearby_scan_ex(int cat,int scope){
+ nearby_scan_id++;
  if(cat<0||cat>=NEARBY_CAT_COUNT)cat=0;
  if(scope==NEARBY_SCOPE_ROUTE&&nearby_route_available()){
   nearby_scan_route(cat);
@@ -347,12 +359,28 @@ static void append_nearby_distance(char*b,unsigned cap,u32 m){
  }
  append_miles(b,cap,m);
 }
+/* One time estimate per POI for this corridor and itinerary only. */
+static struct {
+ u32 scan,revision,avoid,base,outward,extra[NEARBY_MAX];
+ int active,index,phase,leg_index;
+ s32 lat,lon;
+ u8 done[NEARBY_MAX],valid[NEARBY_MAX];
+ struct TripLeg leg;
+} nearby_cost;
+static int nearby_cost_current(void){
+ return nearby_cost.scan==nearby_scan_id&&nearby_cost.revision==traffic_route_revision&&
+  nearby_cost.active==trip.active_idx&&nearby_cost.avoid==pref_avoid_mask()&&
+  iabs32(nearby_cost.lat-car_lat())<110&&iabs32(nearby_cost.lon-car_lon())<160;
+}
 static void append_nearby_route_label(char*b,unsigned cap,const struct NearbyPoi*p){
  append_nearby_distance(b,cap,p->dist_m);
- if(nearby_scope==NEARBY_SCOPE_ROUTE&&p->off_m>120u){
-  appendstr(b,cap," (+");
-  append_nearby_distance(b,cap,p->off_m);
-  appendstr(b,cap,")");
+ if(nearby_scope!=NEARBY_SCOPE_ROUTE||!gps.fix||!nearby_cost_current())return;
+ for(int i=0;i<nearby_count;i++)if(nearby_cost.valid[i]&&nearby_pois[i].lat==p->lat&&nearby_pois[i].lon==p->lon){
+  u32 ds=nearby_cost.extra[i];
+  appendstr(b,cap," +");
+  if(ds<600u)appendstr(b,cap,"<1");
+  else append_int(b,cap,(int)udiv32(ds+300u,600u));
+  appendstr(b,cap," min");return;
  }
 }
 

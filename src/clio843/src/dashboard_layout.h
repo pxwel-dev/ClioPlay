@@ -99,6 +99,9 @@ static void dash_stack_sample(u32 now){
  if(s->ready&&rp_active&&freecam_transition_active())return;
  int route=dash_journey()&&!ts_active&&!sheet_page&&!qr_pill_presenting()&&(!dash_phone_overlay()||dash_expanded)&&modal==MOD_NONE,media=dash_media_height(now);
  int extra=route?DASH_JOURNEY_H:0;
+ if(dash_phone_overlay()&&freecam_returning()){
+  *s=(struct DashStack){.ready=1};return;
+ }
  if(pref.dash_motion==2||rp_active||freecam||!s->ready){
   *s=(struct DashStack){.ready=1,.target=media,.route=route,.media=media,.extra=extra};
   return;

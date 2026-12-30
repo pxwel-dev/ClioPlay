@@ -401,6 +401,15 @@ static int nav_packet_parse_ex(const char*t,struct NavPacket*out){
  }
  if(act=='P'||act=='A'){
   int len=(int)(fe[2]-fs[2]);
+  /* Appearance v4 uses unpadded base64url to stay within AVRCP title limits. */
+  if(act=='A'&&nf==5&&len==122){
+   for(int i=0;i<len;i++){
+    char c=fs[2][i];
+    if(!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='-'||c=='_'))return 0;
+    out->hex[i]=c;
+   }
+   out->hex[len]=0;return 1;
+  }
   int ok_len=act=='P'?(len==24||len==26||len==38||len==48):(len==84||len==158||len==166);
   if(nf!=5||!ok_len)return 0;
   for(int i=0;i<len;i++){

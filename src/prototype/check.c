@@ -389,6 +389,9 @@ int main(void){
  copystr(record.dest,sizeof(record.dest),"Manchester / Salford");
  /* Hold at this junction until both the sign and alert have been shown. */
  int old_lg=lg_ok,old_speed=em_speed;em_follow=0;em_speed=0;em_gps();
+ /* Let the last moving fix clear the tracking filter. Otherwise a turn
+  * reached during the hold invalidates the fixture's manoeuvre index. */
+ frames(24);
  lg_set_test_record(&record,LG_LANE_SRIGHT);
  snap("lanes");
  assert(lg_hud_cache.valid&&dash_card(HC_ROAD)->kind==HUD_ROAD_SIGNBOARD&&dash_available(hud_now_ms()));
@@ -415,7 +418,11 @@ int main(void){
  motion=fopen("journey.rgb565","wb");
  capture("road-short");key(K_SR);snap("weather-short");key(K_SR);snap("journey-short");
  key(K_DOWN);frames(6);assert(!dash_pages[DASH_CARD_NAV]);
- key(K_SR);assert(dash_active_card()==DASH_CARD_INTEL&&route_prediction(hud_now_ms()).personal==1);
+ key(K_SR);assert(dash_active_card()==DASH_CARD_INTEL);
+ /* A segment boundary invalidates the previous ETA+ sample. Allow the
+  * next model ticks to qualify the new route head before checking it. */
+ for(int i=0;i<12&&!route_prediction(hud_now_ms()).personal;i++)frames(1);
+ assert(route_prediction(hud_now_ms()).personal==1);
  snap("intel-route");frames(24);key(K_DOWN);snap("intel-breakdown");frames(24);assert(dash_pages[DASH_CARD_INTEL]==1);key(K_UP);frames(8);
  key(K_SR);snap("trip-short");key(K_SR);snap("nearby-short");
  /* Clicking a POI during an active route opens the inline Add as stop / Route as new picker. */
@@ -692,5 +699,5 @@ int main(void){
   char setting[32];snprintf(setting,sizeof(setting),"dash_card=%d",old);
   parse_pref_line(setting);assert(pref.dash_card==(old==2?1:old==4?2:0));
  }
- demo_close();puts("Dashboard v6.0 standalone checks passed.");
+ demo_close();puts("Dashboard v" CLIOPLAY_VERSION " standalone checks passed.");
 }

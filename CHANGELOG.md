@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 6.1.0 - Guidance, widgets and map colours
+
+- Motorway signs use the cabin glass and accent colours, keeping the regional road shield. A camera warning takes the same space, then returns it to a still-relevant sign. Lane guidance stays visible.
+- The dashboard leaves immediate turns in the driving row. New suggestions wait through close turns and camera alerts. The map moves one level closer for junctions, with earlier framing for forks, roundabouts and closely spaced turns.
+- Move widgets with the soft keys under **Settings → Dashboard → Widgets**. Hidden and disconnected widgets keep their places.
+- Along Route shows estimated extra driving minutes for fuel, parking and hospitals when both legs can be calculated locally. Adding a stop uses the same itinerary leg as its estimate.
+- Weather shows the age of the local forecast. Route Intel separates learned pace and time spread from diversion savings, with a qualitative risk indicator.
+- Lists and tabs follow rapid inputs. The call timer and transfer counts update in place. Hourly forecasts keep the weather icons without coloured underlines.
+- Trips keeps the current route visible while alternatives load. Incoming calls open with both controls visible. Trip summary glass sweeps across the map before the figures appear.
+- Alternate routes and roads with expected heavy traffic have distinct Day and Night colours. Edit both on the car or in Link. Previously saved palettes get matching defaults.
+
 ## Version 6.0.4 - Route Trail Precision & Cleaner Diversion Map
 
 - Fixed route-trail snapping at junctions and fork divergence: route adherence and progress now prefer the closest heading-aligned segment, keep corner vertices until turns are actually reached, and lock the original route origin to its fork vertex while turning onto a passive diversion or usual-route branch instead of rubber-banding across the map.

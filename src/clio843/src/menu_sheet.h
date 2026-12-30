@@ -38,6 +38,7 @@ static int settings_group_count(int group){
 static int settings_row(int page,int focus){
  int g=settings_group(page);
  if(focus<0||focus>=settings_group_count(g))return -1;
+ if(page==P_SET_WIDGETS)return WIDGET_GPS+dash_order[focus]-'0';
  int row=settings_groups[g].rows[focus];
  return row==LAYOUT_MEDIA&&!settings_has_bt()?LAYOUT_RESET:row;
 }
@@ -66,7 +67,19 @@ static char phone_addr[18];
 static int places_picker,review_from_place,source_action;
 static struct CoordinateDraft coord_before_edit;
 static char context_name[161];
-enum {MENU_FOCUS_MS=90};
+enum {MENU_FOCUS_MS=125};
+static int menu_focus_from,menu_focus_live;
+/* Q8 list positions. Inputs act immediately, and another detent samples
+ * the current position rather than waiting for an animation to finish. */
+static int focus_start(int pose,int old,int target){
+ if(iabs32(target-old)>1)return target*256;
+ int d=pose-target*256;
+ return target*256+(d< -512?-512:d>512?512:d);
+}
+static int focus_light(int pose,int index){
+ int d=iabs32(pose-index*256);
+ return d>=256?0:16-(d+8)/16;
+}
 static int menu_pending;
 static u32 menu_at,focus_at,bottom_at,menu_presented_at,menu_interaction_at;
 static u32 menu_paint_at;
@@ -167,6 +180,7 @@ static struct HudBox menu_pose(u32 now){
  return b;
 }
 static void menu_change(int next,int selected,u32 now){
+ menu_focus_live=0;
  sheet_from_box=menu_pose(now);sheet_old_page=sheet_page;sheet_old_focus=sheet_focus;sheet_old_tab=places_tab;
  bottom_from=bottom_pose(now);bottom_to=compact_page(next)?256:0;bottom_at=now;
  if(sheet_page==P_PLACES)trip_tab_focus[places_tab]=sheet_focus;if(sheet_page==P_NEARBY&&!places_picker)trip_tab_focus[2]=sheet_focus;
@@ -222,7 +236,16 @@ static int menu_count(int p){
  p==P_PLACE?((!place_from_nearby&&places_tab)?4:3):p==P_PHONE?nbtdev+1:
  p==P_PHONE_ACTIONS?2:p==P_PAIR?(menu_pair_connected?1:0):p==P_REVIEW?4:p==P_CONFIRM?2:0;
 }
-static void selected_focus(int next,u32 now){if(next!=sheet_focus){sheet_old_focus=sheet_focus;sheet_focus=next;focus_at=menu_interaction_at=now;}}
+static int menu_focus_pose(u32 now){
+ if(!menu_focus_live)return sheet_focus*256;
+ return hud_lerp(menu_focus_from,sheet_focus*256,frame_ease(now-focus_at,MENU_FOCUS_MS));
+}
+static void selected_focus(int next,u32 now){
+ if(next==sheet_focus)return;
+ menu_focus_from=focus_start(menu_focus_pose(now),sheet_focus,next);
+ menu_focus_live=menu_focus_from!=next*256;
+ sheet_old_focus=sheet_focus;sheet_focus=next;focus_at=menu_interaction_at=now;
+}
 static void trip_tab_move(int delta,u32 now){
  int tab=sheet_page==P_NEARBY?2:places_tab,next=wrap_focus(tab,delta,3);
  int wanted=trip_tab_focus[next];
@@ -332,8 +355,7 @@ static const char*settings_lr_hint(int row){
  }
 }
 static int widget_setting_card(int row){
- static const u8 map[]={DASH_CARD_GPS,DASH_CARD_WEATHER,DASH_CARD_NAV,DASH_CARD_INTEL,DASH_CARD_TRIP,DASH_CARD_NEARBY,DASH_CARD_PHONE};
- return (row>=WIDGET_GPS&&row<=WIDGET_PHONE)?map[row-WIDGET_GPS]:-1;
+ return (row>=WIDGET_GPS&&row<=WIDGET_PHONE)?dash_widget_ids[row-WIDGET_GPS]:-1;
 }
 static void setting_adjust(int code,u32 now){
  (void)now;int row=settings_row(sheet_page,sheet_focus);if(sheet_page==P_SET_MAP){
@@ -374,13 +396,7 @@ static int menu_itinerary_index(void){
  const struct TripState*itinerary=trip_itinerary();
  int index=itinerary->count-1;
  if(!trip_draft_valid&&itinerary->active&&place_from_nearby&&place_index>=0&&place_index<nearby_count&&nearby_scope==NEARBY_SCOPE_ROUTE){
-  u32 along=nearby_pois[place_index].dist_m,cum=route_result_m;
-  index=itinerary->active_idx;
-  while(index<itinerary->count-1&&along>cum+150u){
-   index++;
-   if(trip_legs[index].status!=TLEG_READY)return itinerary->count-1;
-   cum=sat_add32(cum,trip_legs[index].dist_m);
-  }
+  index=nearby_insert_index(&nearby_pois[place_index]);
  }
  return index;
 }
@@ -454,6 +470,14 @@ static void menu_key(int code,u32 now){
  if(sheet_page==P_REVIEW&&code==K_BACK){
   if(review_from_place){coordinates_active=0;menu_back(now);}
   else{coordinates_open_name();keyboard_origin=KBD_NAME_COORDINATES;pk_reset();pk_prepare();menu_change(P_NAME,0,now);screen=menu_screen(sheet_page);}return;
+ }
+ if(sheet_page==P_SET_WIDGETS&&(code==K_ESC||code==K_SR)){
+  int next=sheet_focus+(code==K_ESC?-1:1);
+  if(next>=0&&next<DASH_WIDGETS){
+   char id=dash_order[sheet_focus];dash_order[sheet_focus]=dash_order[next];dash_order[next]=id;
+   selected_focus(next,now);prefs_mark_dirty();render_background_dirty=1;
+  }
+  return;
  }
  int horizontal=code==K_LEFT||code==K_RIGHT,vertical=code==K_UP||code==K_DOWN;
  int delta=code==K_LEFT||code==K_UP?-1:1;
@@ -628,6 +652,7 @@ static void menu_key(int code,u32 now){
  if(sheet_page==P_CONFIRM){
   if(confirm_kind==10){
    if(!sheet_focus){
+    dash_order_load("0123456");
     pref.map_right=pref.wide_map=pref.dash_card=pref.dash_motion=pref.dash_widgets_off=pref.dash_media_status=0;pref.dash_arrival=1;
     prefs_mark_dirty();render_background_dirty=1;notice_success(ui_tr("Layout restored"));
    }
@@ -701,9 +726,14 @@ static const char*menu_title(int p){return p==P_HOME?"Menu":p==P_SETTINGS?"Setti
 /* Scroll by screen pixels so a one-pixel resize cannot move the list
  * by a whole row. The viewport clips rows as they enter or leave it. */
 struct MenuRows {int first,end,offset,top,height,previous_top,previous_bottom;};
-static struct MenuRows menu_rows(int top,int height,int pitch,int count,int selected){
+static int menu_list_pose(int selected){
+ int delta=selected-sheet_focus;
+ if(!sheet_page||!(delta==0||(sheet_page==P_PHONE&&delta==-1)))return selected*256;
+ return menu_focus_pose(menu_paint_at)+delta*256;
+}
+static struct MenuRows menu_rows_at(int top,int height,int pitch,int count,int pose){
  if(height<0)height=0;
- int total=count*pitch,offset=(selected+1)*pitch-height;
+ int total=count*pitch,offset=((pose+256)*pitch+128)/256-height;
  if(offset>total-height)offset=total-height;
  if(offset<0)offset=0;
  int end=(offset+height+pitch-1)/pitch;
@@ -711,6 +741,9 @@ static struct MenuRows menu_rows(int top,int height,int pitch,int count,int sele
  if(top>clip_y)clip_y=top;
  if(top+height<clip_bottom)clip_bottom=top+height;
  return rows;
+}
+static struct MenuRows menu_rows(int top,int height,int pitch,int count,int selected){
+ return menu_rows_at(top,height,pitch,count,menu_list_pose(selected));
 }
 static int menu_row_opacity(struct MenuRows rows,int y,int pitch,int opacity){
  int top=y>rows.top?y:rows.top;
@@ -724,9 +757,8 @@ static void menu_rows_end(struct MenuRows rows,int scrollbar_x,int pitch,int cou
  clip_y=rows.previous_top;clip_bottom=rows.previous_bottom;
 }
 static void row_selection(struct HudBox b,int y,int index,int selected,int opacity,int height,int pitch){
- if(index!=selected)return;int offset=sheet_old_page==sheet_page?(sheet_old_focus-selected)*pitch:0;
- if(offset>height*3||offset< -height*3)offset=0;
- int q=frame_ease(menu_paint_at-focus_at,MENU_FOCUS_MS),dy=q==256?0:hud_lerp(offset,0,q);
+ if(index!=selected)return;
+ int dy=hud_lerp(0,pitch,menu_list_pose(selected)-selected*256);
  menu_tile(b.x+9,y+dy,b.w-18,height,1,opacity);
 }
 static void row_text(struct HudBox b,int y,int index,int selected,const char*name,const char*value,int opacity,int face,int height){
@@ -734,13 +766,18 @@ static void row_text(struct HudBox b,int y,int index,int selected,const char*nam
  row_selection(b,y-2,index,selected,opacity,height,pitch);
  hud_ink_alpha=opacity;
  struct RowPair pair=pair_layout_inset(b,face,name,value,0,20);
- pair_draw(&pair,y-2,height,face,index==selected?C_ACTIVE_TEXT:C_WHITE,index==selected?C_ACTIVE_TEXT:C_MUTED,1,1);
+ int light=focus_light(menu_list_pose(selected),index);
+ pair_draw(&pair,y-2,height,face,hud_mix16(C_WHITE,C_ACTIVE_TEXT,light),hud_mix16(C_MUTED,C_ACTIVE_TEXT,light),1,1);
 }
 static void trip_header(struct HudBox b,int p,int opacity){
  hud_ink_alpha=opacity;title_draw(b,"Trip");
  int w=(b.w-36)/3,total=w*3+12,x=b.x+(b.w-total)/2,tab=p==P_NEARBY?2:places_tab;
  const char*names[]={"Recents","Favourites","Nearby"};
- for(int i=0;i<3;i++){int active=tab==i;menu_tile(x+i*(w+6),b.y+27,w,20,active,opacity);box_text(x+i*(w+6),b.y+27,w,20,0,ui_tr(names[i]),active?C_ACTIVE_TEXT:C_MUTED);}
+ int old=sheet_old_page==P_NEARBY?2:sheet_old_page==P_PLACES?sheet_old_tab:tab;
+ int pose=hud_lerp(focus_start(old*256,old,tab),tab*256,frame_ease(menu_paint_at-menu_at,MENU_FOCUS_MS));
+ for(int i=0;i<3;i++)menu_tile(x+i*(w+6),b.y+27,w,20,0,opacity);
+ menu_tile(x+(pose*(w+6)+128)/256,b.y+27,w,20,1,opacity);
+ for(int i=0;i<3;i++)box_text(x+i*(w+6),b.y+27,w,20,0,ui_tr(names[i]),hud_mix16(C_MUTED,C_ACTIVE_TEXT,focus_light(pose,i)));
 }
 
 static void trip_draw_stop_indicator(int x,int cy,int step,int last,int next,int selected,int connects){
@@ -1076,6 +1113,7 @@ static void menu_contents(int p,int selected,struct HudBox b,int opacity,u32 now
 
 static int menu_blocks_phone(void){return screen!=SCR_MAP&&(sheet_page==P_SOURCE||sheet_page==P_PLACE||sheet_page==P_CONFIRM||sheet_page==P_NAME||sheet_page==P_COORD||sheet_page==P_REVIEW||(sheet_page==P_LANG&&language_keyboard));}
 static void menu_reset(u32 now){
+ menu_focus_live=0;
  sheet_page=sheet_old_page=P_CLOSED;sheet_focus=sheet_old_focus=sheet_depth=0;places_picker=review_from_place=place_from_nearby=0;
  sheet_from_box=sheet_to_box=(struct HudBox){0};bottom_from=bottom_to=256;bottom_at=menu_at=focus_at=now-320u;
  menu_interaction_at=menu_presented_at=now-320u;menu_pending=0;memzero(trip_tab_focus,sizeof(trip_tab_focus));pk_reset();
@@ -1161,7 +1199,7 @@ static int menu_animating(u32 now){
   now-bottom_at<320u||(s32)(menu_presented_at-bottom_at)<320||
   now-menu_interaction_at<MENU_FOCUS_MS||(s32)(menu_presented_at-menu_interaction_at)<MENU_FOCUS_MS);
 }
-static void menu_settle(u32 now){menu_width_at=menu_at=focus_at=bottom_at=now-320u;menu_interaction_at=menu_presented_at=now-320u;sheet_from_box=sheet_to_box;bottom_from=bottom_to;}
+static void menu_settle(u32 now){menu_focus_live=0;menu_width_at=menu_at=focus_at=bottom_at=now-320u;menu_interaction_at=menu_presented_at=now-320u;sheet_from_box=sheet_to_box;bottom_from=bottom_to;}
 static void menu_dispatch(int code,u32 now){
  menu_sync(now);int previous_key=pk_focus,previous_page=pk_page,previous_symbols=pk_symbols,previous_stage=pk_stage,previous_language=kbd_language;
  int page=sheet_page;

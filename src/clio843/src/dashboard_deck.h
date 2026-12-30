@@ -8,7 +8,7 @@ enum { DASH_GO_MAX=12, DASH_TURN_MAX=6 };
 static struct {
  int valid, cat, route;
  s32 lat, lon;
- u32 rev;
+ u32 rev,scan;
 } dash_nearby_cache;
 
 struct DashGoItem {
@@ -138,10 +138,10 @@ static void dash_nearby_ensure(void){
  s32 lat=0,lon=0;
  int has=nearby_origin(&lat,&lon);
  if(!has){dash_nearby_cache.valid=0;return;}
- /* Re-scan only when category, route state, or position bucket (~250m) changes. */
- if(dash_nearby_cache.valid&&dash_nearby_cache.cat==dash_nearby_cat&&
+ /* Re-scan only when category, route state, or position bucket (~110m) changes. */
+ if(dash_nearby_cache.valid&&dash_nearby_cache.scan==nearby_scan_id&&dash_nearby_cache.cat==dash_nearby_cat&&
     dash_nearby_cache.route==route&&dash_nearby_cache.rev==traffic_route_revision&&
-    iabs32(lat-dash_nearby_cache.lat)<250&&iabs32(lon-dash_nearby_cache.lon)<350&&
+    iabs32(lat-dash_nearby_cache.lat)<110&&iabs32(lon-dash_nearby_cache.lon)<160&&
     nearby_category==dash_nearby_cat)return;
  dash_nearby_cache.valid=1;
  dash_nearby_cache.cat=dash_nearby_cat;
@@ -149,7 +149,7 @@ static void dash_nearby_ensure(void){
  dash_nearby_cache.lat=lat;
  dash_nearby_cache.lon=lon;
  dash_nearby_cache.rev=traffic_route_revision;
- nearby_scan(dash_nearby_cat);
+ nearby_scan(dash_nearby_cat);dash_nearby_cache.scan=nearby_scan_id;
 }
 static int dash_nearby_row_count(void){
  dash_nearby_ensure();
@@ -195,14 +195,12 @@ static void dash_card_go(struct HudBox b,u32 now){
  int span=b.h-header-4,capacity=span/(b.h<140?21:26);
  if(capacity<1)capacity=1;
  int visible=total>capacity?capacity:total;
- int first=dash_go_sel-visible/2;
- if(first<0)first=0;
- if(first+visible>total)first=total-visible;
+ struct DashScroll list=dash_scroll_begin(DASH_CARD_NAV,dash_go_sel,total,visible,y+header+2,span,now);
  int tw=w-(total>visible?6:0);
- for(int i=0;i<visible;i++){
-  int idx=first+i,sel=idx==dash_go_sel;
-  int ty=y+header+2+span*i/visible;
-  int rh=y+header+2+span*(i+1)/visible-ty-2;
+ for(int i=0;i<list.end;i++){
+  int idx=list.first+i,sel=idx==dash_go_sel;
+  int ty=y+header+2+span*i/visible-list.shift;
+  int rh=span*(i+1)/visible-span*i/visible-2;
   int light=dash_row_light(idx,dash_go_sel,now);
   if(light)round_rect(x,ty,tw,rh,6,C_ACTIVE,(15*light+8)/16);
   else if(i>0&&idx-1!=dash_go_sel)round_rect(x+8,ty-2,tw-16,1,0,C_BORDER,6);
@@ -220,9 +218,10 @@ static void dash_card_go(struct HudBox b,u32 now){
    if(badge_w)dash_line(x+tw-badge_w-2,ty,badge_w,rh,0,tag,tag_col);
   }
  }
+ dash_scroll_end(list);
  if(total>visible){
   int thumb=span*visible/total;if(thumb<6)thumb=6;
-  int off=(span-thumb)*first/(total-visible);
+  int off=(span-thumb)*list.offset/((total-visible)*256);
   round_rect(b.x+b.w-8,y+header+2,2,span,1,C_BORDER,6);
   round_rect(b.x+b.w-8,y+header+2+off,2,thumb,1,dash_accent(),15);
  }
@@ -241,7 +240,18 @@ static void dash_card_journey(struct HudBox b){
  dash_line(x+2,y,w-4-sw,header,header>24?3:header>20?1:0,ui_tr("Upcoming turns"),dash_accent());
  if(sw)dash_line(x+w-sw,y,sw,header,0,stop_tag,C_MUTED);
  dash_rule(b,y+header);
- int total=dash_turns.count;
+ /* Leave the immediate instructions to the instrument row. Only skip
+  * exact matches so a second turn in the same direction is not lost. */
+ int first=0;
+ const struct DashTurnItem*current=&dash_turns.item[0];
+ if(dash_turns.count&&dash_card(HC_TURN)->box.a&&current->type==nav_man_type&&
+    current->exit==nav_man_exit&&iabs32((int)current->dist_m-(int)nav_man_m)<35){
+  first=1;
+  const struct DashTurnItem*after=&dash_turns.item[1];
+  if(dash_turns.count>1&&dash_card(HC_TURN_NEXT)->box.a&&after->type==nav_next_type&&
+     after->exit==nav_next_exit&&iabs32((int)after->dist_m-(int)(current->dist_m+nav_next_m))<35)first++;
+ }
+ int total=dash_turns.count-first;
  if(!total){
   call_text(x,y+header,w,b.h-header,1,dest,C_WHITE);return;
  }
@@ -252,7 +262,7 @@ static void dash_card_journey(struct HudBox b){
   int ty=y+header+2+span*i/visible;
   int rh=y+header+2+span*(i+1)/visible-ty-2;
   if(i>0)round_rect(x+28,ty-1,w-32,1,0,C_BORDER,6);
-  const struct DashTurnItem*t=&dash_turns.item[i];
+  const struct DashTurnItem*t=&dash_turns.item[first+i];
   char lb[64]="",db[32]="";
   const char*txt=t->type==MAN_NONE?dest:dash_turn_label(t,lb);
   if(t->type==MAN_NONE)append_miles_hud(db,sizeof(db),t->dist_m);
@@ -391,14 +401,12 @@ static void dash_card_nearby(struct HudBox b,u32 now){
  }
  int cap=span/(compact?21:25);if(cap<1)cap=1;
  int visible=poi_n>cap?cap:poi_n;
- int first=dash_nearby_sel-visible/2;
- if(first<0)first=0;
- if(first+visible>poi_n)first=poi_n-visible;
+ struct DashScroll list=dash_scroll_begin(DASH_CARD_NEARBY,dash_nearby_sel,poi_n,visible,list_y,span,now);
  int tw=w-(poi_n>visible?6:0);
- for(int i=0;i<visible;i++){
-  int idx=first+i,sel=idx==dash_nearby_sel;
-  int ty=list_y+span*i/visible;
-  int rh=list_y+span*(i+1)/visible-ty-2;
+ for(int i=0;i<list.end;i++){
+  int idx=list.first+i,sel=idx==dash_nearby_sel;
+  int ty=list_y+span*i/visible-list.shift;
+  int rh=span*(i+1)/visible-span*i/visible-2;
   int light=dash_row_light(idx,dash_nearby_sel,now);
   if(light)round_rect(x,ty,tw,rh,6,C_ACTIVE,(15*light+8)/16);
   else if(i>0&&idx-1!=dash_nearby_sel)round_rect(x+8,ty-2,tw-16,1,0,C_BORDER,6);
@@ -408,9 +416,10 @@ static void dash_card_nearby(struct HudBox b,u32 now){
   dash_line(x+6,ty,tw-12-dw,rh,1,place_display_name(nearby_pois[idx].name),ink);
   dash_line(x+tw-dw-4,ty,dw,rh,0,dist,sel?ink:dash_accent());
  }
+ dash_scroll_end(list);
  if(poi_n>visible){
   int thumb=span*visible/poi_n;if(thumb<6)thumb=6;
-  int off=(span-thumb)*first/(poi_n-visible);
+  int off=(span-thumb)*list.offset/((poi_n-visible)*256);
   round_rect(b.x+b.w-8,list_y,2,span,1,C_BORDER,6);
   round_rect(b.x+b.w-8,list_y+off,2,thumb,1,dash_accent(),15);
  }

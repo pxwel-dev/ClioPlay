@@ -18,6 +18,7 @@ static struct {
  u32 suggestion[EXPLORE_FRAME_COUNT],parking[EXPLORE_FRAME_COUNT],stop[EXPLORE_FRAME_COUNT],favourite[EXPLORE_FRAME_COUNT];
  struct SavedPlace place[EXPLORE_FRAME_COUNT];
  struct HudBox clock[EXPLORE_FRAME_COUNT];
+ struct DashFootprint glass[EXPLORE_FRAME_COUNT];
 #ifdef HOST_TEST
  struct HudBox shown_clock[EXPLORE_FRAME_COUNT],road[EXPLORE_FRAME_COUNT];
 #endif
@@ -137,7 +138,7 @@ static void explore_build_frame(void){
 #ifdef HOST_TEST
  struct HudBox shown=dash_presented_clock,road=dash_presented_road;
 #endif
- render_paint_overlay(sample,explore.rows[i]);
+ render_paint_overlay(sample,explore.rows[i]);dash_record_glass(&explore.glass[i]);
  if(dash_change.active){
   u16 (*front)[FB_PIX]=render_front;
   int action=ni_action_drawn;
@@ -168,6 +169,7 @@ static void explore_build_frame(void){
 static void explore_show_frame(void){
  unsigned i=explore.shown++;
  freecam_set_pose(explore.pose[i]);dash_clock_footprint=explore.clock[i];
+ dash_presented_glass=explore.glass[i];
 #ifdef HOST_TEST
  dash_presented_clock=explore.shown_clock[i];dash_presented_road=explore.road[i];
 #endif

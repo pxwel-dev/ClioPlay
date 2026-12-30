@@ -57,7 +57,7 @@ static int h2_anchor(const u8*r,u32 now,u32 query,s32 lat,s32 lon,int habits,str
  u32 d=wxq_distance_dm(lat,lon,(s32)wfc_signed32(wfc_get32(r+4))*10,(s32)wfc_signed32(wfc_get32(r+8))*10);
  if(d>10000u)return 0;
  u32 offset=query-start;
- a->id=wfc_get32(r);a->d=(u16)d;a->lead=wxq_lead_q8(query-origin);a->stale=now-origin>WFC_FRESH_S;a->valid=a->below=0;
+ a->fetched_utc=f;a->id=wfc_get32(r);a->d=(u16)d;a->lead=wxq_lead_q8(query-origin);a->stale=now-origin>WFC_FRESH_S;a->valid=a->below=0;
  /* Preceding-hour semantics: exactly at a knot use that hour; between
   * knots use the next hourly interval. Hour zero is instantaneous. */
  a->hazard=h2_get(r,7,udiv32(offset+3599u,3600u));

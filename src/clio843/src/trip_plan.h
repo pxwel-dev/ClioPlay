@@ -87,6 +87,9 @@ static int tp_ch_begin(const struct RouteSnapCandidate*start,const struct RouteS
 
 static void trip_plan_abort_active(void){
  if(!tp_active)return;
+ /* A yielded probe has already restored the live route. Preserve it across
+  * scratch cleanup as well as on a successful in-slice finish. */
+ tp_save_leg0();
  tp_ch_clear_search();
  route_arena_release();
  tp_restore_leg0();
@@ -125,7 +128,7 @@ static void trip_plan_compact(void){
 
 static void trip_plan_sync(void){
  if(!trip.active||trip.count<=trip.active_idx+1){
-  if(tp_active||trip_future_used)trip_plan_reset();
+  if((tp_active&&(!trip.active||tp_leg>=0))||trip_future_used)trip_plan_reset();
   else memzero(trip_legs,sizeof(trip_legs));
   return;
  }
@@ -538,7 +541,7 @@ static int tp_solve_atlas_cross(int leg_idx,int r0,int r1){
  return 1;
 }
 
-static int tp_finish_ch(int leg_idx){
+static int tp_finish_ch(int leg_idx,u32*cost_only){
  if(route_best==ROUTE_INF||route_meet==ROUTE_INF)return 0;
  /* Trace forward + backward CH arc sequences into idle ch_arc_tmp/ch_arc_path. */
  int nf=0,nb=0;
@@ -554,6 +557,11 @@ static int tp_finish_ch(int leg_idx){
   if(ch_use_qadj7()){struct QRec7 q;if(!qadj7_read_qrec(s->pf,&q))return 0;fr=q.from;}
   else{struct CprArc a;if(!route_read_arc(s->pf,&a))return 0;fr=a.from;}
   ch_arc_tmp[nf++]=s->pf;u=fr;
+ }
+ if(cost_only){
+  u32 penalty=start_used_twin?route_start_pen1:route_start_pen0;
+  *cost_only=route_best>penalty?route_best-penalty:0;
+  return 1;
  }
  for(int i=nf-1;i>=0;i--)ch_arc_path[nb++]=ch_arc_tmp[i];
  u=route_meet;
@@ -665,16 +673,7 @@ static int tp_begin_cand(int idx){
  return tp_ch_begin(&tp_start_snap,&tp_dest_cand[idx]);
 }
 
-static int tp_start_leg(int leg_idx){
- struct TripLeg*lg=&trip_legs[leg_idx];
- if(atlas_ready){
-  int r0=atlas_owner(lg->from_lat,lg->from_lon),r1=atlas_owner(lg->to_lat,lg->to_lon);
-  if(r0<0||r1<0){lg->status=TLEG_NOROAD;return 0;}
-  if(r0!=atlas_route_region||r1!=atlas_route_region){
-   if(!tp_solve_atlas_cross(leg_idx,r0,r1))lg->status=TLEG_UNREACHABLE;
-   render_background_dirty=1;return 0;
-  }
- }
+static int tp_start_local(struct TripLeg*lg,int leg_idx){
  tp_save_leg0();
  route_query_avoid_mask=pref_avoid_mask();route_query_avoid_soft=0;
  tp_start_twin_ok=0;tp_dest_count=0;tp_dest_idx=0;
@@ -684,6 +683,7 @@ static int tp_start_leg(int leg_idx){
  tp_dest_count=route_snap_candidates(lg->to_lat,lg->to_lon,ROUTE_DEST_SNAP_D2,1,1,tp_dest_cand,ROUTE_DEST_CAND_MAX);
  if(tp_dest_count<1){tp_restore_leg0();lg->status=TLEG_NOROAD;return 0;}
  if(route_same_endpoint(&tp_start_snap,&tp_dest_cand[0])){
+  if(leg_idx<0){lg->cost_ds=0;lg->status=TLEG_READY;tp_restore_leg0();return 0;}
   u16 base=trip_future_used,cnt=0;u32 sm=25u;s32 ll=0,lo=0;
   tp_emit_pt(base,&cnt,4,&sm,&ll,&lo,tp_start_snap.snap_lat,tp_start_snap.snap_lon,1);
   tp_emit_pt(base,&cnt,4,&sm,&ll,&lo,tp_dest_cand[0].snap_lat,tp_dest_cand[0].snap_lon,1);
@@ -700,7 +700,50 @@ static int tp_start_leg(int leg_idx){
  return 1;
 }
 
+static int tp_start_leg(int leg_idx){
+ struct TripLeg*lg=&trip_legs[leg_idx];
+ if(atlas_ready){
+  int r0=atlas_owner(lg->from_lat,lg->from_lon),r1=atlas_owner(lg->to_lat,lg->to_lon);
+  if(r0<0||r1<0){lg->status=TLEG_NOROAD;return 0;}
+  if(r0!=atlas_route_region||r1!=atlas_route_region){
+   if(!tp_solve_atlas_cross(leg_idx,r0,r1))lg->status=TLEG_UNREACHABLE;
+   render_background_dirty=1;return 0;
+  }
+ }
+ return tp_start_local(lg,leg_idx);
+}
+
+static int tp_retry_candidate(void){
+    int retried=0;
+    for(int nxt=tp_dest_idx+1;nxt<tp_dest_count;nxt++){if(tp_begin_cand(nxt)){retried=1;break;}}
+    if(!retried&&route_query_avoid_mask&&!route_query_avoid_soft){
+     route_query_avoid_soft=1;
+     for(int i=0;i<tp_dest_count;i++)if(tp_begin_cand(i)){retried=1;break;}
+    }
+ return retried;
+}
+
+/* A negative active leg borrows the existing CH arena for a cost-only
+ * query. On every yield the live route is restored. Real routes preempt it. */
+static int tp_probe(struct TripLeg*leg,u32 deadline){
+ if(tp_active){
+  if(tp_leg>=0)return 0;
+  tp_resume_slice();
+ }else if(!tp_start_local(leg,-1))return leg->status==TLEG_READY?1:-1;
+ for(unsigned ops=0;ops<512;ops++){
+  if(!(ops&ROUTE_CLOCK_CHECK_MASK)&&!time_before_u32(s_now_ms(),deadline))break;
+  int r=ch_expand_one();
+  if(r==1||(r==0&&tp_retry_candidate()))continue;
+  int ok=r==2&&tp_finish_ch(-1,&leg->cost_ds);
+  trip_plan_abort_active();
+  return ok?1:-1;
+ }
+ tp_yield_slice();
+ return 0;
+}
+
 static void trip_plan_service_until(u32 deadline){
+ if(tp_active&&tp_leg<0)trip_plan_abort_active();
  trip_plan_sync();
  if(!trip.active||route_status!=R_READY||route_repair_active||!routeok||trip.count<=trip.active_idx+1){
   trip_plan_abort_active();return;
@@ -731,20 +774,14 @@ static void trip_plan_service_until(u32 deadline){
    }
    int r=ch_expand_one();
    if(r==2){
-    int ok=tp_finish_ch(tp_leg);
+    int ok=tp_finish_ch(tp_leg,0);
     if(!ok)trip_legs[tp_leg].status=TLEG_UNREACHABLE;
     tp_ch_clear_search();route_arena_release();tp_restore_leg0();
     tp_active=0;tp_leg=-1;render_background_dirty=1;
     break;
    }
    if(r==0){
-    int retried=0;
-    for(int nxt=tp_dest_idx+1;nxt<tp_dest_count;nxt++){if(tp_begin_cand(nxt)){retried=1;break;}}
-    if(!retried&&route_query_avoid_mask&&!route_query_avoid_soft){
-     route_query_avoid_soft=1;
-     for(int i=0;i<tp_dest_count;i++)if(tp_begin_cand(i)){retried=1;break;}
-    }
-    if(!retried){
+    if(!tp_retry_candidate()){
      trip_legs[tp_leg].status=TLEG_UNREACHABLE;
      tp_ch_clear_search();route_arena_release();tp_restore_leg0();
      tp_active=0;tp_leg=-1;break;

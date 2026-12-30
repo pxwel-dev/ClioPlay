@@ -335,7 +335,9 @@ static void hud_traffic_compose(struct HudCard*c,int map){
  if(!map||screen!=SCR_MAP||freecam||modal!=MOD_NONE||route_status!=R_READY||(c->flags&HUD_PROGRESS))return;
  int offered=traffic_offer_valid();
  if(!ni_history_enabled()||pref.nav_autonomy==NI_MANUAL||!pref.diversions)return;
- if(!offered&&!traffic_warn)return;
+ /* The fork itself remains actionable. A historical warning without
+  * a route choice can wait until the immediate manoeuvre is complete. */
+ if(!offered&&(!traffic_warn||hud_busy_approach()))return;
  const char*title=ui_tr(offered&&ml_offer_kind==1?"Usual route available":"Likely traffic ahead");
  if(!c->kind){c->kind=HUD_TRAFFIC;copystr(c->title,sizeof(c->title),title);c->ink|=offered&&ml_offer_kind==1?HUD_SUCCESS:HUD_WARNING;}
  else copystr(c->traffic_title,sizeof(c->traffic_title),title);

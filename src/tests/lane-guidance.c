@@ -231,6 +231,8 @@ int main(int argc, char **argv){
   hud_driver_prepare(t0 + HUD_ROAD_NAME_MS + 200u);
   if(hud_tween[HC_ROAD].target.kind != HUD_ROAD_SIGNBOARD || !streq(hud_tween[HC_ROAD].target.tag, "A57(M)"))
    fail("next signboard must switch seamlessly");
+  struct HudCard*plate=&hud_tween[HC_ROAD].target;
+  assert(!plate->detail[0]||lg_shared_distance(plate));
   camera_visible = 1; camera_current.kind = 1; camera_current.speed = 50; camera_current.flags = 2; camera_distance = 180;
   hud_driver_prepare(t0 + HUD_ROAD_NAME_MS + 400u);
   if(hud_tween[HC_ROAD].target.kind != 1) fail("active speed camera must replace signboard");

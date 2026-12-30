@@ -41,9 +41,10 @@ Use **Left / Right** on **Map colours** below **HUD Colours** to switch modes im
 
 - **Match theme** follows the active appearance. Each built-in theme has its own
   Day and Night map, with a white Day background and theme-matched roads and accents.
-- **Original** keeps the factory map with any HUD.
 - **Custom** lets you choose the background, minor roads, major roads,
-  motorways, road outlines, water, green spaces, navigation route, vehicle marker and **Future route**. On a multi-stop trip, Future route colours the legs after the current stop. Set it separately for Day and Night. Match theme applies a distinct secondary colour for each built-in theme. Original and older saved custom maps keep their purple future legs until edited. Use v5.2.0 on both devices before syncing a custom future colour.
+  motorways, road outlines, water, green spaces, navigation route, vehicle marker and three route overlays. **Alternate route** marks the dashed alternative, including a familiar route. **Heavy traffic** marks the affected stretch of the current route. Choose colours that stand apart from the map, navigation line, future legs and each other. Both colours have independent Day and Night settings. Use ClioPlay and Link 6.1 or later to sync these two new colours.
+
+**Future route** colours the legs after the current stop. Set it separately for Day and Night. Match theme applies a distinct secondary colour for each built-in theme. Older saved custom maps keep their purple future legs until edited. Use v5.2.0 on both devices before syncing a custom future colour.
 
 While parked, choose Day or Night, select a colour and adjust Red, Green and
 Blue with Left / Right. The miniature map previews your changes. Choose
@@ -187,6 +188,8 @@ enabled byte, little-endian 32-bit revision and nine little-endian RGB565
 colours for each of Day and Night. Older profiles use Match theme. Map overrides use schema 2 (79 bytes) with a mode byte (bit 7 indicates a stored custom pair) and 18 little-endian RGB565 values in Day then Night order. The same active profile is included in
 optional CS1 QR field `0x06`. Older clients can ignore that field. Link sends
 appearance only after receiving a valid profile from the car.
+
+Schema 3 adds the two future-leg colours (83 bytes). Schema 4 adds alternate and heavy-traffic colours for Day followed by Night (91 bytes). Link sends schema 4 as 122 unpadded base64url characters in one Bluetooth title. The car uses the existing binary QR field. Older palettes derive distinct overlay colours automatically. Widget order is local to the car and survives a Link settings sync.
 
 Carminat validates the active palette and revision before writing it to
 `prefs.ini`. The eight saved slots are also persisted there, independently of
