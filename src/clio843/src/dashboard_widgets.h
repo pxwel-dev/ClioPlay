@@ -327,6 +327,7 @@ static struct DashPanels dash_panels(struct HudBox body,int mh){
  * incoming page at its settled width and height, including ETA and player.
  * Keep the outer edge and the top of the moving glass as its anchors. */
 static struct HudBox dash_content_box(struct HudBox b){
+ if(dash_resizing_column())return b;
  int w=dash_column_width()-2*DASH_MARGIN;
  if(!pref.map_right)b.x+=b.w-w;
  b.w=w;

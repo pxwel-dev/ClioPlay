@@ -12,7 +12,7 @@
 
 From Split, press **BACK** once to expand the map or twice quickly for Dashboard Only. Press **MAP** to review your trip and **MENU** to change settings. ClioPlay calculates routes on the Carminat using OpenStreetMap data on your SD card. Leave the phone at home or connect it for music, calls and weather.
 
-[What’s new in v6.2.0](CHANGELOG.md#version-620---driving-layouts-and-speedometer) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
+[What’s new in v6.2.1](CHANGELOG.md#version-621---transitions-boot-glow-and-faster-link-sync) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
 
 Split and Full Map share a compact speedometer. It marks confirmed limits and shows the amount over the limit. An amber down arrow previews a lower limit when the road ahead is clear. In a detected average speed section, the camera row keeps the section average separate from current speed. [Read the instruments](src/README.md#driving-and-map-browsing).
 

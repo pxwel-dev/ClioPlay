@@ -988,16 +988,18 @@ static void hud_draw_camera_icon(int ox,int oy,int kind,int over,u16 ink){
  }
 }
 /* Invitations have their own timer and need exact presentation feedback. */
-static void hud_place_in_map(struct HudBox*b,int pad,int room){
+static void hud_place_in_map(struct HudBox*b,int map_x,int pad,int room,int q){
  if(b->w>room)b->w=room;
- b->x=pref.map_right?W-DASH_MARGIN-pad-b->w:DASH_MARGIN+pad;
+ int corner=pref.map_right?W-DASH_MARGIN-pad-b->w:DASH_MARGIN+pad;
+ int centre=map_x+(room-b->w)/2;
+ b->x=hud_lerp(centre,corner,q);
  b->y+=pad;
 }
-static void hud_draw_guidance_in_map(u32 now,int pad,int room){
+static void hud_draw_guidance_in_map(u32 now,int map_x,int pad,int room,int q){
  hud_inv_disarm();ni_action_drawn=0;
  struct HudTween*t=&hud_tween[HC_STATUS];if(!t->seen)return;
  struct HudBox b=hud_status_pose(now);if(b.a<=0)return;
- if(pad)hud_place_in_map(&b,pad,room);
+ if(pad||q<256)hud_place_in_map(&b,map_x,pad,room,q);
  int alpha,shift;
  const struct HudCard*c=hud_ink_card(t,now,&alpha,&shift);
  dash_glass(b,0);
@@ -1009,7 +1011,7 @@ static void hud_draw_guidance_in_map(u32 now,int pad,int room){
  hud_draw_status(b,c,now);
  hud_ink_alpha=oa;clip_x=ox;clip_y=oy;clip_right=orr;clip_bottom=ob;
 }
-static void hud_draw_guidance(u32 now){hud_draw_guidance_in_map(now,0,W);}
+static void hud_draw_guidance(u32 now){hud_draw_guidance_in_map(now,0,0,W,256);}
 /* New content and geometry may request buffering. Include the final frame
  * after a transition ends. */
 static int hud_menu_animating(u32 now){

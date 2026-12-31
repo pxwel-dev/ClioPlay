@@ -170,9 +170,11 @@ static void dash_time(char*b,unsigned size,u32 sec){
 enum { DASH_ALERT_H=44, DASH_ALERT_COMPACT_H=40 };
 enum { DASH_BALANCED=224,DASH_WIDE=194,DASH_MENU_W=254,DASH_FULL_WEATHER=152,DASH_FULL_JOURNEY=166,DASH_FULL_H=32,DASH_FULL_JOURNEY_H=22 };
 static int dash_column_width(void){return pref.wide_map?DASH_WIDE:DASH_BALANCED;}
+static int dash_resizing_column(void);
 /* The edge between columns already supplies one outer margin. Use the
  * same measurement for the vehicle, crop, glass opening and instrument row. */
 static int dash_expansion(int extent){
+ if(dash_resizing_column())return 0;
  int w=dash_column_width();
  return extent>=w?0:256-extent*256/w;
 }
@@ -900,16 +902,17 @@ static void dash_card_phone(struct HudBox b,u32 now,int recents){
  * The card and camera use the same eased displacement, including on a rapid
  * second BACK. Sampling happens once per UI frame, never per map vertex. */
 static struct DashMotion {
- int ready,from,to,side,y0,y1,cy,active,clock0,clock1,clock,sync;
+ int ready,from,to,side,y0,y1,cy,active,clock0,clock1,clock,sync,resize;
  u32 at,duration;
 } dash_motion;
+static int dash_resizing_column(void){return dash_motion.active&&dash_motion.resize;}
 static int dash_motion_from_full(void){
  return dash_motion.active&&dash_motion.from==0;
 }
 
 /* Reserve a street name only when the dashboard is actually showing it. */
 static int dash_road_in_widget(void){
- if(!dash_motion.side||dash_expanded||sheet_page||modal!=MOD_NONE||
+ if(!dash_motion.side||(dash_expanded&&!dash_motion.active)||sheet_page||modal!=MOD_NONE||
     freecam||rp_active||!gps.fix||!roadctx.valid||!roadctx.street[0])return 0;
  if(hw_bluetooth_enabled&&handset.state>=CALL_RING&&!dash_call_minimized)return 0;
  if(dash_suggest_visible())return 0;
@@ -961,6 +964,8 @@ static void dash_sample_camera(u32 now,int first){
  if(!m->ready||first||pref.dash_motion==2||freecam_returning()){
   *m=(struct DashMotion){.ready=1,.to=want,.side=want,.y1=y,.cy=y,.clock1=clock,.clock=clock};
  }else if(want!=m->to||y!=m->y1||clock!=m->clock1){
+  int same_side=want&&m->to&&((want>0)==(m->to>0))&&((m->side>0)==(want>0))&&iabs32(m->side)>=DASH_WIDE;
+  m->resize=same_side&&(want!=m->to||m->resize);
   m->clock0=m->clock;m->clock1=clock;
   m->from=m->side;m->y0=m->cy;m->to=want;m->y1=y;m->at=now;
   m->duration=pref.dash_motion==1?150u:300u;
@@ -976,7 +981,7 @@ static void dash_sample_camera(u32 now,int first){
   if(m->duration==410)q=age<150?frame_ease(age,150)/32:8+hud_lerp(0,248,frame_ease(age-150,260));
   m->clock=hud_lerp(m->clock0,m->clock1,q);
   m->side=hud_lerp(m->from,m->to,q);m->cy=hud_lerp(m->y0,m->y1,q);
-  if(q==256)m->active=0;
+  if(q==256){m->active=0;m->resize=0;}
  }
  /* Do not flash a dashboard widget while the optical panel retracts to Full Map. */
  if(want||!m->side)m->sync=ts_active||qr_pill_presenting();
@@ -1021,6 +1026,24 @@ static void dash_followup(struct HudBox base,const struct HudCard*road,const str
    hud_ink_alpha=ink;
   }else if(!sign)dash_alert_row(base,road,next,now);
 }
+static void dash_free_tail(struct HudBox tail){
+ const char*street=gps.fix?hud_current_road_name():"";
+ if(*street&&!dash_road_in_widget()){
+  int room=tail.w-12;
+  char line[193],rest[193];
+  if(width(street,1)>room&&hud_split_title(street,1,room,line,rest)){
+   call_text(tail.x+6,tail.y+tail.h/2-20,room,20,1,line,C_WHITE);
+   call_text(tail.x+6,tail.y+tail.h/2,room,20,1,rest,C_WHITE);
+  }else call_text(tail.x+6,tail.y,room,tail.h,3,street,C_WHITE);
+ }else if(dash_active_card()==DASH_CARD_TRIP&&!dash_pages[DASH_CARD_TRIP]){
+  char alt[24]="--";
+  if(gps.alt_valid)gps_altitude_text(alt,sizeof(alt),gps.alt_dm);
+  dash_metric(tail.x,tail.y,tail.w,tail.h,ui_tr("Altitude"),alt,dash_accent());
+ }else{
+  char dist[24]="";append_miles_hud(dist,sizeof(dist),ts_live.cur.dist_m);
+  dash_metric(tail.x,tail.y,tail.w,tail.h,ui_tr("Distance"),dist,C_WHITE);
+ }
+}
 static void dash_drive(int x,int w,int q,u32 now){
  const struct HudCard*speed=dash_card(HC_SPEED),*turn=dash_card(HC_TURN);
  const struct HudCard*road=dash_card(HC_ROAD),*next=dash_card(HC_TURN_NEXT);
@@ -1040,13 +1063,13 @@ static void dash_drive(int x,int w,int q,u32 now){
  int visibility=hud_pose(street,now).a;
  if(dash_guidance(status)){
   if(!dash_notice_blocked()&&modal==MOD_NONE){
-   if(pad)hud_draw_guidance_in_map(now,pad,base.w);
+   if(pad||q<256)hud_draw_guidance_in_map(now,base.x,pad,base.w,q);
    else hud_draw_guidance(now);
   }
  }else if(cluster<128||q){
   int saved=hud_ink_alpha;
   if(!q)hud_ink_alpha=saved*(256-2*cluster)/256;
-  dash_paint_notices(now,pad,base.w,0);
+  dash_paint_notices(now,base.x,pad,base.w,q,0);
   hud_ink_alpha=saved;
  }
  int camera=dash_has_camera(),sign=road->kind==HUD_ROAD_SIGNBOARD;
@@ -1075,8 +1098,35 @@ static void dash_drive(int x,int w,int q,u32 now){
   right.w=left.w=hud_lerp(from,HUD_SIDE_W,q);
   right.x=base.x+base.w-right.w;
   int gap=right.x-left.x-left.w;
+  int free_pill=!paired&&!advisory&&speed->box.a;
+  int pill_w=free_pill?hud_lerp(2*from,HUD_SIDE_W,q):left.w;
   struct HudBox speed_box=dash_slot(base,left);
-  if(speed->box.a){dash_glass(speed_box,hud_speed_red(now));dash_speed(speed_box,speed,now);}
+  if(free_pill){
+   /* Morph the free-drive speed pill seamlessly between Full Map (HUD_SIDE_W)
+    * and Split (2*from), fading the divider and tail inside the open glass. */
+   struct HudBox pill=dash_slot(base,hud_box(left.x,base.y,pill_w,base.h));
+   dash_glass(pill,hud_speed_red(now));
+   dash_speed(speed_box,speed,now);
+   if(q<96){
+    int saved=hud_ink_alpha,ox=clip_x,orr=clip_right;
+    int dx=pref.map_right?speed_box.x:speed_box.x+speed_box.w;
+    int open_l=pref.map_right?pill.x+3:dx+2;
+    int open_r=pref.map_right?dx-2:pill.x+pill.w-3;
+    hud_ink_alpha=(saved*(96-q)+48)/96;
+    if(hud_ink_alpha){
+     if(clip_x<pill.x+3)clip_x=pill.x+3;
+     if(clip_right>pill.x+pill.w-3)clip_right=pill.x+pill.w-3;
+     dash_divider(dx,base.y+8,base.h-16);
+     if(open_l>clip_x)clip_x=open_l;
+     if(open_r<clip_right)clip_right=open_r;
+     if(clip_x<clip_right){
+      int open_cx=pref.map_right?(pill.x+dx)/2:(dx+pill.x+pill.w)/2;
+      dash_free_tail(hud_box(open_cx-from/2,base.y,from,base.h));
+     }
+    }
+    hud_ink_alpha=saved;clip_x=ox;clip_right=orr;
+   }
+  }else if(speed->box.a){dash_glass(speed_box,hud_speed_red(now));dash_speed(speed_box,speed,now);}
   if(turn->box.a){
    struct HudBox turn_box=dash_slot(base,right);
    dash_glass(turn_box,0);dash_manoeuvre(turn_box,turn,0);
@@ -1088,6 +1138,7 @@ static void dash_drive(int x,int w,int q,u32 now){
     dash_glass(then,0);dash_manoeuvre(then,next,1);
    }
   }
+  int name_gap=right.x-left.x-pill_w;
   if(advisory){
    struct HudBox cam=right;
    int end_w=W-2*(HUD_SIDE_W+2*DASH_MARGIN);
@@ -1114,11 +1165,12 @@ static void dash_drive(int x,int w,int q,u32 now){
    cam=dash_slot(base,cam);
    if(sign)dash_sign(cam,road);
    else{dash_glass(cam,hud_camera_red(now));dash_camera(cam,road,now);}
-  }else if(visibility&&gap>2*DASH_GAP+24){
+  }else if(visibility&&name_gap>2*DASH_GAP+24&&(!free_pill||q>128)){
    /* Blend in as space opens between the two moving instruments. */
-   int room=gap-2*DASH_GAP;
+   int room=name_gap-2*DASH_GAP;
    int fit=room>=120?256:(room-24)*256/96;
-   struct HudBox name=hud_box(left.x+left.w+DASH_GAP,base.y+base.h-34,room,34);
+   if(free_pill)fit=(fit*(q-128)*2+128)>>8;
+   struct HudBox name=hud_box(left.x+pill_w+DASH_GAP,base.y+base.h-34,room,34);
    name.a=(visibility*fit+128)>>8;
    name.y+=hud_lerp(9,0,name.a);
    name=dash_slot(base,name);
@@ -1148,23 +1200,7 @@ static void dash_drive(int x,int w,int q,u32 now){
   struct HudBox speed_box=dash_slot(base,left),tail=dash_slot(base,right);
   dash_speed(speed_box,speed,now);
   dash_divider(pref.map_right?speed_box.x:tail.x,base.y+8,base.h-16);
-  const char*street=gps.fix?hud_current_road_name():"";
-  if(*street&&!dash_road_in_widget()){
-   int room=tail.w-12;
-   char line[193],rest[193];
-   if(width(street,1)>room&&hud_split_title(street,1,room,line,rest)){
-    call_text(tail.x+6,tail.y+tail.h/2-20,room,20,1,line,C_WHITE);
-    call_text(tail.x+6,tail.y+tail.h/2,room,20,1,rest,C_WHITE);
-   }else call_text(tail.x+6,tail.y,room,tail.h,3,street,C_WHITE);
-  }
-  else if(dash_active_card()==DASH_CARD_TRIP&&!dash_pages[DASH_CARD_TRIP]){
-   char alt[24]="--";
-   if(gps.alt_valid)gps_altitude_text(alt,sizeof(alt),gps.alt_dm);
-   dash_metric(tail.x,tail.y,tail.w,tail.h,ui_tr("Altitude"),alt,dash_accent());
-  }else{
-   char dist[24]="";append_miles_hud(dist,sizeof(dist),ts_live.cur.dist_m);
-   dash_metric(tail.x,tail.y,tail.w,tail.h,ui_tr("Distance"),dist,C_WHITE);
-  }
+  dash_free_tail(tail);
   return;
  }
  if(!paired)return;
@@ -1387,9 +1423,7 @@ static int dash_key(int code,u32 now){
 /* Drive, Settings and both sync surfaces use exactly the same moving
  * column. A Full Map reveal translates the panel without scaling its text. */
 static struct HudBox dash_body_pose(int extent,int left,int extra){
- int panel=dash_panel_width();
- if(dash_motion.active&&dash_motion.from&&dash_motion.to&&extent>=dash_column_width())
-  panel=extent;
+ int panel=dash_resizing_column()?extent:dash_panel_width();
  int sx=left?extent-panel+DASH_MARGIN:W-extent+DASH_MARGIN;
  return hud_box(sx,DASH_BODY_Y+extra,panel-2*DASH_MARGIN,DASH_BODY_H-extra);
 }
@@ -1421,7 +1455,7 @@ static void dashboard_paint(u32 now){
  /* Keep the driving clock on the same edge throughout Trips. */
  if(!sheet_page&&modal==MOD_NONE&&!ts_active&&!qr_pill_presenting()&&(rp_active)){
   rp_draw_overlay(now);
-  if(dash_idle_preview())dash_paint_notices(now,0,W,0);
+  if(dash_idle_preview())dash_paint_notices(now,0,0,W,256,0);
   dash_clock(dash_clock_box());
   return;
  }

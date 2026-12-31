@@ -573,7 +573,7 @@ static void nav_publish_ex(const struct NavPacket*p,const char*name){
  if(p->ver>=3){
   nav_ack_pending=1;nav_ack_seq=p->seq;nav_ack_deadline=now+nav_ack_window(p);
   if(p->action=='V'){
-   if(p->sub=='P'||p->sub=='T'||p->sub=='b'||p->sub=='r'||p->sub=='u'||p->sub=='j'||p->sub=='d'||p->sub=='Q'||p->sub=='S'||p->sub=='H'||p->sub=='L'||p->sub=='Y'||p->sub=='Z'){nav_weather_active=1;nav_weather_until=now+4000u;if(real_media_was_playing)nav_resume_music=1;}
+   if(p->sub=='P'||p->sub=='T'||p->sub=='b'||p->sub=='r'||p->sub=='u'||p->sub=='j'||p->sub=='d'||p->sub=='i'||p->sub=='k'||p->sub=='Q'||p->sub=='S'||p->sub=='H'||p->sub=='L'||p->sub=='Y'||p->sub=='Z'){nav_weather_active=1;nav_weather_until=now+4000u;if(real_media_was_playing)nav_resume_music=1;}
    else{nav_weather_active=0;nav_weather_until=0;}
   }else{nav_weather_active=0;nav_weather_until=0;}
   if(p->action=='Q'&&p->sub!='D'){
@@ -1326,7 +1326,7 @@ static void serve(void){
     if(nav_qr_active&&(s32)(now-nav_qr_until)>=0){nav_qr_active=0;nav_qr_until=0;}
     if(voice_fd<0&&meta_connected&&avrcp_state==2){
       if(audio_periodic(&status_poll,now,1000u))avrcp_get_status();
-      if(audio_periodic(&metadata_poll,now,nav_qr_active?100u:(updating||(wake_pending&&now-wake_at<8000u)||nav_weather_active||(nav_fenced&&(s32)(now-nav_fence_until)<0))?200u:3000u))avrcp_get_meta();
+      if(audio_periodic(&metadata_poll,now,(nav_qr_active||nav_weather_active)?100u:(updating||(wake_pending&&now-wake_at<8000u)||(nav_fenced&&(s32)(now-nav_fence_until)<0))?200u:3000u))avrcp_get_meta();
     }else{status_poll.initialized=metadata_poll.initialized=0;}
     if(meta_dirty)meta_write();
     device_list_service();
@@ -1342,7 +1342,7 @@ static void serve(void){
     /* A media packet may wake poll every few milliseconds. Only socket work
      * runs at that rate; maintenance remains on its 100 ms wall-clock schedule. */
     int poll_wait=audio_periodic_wait(&maintenance,alert_now_ms(),100u);
-    if(nav_ack_pending&&poll_wait>20)poll_wait=20;
+    if(nav_ack_pending&&poll_wait>10)poll_wait=10;
     if(idv>=0)poll_wait=voice_deadline(alert_now_ms(),poll_wait);
     long pr=s_poll(pf,(u32)np,poll_wait);
     if(pr<0){hci_log("POLL ERROR",0,(int)(-pr));s_nanosleep(0,50000000);continue;}if(pr==0)continue;

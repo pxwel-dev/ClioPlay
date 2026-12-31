@@ -122,15 +122,23 @@ static void dash_alert_row(struct HudBox base,const struct HudCard*road,const st
   (a&&hud_tween[HC_TURN_NEXT].previous.box.a?&hud_tween[HC_TURN_NEXT].previous:0);
  int cam=rc!=0&&q>0,then=nc!=0&&a>0;
  if(!cam&&!then)return;
+ /* In Dashboard Only, finish clearing the alert pill in the first half of
+  * its tween so the speed widget expands cleanly into the freed space. */
+ int deck_t=deck_fraction(now);
+ if(deck_t>128){
+  q=q>128?(q-128)*2:0;
+  a=a>128?(a-128)*2:0;
+  cam=rc!=0&&q>0;then=nc!=0&&a>0;
+  if(!cam&&!then)return;
+ }
  int gap=dash_motion.side&&lg_hud_to?4:DASH_GAP;
  struct HudBox b=base;
  /* Leave the road behind the car visible when there is just one turn.
   * The instrument-only layout has a full-width footer to align with. */
  if(!cam&&then){
-  int t=deck_fraction(now);
   struct HudBox half=dash_half(base,!pref.map_right);
-  b.x=hud_lerp(half.x,base.x,t);
-  b.w=hud_lerp(half.w,base.w,t);
+  b.x=hud_lerp(half.x,base.x,deck_t);
+  b.w=hud_lerp(half.w,base.w,deck_t);
  }
  int tall=cam||(then&&nc->kind==MAN_ROUNDABOUT);
  b.h=tall?(dash_motion.side&&lg_hud_to?DASH_ALERT_COMPACT_H:DASH_ALERT_H):31;

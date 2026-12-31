@@ -96,18 +96,38 @@ static void deck_heading(struct HudBox top,u32 now){
  }
  if(a){
   hud_ink_alpha=alpha;
-  dash_paint_notices(now,0,slot.w,&slot);
+  dash_paint_notices(now,0,0,slot.w,0,&slot);
  }
  hud_ink_alpha=ink;
 }
 static void deck_instruments(int x,int w,int q,u32 now){
  if(q<=0)return;
  const struct HudCard*turn=dash_card(HC_TURN),*road=dash_card(HC_ROAD),*next=dash_card(HC_TURN_NEXT);
- int stack=road->kind==HUD_ROAD_SIGNBOARD||(turn->box.a&&(dash_has_camera()||next->box.a));
+ int sign=road->kind==HUD_ROAD_SIGNBOARD;
+ int cam_a=0,next_a=0;
+ const struct HudCard*rc=0,*nc=0;
+ if(turn->box.a&&!sign){
+  int qa=hud_pose(&hud_tween[HC_ROAD],now).a;
+  rc=road->kind&&road->kind!=HUD_ROAD_SIGNBOARD?road:
+   (qa&&!road->box.a&&hud_tween[HC_ROAD].previous.kind&&
+    hud_tween[HC_ROAD].previous.kind!=HUD_ROAD_SIGNBOARD?&hud_tween[HC_ROAD].previous:0);
+  if(rc)cam_a=qa;
+ }
+ if(turn->box.a){
+  int na=hud_pose(&hud_tween[HC_TURN_NEXT],now).a;
+  nc=next->box.a?next:
+   (na&&hud_tween[HC_TURN_NEXT].previous.box.a?&hud_tween[HC_TURN_NEXT].previous:0);
+  if(nc)next_a=na;
+ }
+ int raw_a=sign?256:(cam_a>next_a?cam_a:next_a);
+ /* Hand space smoothly between the alert row and the speed card: the alert
+  * clears in the upper half of raw_a while the speed card expands below 160. */
+ int alert_t=raw_a>=160?256:raw_a*256/160;
+ int alert_h=sign?dash_alert_height():
+  ((cam_a||(nc&&nc->kind==MAN_ROUNDABOUT))?(lg_hud_to?DASH_ALERT_COMPACT_H:DASH_ALERT_H):31);
  int lanes=lg_hud_alpha_raw(now);
  int lower=DASH_PILL_Y-DASH_GAP-hud_lerp(0,LG_HUD_H+4,lanes);
- int bottom=lower;
- if(stack)bottom-=dash_alert_height()+(lg_hud_to?4:DASH_GAP);
+ int bottom=lower-(alert_t?hud_lerp(0,alert_h+(lg_hud_to?4:DASH_GAP),alert_t):0);
  int pushed=hud_lerp(8,0,q);
  struct HudBox top=hud_box(x,DASH_MARGIN+pushed,w,deck_header_height(now));
  top.a=q;
@@ -140,10 +160,21 @@ static void deck_instruments(int x,int w,int q,u32 now){
   int unit=(end+lx-r-40)/2;
   if(unit>end+6)unit=end+6;
   speed_caption(unit,cy,40,1);
-  if(dial.drop&&!stack&&!dash_has_camera())
-   speed_reduction(lx,cy+r+10,x+w-6,now);
-  if(!stack)speed_scale(x+21,b.y+b.h-30,w-42,1,now);
-  else if(b.y+b.h-cy-r>=17)speed_scale(x+20,b.y+b.h-8,w-40,0,now);
+  int ob=clip_bottom;
+  if(clip_bottom>b.y+b.h-2)clip_bottom=b.y+b.h-2;
+  if(alert_t<128){
+   int scale_a=(128-alert_t)*2;
+   hud_ink_alpha=(save*scale_a+128)>>8;
+   if(hud_ink_alpha){
+    if(dial.drop&&!dash_has_camera())speed_reduction(lx,cy+r+10,x+w-6,now);
+    speed_scale(x+21,b.y+b.h-30,w-42,1,now);
+   }
+  }else if(b.y+b.h-cy-r>=17){
+   int scale_a=(alert_t-128)*2;
+   hud_ink_alpha=(save*scale_a+128)>>8;
+   if(hud_ink_alpha)speed_scale(x+20,b.y+b.h-8,w-40,0,now);
+  }
+  clip_bottom=ob;hud_ink_alpha=save;
  }
  hud_ink_alpha=ink;
 }

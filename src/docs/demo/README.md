@@ -9,7 +9,7 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 - [Split, Full Map, Dashboard Only and Trips on a live route](Motion.gif) · 10.3 s
 - [Dashboard Only instruments with docked Settings and calls](dashboard-only.gif) · 10.3 s
 - [Adaptive speedometer, confirmed limit marker and lower-limit preview](speedometer.gif) · 11.9 s
-- [Average speed camera section with live progress and independent average](average-speed.gif) · 10.3 s
+- [Average speed camera section with live progress and independent average](average-speed.gif) · 10.8 s
 - [Road and destination header with volume and status updates in Dashboard Only](road-status.gif) · 12.2 s
 - [Turn distances and speed camera warnings](Guidance.gif) · 4.9 s
 - [Lane arrows stay visible during a camera alert](motorway.gif) · 7.6 s

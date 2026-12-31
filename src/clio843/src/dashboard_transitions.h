@@ -117,7 +117,12 @@ static void dash_change_sample(u32 now){
  if(a.guidance!=b.guidance||(a.notice&&b.notice&&a.notice!=b.notice)||
     ((a.notice||b.notice)&&a.mode!=b.mode))mask|=DX_CORNER;
  if(!trip&&a.mode!=DX_TRIPS){
-  if(a.lower!=b.lower)mask|=DX_INSTRUMENTS;
+  /* Dashboard Only live-animates alert-row and lane handoffs directly into
+   * the speed card, so avoid ghosting a static snapshot over the expansion. */
+  int deck_live=deck_view.only&&!a.full&&!b.full&&(a.lower&1)&&(b.lower&1)&&
+   ((a.lower^b.lower)&~(2|512|(63<<2)))==0&&
+   (((a.lower>>2)&63)!=HUD_ROAD_SIGNBOARD&&((b.lower>>2)&63)!=HUD_ROAD_SIGNBOARD);
+  if(a.lower!=b.lower&&!deck_live)mask|=DX_INSTRUMENTS;
   if(a.journey!=b.journey)mask|=DX_CLOCK;
  }
  /* When the column width changes (e.g. Dashboard <-> Menu or Full Map <-> Menu),

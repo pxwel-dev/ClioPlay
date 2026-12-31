@@ -341,7 +341,7 @@ static void dash_paint_volume(struct HudBox b,int amount,u32 now){
  box_text(cx,cy-9+(256-q)*18/256,20,18,1,s,C_WHITE);
  clip_y=oy;clip_bottom=ob;hud_ink_alpha=alpha;
 }
-static void dash_paint_notices(u32 now,int pad,int room,const struct HudBox*slot){
+static void dash_paint_notices(u32 now,int map_x,int pad,int room,int q,const struct HudBox*slot){
  const struct DashItem*i=&dash_corner.item;
  if(!i->key)return;
  struct HudBox b=dash_notice_pose(i,now);
@@ -352,7 +352,7 @@ static void dash_paint_notices(u32 now,int pad,int room,const struct HudBox*slot
   if(b.w>slot->w)b.w=slot->w;
   b.x=slot->x+(slot->w-b.w)/2;b.a=slot->a;
   b.y=slot->y+(slot->h-b.h)/2+hud_lerp(7,0,b.a);
- }else hud_place_in_map(&b,pad,room);
+ }else hud_place_in_map(&b,map_x,pad,room,q);
  if(!b.a||b.y+b.h<=clip_y)return;
  int ox=clip_x,orr=clip_right,oy=clip_y,ob=clip_bottom,oa=hud_ink_alpha;
  if(clip_y<dash_corner.top+pad)clip_y=dash_corner.top+pad;
@@ -368,7 +368,8 @@ static void dash_paint_notices(u32 now,int pad,int room,const struct HudBox*slot
  if(clip_y<b.y+2)clip_y=b.y+2;
  if(clip_bottom>b.y+b.h-2)clip_bottom=b.y+b.h-2;
  if(clip_x<clip_right&&clip_y<clip_bottom){
-  int q=i->change?frame_ease(now-i->text_at,DN_CHANGE):256;
+  int centered=slot!=0||q<128;
+  int tq=i->change?frame_ease(now-i->text_at,DN_CHANGE):256;
   int a=(oa*b.a+128)/256;
   int amount=dash_volume_pose(now);
   if(amount){
@@ -384,27 +385,27 @@ static void dash_paint_notices(u32 now,int pad,int room,const struct HudBox*slot
    if(ui_language_rtl()){b.x+=amount;clip_x+=amount;}else clip_right-=amount;
    b.w-=amount;
   }
-  if(b.w>=56&&q<256&&i->old.title[0]){
+  if(b.w>=56&&tq<256&&i->old.title[0]){
    struct HudBox old=b;
    /* Clip outgoing labels at their original type size as glass contracts. */
    int room=dash_notice_target(&i->old,0,0).w;
    if(room>old.w){
-    if(slot)old.x-=(room-old.w)/2;
+    if(centered)old.x-=(room-old.w)/2;
     else if(pref.map_right)old.x-=room-old.w;
     old.w=room;
    }
-   old.y-=q*(b.h-4)/256;
-   hud_ink_alpha=a*(256-q)/256;
+   old.y-=tq*(b.h-4)/256;
+   hud_ink_alpha=a*(256-tq)/256;
    if(hud_ink_alpha)dash_notice_ink(&i->old,old,now-i->old_at,now,slot!=0);
   }
-  if(q<256&&b.w<i->target.w-dash_corner.volume_to){
+  if(tq<256&&b.w<i->target.w-dash_corner.volume_to){
    int w=i->target.w-dash_corner.volume_to;
-   if(slot)b.x-=(w-b.w)/2;
+   if(centered)b.x-=(w-b.w)/2;
    else if(pref.map_right)b.x-=w-b.w;
    b.w=w;
   }
-  b.y+=(256-q)*(b.h-4)/256;
-  hud_ink_alpha=a*q/256;
+  b.y+=(256-tq)*(b.h-4)/256;
+  hud_ink_alpha=a*tq/256;
   if(b.w>=56&&hud_ink_alpha&&i->notice.title[0])
    dash_notice_ink(&i->notice,b,now-i->text_at,now,slot!=0);
  }

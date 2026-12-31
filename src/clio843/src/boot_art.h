@@ -295,12 +295,13 @@ static void spl_background(int night){
  spl_ink=id!=AP_FACTORY?pal[AP_TEXT]:night?rgb(244,249,253):rgb(18,35,55);
  if(cabin){
   u16 lamp=spl_signal(id);
-  /* Reflected light follows the instrument bezel and falls away towards
-   * the edges. Keep the corners at the native Day/Night canvas colour. */
+  /* Subtle radial glow centred behind the lockup with smooth quadratic falloff
+   * to zero inside the 272 px screen height, avoiding harsh LCD haloing. */
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){
    int dx=x-240,dy=y-136,d=dx*dx+dy*dy;
-   int band=d-10240;if(band<0)band=-band;
-   int q=(night?49:34)-(band>>9);
+   if(d>=16384){fb[y*W+x]=spl_base;continue;}
+   int t=(16384-d)>>6;
+   int q=(((t*t+128)>>8)*(night?24:12)+128)>>8;
    if(q<=0){fb[y*W+x]=spl_base;continue;}
    struct BootColour c;
    c.r=(ap_chan(spl_base,0)*(256-q)+ap_chan(lamp,0)*q)>>8;

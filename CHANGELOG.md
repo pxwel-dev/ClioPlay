@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 6.2.1 - Transitions, boot glow and faster Link sync
+
+- Morphed the free-driving speed pill smoothly between Full Map and Split as one unified glass surface, fading the divider and street/Distance/Altitude half cleanly inside the opening glass while coordinating the Full Map road-name pill fade without overlap or flicker.
+- Centred notifications and guidance notices at the top-middle of the map card in Split, gliding smoothly to the outer corner opposite the clock when expanding to Full Map.
+- Fixed Wide → Balanced map width resizing so the clock, Settings/widget column, map card seam and speed pill animate smoothly in both directions.
+- Animated the Dashboard Only speed card expansion and scale transition cleanly as a secondary manoeuvre or camera alert clears, avoiding instant jumps or ghosted overlays.
+- Refined the boot splash glow across all five built-in Day and Night themes (cold boot and Fast Wake) with a subtler radial quadratic falloff that stays cleanly inside the 272 px screen bounds on RGB565 LCDs.
+- Improved Bluetooth CLP3 sync responsiveness by polling non-modal control packets (`V`, `H`, `Q`) on the 33 ms input tick in `clio040` and tightening `clioa2dp` weather-burst metadata polling (100 ms, including `I3`/`K3` probes) and ACK wake latency (10 ms).
+
 ## Version 6.2.0 - Driving layouts and speedometer
 
 - Split keeps the live map in one full-height rounded card. Notices appear opposite the clock. Speed, turns, camera warnings, signs and lanes share the lower edge.

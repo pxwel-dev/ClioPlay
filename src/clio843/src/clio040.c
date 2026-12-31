@@ -6843,7 +6843,11 @@ static void run(void){
         shutdown_finish(wdfd);return;
       }
     }
-    if(frame_due(now,next_input)){poll_controls(now,&next_scan);next_input=frame_after(next_input,now,33u);}
+    if(frame_due(now,next_input)){
+      poll_controls(now,&next_scan);
+      if(!update_state){poll_phone_destination();if(phone_dest.valid&&(phone_dest.action=='V'||phone_dest.action=='H'||phone_dest.action=='Q'))phone_destination_apply();}
+      next_input=frame_after(next_input,now,33u);
+    }
     if(!update_state&&model_due&&tick%5==0)update_listen();
     if(update_state==UPD_CANCEL)update_end(UPD_OFF);
     if(update_state){

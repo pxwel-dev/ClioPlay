@@ -84,7 +84,7 @@ preparation, use [BUILDING.md](BUILDING.md).
   wake and measured sleep timings. Hardware standby draw and resume behaviour
   still require physical validation.
 
-- Split and Dashboard Only share the same clock, weather, journey information and widgets. Full Map keeps the clock on the same side. Alerts appear opposite the clock. The road name appears briefly on entering a
+- Split and Dashboard Only share the same clock, weather, journey information and widgets. Split centres alerts at the top of the map card; Full Map keeps the clock on the same side and places alerts opposite the clock. The road name appears briefly on entering a
   named road. The camera alert takes priority over a motorway sign. A **Then …** pill shows a
   follow-up manoeuvre within 250 m of the next one. Active and upcoming stops
   have route-coloured endpoint rings; the final destination has a bullseye or a
