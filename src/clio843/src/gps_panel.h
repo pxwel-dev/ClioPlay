@@ -86,7 +86,7 @@ static void gps_altitude_text(char*b,unsigned cap,int dm){
 /* The last course while a fix is held. Below the course-update speed the map
  * freezes its course, so the arrow holds still instead of following GPS noise. */
 static int gps_panel_heading(void){
- if(!gps.fix)return -1;
+ if(!gps_display_fix())return -1;
  int c=map_course();return c>=0&&c<360?c:-1;
 }
 static const char*gps_cardinal_text(int heading){

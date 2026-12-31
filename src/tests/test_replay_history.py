@@ -178,6 +178,46 @@ int main(void){{
             ], check=True)
             subprocess.run([str(exe)], check=True)
 
+    def test_parked_tail_trimmed_and_continuous_power_split(self):
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            base_ep = 830000000
+            recs = bytearray()
+            lat, lon = 5497000, -161000
+            recs += pack_record(rh.MOB_BEGIN, base_ep, 0, lat, lon, 0, 0)
+            elapsed = 0
+            # Drive 1: 300s moving north
+            for _ in range(300):
+                elapsed += 1000
+                lat += 8
+                recs += pack_record(rh.MOB_SAMPLE, base_ep + elapsed // 1000, elapsed, lat, lon, 200, 0)
+            # Parked stay under continuous power: 600s stationary
+            for _ in range(600):
+                elapsed += 1000
+                recs += pack_record(rh.MOB_SAMPLE, base_ep + elapsed // 1000, elapsed, lat, lon, 0, 0)
+            # Drive 2: 240s moving north
+            for _ in range(240):
+                elapsed += 1000
+                lat += 8
+                recs += pack_record(rh.MOB_SAMPLE, base_ep + elapsed // 1000, elapsed, lat, lon, 200, 0)
+            # Prompt shutdown parked tail: 90s stationary before MOB_END
+            for _ in range(90):
+                elapsed += 1000
+                recs += pack_record(rh.MOB_SAMPLE, base_ep + elapsed // 1000, elapsed, lat, lon, 0, 0)
+            recs += pack_record(rh.MOB_END, base_ep + elapsed // 1000, elapsed, lat, lon, 0, 0)
+            hist = t / 'history.dat'
+            hist.write_bytes(recs)
+            mob_b, _, stats = rh.replay([hist], None)
+            self.assertEqual(stats['journeys'], 2)
+            j1 = struct.unpack_from('<iiiiIIIII', mob_b, 16)
+            j2 = struct.unpack_from('<iiiiIIIII', mob_b, 16 + 292)
+            # Both journeys trimmed accurately (~300s and ~240s, no 600s stay or 90s tail)
+            self.assertTrue(295 <= j1[7] <= 305, j1[7])
+            self.assertTrue(235 <= j2[7] <= 245, j2[7])
+            # Dwell between Drive 1 arrival and Drive 2 departure is ~600s
+            dwell = j2[4] - (j1[4] + j1[7])
+            self.assertTrue(590 <= dwell <= 615, dwell)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -124,9 +124,31 @@ static int dash_call_interrupt(u32 now){
  return changed;
 }
 
+static u32 dash_arrival_interrupted;
+/* Bring the "Still on this trip?" check straight into half-dash like an
+ * incoming call, once per prompt serial (never overriding an incoming ring). */
+static int dash_arrival_interrupt(u32 now){
+ if(!mob_stop_prompt_active()||dash_arrival_interrupted==mob_stop_prompt_serial)return 0;
+ if((hw_bluetooth_enabled&&handset.state==CALL_RING)||modal!=MOD_NONE||ts_active||qr_pill_presenting())return 0;
+ dash_arrival_interrupted=mob_stop_prompt_serial;
+ int changed=0;
+ if(sheet_page||screen!=SCR_MAP){menu_close(now);changed=1;}
+ if(rp_active){rp_exit_to_driving(now);changed=1;}
+ else if(freecam){leave_freecam();changed=1;}
+ if(dash_expanded){dash_expanded=0;deck_view.armed=0;changed=1;}
+ if(changed)render_background_dirty=1;
+ return changed;
+}
+
+static int dash_call_yielded(void){
+ return hw_bluetooth_enabled&&handset.state==CALL_ACTIVE&&!dash_call_minimized&&!dash_expanded&&
+  screen==SCR_MAP&&!sheet_page&&!rp_active&&!freecam&&!ts_active&&modal==MOD_NONE&&!qr_pill_presenting()&&
+  mob_stop_prompt_active();
+}
+
 static int dash_active_card(void){
  int st=dash_sync_call_state();
- if(st>=CALL_RING&&!dash_call_minimized)return DASH_CARD_PHONE;
+ if(st>=CALL_RING&&!dash_call_minimized&&!dash_call_yielded())return DASH_CARD_PHONE;
  int list[DASH_CARD_COUNT],n=dash_dock_list(list);
  int c=dash_widget_id(pref.dash_card);
  if(dash_call_minimized&&c==DASH_CARD_PHONE)for(int i=0;i<n;i++)if(list[i]!=DASH_CARD_PHONE)return list[i];
@@ -207,7 +229,7 @@ static int dash_notice_blocked(void){
  if(rp_active||ts_active||qr_pill_presenting()||freecam_transition_active())return 1;
  if(sheet_page)return !dash_page(sheet_page)||sheet_page==P_CONFIRM||
    (phone_page(sheet_page)&&sheet_page!=P_TELEPHONE);
- return !dash_expanded&&hw_bluetooth_enabled&&handset.state>=CALL_RING&&!dash_call_minimized;
+ return !dash_expanded&&hw_bluetooth_enabled&&handset.state>=CALL_RING&&!dash_call_minimized&&!dash_call_yielded();
 }
 #include "dashboard_style.h"
 #include "dashboard_layout.h"
@@ -913,8 +935,8 @@ static int dash_motion_from_full(void){
 /* Reserve a street name only when the dashboard is actually showing it. */
 static int dash_road_in_widget(void){
  if(!dash_motion.side||(dash_expanded&&!dash_motion.active)||sheet_page||modal!=MOD_NONE||
-    freecam||rp_active||!gps.fix||!roadctx.valid||!roadctx.street[0])return 0;
- if(hw_bluetooth_enabled&&handset.state>=CALL_RING&&!dash_call_minimized)return 0;
+    freecam||rp_active||!gps_display_fix()||!roadctx.valid||!roadctx.street[0])return 0;
+ if(dash_phone_overlay())return 0;
  if(dash_suggest_visible())return 0;
  return dash_active_card()==DASH_CARD_GPS&&!dash_pages[0];
 }
@@ -922,7 +944,7 @@ static int dash_road_visible(void){
  /* The free-drive footer can name the street too. Do not print it a
   * second time on the road beneath, or hide it when a warning takes over. */
  if(dash_road_in_widget())return 1;
- return dash_motion.side&&!dash_expanded&&!freecam&&!rp_active&&gps.fix&&
+ return dash_motion.side&&!dash_expanded&&!freecam&&!rp_active&&gps_display_fix()&&
   !dash_card(HC_TURN)->box.a&&!dash_card(HC_ROAD)->kind&&roadctx.valid&&roadctx.street[0];
 }
 static int dash_label_margin(void){
@@ -1027,7 +1049,7 @@ static void dash_followup(struct HudBox base,const struct HudCard*road,const str
   }else if(!sign)dash_alert_row(base,road,next,now);
 }
 static void dash_free_tail(struct HudBox tail){
- const char*street=gps.fix?hud_current_road_name():"";
+ const char*street=gps_display_fix()?hud_current_road_name():"";
  if(*street&&!dash_road_in_widget()){
   int room=tail.w-12;
   char line[193],rest[193];
@@ -1255,7 +1277,7 @@ static void dash_cycle_card(int dir){
 
 static int dash_call_key(int code,u32 now){
  int st=dash_sync_call_state();
- if(st<CALL_RING||dash_call_minimized||dash_expanded)return 0;
+ if(st<CALL_RING||dash_call_minimized||dash_expanded||dash_call_yielded())return 0;
  if(st==CALL_RING&&(code==K_MENU||code==K_MAP))return 1;
  if(code==K_ESC||code==K_SR){
   if(st==CALL_ACTIVE&&!call_actions)dash_cycle_card(code==K_ESC?-1:1);

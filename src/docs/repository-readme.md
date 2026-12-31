@@ -4,7 +4,7 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="src/docs/demo/README.md">Gallery</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## ClioPlay 6.2 · Split, Dashboard Only and Full Map
+## ClioPlay 6.3 · Split, Dashboard Only and Full Map
 
 <p align="center">
   <img src="src/docs/demo/Motion.gif" width="480" alt="Following a route through Manchester across Split, Full Map, Dashboard Only and Trips">
@@ -12,7 +12,7 @@
 
 From Split, press **BACK** once to expand the map or twice quickly for Dashboard Only. Press **MAP** to review your trip and **MENU** to change settings. ClioPlay calculates routes on the Carminat using OpenStreetMap data on your SD card. Leave the phone at home or connect it for music, calls and weather.
 
-[What’s new in v6.2.1](CHANGELOG.md#version-621---transitions-boot-glow-and-faster-link-sync) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
+[What’s new in v6.3.0](CHANGELOG.md#version-630---smarter-arrivals-instant-responsiveness-and-cleaner-wake) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
 
 Split and Full Map share a compact speedometer. It marks confirmed limits and shows the amount over the limit. An amber down arrow previews a lower limit when the road ahead is clear. In a detected average speed section, the camera row keeps the section average separate from current speed. [Read the instruments](src/README.md#driving-and-map-browsing).
 
@@ -120,6 +120,14 @@ All timed suggestion reviews live inside the **Dashboard** widget card — keepi
   </tr>
 </table>
 
+### Smarter arrivals and Trip check
+
+ClioPlay trims stationary parked time out of completed journeys automatically—silently after 3 minutes at a final destination, saved Favourite, familiar spot, car park or service road. If you stop for 5 minutes on an unfamiliar road (or 8 minutes on a motorway/trunk road), **Trip check** opens half-dash with a 60-second **Still on this trip?** card so you can confirm **Finished driving** (auto-finishing default), **Temporary stop** (keeps one journey without polluting traffic learning) or **Stuck in traffic** (keeps congestion learning active). During an active phone call, the call moves temporarily into the centred top **In call** status pill and returns automatically as soon as you choose.
+
+<p align="center">
+  <img src="src/docs/demo/trip-check.gif" width="480" alt="Still on this trip? opens half-dash from Full Map while moving an active call into the centred In call pill, lets you pick Stuck in traffic with instant selection highlights, and restores the call card">
+</p>
+
 ### Choose how much help you want
 
 Open **Settings → Intelligent Navigation** to choose a mode.
@@ -214,7 +222,7 @@ Choose independent Day and Night presets under **Settings → Display**. Motorwa
   </tr>
   <tr>
     <td valign="top">Pair over Bluetooth from <strong>Settings → Phone</strong> and scan the on-screen QR code to open <strong>ClioPlay Link</strong> in your phone’s browser with no app install required.</td>
-    <td valign="top">At the end of a journey, ClioPlay summarises distance, duration and speed beside a QR code so you can scan and save the trip receipt directly in Link.</td>
+    <td valign="top">At the end of a powered session, ClioPlay summarises total distance, duration and speed across one or more completed trips beside a QR code so you can scan and sync everything directly into Link.</td>
   </tr>
 </table>
 
@@ -224,11 +232,11 @@ Choose independent Day and Night presets under **Settings → Display**. Motorwa
 
 ## Fast wake
 
-**Settings → System → Fast wake** keeps the unit suspended for the selected sleep timeout. It is off by default. The timeout controls standby power use. An unfinished trip resumes even after a longer stop or a cold start. [Power behaviour](src/README.md#behaviour)
+**Settings → System → Fast wake** keeps the unit suspended for the selected sleep timeout. It is off by default. The timeout controls standby power use. Stale Bluetooth playback state is cleared cleanly before sleep so phantom media cards never flash on wake, the last parked GPS lock holds smoothly until a fresh fix locks, and an unfinished trip resumes even after a longer stop or a cold start. [Power behaviour](src/README.md#behaviour)
 
 ## Update from your phone
 
-Standard **v5.0.2 through v6.1.0** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
+Standard **v5.0.2 through v6.2.1** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
 
 Use the desktop software-only updater for earlier cards or the no-antialiasing build. [Update walkthrough, full download and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
 

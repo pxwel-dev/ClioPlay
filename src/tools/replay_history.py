@@ -541,8 +541,45 @@ def replay(
     raw_sessions, valid_recs, corrupt_recs = parse_history_files(history_paths)
     packs = discover_route_packs(maps_path)
     try:
-        # 1. Extract valid completed journeys matching on-device mobility.h thresholds (>= 150 m, >= 60 s).
+        # 1. Extract valid completed journeys matching on-device mobility.h thresholds
+        #    (>= 150 m, >= 60 s) including live arrival detection and terminal parked-tail trimming.
+        STOP_SPEED_LOW = 15
+        STOP_SPEED_CREEP = 32
+        STOP_RADIUS_M = 25
+        STOP_BREAK_M = 35
+        STOP_CONFIRM_FAMILIAR_MS = 180000
+        STOP_CONFIRM_MS = 300000
+        STOP_CONFIRM_HIGHWAY_MS = 480000
+        STOP_SHUTDOWN_TRIM_MS = 45000
+        STOP_GAP_RESET_MS = 15000
+
         extracted = []
+        prior_dests: List[Tuple[int, int]] = []
+
+        def stop_confirm_threshold_ms(pt: Tuple[int, int]) -> int:
+            hits = 0
+            for dpt in prior_dests:
+                if geo_seg_m(pt[0], pt[1], dpt[0], dpt[1]) <= 100:
+                    hits += 1
+                    if hits >= 2:
+                        return STOP_CONFIRM_FAMILIAR_MS
+            if packs:
+                best_d2 = 999999999
+                best_cls = 0
+                for pk in packs:
+                    if not pk.contains(pt[0], pt[1]):
+                        continue
+                    cands = pk.candidates(pt[0], pt[1], 0)
+                    for arc_id, d2, _frac, _hdg in cands:
+                        if d2 < best_d2:
+                            best_d2 = d2
+                            best_cls = pk.read_base(arc_id)[7]
+                if best_cls == 7:
+                    return STOP_CONFIRM_FAMILIAR_MS
+                if best_cls in (1, 2):
+                    return STOP_CONFIRM_HIGHWAY_MS
+            return STOP_CONFIRM_MS
+
         for sess in raw_sessions:
             if not sess.samples:
                 continue
@@ -558,15 +595,34 @@ def replay(
             depart_epoch = MOB_UNKNOWN
             dist_m = 0
             trace: List[Tuple[int, int]] = []
+            journey_start_idx = 0
+            motion_start_idx = 0
             prev: Optional[RawSample] = None
             dest = origin
             duration = 0
+
+            stop_active = False
+            stop_resume_n = 0
+            stop_low_samples = 0
+            stop_fresh_ms = 0
+            stop_anchor = origin
+            stop_anchor_dist = 0
+            stop_anchor_dur = 0
+            stop_anchor_trace_n = 0
+            stop_anchor_samp_idx = 0
+
+            def clear_stop() -> None:
+                nonlocal stop_active, stop_resume_n, stop_low_samples, stop_fresh_ms
+                stop_active = False
+                stop_resume_n = 0
+                stop_low_samples = 0
+                stop_fresh_ms = 0
 
             def add_trace(pt: Tuple[int, int]) -> None:
                 if len(trace) < MOB_TRACE and (not trace or geo_seg_m(trace[-1][0], trace[-1][1], pt[0], pt[1]) >= 75):
                     trace.append(pt)
 
-            for smp in sess.samples:
+            for smp_idx, smp in enumerate(sess.samples):
                 pt = (smp.lat, smp.lon)
                 if prev is not None and smp.elapsed - prev.elapsed < 850:
                     continue
@@ -579,6 +635,7 @@ def replay(
                             motion_ms = smp.elapsed
                             motion_epoch = smp.epoch
                             motion_origin = (prev.lat, prev.lon) if prev is not None else pt
+                            motion_start_idx = smp_idx
                             motion_n = 1
                         else:
                             motion_n = min(100, motion_n + 1)
@@ -591,6 +648,8 @@ def replay(
                         if depart_epoch == MOB_UNKNOWN and smp.epoch != MOB_UNKNOWN and smp.epoch >= (smp.elapsed - depart_ms) // 1000:
                             depart_epoch = smp.epoch - (smp.elapsed - depart_ms) // 1000
                         dist_m = geo_seg_m(origin[0], origin[1], pt[0], pt[1])
+                        trace = []
+                        journey_start_idx = motion_start_idx
                         add_trace(origin)
                         add_trace(motion_origin)
                 else:
@@ -602,10 +661,71 @@ def replay(
                     add_trace(pt)
                     dest = pt
                     duration = (smp.elapsed - depart_ms) // 1000
+
+                    if gap > STOP_GAP_RESET_MS:
+                        clear_stop()
+                    elif not stop_active:
+                        if smp.mph10 < STOP_SPEED_LOW:
+                            stop_active = True
+                            stop_resume_n = 0
+                            stop_low_samples = 1
+                            stop_fresh_ms = 0
+                            stop_anchor = pt
+                            stop_anchor_dist = dist_m
+                            stop_anchor_dur = duration
+                            stop_anchor_trace_n = len(trace)
+                            stop_anchor_samp_idx = smp_idx + 1
+                    else:
+                        drift = geo_seg_m(stop_anchor[0], stop_anchor[1], pt[0], pt[1])
+                        if smp.mph10 >= STOP_SPEED_CREEP:
+                            stop_resume_n += 1
+                        else:
+                            stop_resume_n = 0
+                        if drift > STOP_BREAK_M or (stop_resume_n >= 3 and drift >= 15) or stop_resume_n >= 5:
+                            clear_stop()
+                        elif smp.mph10 >= STOP_SPEED_LOW:
+                            if stop_fresh_ms < 60000:
+                                stop_low_samples = 1
+                                stop_fresh_ms = 0
+                                stop_anchor = pt
+                                stop_anchor_dist = dist_m
+                                stop_anchor_dur = duration
+                                stop_anchor_trace_n = len(trace)
+                                stop_anchor_samp_idx = smp_idx + 1
+                        elif drift <= STOP_RADIUS_M:
+                            if gap <= 5000:
+                                stop_fresh_ms += gap
+                            stop_low_samples += 1
+                            need_ms = stop_confirm_threshold_ms(stop_anchor)
+                            if stop_fresh_ms >= need_ms and stop_low_samples >= need_ms // 1500:
+                                if stop_anchor_dist >= 150 and stop_anchor_dur >= 60:
+                                    extracted.append((
+                                        origin, stop_anchor, depart_epoch,
+                                        stop_anchor_dist, stop_anchor_dur,
+                                        trace[:stop_anchor_trace_n],
+                                        sess.samples[journey_start_idx:stop_anchor_samp_idx],
+                                    ))
+                                    prior_dests.append(stop_anchor)
+                                origin = stop_anchor
+                                started = False
+                                motion_n = 0
+                                dist_m = 0
+                                duration = 0
+                                trace = []
+                                clear_stop()
                 prev = smp
 
-            if started and dist_m >= 150 and duration >= 60:
-                extracted.append((origin, dest, depart_epoch, dist_m, duration, trace, sess.samples))
+            if started:
+                end_idx = len(sess.samples)
+                if stop_active and stop_fresh_ms >= STOP_SHUTDOWN_TRIM_MS:
+                    dest = stop_anchor
+                    dist_m = stop_anchor_dist
+                    duration = stop_anchor_dur
+                    trace = trace[:stop_anchor_trace_n]
+                    end_idx = stop_anchor_samp_idx
+                if dist_m >= 150 and duration >= 60:
+                    extracted.append((origin, dest, depart_epoch, dist_m, duration, trace, sess.samples[journey_start_idx:end_idx]))
+                    prior_dests.append(dest)
 
         # 2. Pure-Python DBSCAN denoising across all origins and destinations.
         all_pts: List[Tuple[int, int]] = []

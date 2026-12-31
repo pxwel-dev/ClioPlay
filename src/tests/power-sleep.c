@@ -208,11 +208,44 @@ static void test_wake_restores_the_map_before_gps(void){
  assert(!track_valid && !gps.fix);
 }
 
+static void test_wake_clears_bt_and_holds_startup_gps(void){
+ /* Fast wake must clear stale Bluetooth playback/media state immediately. */
+ copystr(af.band,sizeof(af.band),"CD");
+ btui.connected=1; btui.playing=1;
+ copystr(btui.device_addr,sizeof(btui.device_addr),"AA:BB:CC:DD:EE:FF");
+ copystr(btui.title,sizeof(btui.title),"Midnight City");
+ dash_media_session=1;
+ dash_stack.media=dash_stack.target=DASH_MEDIA_H;
+ handset.state=CALL_ACTIVE;
+ assert(dash_player_visible()==0); /* Hidden during active call */
+ handset.state=CALL_IDLE;
+ assert(dash_player_visible()==1);
+
+ sleep_clear_bt_state();
+ assert(!btui.connected && !btui.playing && !btui.title[0]);
+ assert(!dash_media_session && !dash_media_peer[0] && !dash_stack.media && !dash_stack.target);
+ assert(!dash_player_visible() && handset.state==CALL_OFF);
+
+ /* Startup/wake GPS hold retains parked display fix without faking live gps.fix. */
+ lastfix_valid=1; lastfix_lat=5497548; lastfix_lon=-164050; lastfix_course=70;
+ sleep_restore_parked_view();
+ hud_capture_clock=1; hud_capture_ms=50000u;
+ gps_arm_startup_hold(50000u);
+ assert(!gps.fix && gps_display_fix() && gps_panel_heading()==70);
+ hud_capture_ms=50000u+GPS_STARTUP_HOLD_MS-1u;
+ assert(gps_display_fix());
+ hud_capture_ms=50000u+GPS_STARTUP_HOLD_MS;
+ assert(!gps_display_fix() && gps_panel_heading()==-1);
+ hud_capture_clock=0;
+ gps_startup_active=0;
+}
+
 int main(void){
  char b[96], raw[1024];
  mkdir(CLIO_HOST_ROOT "clio843", 0777);
  test_suspend_closes_atlas_maps();
  test_wake_restores_the_map_before_gps();
+ test_wake_clears_bt_and_holds_startup_gps();
  test_alarm_verification();
  test_wake_shutdown_policy();
  test_gps_reconnect();

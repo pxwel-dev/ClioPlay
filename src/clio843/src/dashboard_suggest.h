@@ -37,6 +37,13 @@ static int dash_suggest_eligible(void){
 static int dash_suggest_probe(u32 now,int*out_kind,u32*out_serial,struct SavedPlace*out_dest,
                               struct MobPoint*out_point,char*out_title,unsigned cap){
  if(out_title&&cap)out_title[0]=0;
+ if(mob_stop_prompt_active()&&hud_inv_remaining(HUD_INV_ARRIVAL,now)){
+  if(out_kind)*out_kind=HUD_INV_ARRIVAL;
+  if(out_serial)*out_serial=mob_stop_prompt_serial;
+  if(out_point)*out_point=mob_stop.anchor;
+  if(out_title&&cap)copystr(out_title,cap,ui_tr("Still on this trip?"));
+  return 1;
+ }
  if(trip.active&&route_status==R_READY&&ni_history_enabled()&&pref.nav_autonomy!=NI_MANUAL&&
     pref.destination_predictions&&ml_park_valid&&hud_inv_remaining(HUD_INV_PARKING,now)){
   if(out_kind)*out_kind=HUD_INV_PARKING;
@@ -105,6 +112,7 @@ static void dash_sug_settle(void){
 }
 
 static void dash_sug_sample(u32 now){
+ (void)dash_arrival_interrupt(now);
  if(dash_sug.trans_active&&(!dash_sug.trans_ms||(s32)(now-dash_sug.trans_at)>=(s32)dash_sug.trans_ms))
   dash_sug.trans_active=0;
  if(dash_sug.focus_anim&&(!dash_sug.focus_ms||(s32)(now-dash_sug.focus_at)>=(s32)dash_sug.focus_ms))
@@ -174,7 +182,8 @@ static void dash_sug_draw_card(struct HudBox b,int kind,int count,int focus,int 
  if(w<40||b.h<70)return;
  int compact=b.h<144;
  int hdr_h=compact?20:25;
- const char*hdr=kind==HUD_INV_PARKING?ui_tr("Usual parking"):
+ const char*hdr=kind==HUD_INV_ARRIVAL?ui_tr("Trip check"):
+                kind==HUD_INV_PARKING?ui_tr("Usual parking"):
                 kind==HUD_INV_STOP?ui_tr("Usual stop"):
                 kind==HUD_INV_FAVOURITE?ui_tr("Add to favourites?"):
                 ui_tr("Suggested trip");
@@ -204,7 +213,7 @@ static void dash_sug_draw_card(struct HudBox b,int kind,int count,int focus,int 
   call_text(x+2,ty,w-4,title_h,tface,title,C_WHITE);
  }
  if(has_sub){
-  call_text(x+2,ty+title_h-1,w-4,sub_h,0,ui_tr("Based on driving history"),C_MUTED);
+  call_text(x+2,ty+title_h-1,w-4,sub_h,0,ui_tr(kind==HUD_INV_ARRIVAL?"Auto-finishing":"Based on driving history"),C_MUTED);
  }
 
  /* Vertical action buttons: Start / Preview / Dismiss (or Yes / No for favourite) */
@@ -234,15 +243,16 @@ static void dash_sug_draw_card(struct HudBox b,int kind,int count,int focus,int 
  int fy=hud_lerp(fy_from,fy_to,focus_q);
  round_rect(x,fy,w,bh,7,C_ACTIVE,15);
 
+ static const char*const arrival_opts[3]={"Finished driving","Temporary stop","Stuck in traffic"};
  static const char*const route_opts[3]={"Start","Preview","Dismiss"};
  static const char*const fave_opts[2]={"Yes","No"};
  int bface=bh>=30?3:1;
  for(int i=0;i<count;i++){
   int by=top+i*(bh+gap);
   int light=i==focus?(focus_q+8)>>4:(i==old_focus&&old_focus!=focus)?((256-focus_q)+8)>>4:0;
-  u16 base_ink=(i==2&&count==3)?C_MUTED:hud_mix16(C_WHITE,C_MUTED,7u);
+  u16 base_ink=(i==2&&count==3&&kind!=HUD_INV_ARRIVAL)?C_MUTED:hud_mix16(C_WHITE,C_MUTED,7u);
   u16 ink=hud_mix16(base_ink,C_ACTIVE_TEXT,light);
-  const char*lbl=ui_tr(count==2?fave_opts[i]:route_opts[i]);
+  const char*lbl=ui_tr(count==2?fave_opts[i]:kind==HUD_INV_ARRIVAL?arrival_opts[i]:route_opts[i]);
   call_text(x+8,by,w-16,bh,dash_fit(lbl,w-16,bface),lbl,ink);
  }
 
@@ -251,8 +261,9 @@ static void dash_sug_draw_card(struct HudBox b,int kind,int count,int focus,int 
  if(track>=8){
   round_rect(px,py,track,2,1,C_BORDER,8);
   if(rem_ms>0){
-   u32 clamped=rem_ms>NI_INV_DURATION_MS?NI_INV_DURATION_MS:rem_ms;
-   int fw=(int)((clamped*(u32)track+NI_INV_DURATION_MS/2)/NI_INV_DURATION_MS);
+   u32 max_ms=kind==HUD_INV_ARRIVAL?MOB_STOP_PROMPT_MS:NI_INV_DURATION_MS;
+   u32 clamped=rem_ms>max_ms?max_ms:rem_ms;
+   int fw=(int)((clamped*(u32)track+max_ms/2)/max_ms);
    if(fw<2)fw=2;
    if(fw>track)fw=track;
    round_rect(rtl?px+track-fw:px,py,fw,2,1,dash_accent(),15);
@@ -293,8 +304,8 @@ static int dash_suggest_key(int code,u32 now){
    dash_sug.old_focus=dash_sug.focus;
    dash_sug.focus=next;
    dash_sug.focus_at=now;
-   dash_sug.focus_ms=pref.dash_motion==2?0u:pref.dash_motion==1?75u:130u;
-   dash_sug.focus_anim=dash_sug.focus_ms>0u;
+   dash_sug.focus_ms=0u;
+   dash_sug.focus_anim=0;
   }
   return 1;
  }
@@ -303,14 +314,25 @@ static int dash_suggest_key(int code,u32 now){
   return 1;
  }
  if(code==K_ESC||code==K_SR){
+  int was_yielded=dash_call_yielded();
   hud_inv_expire(dash_sug.kind,now);
   dash_sug.visible=0;dash_sug.kind=0;dash_sug.serial=0;dash_sug.trans_active=0;
-  dash_cycle_card(code==K_ESC?-1:1);
+  if(!was_yielded)dash_cycle_card(code==K_ESC?-1:1);
+  render_background_dirty=1;
   return 1;
  }
  if(code!=K_ENTER)return 0;
 
  int kind=dash_sug.kind,sel=dash_sug.focus;
+ if(kind==HUD_INV_ARRIVAL){
+  if(mob_stop_prompt_active()&&dash_sug.serial==mob_stop_prompt_serial){
+   if(sel==0)(void)mob_stop_choose_finished(now);
+   else if(sel==1)(void)mob_stop_choose_temp_stop(now);
+   else (void)mob_stop_choose_traffic(now);
+  }
+  render_background_dirty=1;
+  return 1;
+ }
  if(kind==HUD_INV_SUGGESTION){
   struct SavedPlace cur;
   int fresh=dash_sug.serial==mob_suggest_serial&&suggested_place(&cur)&&suggestion_same(&cur,&dash_sug.dest);

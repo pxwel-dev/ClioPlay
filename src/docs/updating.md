@@ -207,7 +207,7 @@ publication refresh when the local rebuilt artifacts are current.
 
 ## Bluetooth runtime updates from Link
 
-For v6.2.0, Link offers signed full and changes-only packages for standard v5.0.2 through v6.1.0. Start with the desktop updater on earlier cards. The v5.0.0 and v5.0.1 launchers use long update marker filenames that fail on the Carminat’s 8.3 SD filesystem. Use a desktop update for a no-antialiasing installation too.
+For v6.3.0, Link offers signed full and changes-only packages for standard v5.0.2 through v6.2.1. Start with the desktop updater on earlier cards. The v5.0.0 and v5.0.1 launchers use long update marker filenames that fail on the Carminat’s 8.3 SD filesystem. Use a desktop update for a no-antialiasing installation too.
 
 With a compatible SD installation, you can update ClioPlay from the **Car**
 tab in Link while the card stays in the Carminat. Maps, favourites, settings,
@@ -217,7 +217,7 @@ updater requires a desktop SD-card update.
 
 ![Link starts the update and the Carminat receives, verifies and saves it](demo/bluetooth-update.gif)
 
-The walkthrough simulates a v5.3.4 to v6.2.0 changes-only transfer with a test-signed package, simulated Bluetooth replies and accelerated timing. Check Link for available releases.
+The walkthrough simulates a v5.3.4 to v6.3.0 changes-only transfer with a test-signed package, simulated Bluetooth replies and accelerated timing. Check Link for available releases.
 Availability and timing depend on the release, phone and car.
 
 Use **Sync from Car** in Link to check Bluetooth update compatibility. Link offers a smaller changes-only transfer for matching installations and a full download for supported builds. Existing matching guidance files work without a map rebuild. Use the desktop updater for other versions or the no-antialiasing build.

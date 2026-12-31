@@ -6,17 +6,17 @@ static int dash_playing(void){
 }
 /* Retain the paused session for the same peer across a radio link drop.
  * A fresh peer must start playback. Never resume the phone from the UI. */
+static char dash_media_peer[sizeof(btui.device_addr)];
 static int dash_player_visible(void){
- static char peer[sizeof(btui.device_addr)];
  if(!bt_source_selected()){dash_media_session=0;return 0;}
  if(bt_link_stream)return 0;
  if(!btui.connected){
-  if(!peer[0])dash_media_session=0;
+  if(!dash_media_peer[0])dash_media_session=0;
   return 0;
  }
- if(!streq(peer,btui.device_addr)){
+ if(!streq(dash_media_peer,btui.device_addr)){
   if(!btui.device_addr[0]&&!btui.playing)return 0;
-  copystr(peer,sizeof(peer),btui.device_addr);dash_media_session=0;
+  copystr(dash_media_peer,sizeof(dash_media_peer),btui.device_addr);dash_media_session=0;
  }
  if(dash_playing())dash_media_session=1;
  return dash_media_session&&!pref.dash_media_status&&handset.state<CALL_RING;
@@ -28,7 +28,7 @@ static int dash_journey(void){
  return route_status==R_READY&&trip.active&&!trip.paused;
 }
 static int dash_phone_overlay(void){
- return hw_bluetooth_enabled&&handset.state>=CALL_RING&&!dash_call_minimized;
+ return hw_bluetooth_enabled&&handset.state>=CALL_RING&&!dash_call_minimized&&!dash_call_yielded();
 }
 struct DashStack {
  int ready,active,target,route,media,extra,from_media,from_extra;

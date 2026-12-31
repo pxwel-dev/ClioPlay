@@ -40,8 +40,9 @@ class FixedA6:
                 )
     def predict(self,cls,base):
         v=(R,0,0)
-        for k,p in zip(keys(cls,base),(8,8,4)):
-            *local,count=self.nodes[k];n=min(count,32)
+        priors=(8,4,4) if not self.kind else (8,8,4)
+        for i,(k,p) in enumerate(zip(keys(cls,base),priors)):
+            *local,count=self.nodes[k];n=min(count,4 if (not self.kind and i==0) else 32)
             v=tuple(nearest(a*p+b*n,p+n) for a,b in zip(v,local))
         r,e,d=v
         t=max(base*230*(R//256),min(base*2*R,base*r+d*16))

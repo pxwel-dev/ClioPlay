@@ -619,5 +619,12 @@
   "Usual stop": "Paragem habitual",
   "Spread": "Variação",
   "Alternate route": "Rota alternativa",
-  "Heavy traffic": "Trânsito intenso"
+  "Heavy traffic": "Trânsito intenso",
+  "Trip check": "Estado da viagem",
+  "Still on this trip?": "Ainda nesta viagem?",
+  "Auto-finishing": "A terminar só",
+  "Finished driving": "Viagem terminada",
+  "Temporary stop": "Paragem temporária",
+  "Stuck in traffic": "No trânsito",
+  "trips": "viagens"
 }

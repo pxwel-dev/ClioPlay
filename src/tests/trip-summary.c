@@ -270,6 +270,38 @@ int main(void){
  assert(mob_recording&&mob_raw_fd>=0);
  mob_stop_recording();
 
- puts("Trip summary: telemetry, persistence/CRC, CS1 TLV 0x05, Model 29 safe shutdown/standby & QR sync passed.");
+ /* 10. Powered-session multi-trip aggregate summary: 2 completed trips in one powered session
+  *     total cleanly on the single shutdown Trip Summary card, while TLV 0x05 stays strictly on
+  *     the latest individual journey_serial for clean Link deduplication. */
+ ts_reset_for_wake();
+ assert(ts_session_trip_count()==0u&&!ts_live_meaningful());
+ struct MobJourney mj1={.origin={5497000,-161000},.dest={5499500,-158000},.depart=mob_epoch(2026,6,15,8,0,0),.serial=201u,.distance=9656u,.duration=900u};
+ ts_live.cur.moving_s=780u;ts_live.cur.max_mph10=480u;
+ ts_commit_mobility_receipt(&mj1);
+ copystr(ts_live.cur.dest_name,sizeof(ts_live.cur.dest_name),"Work");
+ ts_finalize_receipt(history_off_t+1000u,0);
+ ts_finalize_receipt(history_off_t+1100u,0); /* duplicate finalize must NOT double-count */
+ assert(ts_session_trip_count()==1u&&ts_summary_receipt()->dist_m==9656u);
+ ts_reset_live();
+ struct MobJourney mj2={.origin={5499500,-158000},.dest={5497000,-161000},.depart=mob_epoch(2026,6,15,8,30,0),.serial=202u,.distance=6437u,.duration=600u};
+ ts_live.cur.moving_s=540u;ts_live.cur.max_mph10=620u;
+ ts_commit_mobility_receipt(&mj2);
+ copystr(ts_live.cur.dest_name,sizeof(ts_live.cur.dest_name),"Home");
+ ts_finalize_receipt(history_off_t+2000u,0);
+ assert(ts_session_trip_count()==2u);
+ const struct TripReceipt*sr=ts_summary_receipt();
+ assert(sr&&sr->dist_m==16093u&&sr->dur_s==1500u&&sr->moving_s==1320u&&sr->max_mph10==620u&&streq(sr->dest_name,"Home"));
+ assert(ts_current_receipt()->journey_serial==202u&&ts_current_receipt()->dist_m==6437u);
+ /* Tiny 20m creep after Trip 2 before shutdown must not corrupt ts_last or double-count trips */
+ ts_reset_live();
+ feed_drive_step(history_off_t+3000u,5497000,-161000,0);
+ feed_drive_step(history_off_t+5000u,5497018,-161000,40);
+ assert(ts_live_meaningful()&&!ts_live_cur_meaningful());
+ ts_finalize_receipt(history_off_t+6000u,0);
+ assert(ts_session_trip_count()==2u&&ts_last.journey_serial==202u&&ts_last.dist_m==6437u);
+ ts_reset_for_wake();
+ assert(ts_session_trip_count()==0u);
+
+ puts("Trip summary: telemetry, persistence/CRC, CS1 TLV 0x05, Model 29 safe shutdown/standby, multi-trip session totals & QR sync passed.");
  return 0;
 }

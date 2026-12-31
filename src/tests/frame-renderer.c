@@ -235,7 +235,7 @@ static void trips_camera_checks(void){
   if(phase==2){
    u32 maps_before=render_stats.maps;
    key_handle(K_RIGHT);at(at_menu+10,0);
-   assert(rp_idle_focus==1&&rp_focus_animating(at_menu+10)&&overlay_stepping(at_menu+10));
+   assert(rp_idle_focus==1&&!rp_focus_animating(at_menu+10));
    assert(render_stats.maps==maps_before);
    service_until(at_menu+11,at_menu+120);
    assert(!rp_focus_animating(at_menu+120));
@@ -544,11 +544,11 @@ int main(void){
  call_seconds=10;dash_corner_sample(121000);
  assert(timer->at==entered&&timer->text_at==text_at&&!timer->change);
  assert(timer->target.w==pill_w&&dash_corner.serial!=serial&&strstr(timer->notice.title,"0:10"));
- /* A partial scroll paints the two exposed edges within the saved clip. */
+ /* Selection scroll snaps directly to the target row within the saved clip. */
  dash_controls=(struct DashControlMotion){.group=DASH_CARD_PHONE,.row=4,.old_row=3,.row_from=768,.focus_ms=120,.focus_at=121000};
  int cy=clip_y,cb=clip_bottom;
  struct DashScroll list=dash_scroll_begin(DASH_CARD_PHONE,4,10,4,82,100,121060);
- assert(list.first==1&&list.end==5&&list.shift==13&&list.offset==384);
+ assert(list.first==2&&list.end==4&&list.shift==0&&list.offset==512);
  assert(clip_y==82&&clip_bottom==182);dash_scroll_end(list);
  assert(clip_y==cy&&clip_bottom==cb);
  /* A map swap between presentations must never turn road pixels into

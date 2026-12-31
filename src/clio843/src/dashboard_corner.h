@@ -67,7 +67,7 @@ static int dash_collect_notices(struct DashCandidate*list,u32 now){
  int count=0;
  struct DashNotice n={0};
  if(hw_bluetooth_enabled&&handset.state==CALL_ACTIVE&&
-    (dash_idle_preview()||dash_expanded||(dash_call_minimized&&hud_event_visible<0))){
+    (dash_idle_preview()||dash_expanded||dash_call_yielded()||(dash_call_minimized&&hud_event_visible<0))){
   n.counter=1;char dur[16];call_time(dur);copystr(n.title,sizeof(n.title),ui_tr("In call"));
   appendstr(n.title,sizeof(n.title),"  ");appendstr(n.title,sizeof(n.title),dur);
   n.ink=hud_status_colour(HUD_SUCCESS,C_CYAN);dash_offer(list,&count,DN_CALL,2,now,&n);
@@ -100,7 +100,7 @@ static int dash_collect_notices(struct DashCandidate*list,u32 now){
   if(j>=HUD_EVENT_ACTION&&e->level==HUD_SUCCESS&&(streq(e->text,ui_tr("Arrived at stop"))||streq(e->text,ui_tr("Destination reached"))))prio=3;
   dash_offer(list,&count,DN_EVENT+j,prio,e->changed,&n);
  }
- if(!count&&!hud_audio.kind&&!gps.fix)dash_offer_text(list,&count,DN_GPS,HUD_INFO,now,ui_tr("Waiting for GPS"));
+ if(!count&&!hud_audio.kind&&!gps_display_fix())dash_offer_text(list,&count,DN_GPS,HUD_INFO,now,ui_tr("Waiting for GPS"));
  return count;
 }
 /* Measure changing numbers consistently for both layout and text fitting. */
@@ -231,7 +231,19 @@ static void dash_notice_media_line(int x,int y,int w,int h,int face,const char*t
  dash_media_line(x,y,w,h,face,text,ink,age,1);
 }
 static void dash_paint_media_notice(const struct DashNotice*n,struct HudBox b,u32 age,u32 now,int centre){
- int rtl=ui_language_rtl(),cx=rtl?b.x+b.w-20:b.x+20,cy=b.y+b.h/2;
+ int rtl=ui_language_rtl(),cy=b.y+b.h/2;
+ int cx=rtl?b.x+b.w-20:b.x+20;
+ int x=b.x+(rtl?10:39),w=b.w-49;
+ if(centre&&w>0){
+  int tw=width(n->title,3),dw=n->detail[0]?width(n->detail,0):0;
+  int text_w=tw>dw?tw:dw;
+  if(text_w>w)text_w=w;
+  int group_w=29+text_w;
+  int gx=b.x+(b.w-group_w)/2;
+  cx=rtl?gx+group_w-10:gx+10;
+  x=rtl?gx:gx+29;
+  w=text_w;
+ }
  int q=frame_ease(age,210u);
  if(n->media==D_MEDIA_PLAY||n->media==D_MEDIA_PAUSE){
   dash_transport_glyph(cx,cy,n->media==D_MEDIA_PLAY?256-q:q,(256-q)/16);
@@ -241,29 +253,55 @@ static void dash_paint_media_notice(const struct DashNotice*n,struct HudBox b,u3
   dash_media_symbol(cx,cy,256,n->media==BT_TRANSPORT_PREVIOUS?-1:1,
     skip?16:0,now);
  }
- int x=b.x+(rtl?10:39),w=b.w-49;
  dash_notice_media_line(x,b.y+(n->detail[0]?4:12),w,20,3,n->title,C_WHITE,age,centre);
  if(n->detail[0])dash_notice_media_line(x,b.y+23,w,15,0,n->detail,C_MUTED,age,centre);
 }
 static void dash_notice_ink(const struct DashNotice*n,struct HudBox b,u32 age,u32 now,int in_header){
  if(n->media){dash_paint_media_notice(n,b,age,now,in_header);return;}
  int x=b.x+10,w=b.w-20,rtl=ui_language_rtl();
- if(n->message||n->weather){
+ int px=x,pw=w;
+ char steady[193];const char*measure=dash_notice_measure(n,steady);
+ int icon_w=(n->message||n->weather)?23:0;
+ int tag_w=n->tag[0]?width(n->tag,0)+18:0;
+ if(in_header&&(icon_w||tag_w)){
+  int lead_w=icon_w+tag_w;
+  int avail=w-lead_w;if(avail<0)avail=0;
+  int text_w=0;
+  if(n->detail[0]){
+   int tf=dash_fit(measure,avail,3);
+   int tw=width(n->title,tf),dw=width(n->detail,0);
+   text_w=tw>dw?tw:dw;
+  }else{
+   char wa[193],wz[193];
+   if(b.h>32&&width(measure,1)>avail&&hud_split_title(n->title,1,avail,wa,wz)){
+    int aw=width(wa,1),zw=width(wz,1);
+    text_w=aw>zw?aw:zw;
+   }else{
+    int tf=dash_fit(measure,avail,3);
+    text_w=width(n->title,tf);
+   }
+  }
+  if(text_w>avail)text_w=avail;
+  int group_w=lead_w+text_w;
+  int gx=b.x+(b.w-group_w)/2;
+  if(gx<b.x+8)gx=b.x+8;
+  x=gx;w=group_w;
+ }
+ if(icon_w){
   int ix=rtl?x+w-16:x;
   if(n->message)hud_message_icon(ix,b.y+14);
   else lw_draw_icon(ix,b.y+(b.h-15)/2,lw_banner_icon_cond(),16);
   if(!rtl)x+=23;
   w-=23;
  }
- if(n->tag[0]){
-  int tw=width(n->tag,0)+18;
-  int tx=rtl?x+w-tw+6:x-3;
-  round_rect(tx,b.y+(b.h-18)/2,tw-6,18,5,dash_accent(),3);
-  box_text(tx,b.y,tw-6,b.h,0,n->tag,dash_accent());
-  if(!rtl)x+=tw;
-  w-=tw;
+ if(tag_w){
+  int pill_w=tag_w-6;
+  int tx=in_header?(rtl?x+w-pill_w:x):(rtl?x+w-pill_w:x-3);
+  round_rect(tx,b.y+(b.h-18)/2,pill_w,18,5,dash_accent(),3);
+  box_text(tx,b.y,pill_w,b.h,0,n->tag,dash_accent());
+  if(!rtl)x+=tag_w;
+  w-=tag_w;
  }
- char steady[193];const char*measure=dash_notice_measure(n,steady);
  if(n->detail[0]){
   int tf=dash_fit(measure,w,3);
   if(in_header){
@@ -298,11 +336,12 @@ static void dash_notice_ink(const struct DashNotice*n,struct HudBox b,u32 age,u3
   }
  }
  if(n->progress){
-  hud_rect_ink(x,b.y+b.h-8,w,2,C_BORDER);
+  int bx=in_header?px:x,bw=in_header?pw:w;
+  hud_rect_ink(bx,b.y+b.h-8,bw,2,C_BORDER);
   if(n->progress&HUD_PROGRESS_FILL){
-   int filled=(w*n->value+128)>>8;
-   hud_rect_ink(x+(rtl?w-filled:0),b.y+b.h-8,filled,2,dash_accent());
-  }else hud_loading_sweep(x,b.y+b.h-8,w,now);
+   int filled=(bw*n->value+128)>>8;
+   hud_rect_ink(bx+(rtl?bw-filled:0),b.y+b.h-8,filled,2,dash_accent());
+  }else hud_loading_sweep(bx,b.y+b.h-8,bw,now);
  }
 
 }
@@ -396,7 +435,7 @@ static void dash_paint_notices(u32 now,int map_x,int pad,int room,int q,const st
    }
    old.y-=tq*(b.h-4)/256;
    hud_ink_alpha=a*(256-tq)/256;
-   if(hud_ink_alpha)dash_notice_ink(&i->old,old,now-i->old_at,now,slot!=0);
+   if(hud_ink_alpha)dash_notice_ink(&i->old,old,now-i->old_at,now,centered);
   }
   if(tq<256&&b.w<i->target.w-dash_corner.volume_to){
    int w=i->target.w-dash_corner.volume_to;
@@ -407,7 +446,7 @@ static void dash_paint_notices(u32 now,int map_x,int pad,int room,int q,const st
   b.y+=(256-tq)*(b.h-4)/256;
   hud_ink_alpha=a*tq/256;
   if(b.w>=56&&hud_ink_alpha&&i->notice.title[0])
-   dash_notice_ink(&i->notice,b,now-i->text_at,now,slot!=0);
+   dash_notice_ink(&i->notice,b,now-i->text_at,now,centered);
  }
  clip_x=ox;clip_right=orr;clip_y=oy;clip_bottom=ob;hud_ink_alpha=oa;
 }

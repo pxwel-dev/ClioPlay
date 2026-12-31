@@ -619,5 +619,12 @@
   "Usual stop": "सामान्य पड़ाव",
   "Spread": "अंतर",
   "Alternate route": "वैकल्पिक मार्ग",
-  "Heavy traffic": "भारी यातायात"
+  "Heavy traffic": "भारी यातायात",
+  "Trip check": "यात्रा जांच",
+  "Still on this trip?": "क्या आप अभी यात्रा पर हैं?",
+  "Auto-finishing": "स्वतः समाप्त हो रहा है",
+  "Finished driving": "ड्राइविंग समाप्त",
+  "Temporary stop": "अस्थायी रुकावट",
+  "Stuck in traffic": "ट्रैफ़िक में फँसे हैं",
+  "trips": "यात्राएँ"
 }

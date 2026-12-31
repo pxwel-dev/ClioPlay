@@ -8,6 +8,8 @@
 #include "intelligence_learning.h"
 static void predictive_receipt_clear(void);
 static void g8_runtime_reset(void);
+static void traffic_learning_reset(void);
+static void ts_reset_live(void);
 #define MOB_JOURNEYS 512
 #define MOB_TRACE 32
 #define MOB_TRAFFIC 8192
@@ -43,6 +45,9 @@ struct MobJourney {
  u32 trace_n;
  struct MobPoint trace[MOB_TRACE];
 };
+static void mob_arrival_policy(struct MobPoint p,u32*out_need_ms,int*out_prompt);
+static void ts_commit_mobility_receipt(const struct MobJourney*j);
+static void ts_finalize_receipt(u32 now,int completed);
 struct MobRoad {
  /* Direction-specific fingerprint of exact ordered geometry, independent of
   * pack-local state/arc numbers. Zero is not a valid fingerprint. */
@@ -67,10 +72,98 @@ static struct MobRoad mob_stage[MOB_STAGE];
 static unsigned mob_stage_n;
 static struct MobRecord mob_raw[30];
 static unsigned mob_raw_n,mob_raw_bytes;
-static int mob_raw_fd=-1,mob_raw_ok,mob_recording,mob_origin_valid,mob_started,mob_have_sample;
+static int mob_raw_fd=-1,mob_raw_ok,mob_recording,mob_origin_valid,mob_origin_confirmed,mob_started,mob_have_sample;
 static u32 mob_begin_ms,mob_depart_ms,mob_motion_ms,mob_motion_epoch,mob_last_ms,mob_last_epoch;
 static struct MobPoint mob_last,mob_motion_origin;
 static unsigned mob_motion_n;
+static int mob_arrived_committed;
+#define MOB_STOP_SPEED_LOW 15u
+#define MOB_STOP_SPEED_CREEP 32u
+#define MOB_STOP_RADIUS_M 25u
+#define MOB_STOP_BREAK_M 35u
+#define MOB_STOP_CONFIRM_FAMILIAR_MS 180000u
+#define MOB_STOP_CONFIRM_MS 300000u
+#define MOB_STOP_CONFIRM_HIGHWAY_MS 480000u
+#define MOB_STOP_PROMPT_MS 60000u
+#define MOB_STOP_SNOOZE_MS 600000u
+#define MOB_STOP_SHUTDOWN_TRIM_MS 45000u
+#define MOB_STOP_GAP_RESET_MS 15000u
+struct MobStopState {
+ int active,creep_active;
+ int policy_valid,want_prompt;
+ u32 need_ms;
+ int prompt_active,snooze_active;
+ u32 prompt_at,snooze_until_ms;
+ unsigned resume_n,low_samples;
+ u32 low_since_ms,fresh_ms;
+ u32 anchor_ms,anchor_epoch,anchor_dist,anchor_dur,anchor_trace_n;
+ struct MobPoint anchor;
+};
+static struct MobStopState mob_stop;
+static u32 mob_stop_prompt_serial;
+static void mob_stop_clear(void){memzero(&mob_stop,sizeof(mob_stop));}
+static int mob_stop_prompt_active(void){return mob_recording&&mob_started&&mob_stop.active&&mob_stop.prompt_active;}
+static u32 mob_stop_prompt_remaining(u32 now){
+ if(!mob_stop_prompt_active())return 0u;
+ u32 elapsed=now-mob_stop.prompt_at;
+ return elapsed>=MOB_STOP_PROMPT_MS?0u:MOB_STOP_PROMPT_MS-elapsed;
+}
+static void mob_stop_prompt_extend(u32 now,u32 min_remaining_ms){
+ if(!mob_stop_prompt_active())return;
+ if(min_remaining_ms>MOB_STOP_PROMPT_MS)min_remaining_ms=MOB_STOP_PROMPT_MS;
+ u32 rem=mob_stop_prompt_remaining(now);
+ if(rem&&rem<min_remaining_ms)mob_stop.prompt_at=now-(MOB_STOP_PROMPT_MS-min_remaining_ms);
+}
+static int mob_commit_locked(u32 end_ms,u32 end_epoch,int live_split);
+static void mob_stop_arm_prompt(u32 now){
+ mob_stop.prompt_active=1;mob_stop.prompt_at=now;mob_stop.snooze_active=0;
+ if(!++mob_stop_prompt_serial)mob_stop_prompt_serial++;
+ ld_inc(LD_stop_prompted);
+}
+static int mob_stop_commit_now(void){
+ if(!mob_recording||!mob_started||!mob_stop.active)return 0;
+ struct MobPoint parked=mob_stop.anchor;
+ u32 end_ms=mob_stop.anchor_ms;
+ u32 end_epoch=mob_stop.anchor_epoch!=MOB_UNKNOWN?mob_stop.anchor_epoch:(mob_live.depart!=MOB_UNKNOWN?sat_add32(mob_live.depart,mob_stop.anchor_dur):MOB_UNKNOWN);
+ mob_live.dest=parked;mob_live.distance=mob_stop.anchor_dist;mob_live.duration=mob_stop.anchor_dur;mob_live.trace_n=mob_stop.anchor_trace_n;
+ traffic_learning_reset();
+ int committed=mob_commit_locked(end_ms,end_epoch,1);
+ if(committed){ld_inc(LD_stop_confirmed);ts_commit_mobility_receipt(&mob_live);ts_finalize_receipt(end_ms,0);}
+ mob_started=0;mob_stage_n=0;mob_motion_n=0;mob_stop_clear();
+ memzero(&mob_live,sizeof(mob_live));mob_live.depart=MOB_UNKNOWN;mob_live.origin=parked;
+ mob_origin_valid=1;mob_origin_confirmed=1;mob_arrived_committed=committed?1:0;
+ return committed;
+}
+static int mob_stop_choose_finished(u32 now){
+ (void)now;
+ if(!mob_stop_prompt_active())return 0;
+ (void)mob_stop_commit_now();
+ return 1;
+}
+static int mob_stop_choose_temp_stop(u32 now){
+ if(!mob_stop_prompt_active())return 0;
+ mob_stop.prompt_active=0;
+ mob_stop.snooze_active=1;mob_stop.snooze_until_ms=now+MOB_STOP_SNOOZE_MS;
+ traffic_learning_reset();
+ ld_inc(LD_stop_temp);
+ return 1;
+}
+static int mob_stop_choose_traffic(u32 now){
+ if(!mob_stop_prompt_active())return 0;
+ mob_stop.prompt_active=0;
+ mob_stop.snooze_active=1;mob_stop.snooze_until_ms=now+MOB_STOP_SNOOZE_MS;
+ ld_inc(LD_stop_traffic);
+ return 1;
+}
+static int mob_stop_prompt_service(u32 now){
+ if(!mob_stop_prompt_active())return 0;
+ if((u32)(now-mob_stop.prompt_at)>=MOB_STOP_PROMPT_MS){
+  ld_inc(LD_stop_prompt_timeout);
+  (void)mob_stop_commit_now();
+  return 1;
+ }
+ return 0;
+}
 static u32 mob_current_epoch=MOB_UNKNOWN,mob_clock_ms,mob_rmc_generation,mob_seen_generation;
 static struct MobPoint mob_rmc_point;
 static int mob_rmc_fix,mob_rmc_speed,mob_rmc_heading;
@@ -83,7 +176,6 @@ static u32 mob_suggest_score,mob_predict_ms,mob_suggest_serial;
  * destination cannot reappear just because a later prediction replaced it. */
 static struct MobPoint mob_declined[MOB_JOURNEYS];
 static unsigned mob_declined_n;
-static int mob_origin_confirmed;
 static u32 mob_session_generation;
 static int mob_declined_destination(struct MobPoint p);
 static u32 geo_seg_m(s32,s32,s32,s32);
@@ -230,7 +322,7 @@ static void mob_session_begin(u32 now,int have,s32 lat,s32 lon){
  g8_runtime_reset();a6_runtime_abort();ld_reset();ni_learning_session();
  mob_raw_close();memzero(&mob_live,sizeof(mob_live));mob_live.depart=MOB_UNKNOWN;
  mob_stage_n=0;mob_begin_ms=now;mob_depart_ms=mob_motion_ms=mob_last_ms=0;
- mob_motion_epoch=mob_last_epoch=MOB_UNKNOWN;mob_motion_n=0;
+ mob_motion_epoch=mob_last_epoch=MOB_UNKNOWN;mob_motion_n=0;mob_arrived_committed=0;mob_stop_clear();
  mob_started=mob_have_sample=mob_suggest_valid=0;mob_origin_valid=have&&mob_point_ok((struct MobPoint){lat,lon});mob_origin_confirmed=0;mob_declined_n=0;mob_session_generation++;
  mob_live.origin=(struct MobPoint){lat,lon};mob_recording=1;mob_predict_ms=0;
  mob_seen_generation=mob_rmc_generation;
@@ -238,7 +330,7 @@ static void mob_session_begin(u32 now,int have,s32 lat,s32 lon){
  mob_raw_record(MOB_BEGIN,MOB_UNKNOWN,now,mob_live.origin,0,0);
  ml_session_reset();
 }
-static void mob_stop_recording(void){g8_runtime_reset();a6_runtime_abort();if(!history_locked&&!pref.learn_history){predictive_receipt_clear();a6_runtime_revoke();}else if(!ni_history_enabled())a6_runtime_clear();ld_reset();mob_raw_close();mob_recording=mob_started=mob_origin_valid=mob_suggest_valid=0;mob_stage_n=0;}
+static void mob_stop_recording(void){g8_runtime_reset();a6_runtime_abort();if(!history_locked&&!pref.learn_history){predictive_receipt_clear();a6_runtime_revoke();}else if(!ni_history_enabled())a6_runtime_clear();ld_reset();mob_raw_close();mob_recording=mob_started=mob_origin_valid=mob_suggest_valid=0;mob_stage_n=0;mob_arrived_committed=0;mob_stop_clear();}
 static void mob_clear(void){if(history_locked)return;s_unlink(STATE_DIR "/histimp.dat");(void)forecast_habitual_revoke();predictive_receipt_clear();a6_runtime_revoke();ni_learning_clear();mob_stop_recording();mob_declined_n=0;mob_model_reset();s_unlink(MOB_HISTORY);s_unlink(MOB_PREV);s_unlink(MOB_OLD_PREV);s_unlink(MOB_MODEL);s_unlink(MOB_TEMP);mob_fave_reset();s_unlink(MOB_FAVE_FILE);s_unlink(MOB_FAVE_FILE_OLD);s_unlink(MOB_FAVE_TEMP);ml_clear();}
 /* Called exactly once per RMC sentence, even if its position is invalid.
  * A valid RMC time may arrive before satellite position lock. */
@@ -280,6 +372,19 @@ static int mob_sample(u32 now){
    else if(mob_motion_n<100)mob_motion_n++;
   }else mob_motion_n=0;
   if(mob_motion_n>=5&&mob_rmc_ms-mob_motion_ms>=5000u&&mob_dist(mob_live.origin,p)>=50u){
+   if(mob_arrived_committed){
+    /* Departure after a completed stay under continuous power: open a fresh
+     * logical journey without re-committing the earlier stay. */
+    struct MobPoint dep_origin=mob_live.origin;
+    mob_session_generation++;
+    mob_stage_n=0;mob_declined_n=0;mob_suggest_valid=0;mob_predict_ms=0;
+    mob_arrived_committed=0;mob_stop_clear();
+    mob_begin_ms=mob_motion_ms;
+    ml_session_reset();traffic_learning_reset();ni_learning_session();
+    g8_runtime_reset();a6_runtime_abort();ts_reset_live();
+    mob_live.origin=dep_origin;
+    mob_raw_record(MOB_BEGIN,mob_motion_epoch,mob_motion_ms,dep_origin,0,0);
+   }
    mob_started=1;mob_depart_ms=mob_motion_ms;mob_live.depart=mob_motion_epoch;
    if(mob_live.depart==MOB_UNKNOWN&&mob_rmc_epoch!=MOB_UNKNOWN&&mob_rmc_epoch>=(mob_rmc_ms-mob_depart_ms)/1000u)mob_live.depart=mob_rmc_epoch-(mob_rmc_ms-mob_depart_ms)/1000u;
    mob_live.distance=mob_dist(mob_live.origin,p);mob_trace_add(mob_live.origin);mob_trace_add(mob_motion_origin);
@@ -287,10 +392,60 @@ static int mob_sample(u32 now){
  }else{
   if(continuous&&mob_rmc_speed>=10)mob_live.distance=sat_add32(mob_live.distance,dist);
  }
- if(mob_started){if(mob_live.depart==MOB_UNKNOWN&&mob_rmc_epoch!=MOB_UNKNOWN&&mob_rmc_epoch>=(mob_rmc_ms-mob_depart_ms)/1000u)mob_live.depart=mob_rmc_epoch-(mob_rmc_ms-mob_depart_ms)/1000u;mob_trace_add(p);mob_live.dest=p;mob_live.duration=(mob_rmc_ms-mob_depart_ms)/1000u;}
+ if(mob_started){
+  if(mob_live.depart==MOB_UNKNOWN&&mob_rmc_epoch!=MOB_UNKNOWN&&mob_rmc_epoch>=(mob_rmc_ms-mob_depart_ms)/1000u)mob_live.depart=mob_rmc_epoch-(mob_rmc_ms-mob_depart_ms)/1000u;
+  mob_trace_add(p);mob_live.dest=p;mob_live.duration=(mob_rmc_ms-mob_depart_ms)/1000u;
+ }
  mob_last=p;mob_last_ms=mob_rmc_ms;mob_last_epoch=mob_rmc_epoch;mob_have_sample=1;
  ld_inc(LD_recorder_samples);if(!mob_started)ld_inc(LD_predeparture);
- mob_raw_record(MOB_SAMPLE,mob_rmc_epoch,mob_rmc_ms,p,mob_rmc_speed,mob_rmc_heading);
+ if(!mob_arrived_committed)mob_raw_record(MOB_SAMPLE,mob_rmc_epoch,mob_rmc_ms,p,mob_rmc_speed,mob_rmc_heading);
+ if(mob_started){
+  if(gap>MOB_STOP_GAP_RESET_MS){
+   if(mob_stop.active){mob_stop_clear();ld_inc(LD_stop_ambiguous);}
+  }else if(!mob_stop.active){
+   if(mob_rmc_speed<MOB_STOP_SPEED_LOW){
+    mob_stop_clear();
+    mob_stop.active=1;mob_stop.low_samples=1;
+    mob_stop.low_since_ms=mob_rmc_ms;
+    mob_stop.anchor=p;mob_stop.anchor_ms=mob_rmc_ms;mob_stop.anchor_epoch=mob_rmc_epoch;
+    mob_stop.anchor_dist=mob_live.distance;mob_stop.anchor_dur=mob_live.duration;mob_stop.anchor_trace_n=mob_live.trace_n;
+   }
+  }else{
+   u32 drift=mob_dist(mob_stop.anchor,p);
+   if(mob_rmc_speed>=MOB_STOP_SPEED_CREEP)mob_stop.resume_n++;else mob_stop.resume_n=0;
+   if(drift>MOB_STOP_BREAK_M||(mob_stop.resume_n>=3u&&drift>=15u)||mob_stop.resume_n>=5u){
+    mob_stop_clear();ld_inc(LD_stop_cancelled);
+   }else if(mob_rmc_speed>=MOB_STOP_SPEED_LOW){
+    /* Slow parking manoeuvre inside radius before settling: move arrival anchor forward. */
+    if(!mob_stop.prompt_active&&!mob_stop.snooze_active&&mob_stop.fresh_ms<60000u){
+     mob_stop.creep_active=1;mob_stop.policy_valid=0;mob_stop.low_samples=1;mob_stop.low_since_ms=mob_rmc_ms;mob_stop.fresh_ms=0;
+     mob_stop.anchor=p;mob_stop.anchor_ms=mob_rmc_ms;mob_stop.anchor_epoch=mob_rmc_epoch;
+     mob_stop.anchor_dist=mob_live.distance;mob_stop.anchor_dur=mob_live.duration;mob_stop.anchor_trace_n=mob_live.trace_n;
+    }
+   }else if(drift<=MOB_STOP_RADIUS_M){
+    if(gap<=5000u)mob_stop.fresh_ms=sat_add32(mob_stop.fresh_ms,gap);
+    mob_stop.low_samples++;
+    if(mob_stop.prompt_active){
+     if(mob_stop_prompt_service(now))return 0;
+    }else if(mob_stop.snooze_active){
+     if((s32)(now-mob_stop.snooze_until_ms)>=0)mob_stop_arm_prompt(now);
+    }else{
+     if(!mob_stop.policy_valid){
+      mob_arrival_policy(mob_stop.anchor,&mob_stop.need_ms,&mob_stop.want_prompt);
+      mob_stop.policy_valid=1;
+     }
+     if(mob_stop.fresh_ms>=mob_stop.need_ms&&mob_stop.low_samples>=mob_stop.need_ms/1500u){
+      if(mob_stop.want_prompt){
+       mob_stop_arm_prompt(now);
+      }else{
+       (void)mob_stop_commit_now();
+       return 0;
+      }
+     }
+    }
+   }
+  }
+ }
  return 1;
 }
 /* Sparse bounded hash table. A single session contributes at most one
@@ -347,12 +502,11 @@ static u32 mob_road_cost(u32 key,u32 epoch,u32 base,int*known){
  if(known)*known=1;
  return (base*5u+mean*n)/(5u+n);
 }
-static int mob_finish(u32 now){
- if(!mob_recording)return 0;
- int ok=mob_started&&mob_have_sample&&mob_live.distance>=150u&&mob_live.duration>=60u&&now-mob_last_ms<=120000u;
+static int mob_commit_locked(u32 end_ms,u32 end_epoch,int live_split){
+ int ok=mob_started&&mob_have_sample&&mob_live.distance>=150u&&mob_live.duration>=60u;
  if(!ok)ld_inc(LD_session_ineligible);
  if(ok){
-  mob_raw_record(MOB_END,mob_last_epoch,now,mob_live.dest,0,0);
+  mob_raw_record(MOB_END,end_epoch,end_ms,mob_live.dest,0,0);
   if(!mob_raw_flush()||state_fsync(mob_raw_fd)!=0){ld_inc(LD_raw_flush_failed);ok=0;}
  }
  if(ok){
@@ -362,7 +516,32 @@ static int mob_finish(u32 now){
   if(ok){ld_inc(LD_mob_saved);ml_commit_session();ni_learning_finish();}
   else ld_inc(LD_mob_save_failed);
  }
- g8_runtime_reset();a6_runtime_finish(ok,route_data_generation,atlas_route_region,mob_session_generation);ld_emit();mob_stop_recording();return ok;
+ g8_runtime_reset();a6_runtime_finish(ok,route_data_generation,atlas_route_region,mob_session_generation);
+ if(!live_split)ld_emit();
+ return ok;
+}
+static int mob_finish(u32 now){
+ if(!mob_recording)return 0;
+ if(!mob_started){
+  if(a6_runtime.active)a6_runtime_finish(0,route_data_generation,atlas_route_region,mob_session_generation);
+  ld_emit();mob_stop_recording();return 0;
+ }
+ u32 end_ms=mob_last_ms,end_epoch=mob_last_epoch;
+ if(mob_stop.active&&(mob_stop.prompt_active||mob_stop.fresh_ms>=MOB_STOP_SHUTDOWN_TRIM_MS)){
+  mob_live.dest=mob_stop.anchor;mob_live.distance=mob_stop.anchor_dist;
+  mob_live.duration=mob_stop.anchor_dur;mob_live.trace_n=mob_stop.anchor_trace_n;
+  end_ms=mob_stop.anchor_ms;
+  end_epoch=mob_stop.anchor_epoch!=MOB_UNKNOWN?mob_stop.anchor_epoch:(mob_live.depart!=MOB_UNKNOWN?sat_add32(mob_live.depart,mob_live.duration):MOB_UNKNOWN);
+  ld_inc(LD_stop_trimmed);
+ }
+ int ok=mob_have_sample&&now-mob_last_ms<=120000u;
+ if(!ok){
+  ld_inc(LD_session_ineligible);
+  g8_runtime_reset();a6_runtime_finish(0,route_data_generation,atlas_route_region,mob_session_generation);
+  ld_emit();mob_stop_recording();return 0;
+ }
+ ok=mob_commit_locked(end_ms,end_epoch,0);
+ mob_stop_recording();return ok;
 }
 /* Destination prediction is deliberately independent of route calculation:
  * no private record is trained by accepting or rejecting an invitation.

@@ -1,5 +1,5 @@
 /* Generated from VERSION by tools/release_version.py. */
 #ifndef CLIOPLAY_RELEASE_VERSION_H
 #define CLIOPLAY_RELEASE_VERSION_H
-#define CLIOPLAY_VERSION "6.2.1"
+#define CLIOPLAY_VERSION "6.3.0"
 #endif

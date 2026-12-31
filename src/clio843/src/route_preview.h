@@ -204,10 +204,10 @@ static void rp_set_drawer_kind(int kind,int open,u32 now){
  rp_serial++;
 }
 
-/* Present the final sample even if its deadline followed a slow map frame. */
+/* Selection highlights are immediate; transition animations follow separately. */
 static int rp_focus_animating(u32 now){
- if(!rp_active||pref.dash_motion==2||!rp_focus_at)return 0;
- return now-rp_focus_at<RP_FOCUS_MS||(s32)(menu_presented_at-rp_focus_at)<RP_FOCUS_MS;
+ (void)now;
+ return 0;
 }
 static int rp_overlay_animating(u32 now){
  if(!rp_active)return 0;
@@ -2673,15 +2673,8 @@ static int rp_key(int code,u32 now){
   int g1=0,i1=0;rp_focus_snapshot(&g1,&i1);
   if(g1&&(g1!=g0||i1!=i0)){
    rp_interaction_at=now;
-   if(g1==g0&&i1!=i0){
-    int pose=i0*256;
-    if(rp_focus_at&&rp_focus_group==g0&&rp_focus_cur==i0)
-     pose=hud_lerp(rp_focus_from,pose,frame_ease(now-rp_focus_at,RP_FOCUS_MS));
-    rp_focus_from=focus_start(pose,i0,i1);
-    rp_focus_group=g1;rp_focus_old=i0;rp_focus_cur=i1;rp_focus_at=now;
-   }else{
-    rp_focus_group=g1;rp_focus_old=rp_focus_cur=i1;rp_focus_at=0;
-   }
+   rp_focus_from=i1*256;
+   rp_focus_group=g1;rp_focus_old=rp_focus_cur=i1;rp_focus_at=0;
   }
  }
  return handled;
@@ -3428,19 +3421,12 @@ static void rp_surface(struct HudBox b,int alert){
  dash_glass(b,alert);
 }
 static int rp_focus_light(int group,int index,int selected,u32 now){
- if(pref.dash_motion==2||!rp_focus_at||rp_focus_group!=group||rp_focus_cur==rp_focus_old)
-  return selected?16:0;
- u32 age=now-rp_focus_at;
- if(age>=RP_FOCUS_MS)return selected?16:0;
- if(iabs32(rp_focus_cur-rp_focus_old)==1)
-  return focus_light(hud_lerp(rp_focus_from,rp_focus_cur*256,frame_ease(age,RP_FOCUS_MS)),index);
- int q=2+(14*frame_ease(age,RP_FOCUS_MS)+128)/256;
- return selected?q:(index==rp_focus_old?16-q:0);
+ (void)group;(void)index;(void)now;
+ return selected?16:0;
 }
 static int rp_list_pose(int kind,int selected,u32 now){
- int group=200+kind*2+(kind==RP_DRAWER_NEARBY?rp_nearby_in_list:0);
- if(pref.dash_motion==2||!rp_focus_at||group!=rp_focus_group||selected!=rp_focus_cur)return selected*256;
- return hud_lerp(rp_focus_from,selected*256,frame_ease(now-rp_focus_at,RP_FOCUS_MS));
+ (void)kind;(void)now;
+ return selected*256;
 }
 static void rp_tile_lit(int x,int y,int w,int h,int light,int alpha){
  if(light)round_rect(x,y,w,h,8,C_ACTIVE,((15*light+8)/16*alpha+8)/16);

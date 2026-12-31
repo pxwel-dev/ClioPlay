@@ -619,5 +619,12 @@
   "Usual stop": "Привычная остановка",
   "Spread": "Разброс",
   "Alternate route": "Другой маршрут",
-  "Heavy traffic": "Плотный поток"
+  "Heavy traffic": "Плотный поток",
+  "Trip check": "Проверка поездки",
+  "Still on this trip?": "Всё ещё в поездке?",
+  "Auto-finishing": "Автозавершение",
+  "Finished driving": "Поездка завершена",
+  "Temporary stop": "Временная остановка",
+  "Stuck in traffic": "В пробке",
+  "trips": "поездки"
 }

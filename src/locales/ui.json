@@ -2503,6 +2503,34 @@
     "Heavy traffic": [
       "Trafic dense",
       "Tráfico intenso"
+    ],
+    "Trip check": [
+      "Suivi du trajet",
+      "Control de viaje"
+    ],
+    "Still on this trip?": [
+      "Toujours en trajet ?",
+      "¿Sigues en este viaje?"
+    ],
+    "Auto-finishing": [
+      "Fin automatique",
+      "Finalizando solo"
+    ],
+    "Finished driving": [
+      "Trajet terminé",
+      "Viaje terminado"
+    ],
+    "Temporary stop": [
+      "Arrêt temporaire",
+      "Parada temporal"
+    ],
+    "Stuck in traffic": [
+      "Bloqué en trafic",
+      "En un atasco"
+    ],
+    "trips": [
+      "trajets",
+      "viajes"
     ]
   },
   "language_names": {

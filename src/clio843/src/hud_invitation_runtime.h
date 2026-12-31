@@ -28,6 +28,7 @@ static int hud_busy_approach(void){
  return nav_man_m<=35u+udiv32((u32)gps.mph10*4u,10u);
 }
 static u32 hud_inv_remaining(int kind,u32 now){
+ if(kind==HUD_INV_ARRIVAL)return mob_stop_prompt_remaining(now);
  struct NiInviteKey k;
  if(!hud_inv_key(kind,&k))return 0;
  if(hud_busy_approach()&&(hud_inv_book.session!=mob_session_generation||
@@ -36,11 +37,13 @@ static u32 hud_inv_remaining(int kind,u32 now){
  return ni_inv_remaining(&hud_inv_book,&k,hud_inv_equal,now);
 }
 static void hud_inv_expire(int kind,u32 now){
+ if(kind==HUD_INV_ARRIVAL){(void)mob_stop_choose_temp_stop(now);return;}
  struct NiInviteKey k;
  hud_inv_service(now);
  if(hud_inv_key(kind,&k))ni_inv_expire(&hud_inv_book,&k,hud_inv_equal,now);
 }
 static void hud_inv_extend(int kind,u32 now,u32 min_remaining_ms){
+ if(kind==HUD_INV_ARRIVAL){mob_stop_prompt_extend(now,min_remaining_ms);return;}
  struct NiInviteKey k;
  hud_inv_service(now);
  if(hud_inv_key(kind,&k))ni_inv_extend(&hud_inv_book,&k,hud_inv_equal,now,min_remaining_ms);

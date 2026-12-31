@@ -1296,4 +1296,247 @@ static void route_divided_vpinch_rejected(void){
  route_cancel();fclose(f);routefd=-1;routeok=0;route_exact_from=ROUTE_NOARC;
 }
 
-int main(void){(void)load_font();learner();predictor_quality();prediction_names();prediction_ui();frequent_places();shared_geometry();tiny_graph();two_diversions();ml_features();route_spur(1,0,0);route_spur(0,1,0);route_spur(0,0,0);route_spur(0,1,1);route_spur(0,0,1);route_spur_detour_cap(0,1300u,0);route_spur_detour_cap(1,950u,0);route_spur_detour_cap(1,800u,1);route_cleanup_blocks_revisit();route_four_turn_cluster();route_twoway_endpoint_twins();route_divided_vpinch_rejected();route_fewer_turns(670u,1,0,1);route_fewer_turns(780u,1,0,0);route_fewer_turns(620u,0,0,0);route_fewer_turns(620u,1,1,0);assert(route_count_turn(0,ROUTE_HEADING_ROUNDABOUT)==1&&route_count_turn(ROUTE_HEADING_ROUNDABOUT,ROUTE_HEADING_ROUNDABOUT)==0&&route_count_turn(ROUTE_HEADING_ROUNDABOUT,9)==0);puts("Mobility, historical diversions, two-way endpoint twins, divided-carriageway V-pinch guard, bounded U-turn avoidance and legal routing with fewer turns passed.");return 0;}
+static void jb_drive_steps(u32*t,u32*ep,s32*lat,s32 lon,unsigned secs,int speed_mph10){
+ for(unsigned i=0;i<secs;i++){
+  *t+=1000u;*ep+=1u;
+  if(speed_mph10>=15)*lat+=8; /* ~8.9 m/s (~20 mph) */
+  hud_capture_ms=*t;
+  gps.fix=1;gps.lat=*lat;gps.lon=lon;gps.mph10=speed_mph10;gps.course=0;
+  ts_track_gps(*t);
+  mob_rmc(*t,*ep,1,*lat,lon,speed_mph10,0);
+  (void)mob_sample(*t);
+ }
+}
+static void journey_boundaries_acceptance(void){
+ pref.learn_history=1;pref.debug=0;pref.weather_off=1;ni_notice_pending=0;
+ hud_capture_clock=1;nfaves=0;clear_trip();
+
+ /* 1. Same 15-minute trip: immediate shutdown vs 20-minute parked tail. */
+ u32 base_ep=mob_epoch(2026,10,20,17,0,0),t1=100000u,ep1=base_ep;
+ s32 lat1=5497000,lon1=-161000;
+ mob_clear();ts_reset_live();memzero(&ts_last,sizeof(ts_last));
+ mob_session_begin(t1,1,lat1,lon1);
+ jb_drive_steps(&t1,&ep1,&lat1,lon1,900u,200);
+ assert(mob_finish(t1));ts_commit_mobility_receipt(&mob_live);ts_finalize_receipt(t1,0);
+ assert(mob.n==1);
+ struct MobJourney ref_j=mob.journey[0];
+ struct TripReceipt ref_ts=ts_last;
+
+ u32 t2=100000u,ep2=base_ep;s32 lat2=5497000;
+ mob_clear();ts_reset_live();memzero(&ts_last,sizeof(ts_last));
+ mob_session_begin(t2,1,lat2,lon1);
+ jb_drive_steps(&t2,&ep2,&lat2,lon1,900u,200);
+ jb_drive_steps(&t2,&ep2,&lat2,lon1,1200u,0); /* 20 min parked with power on */
+ assert(mob.n==1); /* Committed live on confirmed arrival, trimmed to 15 min */
+ assert(!mob_finish(t2)); /* Later shutdown MUST NOT double-commit */
+ ts_finalize_receipt(t2,0);
+ assert(mob.n==1);
+ assert(mob.journey[0].distance==ref_j.distance);
+ assert(mob.journey[0].duration>=ref_j.duration-2u&&mob.journey[0].duration<=ref_j.duration+2u);
+ assert(mob.journey[0].dest.lat==ref_j.dest.lat&&mob.journey[0].dest.lon==ref_j.dest.lon);
+ assert(ts_last.dur_s==mob.journey[0].duration&&ts_last.dist_m==ref_ts.dist_m);
+ assert(iabs32((s32)ts_last.avg_mph10-(s32)ref_ts.avg_mph10)<=1);
+
+ /* 1b. Fallback receipt path (learn_history = 0) also trims terminal parked tail. */
+ pref.learn_history=0;mob_stop_recording();ts_reset_live();memzero(&ts_last,sizeof(ts_last));
+ u32 tf=200000u,epf=base_ep;s32 latf=5497000;
+ jb_drive_steps(&tf,&epf,&latf,lon1,900u,200);
+ jb_drive_steps(&tf,&epf,&latf,lon1,1200u,0);
+ ts_finalize_receipt(tf,0);
+ assert(ts_last.valid&&ts_last.dur_s>=895u&&ts_last.dur_s<=905u&&ts_last.end_lat==latf);
+ pref.learn_history=1;
+
+ /* 2. Short movement below eligibility (<60s) + 20-minute parked tail must NOT qualify. */
+ mob_clear();ts_reset_live();memzero(&ts_last,sizeof(ts_last));
+ u32 ts0=300000u,eps0=base_ep;s32 lats=5497000;
+ mob_session_begin(ts0,1,lats,lon1);
+ jb_drive_steps(&ts0,&eps0,&lats,lon1,25u,200);
+ jb_drive_steps(&ts0,&eps0,&lats,lon1,1200u,0);
+ assert(!mob_finish(ts0)&&mob.n==0&&!ts_last.valid);
+
+ /* 3. Traffic lights (90s) and prolonged queue (240s unfamiliar) followed by resumed travel -> ONE journey. */
+ mob_clear();ts_reset_live();memzero(&ts_last,sizeof(ts_last));
+ u32 tq=400000u,epq=base_ep;s32 latq=5497000;
+ mob_session_begin(tq,1,latq,lon1);
+ jb_drive_steps(&tq,&epq,&latq,lon1,300u,200);
+ jb_drive_steps(&tq,&epq,&latq,lon1,90u,0);  /* traffic light */
+ jb_drive_steps(&tq,&epq,&latq,lon1,300u,200);
+ jb_drive_steps(&tq,&epq,&latq,lon1,240u,0); /* 4 min queue (<5 min unfamiliar threshold) */
+ jb_drive_steps(&tq,&epq,&latq,lon1,300u,200);
+ assert(mob_finish(tq)&&mob.n==1);
+ assert(mob.journey[0].duration>=1220u&&mob.journey[0].duration<=1235u); /* waiting preserved */
+
+ /* 4. Exact legacy 10-minute traversal stop boundary (599s, 600s, 601s) on g2c_observe(). */
+ for(int mode=0;mode<3;mode++){
+  g2c_reset();g2c_context(1,0,1,1000u);
+  struct TgFix f0={.arc=1,.along=5,.total=200,.d2=0,.ms=1000u,.speed=200,.epoch=base_ep};
+  struct G2cObservation o;
+  assert(!g2c_observe(&f0,1,77u,&o)&&g2c.armed);
+  u32 stop_dur=mode==0?599000u:(mode==1?600000u:601000u);
+  struct TgFix fs={.arc=1,.along=50,.total=200,.d2=0,.ms=3000u,.speed=0,.epoch=base_ep+2u};
+  assert(!g2c_observe(&fs,1,77u,&o));
+  for(u32 dt=2000u;dt<=stop_dur;dt+=2000u){
+   struct TgFix fw={.arc=1,.along=50,.total=200,.d2=0,.ms=3000u+dt,.speed=0,.epoch=base_ep+2u+dt/1000u};
+   (void)g2c_observe(&fw,1,77u,&o);
+  }
+  if(stop_dur%2000u){
+   struct TgFix fw={.arc=1,.along=50,.total=200,.d2=0,.ms=3000u+stop_dur,.speed=0,.epoch=base_ep+2u+stop_dur/1000u};
+   (void)g2c_observe(&fw,1,77u,&o);
+  }
+  assert(g2c.armed==(mode<2?1u:0u)); /* <=600000ms stays armed; >600000ms disarms */
+ }
+
+ /* 5. Confirmed arrival + 20-minute stay + second departure under continuous power -> TWO journeys + dwell. */
+ mob_clear();ts_reset_live();memzero(&ts_last,sizeof(ts_last));
+ u32 tc=500000u,epc=base_ep;s32 latc=5497000;
+ mob_session_begin(tc,1,latc,lon1);
+ jb_drive_steps(&tc,&epc,&latc,lon1,600u,200);   /* Journey 1: 10 min */
+ jb_drive_steps(&tc,&epc,&latc,lon1,1200u,0);    /* 20 min stay (confirms at 5 min) */
+ assert(mob.n==1&&mob.journey[0].duration>=595u&&mob.journey[0].duration<=605u);
+ jb_drive_steps(&tc,&epc,&latc,lon1,480u,200);   /* Journey 2: 8 min */
+ assert(mob_finish(tc)&&mob.n==2);
+ assert(mob.journey[1].duration>=475u&&mob.journey[1].duration<=485u);
+ assert(!mob_finish(tc+1000u)&&mob.n==2);        /* No duplicate at later shutdown */
+ u32 dwell=mob.journey[1].depart-(mob.journey[0].depart+mob.journey[0].duration);
+ assert(dwell>=1190u&&dwell<=1215u);             /* Accurate ~20 min dwell interval */
+
+ /* 6. Guided intermediate waypoint (3.5 min stop -> NOT split), lost GPS (>15s gap -> ambiguous),
+  *    prompt shutdown trim (90s), and midnight crossing (23:50 arrival + 20 min parked stays on Day 1). */
+ mob_clear();clear_trip();
+ u32 tm=600000u,epm=mob_epoch(2026,10,20,23,35,0);s32 latm=5497000;
+ mob_session_begin(tm,1,latm,lon1);
+ jb_drive_steps(&tm,&epm,&latm,lon1,300u,200);
+ trip.active=1;trip.count=2;trip.active_idx=0;
+ trip.target[0].lat=latm;trip.target[0].lon=lon1;
+ trip.target[1].lat=latm+8000;trip.target[1].lon=lon1;
+ jb_drive_steps(&tm,&epm,&latm,lon1,210u,0); /* 3.5 min at intermediate waypoint -> MUST NOT split! */
+ assert(mob.n==0&&mob_started);
+ jb_drive_steps(&tm,&epm,&latm,lon1,200u,200);
+ /* Lost GPS gap > 15s cancels unconfirmed stop conservatively */
+ jb_drive_steps(&tm,&epm,&latm,lon1,30u,0);
+ assert(mob_stop.active);
+ tm+=20000u;epm+=20u;hud_capture_ms=tm;
+ mob_rmc(tm,epm,1,latm,lon1,0,0);(void)mob_sample(tm);
+ assert(!mob_stop.active&&ld_counts[LD_stop_ambiguous]>=1u);
+ /* Now finish at 23:50, park 20 min across midnight to 00:10 -> arrival date stays Oct 20! */
+ jb_drive_steps(&tm,&epm,&latm,lon1,170u,200);
+ u32 expected_day=epm/86400u;
+ jb_drive_steps(&tm,&epm,&latm,lon1,1200u,0);
+ assert(mob.n==1);
+ u32 recorded_arrival_day=(mob.journey[0].depart+mob.journey[0].duration)/86400u;
+ assert(recorded_arrival_day==expected_day);
+ clear_trip();
+
+ /* Prompt shutdown trim: 90s parked tail trimmed on immediate key-off before 3-5 min confirmation. */
+ mob_clear();u32 tp=900000u,epp=base_ep;s32 latp=5497000;
+ mob_session_begin(tp,1,latp,lon1);
+ jb_drive_steps(&tp,&epp,&latp,lon1,300u,200);
+ jb_drive_steps(&tp,&epp,&latp,lon1,90u,0);
+ assert(mob.n==0&&mob_finish(tp)&&mob.n==1);
+ assert(mob.journey[0].duration>=295u&&mob.journey[0].duration<=305u);
+
+ /* 7. HUD speed limit symbol (? / —) does not change A6 learning when base cost & obs match;
+  *    bounded global shrinkage keeps unseen motorway reasonable while preserving local class accuracy. */
+ {
+  struct A6Model m;struct A6Journey j;
+  a6_init(&m,a6_compat,A6_TOTAL);
+  for(unsigned k=0;k<12;k++){
+   a6_begin(&m,&j);
+   struct A6Observation ores={6,100,200,100,100,20000,0,0,0};
+   assert(a6_stage(&m,&j,a6_compat,&ores));
+   assert(a6_commit(&m,&j,a6_compat));
+  }
+  struct A6Moment out;u32 ds_mway=0,ds_res=0;
+  roadctx.speed_flags=1; /* HUD estimated '?' symbol */
+  assert(a6_predict(&m,a6_compat,1,100,&out,&ds_mway));
+  assert(a6_predict(&m,a6_compat,6,100,&out,&ds_res));
+  assert(ds_mway<=135u); /* Bounded global prior prevents 1.6x+ distortion on unseen motorway */
+  assert(ds_res>=170u);  /* Local residential evidence preserved */
+  /* Persist, reload, and verify Link TLV 0x0b encoding works cleanly after upgrade */
+  a6_runtime_clear();a6_slot=(struct A6Slot){0,-1};
+  assert(a6_store_save(&m,&a6_slot));
+  a6_runtime_clear();assert(a6_runtime_load());
+  assert(a6_runtime.model.nodes[0].count==12u);
+  u8 iq[IQ_BYTES];assert(intelligence_sync_encode(iq,tp)==IQ_BYTES);
+ }
+
+ /* 8. Deferred-confirm "Still on this trip?" prompt, road-class policy, traversal hygiene,
+  *    auto-open half-dash from Full Map, and temporary active-call handoff. */
+ {
+  /* 8a. Road-class policy: service road (cls 7) silent 3 min; motorway (cls 1) 8 min prompt; unfamiliar (cls 5) 5 min prompt. */
+  mob_clear();clear_trip();nfaves=0;
+  u32 t8=1000000u,ep8=base_ep;s32 lat8=5497000;
+  mob_session_begin(t8,1,lat8,lon1);
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,300u,200);
+  roadctx.valid=1;roadctx.cls=7;roadctx_pos_valid=1;roadctx_lat=lat8;roadctx_lon=lon1;
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,185u,0); /* Service road / car park: silent commit at 3 min! */
+  assert(mob.n==1&&!mob_stop_prompt_active());
+
+  /* Motorway (cls 1): still active at 5 min, prompts at 8 min, Temporary stop disarms g2c and snoozes +10 min. */
+  mob_clear();
+  t8=1200000u;ep8=base_ep;lat8=5497000;
+  mob_session_begin(t8,1,lat8,lon1);
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,300u,200);
+  roadctx.valid=1;roadctx.cls=1;roadctx_pos_valid=1;roadctx_lat=lat8;roadctx_lon=lon1;
+  g2c_reset();g2c_context(1,0,1,t8);g2c.armed=1;
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,310u,0); /* 5m10s on motorway -> NO prompt yet! */
+  assert(mob.n==0&&!mob_stop_prompt_active()&&g2c.armed);
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,175u,0); /* 8m05s total -> prompt armed, NOT committed yet */
+  assert(mob.n==0&&mob_stop_prompt_active()&&g2c.armed);
+  assert(mob_stop_choose_temp_stop(t8));
+  assert(!mob_stop_prompt_active()&&!g2c.armed&&mob_started&&mob.n==0&&ld_counts[LD_stop_temp]>=1u);
+  /* Snoozed for 10 min: stays unprompted at +9 min, re-prompts at +10 min */
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,540u,0);
+  assert(!mob_stop_prompt_active());
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,65u,0);
+  assert(mob_stop_prompt_active());
+  /* Stuck in traffic keeps traversal armed! */
+  g2c.armed=1;
+  assert(mob_stop_choose_traffic(t8));
+  assert(!mob_stop_prompt_active()&&g2c.armed&&mob_started&&mob.n==0&&ld_counts[LD_stop_traffic]>=1u);
+  /* Resuming movement clears snooze & stop state cleanly */
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,60u,200);
+  assert(!mob_stop.active&&mob_started);
+
+  /* 8b. Auto-open half-dash from Full Map, active call temporary handoff, CALL_RING priority, and 60s timeout. */
+  roadctx.cls=5;roadctx_lat=lat8;roadctx_lon=lon1;
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,305u,0); /* Unfamiliar road: prompt at 5 min */
+  assert(mob_stop_prompt_active()&&mob.n==0);
+  screen=SCR_MAP;sheet_page=P_CLOSED;rp_active=0;freecam=0;ts_active=0;modal=MOD_NONE;
+  hw_bluetooth_enabled=1;dash_call_minimized=0;dash_expanded=1;
+  /* Incoming CALL_RING must NEVER yield or be interrupted */
+  handset.state=CALL_RING;handset.stamp=t8;
+  assert(!dash_call_yielded()&&dash_phone_overlay());
+  assert(!dash_arrival_interrupt(t8));
+  /* Once call is CALL_ACTIVE, prompt auto-opens half-dash and temporarily yields call to status pill */
+  handset.state=CALL_ACTIVE;handset.since=t8-60000u;
+  assert(dash_arrival_interrupt(t8)&&!dash_expanded);
+  assert(dash_call_yielded()&&!dash_phone_overlay());
+  dash_sug_sample(t8);
+  assert(dash_suggest_visible()&&dash_sug.kind==HUD_INV_ARRIVAL&&dash_sug.focus==0);
+  struct DashCandidate notices[DN_MAX];
+  int nn=dash_collect_notices(notices,t8);
+  int saw_call_pill=0;for(int i=0;i<nn;i++)if(notices[i].key==DN_CALL)saw_call_pill=1;
+  assert(saw_call_pill);
+  /* Pressing OK on pre-selected Row 0 ("Finished driving") commits immediately and restores call widget! */
+  assert(dash_suggest_key(K_ENTER,t8));
+  assert(!mob_stop_prompt_active()&&mob.n==1&&!mob_started);
+  assert(!dash_call_yielded()&&dash_phone_overlay()&&!dash_call_minimized);
+
+  /* 8c. 60s timeout auto-finishes cleanly */
+  handset.state=CALL_IDLE;roadctx.cls=5;
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,300u,200);
+  roadctx_lat=lat8;roadctx_lon=lon1;
+  jb_drive_steps(&t8,&ep8,&lat8,lon1,305u,0);
+  assert(mob_stop_prompt_active()&&mob.n==1);
+  u32 armed_at=mob_stop.prompt_at;
+  assert(!mob_stop_prompt_service(armed_at+59000u)&&mob.n==1);
+  assert(mob_stop_prompt_service(armed_at+60000u)&&mob.n==2&&!mob_stop_prompt_active()&&ld_counts[LD_stop_prompt_timeout]>=1u);
+  roadctx.valid=0;roadctx.cls=0;roadctx_pos_valid=0;
+ }
+
+ hud_capture_clock=0;mob_clear();
+ puts("Journey boundary acceptance suite (parked tail, eligibility, queues, 10-min boundary, multi-journey dwell, waypoint, GPS loss, midnight, deferred-confirm prompt, call handoff, A6 bounded shrinkage & sync) passed.");
+}
+
+int main(void){(void)load_font();learner();predictor_quality();prediction_names();prediction_ui();frequent_places();shared_geometry();tiny_graph();two_diversions();ml_features();route_spur(1,0,0);route_spur(0,1,0);route_spur(0,0,0);route_spur(0,1,1);route_spur(0,0,1);route_spur_detour_cap(0,1300u,0);route_spur_detour_cap(1,950u,0);route_spur_detour_cap(1,800u,1);route_cleanup_blocks_revisit();route_four_turn_cluster();route_twoway_endpoint_twins();route_divided_vpinch_rejected();route_fewer_turns(670u,1,0,1);route_fewer_turns(780u,1,0,0);route_fewer_turns(620u,0,0,0);route_fewer_turns(620u,1,1,0);assert(route_count_turn(0,ROUTE_HEADING_ROUNDABOUT)==1&&route_count_turn(ROUTE_HEADING_ROUNDABOUT,ROUTE_HEADING_ROUNDABOUT)==0&&route_count_turn(ROUTE_HEADING_ROUNDABOUT,9)==0);journey_boundaries_acceptance();puts("Mobility, historical diversions, two-way endpoint twins, divided-carriageway V-pinch guard, bounded U-turn avoidance and legal routing with fewer turns passed.");return 0;}

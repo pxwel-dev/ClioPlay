@@ -76,7 +76,7 @@ static struct HudBox popup_lerp_box(struct HudBox a,struct HudBox b,int q){
  return (struct HudBox){hud_lerp(a.x,b.x,q),hud_lerp(a.y,b.y,q),hud_lerp(a.w,b.w,q),hud_lerp(a.h,b.h,q),hud_lerp(a.a,b.a,q)};
 }
 static struct HudBox popup_pose(u32 now){return popup_lerp_box(popup.from,popup.to,pref.dash_motion==2?256:hud_ease(now-popup.at,pref.dash_motion?160:320));}
-static struct HudBox popup_focus(u32 now){return popup_lerp_box(popup.focus_from,popup.focus_to,hud_ease(now-popup.focus_at,160));}
+static struct HudBox popup_focus(u32 now){(void)now;return popup.focus_to;}
 static struct HudBox popup_item_box(const struct PopupView*v){
  if(v->selected<0||v->selected>=v->count)return (struct HudBox){0};
  const struct PopupItem*i=&v->item[v->selected];return (struct HudBox){i->x-v->box.x,i->y-v->box.y,i->w,22,256};
@@ -113,14 +113,13 @@ static void popup_prepare(u32 now){
    popup.content_at=now;
   }
   struct HudBox focus=popup_item_box(&next);
-  if(!hud_box_eq(popup.focus_to,focus)){popup.focus_from=popup_focus(now);popup.focus_to=focus;popup.focus_at=now;}
+  if(!hud_box_eq(popup.focus_to,focus)){popup.focus_from=popup.focus_to=focus;popup.focus_at=now-160u;}
   popup.card=next;
  }
 }
 static int popup_animating(u32 now){
  return (popup.from.a||popup.to.a)&&((now-popup.at<320u||(s32)(popup.presented_at-popup.at)<320)||
-  (popup.to.a&&(now-popup.content_at<320u||(s32)(popup.presented_at-popup.content_at)<320||
-   now-popup.focus_at<160u||(s32)(popup.presented_at-popup.focus_at)<160)));
+  (popup.to.a&&(now-popup.content_at<320u||(s32)(popup.presented_at-popup.content_at)<320)));
 }
 static void popup_settle_for_capture(u32 now){
  popup.at=now-320u;popup.content_at=now-320u;popup.focus_at=now-160u;popup.presented_at=now;

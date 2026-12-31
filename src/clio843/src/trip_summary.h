@@ -48,12 +48,18 @@ struct TripReceiptDisk {
 struct TripReceiptIdDisk {u32 magic,serial,check;};
 
 static struct {
- int started,history_committed;
+ int started,history_committed,session_counted;
  u32 start_ms,last_gps_ms,moving_ms;
- s32 prev_lat,prev_lon;
- int prev_valid;
+ u32 last_move_ms,last_move_epoch;
+ s32 prev_lat,prev_lon,last_move_lat,last_move_lon;
+ int prev_valid,last_move_valid;
  struct TripReceipt cur;
 } ts_live;
+
+static struct {
+ u32 trips,last_serial;
+ struct TripReceipt receipt;
+} ts_session;
 
 static struct TripReceipt ts_last;
 static int ts_active=0,ts_mode=TS_NONE,ts_focus=0,ts_exit_now=0;
@@ -177,6 +183,13 @@ static void ts_track_gps(u32 now){
    ts_live.cur.max_mph10=s;
   }
   ts_live.cur.end_lat=gps.lat;ts_live.cur.end_lon=gps.lon;
+  ts_live.last_move_ms=now;ts_live.last_move_lat=gps.lat;ts_live.last_move_lon=gps.lon;ts_live.last_move_valid=1;
+  {
+   u32 ep=mob_time(now);
+   if(ep==MOB_UNKNOWN&&gps.year>=2000&&gps.mon>=1&&gps.day>=1&&gps.hour>=0)
+    ep=mob_epoch(gps.year,gps.mon,gps.day,gps.hour,gps.min,gps.sec);
+   ts_live.last_move_epoch=ep;
+  }
  }
  if(ts_live.started){
   ts_live.cur.dur_s=udiv32(now-ts_live.start_ms,1000u);
@@ -186,10 +199,46 @@ static void ts_track_gps(u32 now){
  }
 }
 
-static int ts_live_meaningful(void){
+static int ts_live_cur_meaningful(void){
  if(ts_live.history_committed)return 1;
  if(!ts_live.started)return 0;
  return ts_live.cur.dist_m>=TRIP_SUMMARY_MIN_M||(ts_live.cur.dur_s>=TRIP_SUMMARY_MIN_S&&ts_live.cur.dist_m>=50u);
+}
+
+static int ts_live_meaningful(void){
+ return ts_live_cur_meaningful()||ts_session.trips>0u;
+}
+
+static void ts_session_record(const struct TripReceipt*r){
+ if(!r||!r->valid)return;
+ if(r->journey_serial&&r->journey_serial==ts_session.last_serial){
+  ts_session.receipt.completed|=r->completed;
+  if(ts_session.trips==1u)ts_session.receipt=*r;
+  ts_live.session_counted=1;
+  return;
+ }
+ if(!r->journey_serial&&ts_live.session_counted){
+  if(ts_session.trips==1u)ts_session.receipt=*r;
+  return;
+ }
+ if(!ts_session.trips){
+  ts_session.receipt=*r;
+  ts_session.trips=1u;
+ }else{
+  ts_session.trips++;
+  ts_session.receipt.dist_m=sat_add32(ts_session.receipt.dist_m,r->dist_m);
+  ts_session.receipt.dur_s=sat_add32(ts_session.receipt.dur_s,r->dur_s);
+  ts_session.receipt.moving_s=sat_add32(ts_session.receipt.moving_s,r->moving_s);
+  if(r->max_mph10>ts_session.receipt.max_mph10)ts_session.receipt.max_mph10=r->max_mph10;
+  ts_session.receipt.avg_mph10=ts_compute_avg_mph10(ts_session.receipt.dist_m,ts_session.receipt.dur_s?ts_session.receipt.dur_s:1u);
+  ts_session.receipt.completed|=r->completed;
+  if(r->has_coords){ts_session.receipt.end_lat=r->end_lat;ts_session.receipt.end_lon=r->end_lon;ts_session.receipt.has_coords=1u;}
+  if(r->has_time){ts_session.receipt.end_epoch=r->end_epoch;ts_session.receipt.has_time=1u;}
+  if(r->dest_name[0])copystr(ts_session.receipt.dest_name,sizeof(ts_session.receipt.dest_name),r->dest_name);
+  ts_session.receipt.journey_serial=r->journey_serial;
+ }
+ ts_session.last_serial=r->journey_serial;
+ ts_live.session_counted=1;
 }
 
 static void ts_commit_mobility_receipt(const struct MobJourney*j){
@@ -209,19 +258,24 @@ static void ts_commit_mobility_receipt(const struct MobJourney*j){
 }
 
 static void ts_finalize_receipt(u32 now,int completed){
- if(!ts_live_meaningful())return;
+ if(!ts_live_cur_meaningful())return;
  if(ts_live.history_committed){
   if(completed)ts_live.cur.completed=1u;
-  ts_last=ts_live.cur;ts_save();return;
+  ts_last=ts_live.cur;ts_session_record(&ts_last);ts_save();return;
  }
- ts_live.cur.dur_s=udiv32(now-ts_live.start_ms,1000u);
+ /* Fallback receipt path (history disabled): trim any >= 45 s terminal parked tail. */
+ int trimmed=ts_live.last_move_valid&&now>=ts_live.last_move_ms&&now-ts_live.last_move_ms>=MOB_STOP_SHUTDOWN_TRIM_MS;
+ u32 end_ms=trimmed?ts_live.last_move_ms:now;
+ ts_live.cur.dur_s=end_ms>=ts_live.start_ms?udiv32(end_ms-ts_live.start_ms,1000u):0u;
  if(ts_live.cur.dur_s<ts_live.cur.moving_s)ts_live.cur.dur_s=ts_live.cur.moving_s;
  if(!ts_live.cur.dur_s)ts_live.cur.dur_s=1u;
+ if(!ts_live_cur_meaningful())return;
  ts_live.cur.avg_mph10=ts_compute_avg_mph10(ts_live.cur.dist_m,ts_live.cur.dur_s);
  if(completed)ts_live.cur.completed=1u;
- if(gps.fix){ts_live.cur.end_lat=gps.lat;ts_live.cur.end_lon=gps.lon;ts_live.cur.has_coords=1;}
- u32 ep=mob_time(now);
- if(ep==MOB_UNKNOWN&&gps.year>=2000&&gps.mon>=1&&gps.day>=1&&gps.hour>=0){
+ if(trimmed){ts_live.cur.end_lat=ts_live.last_move_lat;ts_live.cur.end_lon=ts_live.last_move_lon;ts_live.cur.has_coords=1;}
+ else if(gps.fix){ts_live.cur.end_lat=gps.lat;ts_live.cur.end_lon=gps.lon;ts_live.cur.has_coords=1;}
+ u32 ep=trimmed&&ts_live.last_move_epoch!=MOB_UNKNOWN?ts_live.last_move_epoch:mob_time(end_ms);
+ if(ep==MOB_UNKNOWN&&!trimmed&&gps.year>=2000&&gps.mon>=1&&gps.day>=1&&gps.hour>=0){
   ep=mob_epoch(gps.year,gps.mon,gps.day,gps.hour,gps.min,gps.sec);
  }
  if(ep!=MOB_UNKNOWN){ts_live.cur.end_epoch=ep;ts_live.cur.has_time=1;}
@@ -232,14 +286,20 @@ static void ts_finalize_receipt(u32 now,int completed){
  }
  ts_live.cur.valid=1;
  ts_last=ts_live.cur;
+ ts_session_record(&ts_last);
  ts_save();
 }
 
 static const struct TripReceipt* ts_current_receipt(void){
  if(ts_last.valid)return &ts_last;
- if(ts_live_meaningful())return &ts_live.cur;
+ if(ts_live_cur_meaningful())return &ts_live.cur;
  return 0;
 }
+static const struct TripReceipt* ts_summary_receipt(void){
+ if(ts_session.trips>1u&&ts_session.receipt.valid)return &ts_session.receipt;
+ return ts_current_receipt();
+}
+static u32 ts_session_trip_count(void){return ts_session.trips;}
 static int ts_has_receipt(void){return ts_current_receipt()!=0;}
 
 /* Encode TLV 0x05 (Last-Trip Receipt) for CS1 optical QR sync. Returns byte
@@ -347,6 +407,7 @@ static void ts_reset_for_wake(void){
  memzero(&ts_edge,sizeof(ts_edge));
  ts_close();
  memzero(&ts_live,sizeof(ts_live));
+ memzero(&ts_session,sizeof(ts_session));
  ts_standby_shown=0;
  ts_saw_user_off=0;
  ts_clear_since=0;

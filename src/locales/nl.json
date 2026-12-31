@@ -619,5 +619,12 @@
   "Usual stop": "Vaste tussenstop",
   "Spread": "Spreiding",
   "Alternate route": "Alternatieve route",
-  "Heavy traffic": "Druk verkeer"
+  "Heavy traffic": "Druk verkeer",
+  "Trip check": "Ritcontrole",
+  "Still on this trip?": "Nog op deze rit?",
+  "Auto-finishing": "Stopt automatisch",
+  "Finished driving": "Rit beëindigd",
+  "Temporary stop": "Tijdelijke stop",
+  "Stuck in traffic": "In de file",
+  "trips": "ritten"
 }

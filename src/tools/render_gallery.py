@@ -25,6 +25,7 @@ CHAPTERS = {
         ('intel-traffic', 'intel-traffic', 'Avoid predicted traffic by following an alternative road'),
         ('intel-usual-route', 'intel-usual-route', 'Follow a familiar route without pressing a button'),
         ('intel-stops-parking', 'intel-stops-parking', 'Review familiar stops and usual parking from the Dashboard suggestion card'),
+        ('trip-check', 'trip-check', 'Confirm whether you are finished driving, stopped temporarily or stuck in traffic while an active call moves to the status pill'),
     ),
     "Plan a journey": (
         ('quick-go', 'quick-go', 'Start guidance to a favourite with Quick Go'),
@@ -61,7 +62,7 @@ CHAPTERS = {
         ('notice', 'Notice', 'Message in the notification corner'),
         ('pairing', 'Pairing', 'Pair a phone and scan the Link code'),
         ('sync', 'Sync', 'Transfer data from the car to Link'),
-        ('shutdown', 'trip-summary', 'Save an end-of-drive receipt'),
+        ('shutdown', 'trip-summary', 'Save an end-of-drive receipt across one or more trips in the session'),
     ),
 }
 SCENES = tuple(scene for group in CHAPTERS.values() for scene in group)

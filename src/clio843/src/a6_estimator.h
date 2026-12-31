@@ -83,7 +83,9 @@ static inline uint32_t a6_shrink(uint32_t parent,uint32_t local,uint32_t n,uint3
 static inline int a6_predict(const struct A6Model*m,const uint8_t*g,uint32_t cls,uint32_t base,struct A6Moment*out,uint32_t*ds){
  if(!a6_graph_equal(m->graph,g)||cls>=8||base<20||base>36000)return 0;
  unsigned k[3];a6_keys(cls,base,k);struct A6Moment v={A6_RATIO_ONE,0,0,0};
- for(unsigned i=0;i<3;i++){const struct A6Moment*n=&m->nodes[k[i]];uint32_t w=a6_min(n->count,32),p=i==2?4:8;
+ for(unsigned i=0;i<3;i++){const struct A6Moment*n=&m->nodes[k[i]];
+  uint32_t cap=(m->kind==A6_TOTAL&&i==0)?4u:32u;
+  uint32_t w=a6_min(n->count,cap),p=(m->kind==A6_TOTAL&&i==1)?4u:(i==2?4u:8u);
   v.ratio=a6_shrink(v.ratio,n->ratio,w,p);v.event=a6_shrink(v.event,n->event,w,p);v.delay=a6_shrink(v.delay,n->delay,w,p);}
  v.count=m->nodes[k[2]].count;
  uint64_t t=(uint64_t)base*v.ratio+(uint64_t)v.delay*16u;

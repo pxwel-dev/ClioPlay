@@ -619,5 +619,12 @@
   "Usual stop": "Alışılmış durak",
   "Spread": "Sapma",
   "Alternate route": "Alternatif rota",
-  "Heavy traffic": "Yoğun trafik"
+  "Heavy traffic": "Yoğun trafik",
+  "Trip check": "Yolculuk kontrolü",
+  "Still on this trip?": "Hâlâ yolculukta mısınız?",
+  "Auto-finishing": "Otomatik bitiriliyor",
+  "Finished driving": "Sürüş bitti",
+  "Temporary stop": "Geçici durak",
+  "Stuck in traffic": "Trafikte kaldım",
+  "trips": "yolculuk"
 }

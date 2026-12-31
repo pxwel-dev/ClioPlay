@@ -100,7 +100,7 @@ static void dash_receipt_action(struct HudBox b,u32 now){
 }
 static void ts_draw(u32 now){
  if(!ts_active)return;
- const struct TripReceipt*r=ts_current_receipt();
+ const struct TripReceipt*r=ts_summary_receipt();
  if(!r)return;
  u32 age=now-ts_opened_ms,duration=ts_transition_ms();
  u32 lead=duration/2;
@@ -127,9 +127,15 @@ static void ts_draw(u32 now){
  dash_glass(head,0);dash_glass(stats,0);
  int ink=hud_ink_alpha;hud_ink_alpha=(q*16+128)>>8;
  const char*name=r->dest_name[0]?place_display_name(r->dest_name):"";
- if(*name){
+ char sub[128]="";
+ u32 trips=ts_session_trip_count();
+ if(trips>1u){
+  append_int(sub,sizeof(sub),(int)trips);appendstr(sub,sizeof(sub)," ");appendstr(sub,sizeof(sub),ui_tr("trips"));
+  if(*name){appendstr(sub,sizeof(sub)," · ");appendstr(sub,sizeof(sub),name);}
+ }else if(*name)copystr(sub,sizeof(sub),name);
+ if(sub[0]){
   call_text(x+10,head.y+2,w-20,21,3,ui_tr("Trip summary"),C_WHITE);
-  call_text(x+10,head.y+23,w-20,17,1,name,dash_accent());
+  call_text(x+10,head.y+23,w-20,17,1,sub,dash_accent());
  }else call_text(x+10,head.y,w-20,head.h,4,ui_tr("Trip summary"),C_WHITE);
  dash_receipt_stats(stats,r);
  dash_receipt_action(stats,now);

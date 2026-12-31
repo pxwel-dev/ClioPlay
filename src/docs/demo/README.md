@@ -9,7 +9,7 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 - [Split, Full Map, Dashboard Only and Trips on a live route](Motion.gif) · 10.3 s
 - [Dashboard Only instruments with docked Settings and calls](dashboard-only.gif) · 10.3 s
 - [Adaptive speedometer, confirmed limit marker and lower-limit preview](speedometer.gif) · 11.9 s
-- [Average speed camera section with live progress and independent average](average-speed.gif) · 10.8 s
+- [Average speed camera section with live progress and independent average](average-speed.gif) · 10.2 s
 - [Road and destination header with volume and status updates in Dashboard Only](road-status.gif) · 12.2 s
 - [Turn distances and speed camera warnings](Guidance.gif) · 4.9 s
 - [Lane arrows stay visible during a camera alert](motorway.gif) · 7.6 s
@@ -24,6 +24,7 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 - [Avoid predicted traffic by following an alternative road](intel-traffic.gif) · 9.6 s
 - [Follow a familiar route without pressing a button](intel-usual-route.gif) · 8.8 s
 - [Review familiar stops and usual parking from the Dashboard suggestion card](intel-stops-parking.gif) · 10.6 s
+- [Confirm whether you are finished driving, stopped temporarily or stuck in traffic while an active call moves to the status pill](trip-check.gif) · 7.0 s
 
 ## Plan a journey
 
@@ -64,6 +65,6 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 - [Message in the notification corner](Notice.gif) · 5.5 s
 - [Pair a phone and scan the Link code](Pairing.gif) · 8.1 s
 - [Transfer data from the car to Link](Sync.gif) · 6.8 s
-- [Save an end-of-drive receipt](trip-summary.gif) · 6.0 s
+- [Save an end-of-drive receipt across one or more trips in the session](trip-summary.gif) · 6.0 s
 
 The [Bluetooth update walkthrough](bluetooth-update.gif) pairs Link with the native update screen. Bluetooth replies are simulated.

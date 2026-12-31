@@ -66,9 +66,9 @@ static int dash_gps_solar_ok(void){
  int dawn=-1,dusk=-1;
  return solar_theme_resolve(&dawn,&dusk)==SOLAR_OK;
 }
-static int dash_gps_fits(int h){return gps.fix&&h>=196;}
+static int dash_gps_fits(int h){return gps_display_fix()&&h>=196;}
 static int dash_page_count(int card,int height,const struct ForecastPanelSnapshot*s){
- if(card==DASH_CARD_GPS)return gps.fix&&!dash_gps_fits(height)?2:1;
+ if(card==DASH_CARD_GPS)return gps_display_fix()&&!dash_gps_fits(height)?2:1;
  if(card==DASH_CARD_INTEL||card==DASH_CARD_TRIP)return 2;
  if(card!=DASH_CARD_WEATHER||s->state!=WX_PANEL_OK)return 1;
  int dest=s->has_dest&&dash_journey()&&s->dest_cond<=7;
@@ -89,9 +89,9 @@ static void dash_fix_metrics(struct HudBox b,int y,int h,int right_pad){
 }
 static void dash_coordinates(struct HudBox b,int y,int right_pad){
  char lat[28],lon[28],alt[24]="--";
- gps_coordinate_text(lat,sizeof(lat),gps.lat,'N','S');
- gps_coordinate_text(lon,sizeof(lon),gps.lon,'E','W');
- if(gps.alt_valid)gps_altitude_text(alt,sizeof(alt),gps.alt_dm);
+ gps_coordinate_text(lat,sizeof(lat),gps.fix?gps.lat:car_lat(),'N','S');
+ gps_coordinate_text(lon,sizeof(lon),gps.fix?gps.lon:car_lon(),'E','W');
+ if(gps.fix&&gps.alt_valid)gps_altitude_text(alt,sizeof(alt),gps.alt_dm);
  if(y>b.y+4)dash_rule(b,y);
  struct HudBox pb=b;pb.w-=right_pad;
  int rh=(b.y+b.h-y-4)/3;
@@ -104,7 +104,7 @@ static void dash_coordinates(struct HudBox b,int y,int right_pad){
 static void dash_gps_widget(struct HudBox b,int page){
  /* Leave acquisition status to the corner. Show measured reception
   * and astronomical daylight here; drive stats live in Trip computer. */
- if(!gps.fix){
+ if(!gps_display_fix()){
   int solar=b.h>=110&&dash_gps_solar_ok();
   int h=solar?b.h/2:b.h;
   dash_fix_metrics(b,b.y,h,0);
@@ -114,7 +114,7 @@ static void dash_gps_widget(struct HudBox b,int page){
  int coordinates=dash_gps_fits(b.h);
  int right_pad=coordinates?0:8;
  int solar=!coordinates&&b.h>=166&&dash_gps_solar_ok();
- int quality=b.h>=(solar?166:106)&&gps.fix;
+ int quality=b.h>=(solar?166:106)&&gps_display_fix();
  if(page){
   int y=b.y+3;
   if(!quality){
@@ -133,7 +133,7 @@ static void dash_gps_widget(struct HudBox b,int page){
   dash_coordinates(b,y,right_pad);return;
  }
  /* The instruments already name the road in Dashboard Only. */
- const char*road=gps.fix&&!deck_view.only?hud_current_road_name():"";
+ const char*road=gps_display_fix()&&!deck_view.only?hud_current_road_name():"";
  int foot=b.h>=160?40:b.h>=116?34:31;
  int head=*road?(b.h>=160?34:b.h>=116?24:21):0;
  if(head){

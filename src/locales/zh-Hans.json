@@ -619,5 +619,12 @@
   "Usual stop": "常用经停点",
   "Spread": "波动",
   "Alternate route": "备选路线",
-  "Heavy traffic": "拥堵路段"
+  "Heavy traffic": "拥堵路段",
+  "Trip check": "行程确认",
+  "Still on this trip?": "仍在此次行程中？",
+  "Auto-finishing": "即将自动结束",
+  "Finished driving": "已结束驾驶",
+  "Temporary stop": "临时停车",
+  "Stuck in traffic": "堵车等待",
+  "trips": "次行程"
 }

@@ -195,7 +195,7 @@ static struct RenderMapScene render_map_scene(void){
  int z=active_zoom(),route=route_status==R_READY,offer=traffic_offer_valid(),cam_m=camera_marker_active();
  return (struct RenderMapScene){z,(z>6||dash_label_margin())&&crop_road_hud_shown(hud_now_ms()),{
   (u32)freecam,freecam?(u32)cam_lat:0,freecam?(u32)cam_lon:0,
-  (u32)gps.fix,(u32)track_valid,(u32)display_course_valid,(u32)mapok,(u32)mapfmt,
+  (u32)gps_display_fix(),(u32)track_valid,(u32)display_course_valid,(u32)mapok,(u32)mapfmt,
   (u32)route,route?(u32)route_n:0,route?(u32)route_head:0,
   route?traffic_route_revision:0,route?(u32)nav_man_idx:0,route?(u32)nav_man_type:0,
   (u32)(offer?1|((ni_offer_view_current()&&ni_offer_view.delta_known)?2:0)|(ml_offer_kind<<2):0),offer?traffic_offer_serial:0,offer?(u32)(ni_offer_view_current()&&ni_offer_view.delta_known?ni_offer_view.delta_ds:(s32)traffic_saving):0,offer?(u32)pref.language:0,
@@ -271,6 +271,7 @@ static int render_animation_active(u32 now){
  return 0;
 }
 static void render_prepare(u32 now){
+ (void)dash_arrival_interrupt(now);
  hud_prepare(active_zoom(),now,1);hud_driver_prepare(now);menu_prepare(now);rp_prepare(now);dash_corner_sample(now);dash_stack_sample(now);dash_sug_sample(now);dash_controls_sample(now);
  if(menu_pending)renderer.model_pending=1;
 }
@@ -618,12 +619,15 @@ static void render_runtime_step(u32 now,int model_changed){
  int hud_input_dirty=hud_can_lead&&freecam_transition_active()&&!overlay.batch_count&&
   ((!explore.frames&&(renderer.hud_input_serial!=overlay_input_serial||
     renderer.hud_rp_serial!=rp_serial||menu_pending))||explore_ui_dirty);
+ int immediate_select=(input_changed||menu_pending)&&
+  !(sheet_page&&now-menu_at<FRAME_UI_MS)&&
+  !(rp_active&&(now-rp_entered_at<FRAME_UI_MS||now-rp_drawer_at<FRAME_UI_MS||now-rp_sub_at<FRAME_UI_MS));
  /* Only the 3D tilt entry/exit shares a timeline with the camera. Inside
   * Trips Preview, scrolling and button focus always animate before the map. */
  int joint=freecam_transition_active()&&(freecam_returning()||(rp_active&&freecam_anim_tilt_from>0));
  int hud_camera_defer=!joint&&(hud_finite||hud_input_dirty);
  int comparison_changed=renderer.valid&&!render_same_comparison(&renderer.scene,&scene);
- int hud_map_defer=!joint&&!comparison_changed&&hud_can_lead&&(overlay.batch_count||(hud_finite&&overlay_batch_moving_allowed(now))||
+ int hud_map_defer=!joint&&!comparison_changed&&hud_can_lead&&(overlay.batch_count||immediate_select||(hud_finite&&overlay_batch_moving_allowed(now))||
   (hud_camera_defer&&freecam_transition_active()));
  /* Prioritize HUD animations ahead of camera transitions: pause/defer the map
   * animation at its displayed pose until the fast overlay pass completes. */
@@ -721,8 +725,8 @@ static void render_runtime_step(u32 now,int model_changed){
  }else if(!queued&&!hud_map_defer&&!renderer.camera_pending&&(freecam||ts_active||(!moving&&!track_live&&!snap_settling)))render_background_dirty=0;
  if(map_due)renderer.map_at=frame_after(renderer.map_at,now,period);
  now=hud_now_ms();
- if(overlay_batch_step(now,route_changed||batch_interrupted))return;
- if((hud_input_dirty||((menu_pending||input_changed)&&overlay_stepping(now)))&&!frame_due(now,renderer.ui.next))renderer.ui.next=now;
+ if(overlay_batch_step(now,route_changed||batch_interrupted||immediate_select))return;
+ if((hud_input_dirty||immediate_select||((menu_pending||input_changed)&&overlay_stepping(now)))&&!frame_due(now,renderer.ui.next))renderer.ui.next=now;
  /* Hold presentation while pre-processing a camera sequence so all frames
   * play out together once ready; present prepared camera frames in order. */
  if(frame_due(now,renderer.ui.next)&&(!queued||showing_queued)){

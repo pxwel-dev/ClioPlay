@@ -18,6 +18,8 @@
  X(exit_coverage) X(exit_elapsed) X(traversal_accepted) X(base_read_failed) \
  X(road_stage) X(road_stage_rejected) X(road_stage_full) X(road_commit) X(road_commit_failed) X(road_evicted) \
  X(class_stage) X(class_stage_rejected) X(class_stage_full) X(class_commit) \
+ X(stop_confirmed) X(stop_trimmed) X(stop_cancelled) X(stop_ambiguous) \
+ X(stop_prompted) X(stop_temp) X(stop_traffic) X(stop_prompt_timeout) \
  X(session_ineligible) X(raw_flush_failed) X(mob_save_failed) X(ml_save_failed) X(ni_save_failed) X(mob_saved) LD_A6_FIELDS(X) LD_G8_FIELDS(X)
 #define LD_ENUM(name) LD_##name,
 enum { LD_FIELDS(LD_ENUM) LD_COUNT };

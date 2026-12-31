@@ -619,5 +619,12 @@
   "Usual stop": "Συνήθης στάση",
   "Spread": "Απόκλιση",
   "Alternate route": "Εναλλακτική διαδρομή",
-  "Heavy traffic": "Πυκνή κίνηση"
+  "Heavy traffic": "Πυκνή κίνηση",
+  "Trip check": "Έλεγχος διαδρομής",
+  "Still on this trip?": "Συνεχίζετε το ταξίδι;",
+  "Auto-finishing": "Αυτόματη λήξη",
+  "Finished driving": "Τέλος οδήγησης",
+  "Temporary stop": "Προσωρινή στάση",
+  "Stuck in traffic": "Κίνηση στον δρόμο",
+  "trips": "διαδρομές"
 }

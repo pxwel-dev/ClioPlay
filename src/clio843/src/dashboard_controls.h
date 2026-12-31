@@ -13,8 +13,8 @@ static int dash_play_pose(u32 now){
  return hud_lerp(m->from,m->to,frame_ease(now-m->at,m->ms));
 }
 static int dash_tab_pose(u32 now){
- const struct DashControlMotion*m=&dash_controls;
- return hud_lerp(m->tab_from,m->tab_to,frame_ease(now-m->tab_at,m->tab_ms));
+ (void)now;
+ return dash_controls.tab_to;
 }
 static int dash_tab_moving(u32 now){
  return dash_controls.tab_ms&&(s32)(now-dash_controls.tab_at)<(s32)dash_controls.tab_ms;
@@ -28,8 +28,8 @@ static int dash_controls_moving(u32 now){
  return m->last_button&&(s32)(now-m->last_press)<BT_PRESS_MS;
 }
 static int dash_row_pose(u32 now){
- const struct DashControlMotion*m=&dash_controls;
- return hud_lerp(m->row_from,m->row*256,frame_ease(now-m->focus_at,m->focus_ms));
+ (void)now;
+ return dash_controls.row*256;
 }
 static void dash_controls_sample(u32 now){
  struct DashControlMotion*m=&dash_controls;
@@ -50,16 +50,15 @@ static void dash_controls_sample(u32 now){
  int tab=(tab_card==DASH_CARD_PHONE?dash_phone_recent():tab_card==DASH_CARD_NEARBY?dash_nearby_cat:0)*256;
  int changed=tab_card!=m->tab_card||tab!=m->tab_to;
  if(changed){
-  m->tab_from=dash_tab_pose(now);m->tab_to=tab;m->tab_at=now;
-  m->tab_ms=tab_card==m->tab_card?(pref.dash_motion==1?115u:155u):0;
+  m->tab_from=m->tab_to=tab;m->tab_at=now;m->tab_ms=0;
   m->tab_card=tab_card;
  }else if(now-m->tab_at>1000u)m->tab_ms=0;
  if(changed||!group||group!=m->group){
-  m->group=group;m->row=m->old_row=row;m->focus_ms=0;
+  m->group=group;m->row=m->old_row=row;m->row_from=row*256;m->focus_ms=0;
  }else if(row!=m->row){
-  m->row_from=focus_start(dash_row_pose(now),m->row,row);
+  m->row_from=row*256;
   m->old_row=m->row;m->row=row;m->focus_at=now;
-  m->focus_ms=pref.dash_motion==1?105u:125u;
+  m->focus_ms=0;
  }
  if(m->focus_ms&&now-m->focus_at>1000u)m->focus_ms=0;
  int visible=dash_stack.target>0&&!dash_phone_overlay();
@@ -83,11 +82,10 @@ static void dash_controls_sample(u32 now){
   }
  }
 }
-/* A short highlight leads the selected row. The action itself is immediate. */
+/* Highlight follows the selected row immediately for crisp responsiveness. */
 static int dash_row_light(int row,int selected,u32 now){
- const struct DashControlMotion*m=&dash_controls;
- if(!m->group||m->row!=selected||m->old_row==selected)return row==selected?16:0;
- return focus_light(dash_row_pose(now),row);
+ (void)now;
+ return row==selected?16:0;
 }
 /* A partial row at each edge keeps both the contents and the thumb
  * moving together. Clip before painting text, icons or separators. */

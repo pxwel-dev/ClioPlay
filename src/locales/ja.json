@@ -619,5 +619,12 @@
   "Usual stop": "いつもの経由地",
   "Spread": "ばらつき",
   "Alternate route": "代替ルート",
-  "Heavy traffic": "渋滞"
+  "Heavy traffic": "渋滞",
+  "Trip check": "走行確認",
+  "Still on this trip?": "走行を続けますか？",
+  "Auto-finishing": "まもなく自動終了",
+  "Finished driving": "運転終了",
+  "Temporary stop": "一時停車",
+  "Stuck in traffic": "渋滞中",
+  "trips": "件の走行"
 }

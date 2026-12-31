@@ -14,10 +14,10 @@ def obs(r):
 
 def float_total_predict(nodes, cls, base):
     v = 1.0
-    for k, p in zip(a.keys(cls, base), (8, 8, 4)):
+    for i, (k, p) in enumerate(zip(a.keys(cls, base), (8, 4, 4))):
         ratio, count = nodes[k]
         if count:
-            n = min(count, 32)
+            n = min(count, 4 if i == 0 else 32)
             v = (p * v + n * ratio) / (p + n)
     t = max(base * 230 / 256, min(base * 2, base * v))
     return int(t + 0.5)

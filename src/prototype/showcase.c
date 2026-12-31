@@ -153,13 +153,22 @@ static void phone(void){
  press(311,48);assert(!qr_pill_active);finish();
  begin("call-map",22);press(308,36);press(K_ENTER,40);assert(handset.state==CALL_ACTIVE);
  press(K_BACK,46);assert(dash_expanded);press(K_BACK,31);press(308,29);finish();
- ts_live.started=ts_live.history_committed=ts_live.cur.valid=1;
- ts_live.cur.dist_m=32890;ts_live.cur.dur_s=2440;
- ts_live.cur.avg_mph10=302;ts_live.cur.max_mph10=560;
+ ts_reset_for_wake();
+ struct MobJourney sj1={.origin={5346900,-228500},.dest={5347710,-225550},.depart=800000000u,.serial=901u,.distance=18340u,.duration=1140u};
+ ts_live.cur.moving_s=1020u;ts_live.cur.max_mph10=500u;
+ ts_commit_mobility_receipt(&sj1);
+ copystr(ts_live.cur.dest_name,sizeof(ts_live.cur.dest_name),"Salford Quays");
+ ts_finalize_receipt(hud_now_ms(),0);
+ ts_reset_live();
+ struct MobJourney sj2={.origin={5347710,-225550},.dest={5346320,-229100},.depart=800001800u,.serial=902u,.distance=14550u,.duration=1300u};
+ ts_live.cur.moving_s=1160u;ts_live.cur.max_mph10=560u;
+ ts_commit_mobility_receipt(&sj2);
  copystr(ts_live.cur.dest_name,sizeof(ts_live.cur.dest_name),"Old Trafford");
+ ts_finalize_receipt(hud_now_ms(),0);
  begin("shutdown",19);assert(ts_open(TS_SHUTDOWN,hud_now_ms()));wait_ticks(51);
  assert(phone_qr_command('A',1));wait_ticks(20);assert(phone_qr_command('D',0));wait_ticks(36);
  ts_close();wait_ticks(24);finish();
+ ts_reset_for_wake();
 }
 static void drive(void){
  cabin(AP_LAGUNA,1);widget(DASH_CARD_GPS);
@@ -631,6 +640,31 @@ static void v62_layouts(void){
  fclose(fixture);camera_clear();
  pref.units=saved_units;
 }
+static void v63_trip_check(void){
+ /* "Still on this trip?" auto-opens half-dash from Full Map while yielding an active
+  * phone call up into the centred In call pill, then restores the call once chosen. */
+ cabin(AP_SCENIC,1);pref.map_right=0;pref.wide_map=0;pref.dash_media_status=0;
+ em_follow=0;em_speed=0;clear_trip();
+ em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
+ wait_ticks(24);
+ /* Start an active call and expand to Full Map before the clip begins. */
+ press(308,24);press(K_ENTER,32);assert(handset.state==CALL_ACTIVE);
+ press(K_BACK,32);assert(dash_expanded);
+ begin("trip-check",24);
+ mob_recording=1;mob_started=1;mob_have_sample=1;
+ mob_stop_clear();
+ mob_stop.active=1;mob_stop.anchor=(struct MobPoint){em_lat,em_lon};
+ mob_stop_arm_prompt(s_now_ms());
+ render_background_dirty=1;
+ wait_ticks(48);
+ assert(!dash_expanded&&dash_call_yielded()&&dash_suggest_visible()&&dash_sug.kind==HUD_INV_ARRIVAL&&dash_sug.focus==0);
+ press(K_DOWN,28);assert(dash_sug.focus==1);
+ press(K_DOWN,28);assert(dash_sug.focus==2);
+ press(K_ENTER,48);
+ assert(!mob_stop_prompt_active()&&!dash_call_yielded()&&dash_phone_overlay()&&!dash_call_minimized);
+ finish();
+ press(308,16);mob_stop_clear();mob_started=0;
+}
 int main(void){
  demo_init(1);assert(mapok&&routeok);wait_ticks(110);
  if(modal==MOD_INTELLIGENCE_NOTICE)press(K_ENTER,23);
@@ -639,6 +673,6 @@ int main(void){
  add_fave_place("Old Trafford",5346320,-229100);
  add_fave_place("Manchester Piccadilly",5347700,-223000);
  wait_ticks(175);
- startup();parked();audio();phone();drive();intel();v62_layouts();
+ startup();parked();audio();phone();drive();intel();v62_layouts();v63_trip_check();
  return 0;
 }

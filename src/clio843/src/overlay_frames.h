@@ -40,6 +40,7 @@ static u32 overlay_model(void){
  const int context[]={pref.map_right,pref.wide_map,pref.dash_card,pref.dash_motion,pref.dash_arrival,dash_expanded,dash_call_minimized,(int)call_serial,screen,theme_resolved,pref.language,(int)forecast_panel_serial(),route_status,freecam,
   bt_controls_available(),hud_speed_over,hud_speed_from,
   traffic_offer_valid(),mob_suggest_valid,ml_park_valid,ml_stop_valid,ml_offer_kind,hw_bluetooth_enabled,
+  mob_stop_prompt_active(),dash_call_yielded(),
   sheet_page,sheet_old_page,sheet_focus,sheet_old_focus,places_tab,sheet_old_tab,
   bottom_from,bottom_to,modal,qr_pill_active,qr_pill_idx,qr_pill_total,menu_pair_connected,
   rp_active,rp_mode,rp_recalc,rp_drawer,rp_drawer_open,rp_drawer_focus,rp_nearby_in_list,
@@ -75,7 +76,7 @@ static u32 overlay_model(void){
  OVERLAY_HASH(btui.title);OVERLAY_HASH(btui.artist);OVERLAY_HASH(btui.album);
  OVERLAY_HASH(hud_playback);OVERLAY_HASH(bt_transport_press);OVERLAY_HASH(hud_speed_at);
  OVERLAY_HASH(traffic_offer_serial);OVERLAY_HASH(ni_offer_view);OVERLAY_HASH(ni_passive_notice);OVERLAY_HASH(mob_suggest_serial);
- OVERLAY_HASH(ml_park_serial);OVERLAY_HASH(ml_stop_serial);OVERLAY_HASH(ni_favourite_serial);OVERLAY_HASH(ml_route_var_ds);
+ OVERLAY_HASH(ml_park_serial);OVERLAY_HASH(ml_stop_serial);OVERLAY_HASH(ni_favourite_serial);OVERLAY_HASH(mob_stop_prompt_serial);OVERLAY_HASH(ml_route_var_ds);OVERLAY_HASH(ts_session.trips);
  OVERLAY_HASH(pe_runtime.valid);OVERLAY_HASH(pe_runtime.point.ds);OVERLAY_HASH(pe_runtime.result.expected);OVERLAY_HASH(traffic_warn);OVERLAY_HASH(mob.n);
  if(sheet_page||sheet_old_page){
   OVERLAY_HASH(sheet_from_box);OVERLAY_HASH(sheet_to_box);
@@ -115,7 +116,7 @@ static u32 overlay_model(void){
   }
  }
  {
-  const int gps_state[]={gps.fix,local_clock_seconds(),gps.sats,gps.hdop10,gps.gst_dm,gps.alt_valid,gps.alt_dm,gps.lat,gps.lon,gps_accuracy_dm(),gps_panel_heading()};
+  const int gps_state[]={gps_display_fix(),local_clock_seconds(),gps.sats,gps.hdop10,gps.gst_dm,gps.alt_valid,gps.alt_dm,gps.lat,gps.lon,gps_accuracy_dm(),gps_panel_heading()};
   OVERLAY_HASH(gps_state);
  }
  if(popup.from.a||popup.to.a){
@@ -140,14 +141,9 @@ static int overlay_eligible(void){
   renderer.page==screen&&!route_throttled&&
   !boot_fade.image&&!renderer.last_fade&&!explore.frames&&(!freecam_transition_active()||renderer.camera_deferred)&&!renderer.camera_pending;
 }
-/* Scrolling and button focus cannot queue behind page or map animations.
- * Prepare just the immediate response across Menus, Trips, Phone lists and popups. */
+/* Selections are immediate; structural transitions batch cleanly afterwards. */
 static int overlay_stepping(u32 now){
- if(sheet_page&&menu_interaction_at!=menu_at&&now-menu_interaction_at<MENU_FOCUS_MS)return 1;
- if(rp_active&&rp_interaction_at&&now-rp_interaction_at<RP_FOCUS_MS)return 1;
- if(dash_tab_moving(now))return 1;
- if(dash_controls.group&&dash_controls.focus_ms&&now-dash_controls.focus_at<dash_controls.focus_ms)return 1;
- if(modal!=MOD_NONE&&popup.to.a&&now-popup.focus_at<160u)return 1;
+ (void)now;
  return 0;
 }
 static int overlay_batch_moving_allowed(u32 now){
@@ -264,7 +260,6 @@ static u32 overlay_transition_remaining(u32 now){
  u32 remaining=0;
  if(rp_active){
   overlay_extend(now,rp_entered_at,RP_ENTER_MS,&remaining);
-  if(rp_focus_at&&pref.dash_motion!=2)overlay_extend(now,rp_focus_at,RP_FOCUS_MS,&remaining);
   if(rp_dock_seen&&!hud_box_eq(rp_dock_from,rp_dock_to))overlay_extend(now,rp_dock_at,RP_DOCK_MS,&remaining);
   if(rp_drawer_from!=(rp_drawer_open?256:0))overlay_extend(now,rp_drawer_at,RP_DRAWER_MS,&remaining);
   if(rp_drawer_rect_seen&&!hud_box_eq(rp_drawer_rect_from,rp_drawer_rect_to))overlay_extend(now,rp_drawer_x_at,RP_DRAWER_GLIDE_MS,&remaining);
@@ -293,15 +288,10 @@ static u32 overlay_transition_remaining(u32 now){
   overlay_extend(now,menu_at,320,&remaining);
   if(sheet_page)overlay_extend(now,menu_width_at,320,&remaining);
   overlay_extend(now,bottom_at,320,&remaining);
-  overlay_extend(now,menu_interaction_at,MENU_FOCUS_MS,&remaining);
-  overlay_extend(now,focus_at,MENU_FOCUS_MS,&remaining);
  }
  if(popup.from.a||popup.to.a){
   overlay_extend(now,popup.at,320,&remaining);
-  if(popup.to.a){
-   overlay_extend(now,popup.content_at,320,&remaining);
-   overlay_extend(now,popup.focus_at,160,&remaining);
-  }
+  if(popup.to.a)overlay_extend(now,popup.content_at,320,&remaining);
  }
  return remaining;
 }

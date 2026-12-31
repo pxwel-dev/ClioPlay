@@ -619,5 +619,12 @@
   "Usual stop": "Звична зупинка",
   "Spread": "Розкид",
   "Alternate route": "Альтернативний маршрут",
-  "Heavy traffic": "Щільний рух"
+  "Heavy traffic": "Щільний рух",
+  "Trip check": "Перевірка поїздки",
+  "Still on this trip?": "Ще в цій поїздці?",
+  "Auto-finishing": "Автозавершення",
+  "Finished driving": "Поїздку завершено",
+  "Temporary stop": "Тимчасова зупинка",
+  "Stuck in traffic": "У заторі",
+  "trips": "поїздки"
 }

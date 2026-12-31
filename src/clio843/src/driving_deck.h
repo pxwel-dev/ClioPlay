@@ -48,7 +48,7 @@ static void deck_heading(struct HudBox top,u32 now){
  int a=i->key&&!guidance?pose.a:0;
  const struct TripTarget*stop=dash_journey()?trip_current():0;
  const char*dest=stop&&stop->name[0]?place_display_name(stop->name):"";
- const char*street=gps.fix?hud_current_road_name():"";
+ const char*street=gps_display_fix()?hud_current_road_name():"";
  int two=top.h>=60&&*street;
  int alpha=ink*top.a/256;
  int primary=two?hud_lerp(36,top.h-pose.h,a):top.h;
@@ -142,7 +142,7 @@ static void deck_instruments(int x,int w,int q,u32 now){
   * sign and warning. Numeric changes never change the type size. */
  int available=lower+pushed-start-DASH_ALERT_H-DASH_GAP;
  int cy=start+available/2;
- int live=s->box.a&&gps.fix;
+ int live=s->box.a&&gps_display_fix();
  int r=available>=94?32:28;
  int lx=x+w-r-14,room=lx-r-x-46;
  if(!live){

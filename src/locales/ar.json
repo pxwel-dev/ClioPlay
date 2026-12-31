@@ -619,5 +619,12 @@
   "Usual stop": "محطة معتادة",
   "Spread": "التفاوت",
   "Alternate route": "مسار بديل",
-  "Heavy traffic": "ازدحام مروري"
+  "Heavy traffic": "ازدحام مروري",
+  "Trip check": "فحص الرحلة",
+  "Still on this trip?": "هل ما زلت في هذه الرحلة؟",
+  "Auto-finishing": "إنهاء تلقائي",
+  "Finished driving": "انتهت القيادة",
+  "Temporary stop": "توقف مؤقت",
+  "Stuck in traffic": "عالق في الزحام",
+  "trips": "رحلات"
 }

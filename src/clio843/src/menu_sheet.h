@@ -237,14 +237,14 @@ static int menu_count(int p){
  p==P_PHONE_ACTIONS?2:p==P_PAIR?(menu_pair_connected?1:0):p==P_REVIEW?4:p==P_CONFIRM?2:0;
 }
 static int menu_focus_pose(u32 now){
- if(!menu_focus_live)return sheet_focus*256;
- return hud_lerp(menu_focus_from,sheet_focus*256,frame_ease(now-focus_at,MENU_FOCUS_MS));
+ (void)now;
+ return sheet_focus*256;
 }
 static void selected_focus(int next,u32 now){
  if(next==sheet_focus)return;
- menu_focus_from=focus_start(menu_focus_pose(now),sheet_focus,next);
- menu_focus_live=menu_focus_from!=next*256;
- sheet_old_focus=sheet_focus;sheet_focus=next;focus_at=menu_interaction_at=now;
+ menu_focus_from=next*256;
+ menu_focus_live=0;
+ sheet_old_focus=sheet_focus;sheet_focus=next;focus_at=now-MENU_FOCUS_MS;menu_interaction_at=now;
 }
 static void trip_tab_move(int delta,u32 now){
  int tab=sheet_page==P_NEARBY?2:places_tab,next=wrap_focus(tab,delta,3);
@@ -773,8 +773,7 @@ static void trip_header(struct HudBox b,int p,int opacity){
  hud_ink_alpha=opacity;title_draw(b,"Trip");
  int w=(b.w-36)/3,total=w*3+12,x=b.x+(b.w-total)/2,tab=p==P_NEARBY?2:places_tab;
  const char*names[]={"Recents","Favourites","Nearby"};
- int old=sheet_old_page==P_NEARBY?2:sheet_old_page==P_PLACES?sheet_old_tab:tab;
- int pose=hud_lerp(focus_start(old*256,old,tab),tab*256,frame_ease(menu_paint_at-menu_at,MENU_FOCUS_MS));
+ int pose=tab*256;
  for(int i=0;i<3;i++)menu_tile(x+i*(w+6),b.y+27,w,20,0,opacity);
  menu_tile(x+(pose*(w+6)+128)/256,b.y+27,w,20,1,opacity);
  for(int i=0;i<3;i++)box_text(x+i*(w+6),b.y+27,w,20,0,ui_tr(names[i]),hud_mix16(C_MUTED,C_ACTIVE_TEXT,focus_light(pose,i)));
@@ -1196,8 +1195,7 @@ static void menu_prepare(u32 now){
 }
 static int menu_animating(u32 now){
  return (sheet_page||sheet_from_box.a)&&((sheet_page&&now-menu_width_at<320u)||(now-menu_at<320u||(s32)(menu_presented_at-menu_at)<320)||
-  now-bottom_at<320u||(s32)(menu_presented_at-bottom_at)<320||
-  now-menu_interaction_at<MENU_FOCUS_MS||(s32)(menu_presented_at-menu_interaction_at)<MENU_FOCUS_MS);
+  now-bottom_at<320u||(s32)(menu_presented_at-bottom_at)<320);
 }
 static void menu_settle(u32 now){menu_focus_live=0;menu_width_at=menu_at=focus_at=bottom_at=now-320u;menu_interaction_at=menu_presented_at=now-320u;sheet_from_box=sheet_to_box;bottom_from=bottom_to;}
 static void menu_dispatch(int code,u32 now){

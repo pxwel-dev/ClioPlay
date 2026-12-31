@@ -619,5 +619,12 @@
   "Usual stop": "עצירה קבועה",
   "Spread": "פיזור",
   "Alternate route": "מסלול חלופי",
-  "Heavy traffic": "עומס תנועה"
+  "Heavy traffic": "עומס תנועה",
+  "Trip check": "בדיקת נסיעה",
+  "Still on this trip?": "עדיין בנסיעה הזו?",
+  "Auto-finishing": "סיום אוטומטי",
+  "Finished driving": "סיימתי לנהוג",
+  "Temporary stop": "עצירה זמנית",
+  "Stuck in traffic": "תקוע בפקק",
+  "trips": "נסיעות"
 }

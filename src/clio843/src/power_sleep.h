@@ -283,6 +283,42 @@ static int sleep_record_status(const char *sd_root, const char *status, int resu
  return rc;
 }
 
+static void sleep_clear_bt_state(void){
+ /* Suspend tears down Bluetooth and restarts clioa2dp on wake. Clear all
+  * pre-sleep media, peer, call, and toast state before the first wake frame
+  * so no stale Now Playing widget flashes before services reconnect. */
+ memzero(&btui, sizeof(btui));
+ for(int i = 0; i < nbtdev; i++) btdev[i].connected = 0;
+ dash_media_session = 0;
+ dash_media_peer[0] = 0;
+ bt_link_stream = 0;
+ bt_playback_request = -1;
+ bt_playback_requested_at = 0;
+ bt_hud_link = 0;
+ bt_hud_reported = 0;
+ bt_hud_peer[0] = 0;
+ bt_hud_link_at = 0;
+ hud_connection.kind = HUD_NONE;
+ hud_bt_feedback.kind = HUD_NONE;
+ hud_source.kind = HUD_NONE;
+ hud_audio.kind = HUD_NONE;
+ dash_transport.kind = HUD_NONE;
+ bt_transport_press.kind = HUD_NONE;
+ memzero(&hud_playback, sizeof(hud_playback));
+ memzero(&dash_track, sizeof(dash_track));
+ dash_stack.media = dash_stack.from_media = dash_stack.target = dash_stack.active = 0;
+ dash_stack.ms = 0;
+ dash_underlay.ready = 0;
+ memzero(&handset, sizeof(handset));
+ call_show = call_auto = call_hidden = call_actions = 0;
+ dash_call_minimized = 0;
+ {
+  u32 serial = dash_corner.serial + 1;
+  memzero(&dash_corner, sizeof(dash_corner));
+  dash_corner.serial = serial;
+ }
+}
+
 static void sleep_restore_parked_view(void){
  /* Render from the saved position as on cold boot. Only a new GPS fix can
   * restore the live marker, speed and position-dependent guidance. */
@@ -634,6 +670,9 @@ static int sleep_enter_and_resume(int wdfd){
  u32 card_at=s_now_ms();
  s_unlink(BT_CMD_PATH);
  s_unlink(BT_NAV_PATH);
+ s_unlink(BT_STATUS_PATH);
+ s_unlink(BT_META_PATH);
+ s_unlink(BT_DEVLIST_PATH);
  bt_write_small(BT_ACTIVE_PATH,"0\n");
  bt_active_written=0;
  long services=sleep_spawn_cmd("resume-services",wdfd);
@@ -658,7 +697,9 @@ static int sleep_enter_and_resume(int wdfd){
   append_int(info,sizeof(info),wake_rtc_ok&&wake_sec>=sleep_sec?(int)(wake_sec-sleep_sec):-1);
   debug_log(STATE_LOG,info);
  }
+ sleep_clear_bt_state();
  sleep_restore_parked_view();
+ gps_arm_startup_hold(s_now_ms());
  live_info_clear_stale();
  forecast_query_service();
  ts_reset_for_wake();

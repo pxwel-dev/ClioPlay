@@ -80,7 +80,7 @@ and manual route alternatives remain available independently of this system.
 
 ## Personalised ETA+ and route previews
 
-Completed drives supply learning evidence even without active guidance. The unified historical model (`A6`) shares road-class and nominal-duration knowledge across compatible maps, covering eight road classes and three duration contexts per class. Brief GPS interruptions can be recovered (`G2C` / `G8e`) when timing and trajectory evidence qualify, without inventing missing individual road timings.
+Completed drives supply learning evidence even without active guidance. The unified historical model (`A6`) shares road-class and nominal-duration knowledge across compatible maps, covering eight road classes and three duration contexts per class, with bounded global shrinkage (`w0 ≤ 4`, class prior `4`) so unseen road classes such as motorways remain close to legal base speeds instead of inheriting urban pace bias. Brief GPS interruptions can be recovered (`G2C` / `G8e`) when timing and trajectory evidence qualify, without inventing missing individual road timings.
 
 The **ETA+** label on the Carminat HUD and **Maps → Trip** drawer indicates that the integrated personalised estimate is active. It requires a current matching route and at least 80% exact-context nominal-duration coverage; otherwise ordinary navigation supplies the ETA. During a drive, live journey adaptation (`J2`) responds to consistent recent pace observations, and weather-conditioned learning (`A7`) applies supported forecast pace adjustments. A qualifying live correction takes precedence over weather correction for each road group so they are never compounded. Arrival times remain estimates, not guarantees.
 
@@ -137,10 +137,24 @@ Use **Car → Sync from Car** to update **Driving Insights**. Everything on the 
 
 The recorder uses fresh RMC position, raw GPS time and monotonic elapsed time;
 display clock/timezone changes do not alter learned time buckets. A last saved
-position is provisional until a fresh fix confirms or replaces it. Completed
-sessions require an observed power-off and sufficient movement, duration and
-endpoint freshness. Incomplete sessions and crashes do not count as successful
-journeys. Intermediate stops during the same powered session remain part of it.
+position is provisional until a fresh fix confirms or replaces it. Journeys
+can complete either at power-off (trimming any ≥ 45 s parked tail back to the
+arrival anchor) or live while ignition stays on: arrival confirms silently
+after 3 minutes at a final guided destination, saved Favourite, familiar spot
+(≥ 2 visits), learned parking, mapped Parking POI or service/car-park road
+(`cls == 7`). On unfamiliar roads (`cls 3–6`) and intermediate waypoints
+(5 minutes motionless) or motorways/trunk roads (`cls 1–2`, 8 minutes
+motionless), **Trip check** opens half-dash with a 60-second **Still on this
+trip?** card offering **Finished driving** (pre-selected auto-finishing
+default), **Temporary stop** (+10 min snooze, disarms open road traversals so
+personal stops never skew traffic/ETA+) and **Stuck in traffic** (+10 min
+snooze, keeps open road traversals armed). Ongoing phone calls yield
+temporarily into the centred top **In call** status pill and return
+automatically once resolved; incoming rings always keep priority. Driving off
+after a confirmed arrival starts a fresh logical journey under continuous
+power, while the single shutdown **Trip summary** totals all completed trips
+from that powered session and QR sync exports every recent drive cleanly.
+Incomplete sessions and crashes do not count as successful journeys.
 
 The bounded destination model retains up to 512 completed sessions. It weighs
 nearby origins (within 300 m), cyclic departure times (up to four hours),

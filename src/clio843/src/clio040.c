@@ -950,11 +950,27 @@ static int gps_accuracy_dm(void){
 
 #define GPS_RETRY_MS 250u
 #define GPS_STREAM_IDLE_MS 5000u
+#define GPS_STARTUP_HOLD_MS 30000u
+#define GPS_STARTUP_REOPEN_MS 1000u
 static char gpsbuf[1024],gpsline[256];
 static unsigned gpsused;
 static int gpsfd=-1;
 static u32 gps_retry_ms,gps_open_ms,gps_stream_ms;
 static int gps_retry_pending,gps_received;
+static int gps_startup_active;
+static u32 gps_startup_until;
+static void gps_arm_startup_hold(u32 now){
+ gps_startup_active=lastfix_valid?1:0;
+ gps_startup_until=now+GPS_STARTUP_HOLD_MS;
+}
+static int gps_startup_held(u32 now){
+ if(!gps_startup_active)return 0;
+ if(!lastfix_valid||(s32)(now-gps_startup_until)>=0){
+  gps_startup_active=0;
+  return 0;
+ }
+ return !gps.fix;
+}
 
 static void gps_close_stream(void){
  if(gpsfd>=0)s_close(gpsfd);
@@ -982,7 +998,8 @@ static void poll_gps(u32 now){
   long n=control_read(gpsfd,gpsbuf,sizeof(gpsbuf));
   if(n==-4)continue; /* EINTR */
   if(n<=0){
-   if(n==-11&&now-(gps_received?gps_stream_ms:gps_open_ms)<GPS_STREAM_IDLE_MS)return; /* EAGAIN */
+   u32 reopen_ms=(gps_startup_active&&(s32)(now-gps_startup_until)<0)?GPS_STARTUP_REOPEN_MS:GPS_STREAM_IDLE_MS;
+   if(n==-11&&now-(gps_received?gps_stream_ms:gps_open_ms)<reopen_ms)return; /* EAGAIN */
    /* The stock receiver can replace the FIFO during startup or resume.
     * Reopen by name even if a writer still holds the old pipe open. */
    gps_close_stream();
@@ -1012,6 +1029,7 @@ static u32 hud_now_ms(void){return hud_capture_clock?hud_capture_ms:s_now_ms();}
 #else
 #define hud_now_ms s_now_ms
 #endif
+static int gps_display_fix(void){return gps.fix||gps_startup_held(hud_now_ms());}
 enum {HUD_INFO,HUD_SUCCESS,HUD_WARNING,HUD_ERROR};
 static int hud_bt_level;
 struct HudPulse {u32 since,changed,until;int kind;};
@@ -2214,7 +2232,7 @@ static void poi_render(void){for(int i=0;i<poi_visible;i++)poi_icon_tinted(poi_l
 static void draw_tile_labels(struct Tile*t,int viewz,int plo,int phi){if(!t)return;const u8*p=t->data,*end=t->data+t->len;int hs=8;if(t->len<(u32)hs)return;u16 ng=rd16(p),nl=rd16(p+2);p+=hs;for(u16 f=0;f<ng&&p+4<=end;f++){int np=p[2];p+=4+(unsigned)np*4;if(p>end)return;}int span=span_for_level((int)t->lvl);for(u16 i=0;i<nl&&p+8<=end;i++){if(!(i&15))render_checkpoint();int kind=p[0],prio=p[1];u16 lx=rd16(p+2),ly=rd16(p+4);int tl=p[6];p+=8;if(p+tl>end)return;if(((plo==256&&kind>=6)||(plo!=256&&kind<6&&prio>=plo&&prio<=phi))&&tl>0&&tl<113){char b[113];int n=tl;for(int j=0;j<n;j++)b[j]=(char)p[j];b[n]=0;s32 lon4=(s32)t->tx*span*16+map_tile_offset_q4(lx,(u32)span);s32 lat4=(s32)t->ty*span*16+map_tile_offset_q4(ly,(u32)span);s32 lon=q4_to_unit_round(lon4),lat=q4_to_unit_round(lat4);int x,y;world_to_screen_q4(lat4,lon4,viewz,&x,&y);if(kind>=6){if(plo==256)poi_offer_at(x,y,kind,prio,lat,lon,1);}else if(plo!=256){if(!freecam)drive_label_offer_geo_q4(x,y,lat4,lon4,1,kind,prio,b);else{int w=textw(b,1),x0=x-w/2,y0=y-6;if(!label_text_seen(b)&&label_free(x0-2,y0-2,x0+w+2,y0+14)){u16 c=label_color(kind);text(x0+1,y0+1,b,C_BG,1);text(x0,y0,b,c,1);label_text_add(b);}}}}p+=tl;}}
 
 /* CPM5 directional speed/flag pairs and UTF-8 street names. */
-struct RoadCtx {int valid,speed,reverse_speed;u8 speed_flags,reverse_flags;char street[113];};static struct RoadCtx roadctx;
+struct RoadCtx {int valid,speed,reverse_speed;u8 speed_flags,reverse_flags,cls;char street[113];};static struct RoadCtx roadctx;
 /* road-name fallback is longitudinal, not radial.  The normal
  * nearest-road winner still owns speed/flags.  If that exact matched geometry
  * is unnamed, a bounded topology walk follows connected road geometry in both
@@ -2276,7 +2294,7 @@ static void scan_road_tile(struct Tile*t,s32 plat,s32 plon,u32*best,struct RoadG
 static void roadname_cache_set(const char*s,const struct RoadGeomRef*r){if(!r||!r->valid){roadname_cache.key_valid=roadname_cache.name_valid=0;return;}roadname_cache.key_valid=1;roadname_cache.last=*r;roadname_cache.name_valid=s&&s[0]?1:0;roadname_cache.name[0]=0;if(roadname_cache.name_valid)copystr(roadname_cache.name,sizeof(roadname_cache.name),s);}
 static void road_direction_select(struct Tile*t,const struct RoadGeomRef*r){int n=0;const u8*p=road_feature_points(t,r->gi,0,0,&n);if(!p||r->seg<0||r->seg+1>=n)return;s32 la,lo,lb,lob;road_raw_point(t,p+r->seg*4,&la,&lo);road_raw_point(t,p+(r->seg+1)*4,&lb,&lob);int k=((shown_course()+5)/10)%36;long long dot=(long long)lon_scale(lob-lo,coslat_q15(gps.lat))*SIN36[k]+(long long)(lb-la)*COS36[k];if(gps.mph10<30){if(roadctx.speed!=roadctx.reverse_speed||roadctx.speed_flags!=roadctx.reverse_flags){roadctx.speed=0;roadctx.speed_flags=0;}}else if(dot<0){roadctx.speed=roadctx.reverse_speed;roadctx.speed_flags=roadctx.reverse_flags;}}
 static void road_estimate_missing(const struct RoadGeomRef*r);
-static void update_road_context(void){speed_match.valid=0;if(!gps.fix){roadctx_slow_age=0;return;}int moved=roadctx_position_changed(gps.lat,gps.lon);if(gps.mph10<20&&roadctx.valid&&!moved){if(++roadctx_slow_age<3)return;}roadctx_slow_age=0;roadctx.valid=0;roadctx.speed=0;roadctx.speed_flags=0;roadctx.street[0]=0;if(!mapok||mh.maxlvl<6)return;s32 plat=gps.lat,plon=gps.lon;int tx=tile_div(plon,6),ty=tile_div(plat,6);u32 best=2500;struct RoadGeomRef winner;memzero(&winner,sizeof(winner));for(int y=ty-1;y<=ty+1;y++)for(int x=tx-1;x<=tx+1;x++)scan_road_tile(get_tile(6,x,y),plat,plon,&best,&winner);if(winner.valid){struct Tile*t=get_tile(6,winner.tx,winner.ty);if(t&&read_road_meta(t,winner.mi,&roadctx)){road_estimate_missing(&winner);t=get_tile(6,winner.tx,winner.ty);if(t)road_direction_select(t,&winner);if(best<=64)speed_match=winner;if(roadctx.street[0])roadname_cache_set(roadctx.street,&winner);else if(roadname_cache.key_valid&&road_ref_same(&roadname_cache.last,&winner)){if(roadname_cache.name_valid)copystr(roadctx.street,sizeof(roadctx.street),roadname_cache.name);}else if(roadname_cache.key_valid&&roadname_cache.name_valid&&road_refs_continuous(&roadname_cache.last,&winner)){copystr(roadctx.street,sizeof(roadctx.street),roadname_cache.name);roadname_cache.last=winner;}else{char traced[113];traced[0]=0;if(road_trace_name(&winner,traced,sizeof(traced))){copystr(roadctx.street,sizeof(roadctx.street),traced);roadname_cache_set(traced,&winner);}else roadname_cache_set(0,&winner);}}}roadctx_lat=plat;roadctx_lon=plon;roadctx_pos_valid=1;}
+static void update_road_context(void){speed_match.valid=0;if(!gps_display_fix()){roadctx_slow_age=0;return;}s32 plat=gps.fix?gps.lat:car_lat(),plon=gps.fix?gps.lon:car_lon();int moved=roadctx_position_changed(plat,plon);if(gps.mph10<20&&roadctx.valid&&!moved){if(++roadctx_slow_age<3)return;}roadctx_slow_age=0;roadctx.valid=0;roadctx.speed=0;roadctx.speed_flags=0;roadctx.cls=0;roadctx.street[0]=0;if(!mapok||mh.maxlvl<6)return;int tx=tile_div(plon,6),ty=tile_div(plat,6);u32 best=2500;struct RoadGeomRef winner;memzero(&winner,sizeof(winner));for(int y=ty-1;y<=ty+1;y++)for(int x=tx-1;x<=tx+1;x++)scan_road_tile(get_tile(6,x,y),plat,plon,&best,&winner);if(winner.valid){roadctx.cls=winner.cls;struct Tile*t=get_tile(6,winner.tx,winner.ty);if(t&&read_road_meta(t,winner.mi,&roadctx)){road_estimate_missing(&winner);t=get_tile(6,winner.tx,winner.ty);if(t)road_direction_select(t,&winner);if(best<=64)speed_match=winner;if(roadctx.street[0])roadname_cache_set(roadctx.street,&winner);else if(roadname_cache.key_valid&&road_ref_same(&roadname_cache.last,&winner)){if(roadname_cache.name_valid)copystr(roadctx.street,sizeof(roadctx.street),roadname_cache.name);}else if(roadname_cache.key_valid&&roadname_cache.name_valid&&road_refs_continuous(&roadname_cache.last,&winner)){copystr(roadctx.street,sizeof(roadctx.street),roadname_cache.name);roadname_cache.last=winner;}else{char traced[113];traced[0]=0;if(road_trace_name(&winner,traced,sizeof(traced))){copystr(roadctx.street,sizeof(roadctx.street),traced);roadname_cache_set(traced,&winner);}else roadname_cache_set(0,&winner);}}}roadctx_lat=plat;roadctx_lon=plon;roadctx_pos_valid=1;}
 
 #include "global_regions.h"
 #include "speed_estimates.h"
@@ -4536,7 +4554,7 @@ static void display_car_screen_xy(int z,int*x,int*y){
  *x=(qx+128)>>8;*y=(qy+128)>>8;
 }
 static void draw_car_marker(int z){
- if(!gps.fix)return;
+ if(!gps_display_fix())return;
  int cx,cy;display_car_screen_xy(z,&cx,&cy);
  if(cx< -VEHICLE_ICON_SIZE/2||cx>W+VEHICLE_ICON_SIZE/2||cy<MAP_TOP-VEHICLE_ICON_SIZE/2||cy>MAP_BOTTOM+VEHICLE_ICON_SIZE/2)return;
  int rel=map_course();if(view_rotates())rel-=view_course();
@@ -5523,6 +5541,68 @@ static int ml_resolve_stop_name(struct MobPoint stop,char*out,unsigned cap){
 static void frequent_startup_service(u32 now,int fresh);
 static void ni_service(u32 now,int fresh);
 #include "history_archive.h"
+/* Road-class and endpoint-context policy for live arrival confirmation (read-only).
+ * - Active intermediate waypoint (<= 150 m): 5 min + ask user ("Still on this trip?").
+ * - Final guided target, Favourite, >= 2-visit historical destination, learned parking,
+ *   mapped Parking POI (kind == 7) or service/car-park road (cls == 7): 3 min silent commit.
+ * - Motorway / trunk (cls 1-2): 8 min + ask user (never silently split a highway standstill).
+ * - Other unfamiliar road (cls 3-6 or unknown): 5 min + ask user. */
+static u8 mob_road_class_at(struct MobPoint p){
+ if(roadctx.cls&&roadctx_pos_valid&&mob_dist(p,(struct MobPoint){roadctx_lat,roadctx_lon})<=40u)return roadctx.cls;
+ if(visual_snap.lock_valid&&visual_snap.matched&&visual_snap.lock_cls&&
+    mob_dist(p,(struct MobPoint){visual_snap.raw_lat,visual_snap.raw_lon})<=40u)return visual_snap.lock_cls;
+ if(!mapok||mh.maxlvl<6)return 0;
+ int tx=tile_div(p.lon,6),ty=tile_div(p.lat,6);
+ u32 best=2500;struct RoadGeomRef winner;memzero(&winner,sizeof(winner));
+ for(int y=ty-1;y<=ty+1;y++)for(int x=tx-1;x<=tx+1;x++)scan_road_tile(get_tile(6,x,y),p.lat,p.lon,&best,&winner);
+ return winner.valid?winner.cls:0;
+}
+static int mob_near_parking_poi(struct MobPoint p){
+ if(!mapok||mh.maxlvl<6)return 0;
+ int tx=tile_div(p.lon,6),ty=tile_div(p.lat,6),span=span_for_level(6);
+ for(int y=ty-1;y<=ty+1;y++)for(int x=tx-1;x<=tx+1;x++){
+  struct Tile*t=get_tile(6,x,y);if(!t||t->len<8)continue;
+  const u8*q=t->data,*end=t->data+t->len;u16 ng=rd16(q),nl=rd16(q+2);q+=8;
+  for(u16 f=0;f<ng&&q+4<=end;f++){int np=q[2];q+=4+(unsigned)np*4;if(q>end)break;}
+  if(q>end)continue;
+  for(u16 i=0;i<nl&&q+8<=end;i++){
+   int kind=q[0];u16 lx=rd16(q+2),ly=rd16(q+4);int tl=q[6];q+=8;
+   if(q+tl>end)break;
+   if(kind==7){
+    s32 lon=q4_to_unit_round((s32)t->tx*span*16+map_tile_offset_q4(lx,(u32)span));
+    s32 lat=q4_to_unit_round((s32)t->ty*span*16+map_tile_offset_q4(ly,(u32)span));
+    if(mob_dist(p,(struct MobPoint){lat,lon})<=100u)return 1;
+   }
+   q+=tl;
+  }
+ }
+ return 0;
+}
+static void mob_arrival_policy(struct MobPoint p,u32*out_need_ms,int*out_prompt){
+ if(trip.active&&trip.count>0){
+  if(trip.active_idx+1<trip.count){
+   struct MobPoint wp={trip.target[trip.active_idx].lat,trip.target[trip.active_idx].lon};
+   if(mob_dist(p,wp)<=150u){*out_need_ms=MOB_STOP_CONFIRM_MS;*out_prompt=1;return;}
+  }else{
+   struct MobPoint fin={trip.target[trip.count-1].lat,trip.target[trip.count-1].lon};
+   if(mob_dist(p,fin)<=100u){*out_need_ms=MOB_STOP_CONFIRM_FAMILIAR_MS;*out_prompt=0;return;}
+  }
+ }
+ for(int i=0;i<nfaves;i++){
+  if(mob_dist(p,(struct MobPoint){faves[i].lat,faves[i].lon})<=100u){*out_need_ms=MOB_STOP_CONFIRM_FAMILIAR_MS;*out_prompt=0;return;}
+ }
+ unsigned visits=0;
+ for(unsigned i=0;i<mob.n&&i<MOB_JOURNEYS;i++){
+  if(mob_dist(p,mob.journey[i].dest)<=100u&&++visits>=2u){*out_need_ms=MOB_STOP_CONFIRM_FAMILIAR_MS;*out_prompt=0;return;}
+ }
+ for(int i=0;i<MOB_ML_PARKING;i++){
+  if(mob_ml.parking[i].count>=2u&&mob_dist(p,mob_ml.parking[i].park)<=100u){*out_need_ms=MOB_STOP_CONFIRM_FAMILIAR_MS;*out_prompt=0;return;}
+ }
+ u8 cls=mob_road_class_at(p);
+ if(cls==7||mob_near_parking_poi(p)){*out_need_ms=MOB_STOP_CONFIRM_FAMILIAR_MS;*out_prompt=0;return;}
+ if(cls==1||cls==2){*out_need_ms=MOB_STOP_CONFIRM_HIGHWAY_MS;*out_prompt=1;return;}
+ *out_need_ms=MOB_STOP_CONFIRM_MS;*out_prompt=1;
+}
 static void mobility_service(u32 now){
  /* Shutdown already ended the drive. Keep history.dat closed until the
   * countdown is cancelled or navigation resumes. */
@@ -5532,7 +5612,10 @@ static void mobility_service(u32 now){
  if(!mob_recording)return;
  if(ni_route_branch_session!=mob_session_generation){ni_route_branch_session=mob_session_generation;ni_route_influenced=0;ni_route_branch.active=0;}
  if(trip.active||trip.count||trip_draft_valid)ni_learning_influenced();
+ int prev_prompt=mob_stop_prompt_active();
  int fresh=mob_sample(now);
+ (void)mob_stop_prompt_service(now);
+ if(prev_prompt!=mob_stop_prompt_active())render_background_dirty=1;
  if(fresh&&mob_started){
   if(atlas_ready&&!atlas_active&&route_status==R_IDLE&&atlas_owner(mob_rmc_point.lat,mob_rmc_point.lon)!=atlas_route_region){
    int region=atlas_owner(mob_rmc_point.lat,mob_rmc_point.lon);if(region>=0){ld_inc(LD_graph_open_attempt);if(!atlas_open_route(region))ld_inc(LD_graph_open_failed);}
@@ -6712,8 +6795,9 @@ static void runtime_route_interactions(u32 now){
  * Refresh context before applying a destination or servicing the route hub. */
 static void runtime_route_context(u32 tick){
  poll_phone_destination();
- int refresh=(tick%10)==0||(gps.fix&&!roadctx_pos_valid&&mapok&&mh.maxlvl>=6);
- if(!gps.fix){roadctx_pos_valid=0;speed_match.valid=roadctx.valid=0;}
+ int have_fix=gps_display_fix();
+ int refresh=(tick%10)==0||(have_fix&&!roadctx_pos_valid&&mapok&&mh.maxlvl>=6);
+ if(!have_fix){roadctx_pos_valid=0;speed_match.valid=roadctx.valid=0;roadctx.cls=0;}
  if(refresh)update_road_context();
  runtime_route_interactions(s_now_ms());
  speed_look_service(refresh);
@@ -6745,7 +6829,7 @@ static void junction_zoom_service(void){
 static void runtime_model_services(u32 now){
  junction_zoom_service();
  a6_runtime_prepare(route_data_generation,atlas_route_region);
- forecast_date_service();forecast_habitual_service(now);forecast_query_service();clock_service();region_service();camera_service();refresh_theme();dash_call_interrupt(now);ni_notice_service(now);prediction_engine_service(now);predictive_receipt_service(now);mobility_service(now);diagnostic_state_service(now);
+ forecast_date_service();forecast_habitual_service(now);forecast_query_service();clock_service();region_service();camera_service();refresh_theme();dash_call_interrupt(now);ni_notice_service(now);prediction_engine_service(now);predictive_receipt_service(now);mobility_service(now);dash_arrival_interrupt(now);diagnostic_state_service(now);
 }
 
 #ifndef HOST_TEST
@@ -6779,6 +6863,7 @@ static void run(void){
   memzero(&car,sizeof(car));memzero(&af,sizeof(af));memzero(&roadctx,sizeof(roadctx));
   hardware_load_bluetooth();load_prefs();call_configure();directory_request(0,started);
   load_last_fix();
+  gps_arm_startup_hold(started);
   (void)forecast_load();
   seed_boot_theme();
   apply_brightness();
