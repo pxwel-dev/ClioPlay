@@ -189,6 +189,13 @@ static void dash_change_paint(u32 now,u8*rows){
  /* When exiting Trips Preview back to Dashboard, keep the live incoming
   * frosted glass bay completely crisp with zero ghosting from the Trips dock. */
  int live_bay=0;
+ /* The invitation already animates its own handoff. A retained panel
+  * from a closing sheet or call must not paint over it afterwards. */
+ struct HudBox invitation={0};
+ if(dash_suggest_visible()){
+  int side=dash_motion.side;
+  if(side)invitation=dash_panels(dash_body_pose(iabs32(side),side>0,dash_stack.extra),dash_stack.media).widget;
+ }
  if(dash_change.trip&&!dash_change.trip_enter&&!dash_expanded&&freecam_transition_active()){
   int tilt=map_tilt_q8<0?0:map_tilt_q8>256?256:map_tilt_q8;
   int panel=dash_column_width();
@@ -209,6 +216,7 @@ static void dash_change_paint(u32 now,u8*rows){
   int dirty=0;
   for(int x=first;x<end;x++){
    if(!dash_change_region(x,y))continue;
+   if(invitation.w&&dash_box_padded(invitation,x,y))continue;
    if(dash_change.trip&&dash_clock_pixel(x,y))continue;
    if(live_bay&&(dash_change.side?x<live_bay:x>=W-live_bay))continue;
    int i=y*W+x;

@@ -1,5 +1,10 @@
 # ClioPlay vehicle verification checklist
 
+## Version 6.4.1
+
+- With Bluetooth music playing, let the **Driving dynamics** graph fill. Watch the left edge through several updates, including a scale change. Check both map widths, Dashboard Only and reduced motion. A genuine GPS gap should still clear the trace.
+- While parked, let a **Suggested trip** card appear over a widget. Move the selection, change tracks and check that the card stays visible. Dismiss the card and check that the previous widget returns. Repeat with the countdown running to expiry.
+
 ## Version 6.4.0
 
 - Load a previous seven-widget order. Check that Driving dynamics follows Trip computer. Move it, hide it, restart the unit and sync settings with Link. Check that both the order and the on-car visibility survive.

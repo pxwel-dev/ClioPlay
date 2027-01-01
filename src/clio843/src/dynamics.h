@@ -5,12 +5,13 @@ enum { DYN_BINS=10, DYN_DAY_MS=86400000, DYN_STALE_MS=1800 };
 static struct {
  int seeded,speed,valid,value,low,high;
  u32 stamp,received;
- struct {int value,valid;} bin[DYN_BINS];
+ struct {int value,valid;} bin[DYN_BINS],departing;
+ int scroll;
 } dynamics;
 
 static void dynamics_reset(void){memzero(&dynamics,sizeof(dynamics));}
 static void dynamics_gap(void){
- dynamics.seeded=dynamics.valid=0;
+ dynamics.seeded=dynamics.valid=dynamics.scroll=dynamics.departing.valid=0;
  memzero(dynamics.bin,sizeof(dynamics.bin));
 }
 static int dynamics_fresh(u32 now){
@@ -36,6 +37,11 @@ static void dynamics_sample(u32 now,u32 stamp,int speed){
    /* Bin by receiver second, including across midnight. Leave skipped
     * columns empty rather than stretching the time axis or inventing data. */
    int shift=(int)((dynamics.stamp%1000u+dt)/1000u);
+   /* Keep one outgoing point only for a continuous one-bin handoff.
+    * A replacement within the same second or a skipped bin must not slide. */
+   dynamics.scroll=shift==1&&dynamics.bin[DYN_BINS-1].valid;
+   dynamics.departing=dynamics.bin[0];
+   if(!dynamics.scroll)dynamics.departing.valid=0;
    if(shift){
     for(int i=shift;i<DYN_BINS;i++)dynamics.bin[i-shift]=dynamics.bin[i];
     for(int i=DYN_BINS-shift;i<DYN_BINS;i++)dynamics.bin[i].valid=0;

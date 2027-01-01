@@ -144,6 +144,70 @@ static void service_until(u32 begin,u32 end){
   }
  }
 }
+static void dynamics_motion_checks(void){
+ setup(R_IDLE,320000);pref.dash_card=DASH_CARD_DYNAMICS;pref.dash_motion=0;
+ gps.fix=1;btui.connected=btui.playing=1;set_band("CD");
+ copystr(btui.title,sizeof(btui.title),"Playing while the graph scrolls");
+ service_until(320000,321000);
+ assert(dash_controls.visible);
+ dynamics_reset();
+ for(int i=0;i<=11;i++)dynamics_sample(310000+1000*i,i*1000,20*i);
+ u32 partial=render_stats.controls_only,shown=render_stats.presents;
+ for(u32 t=321000;t<=321350;t++){
+  at(t,t==321000);
+  if(dash_g_progress(menu_presented_at)==256)break;
+ }
+ assert(render_stats.presents>=shown+6&&render_stats.controls_only==partial);
+ assert(dash_g_progress(menu_presented_at)==256);
+ service_until(321351,321800);
+ assert(render_stats.controls_only>partial);
+ dynamics_reset();
+}
+static void suggestion_overlay_checks(void){
+ setup(R_IDLE,310000);
+ trip.count=0;pref.learn_history=pref.destination_predictions=1;pref.nav_autonomy=NI_ASSISTED;
+ mob_declined_n=mob_suggest_valid=0;ni_inv_reset(&hud_inv_book,mob_session_generation);
+ btui.connected=btui.playing=1;set_band("CD");
+ copystr(btui.title,sizeof(btui.title),"Bluetooth playback during navigation suggestions");
+ service_until(310000,311000);
+ assert(!dash_suggest_visible());
+ /* A widget prepared before the suggestion acquired its slot must never
+  * reach the display afterwards, even within the same model tick. */
+ mob_suggest_point=(struct MobPoint){5346320,-229100};
+ mob_suggest_valid=1;mob_suggest_serial=42;
+ overlay_invalidate();assert(overlay_allocate());
+ overlay.model=overlay_model();overlay.due=renderer.ui.next;
+ overlay_build(renderer.ui.next);
+ dash_slide.active=dash_slide.valid=1;
+ dash_sug_sample(311000);
+ assert(!dash_slide.active&&!dash_slide.valid);
+ assert(dash_suggest_visible()&&dash_sug.kind==HUD_INV_SUGGESTION);
+ assert(!overlay_take(0));
+ for(u32 t=311000;t<312500;t++){
+  if(t==311600)key_handle(K_DOWN);
+  if(t==311800)copystr(btui.title,sizeof(btui.title),"Next title");
+  u32 frames=render_stats.presents;
+  at(t,t%100==0);
+  if(frames==render_stats.presents||t<311300)continue;
+  assert(dash_suggest_visible()&&dash_sug.focus==(t>=311600));
+  assert(hud_suggestion_invited==mob_suggest_serial);
+  assert_device_frame();
+ }
+ assert(dash_player_visible()&&hud_inv_book.count==1);
+ /* Try to cover the live widget with the first frame of a saved panel. */
+ struct HudBox box=dash_body_pose(iabs32(dash_motion.side),dash_motion.side>0,dash_stack.extra);
+ int pixel=(box.y+24)*W+box.x+24;
+ u16 live=display_fb[pixel];
+ dash_change.active=1;dash_change.mask=DX_PANEL;dash_change.side=pref.map_right;
+ dash_change.width=dash_panel_width();dash_change.at=312500;dash_change.ms=280;
+ dash_change.ink[pixel]=live^0x7ffe;
+ u8 rows[H]={0};dash_change_paint(312500,rows);
+ assert(display_fb[pixel]==live);
+ dash_change.active=0;
+ key_handle(K_BACK);service_until(312500,313000);
+ assert(!dash_suggest_visible()&&!dash_sug.trans_active&&!hud_suggestion_invited);
+ mob_suggest_valid=0;ni_inv_reset(&hud_inv_book,mob_session_generation);
+}
 static void media_motion_checks(void){
  for(int mode=0;mode<3;mode++){
   u32 start=250000u+mode*10000u;
@@ -528,6 +592,8 @@ int main(void){
  assert(strstr(log,"FRAME 5S HUD=")&&strstr(log,"FB_PARTIAL=")&&strstr(log,"MAXFLUSH_MS=")&&strstr(log,"OVERLAY_ABORT="));s_unlink(STATE_LOG);pref.debug=0;
  framebuffer_checks();
  camera_page_checks();
+ dynamics_motion_checks();
+ suggestion_overlay_checks();
  prepared_overlay_checks();
  media_motion_checks();
  trips_camera_checks();

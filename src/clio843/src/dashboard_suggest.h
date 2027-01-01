@@ -127,6 +127,9 @@ static void dash_sug_sample(u32 now){
  int found=eligible&&dash_suggest_probe(now,&kind,&serial,&dest,&pt,title,sizeof(title));
 
  if(found){
+  /* A page slide can start before this frame samples the invitation.
+   * Drop its saved widget rows before the final compositing pass. */
+  dash_slide.valid=dash_slide.active=0;
   int changed=!dash_sug.visible||dash_sug.kind!=kind||dash_sug.serial!=serial;
   if(changed){
    int entering=!dash_sug.visible&&pref.dash_motion!=2&&!dash_motion_from_full();

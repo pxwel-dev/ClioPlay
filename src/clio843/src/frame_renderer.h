@@ -252,7 +252,16 @@ static int render_transition_active(u32 now){
  return 0;
 }
 static int route_throttled;
+/* Keep drawing through the final settled frame even if only the player
+ * would normally repaint between model updates. */
+static int render_dynamics_sliding(u32 now){
+ return pref.dash_card==DASH_CARD_DYNAMICS&&screen==SCR_MAP&&!dash_expanded&&
+  !sheet_page&&!rp_active&&!freecam&&!ts_active&&modal==MOD_NONE&&!qr_pill_presenting()&&
+  !dash_phone_overlay()&&!dash_suggest_visible()&&gps.fix&&dynamics_fresh(now)&&
+  dash_g_progress(menu_presented_at)<256;
+}
 static int render_animation_active(u32 now){
+ if(render_dynamics_sliding(now))return 1;
  if(deck_moving(menu_presented_at)||dash_motion.active||dash_controls_moving(menu_presented_at)||dash_notice_animating(menu_presented_at))return 1;
  if((screen==SCR_MAP&&!rp_active&&!freecam&&!ts_active&&speed_animating(menu_presented_at))||render_transition_active(now)||
     (screen==SCR_MAP&&(hud_inv_timed_card(&hud_tween[HC_STATUS].target)||dash_suggest_visible()||ni_action_live(now)||ni_action_presented))||
@@ -306,7 +315,7 @@ static int render_camera_follow_blocked(u32 now){
  * tick, live prompt or another animation. No speculative full-screen
  * frames are allocated for a play/pause pulse. */
 static int render_only_transport(u32 now){
- return dash_underlay.ready&&dash_controls.visible&&!renderer.model_pending&&
+ return dash_underlay.ready&&dash_controls.visible&&!renderer.model_pending&&!render_dynamics_sliding(now)&&
   !renderer.building&&!overlay.built&&!deck_moving(menu_presented_at)&&!dash_motion.active&&!dash_expanded&&
   !sheet_page&&!rp_active&&!freecam&&!ts_active&&modal==MOD_NONE&&
   !qr_pill_presenting()&&!dash_phone_overlay()&&!dash_suggest_visible()&&!dash_sug_animating(now)&&!bt_link_stream&&

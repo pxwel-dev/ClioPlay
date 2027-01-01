@@ -10,7 +10,7 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 - [Dashboard Only instruments with docked Settings and calls](dashboard-only.gif) · 10.3 s
 - [Fictional night sprint with simulated acceleration and braking in Split and Dashboard Only](driving-dynamics.gif) · 14.0 s
 - [Adaptive speedometer, confirmed limit marker and lower-limit preview](speedometer.gif) · 11.9 s
-- [Average speed camera section with live progress and independent average](average-speed.gif) · 11.0 s
+- [Average speed camera section with live progress and independent average](average-speed.gif) · 10.7 s
 - [Road and destination header with volume and status updates in Dashboard Only](road-status.gif) · 12.2 s
 - [Turn distances and speed camera warnings](Guidance.gif) · 4.9 s
 - [Lane arrows stay visible during a camera alert](motorway.gif) · 7.6 s
@@ -23,7 +23,7 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 
 - [Review a suggested destination in Dashboard and cancel automatic guidance](intel-destination.gif) · 10.9 s
 - [Avoid predicted traffic by following an alternative road](intel-traffic.gif) · 9.8 s
-- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 9.0 s
+- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 8.9 s
 - [Review familiar stops and usual parking from the Dashboard suggestion card](intel-stops-parking.gif) · 10.6 s
 - [Confirm whether you are finished driving, stopped temporarily or stuck in traffic while an active call moves to the status pill](trip-check.gif) · 7.0 s
 

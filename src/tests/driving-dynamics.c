@@ -10,7 +10,55 @@ static void sample(const char*time,const char*speed,char status){
  snprintf(line,sizeof(line),"$GPRMC,%s,%c,5328.00,N,00213.00,W,%s,90.0,121225,,,A",time,status,speed);
  parse_nmea(line);
 }
+static void trace_frame(int w,u32 now){
+ memzero(display_fb,sizeof(display_fb));
+ dash_g_trace(20,w,80,28,dash_g_scale(0),now);
+}
+static void trace_scroll_checks(void){
+ static u16 before[FB_PIX];
+ apply_palette(1);
+ for(int mode=0;mode<3;mode++)for(int w=138;w<=188;w+=50){
+  pref.dash_motion=mode;dynamics_reset();
+  for(int i=0;i<=DYN_BINS;i++)dynamics_sample(i*1000,i*1000,100+i*10+(i%3)*4);
+  trace_frame(w,10999);
+  for(int i=0;i<FB_PIX;i++)before[i]=display_fb[i];
+  dynamics_sample(11000,11000,245);
+  trace_frame(w,11000);
+  if(mode!=2)for(int i=0;i<FB_PIX;i++)assert(before[i]==display_fb[i]);
+  for(int t=0;t<=300;t+=10){
+   trace_frame(w,11000+t);
+   for(int x=23;x<20+w-4;x++){
+    int ink=0;
+    for(int y=50;y<=110;y++)ink|=display_fb[y*W+x];
+    assert(ink); /* no empty columns as the oldest point crosses the clip */
+   }
+   for(int y=50;y<=110;y++)assert(!display_fb[y*W+19]&&!display_fb[y*W+20+w]);
+  }
+  /* The high sample leaves a filled history as the scale shrinks. */
+  dynamics_reset();
+  for(int i=0;i<=DYN_BINS;i++)dynamics_sample(i*1000,i*1000,i?250+i*10:0);
+  assert(dash_g_scale(0)==125);
+  trace_frame(w,10999);
+  for(int i=0;i<FB_PIX;i++)before[i]=display_fb[i];
+  dynamics_sample(11000,11000,360);
+  assert(dash_g_scale(0)==50);
+  trace_frame(w,11000);
+  if(mode!=2)for(int i=0;i<FB_PIX;i++)assert(before[i]==display_fb[i]);
+  for(int t=0;t<=300;t+=25){
+   trace_frame(w,11000+t);
+   for(int y=0;y<H;y++)if(y<49||y>111)
+    for(int x=20;x<20+w;x++)assert(!display_fb[y*W+x]);
+  }
+  if(mode==2){
+   for(int i=0;i<FB_PIX;i++)before[i]=display_fb[i];
+   trace_frame(w,11000);
+   for(int i=0;i<FB_PIX;i++)assert(before[i]==display_fb[i]);
+  }
+ }
+ dynamics_reset();pref.dash_motion=0;
+}
 int main(void){
+ trace_scroll_checks();
  /* Every join must touch both observations and stay between them.
   * Exercise flat sections, reversals, small changes and full-scale jumps. */
  int levels[]={-240,-190,-3,0,3,190,240};

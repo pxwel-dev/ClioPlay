@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 6.4.1 - Dashboard flicker fixes
+
+- **Driving dynamics** keeps the oldest point connected as it scrolls off the left edge. The graph moves smoothly between GPS readings, including when the scale changes or Bluetooth music is playing.
+- **Suggested trip** stays in front of the current widget while you review a destination. The widget returns when you dismiss the suggestion or its timer runs out.
+
 ## Version 6.4.0 - Driving dynamics
 
 - **Driving dynamics** follows Trip computer by default, including on existing installations with a custom widget order. Hide or move it under **Settings → Dashboard → Widgets → Dynamics**.

@@ -138,6 +138,9 @@ static void overlay_release(void){
  overlay.frames=0;overlay_invalidate();
 }
 static int overlay_eligible(void){
+ /* A timed invitation owns the widget slot, including its live handoff.
+  * Do not replay a prepared page underneath it or cache its countdown. */
+ if(dash_sug.visible||dash_sug.trans_active)return 0;
  if(dash_motion.active||deck_moving(menu_presented_at))return 0;
  return !(screen==SCR_MAP&&!freecam&&!rp_active&&modal==MOD_NONE&&traffic_offer_valid())&&
   !(hud_tween[HC_STATUS].target.box.a&&hud_tween[HC_STATUS].target.traffic_serial)&&!ni_passive_notice_live(hud_now_ms())&&

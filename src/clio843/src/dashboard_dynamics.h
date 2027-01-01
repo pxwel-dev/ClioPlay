@@ -28,26 +28,51 @@ static int dash_g_curve(int a,int b,int ma,int mb,int t){
 static u16 dash_g_ink(int v){
  return v<0?dash_red():v>0?dash_green():C_MUTED;
 }
-/* Sample each screen column once. Cover the interval between successive
- * half-pixel boundaries so even steep slopes stay continuous. */
-static void dash_g_trace(int x,int w,int zero,int span,int scale,u32 now){
- int pos[DYN_BINS],height[DYN_BINS],slope[DYN_BINS]={0};
- int age=(s32)(now-dynamics.received);
- int progress=pref.dash_motion==2||!dynamics.bin[DYN_BINS-2].valid?256:
-  hud_ease(age<0?0:(u32)age,pref.dash_motion?160:280);
- int step=(w-6)/(DYN_BINS-1);
- int end=x+w-4,offset=step*(256-progress)/256;
- for(int i=0;i<DYN_BINS;i++){
-  pos[i]=x+3+i*(w-7)/(DYN_BINS-1)+offset;
-  height[i]=dynamics.bin[i].value*(span-2)*8/scale;
+static int dash_g_progress(u32 now){
+ if(!dynamics.scroll||pref.dash_motion==2)return 256;
+ s32 age=(s32)(now-dynamics.received);
+ return hud_ease(age<0?0:(u32)age,pref.dash_motion?160:280);
+}
+static int dash_g_scale(int previous){
+ int peak=previous&&dynamics.departing.valid?iabs32(dynamics.departing.value):0;
+ for(int i=0;i<DYN_BINS-previous;i++)if(dynamics.bin[i].valid){
+  int a=iabs32(dynamics.bin[i].value);
+  if(a>peak)peak=a;
  }
- for(int i=1;i<DYN_BINS-1;i++)
-  if(dynamics.bin[i-1].valid&&dynamics.bin[i].valid&&dynamics.bin[i+1].valid)
-   slope[i]=dash_g_slope(height[i]-height[i-1],height[i+1]-height[i]);
- for(int i=1;i<DYN_BINS;i++){
-  if(!dynamics.bin[i-1].valid||!dynamics.bin[i].valid)continue;
-  int previous=height[i-1],len=pos[i]-pos[i-1];
-  for(int px=pos[i-1];px<pos[i]&&px<=end;px++){
+ return peak<=50?50:peak<=100?100:125;
+}
+/* As with track titles, draw outgoing and incoming data over the same live
+ * glass. Index zero is the departing sample, never an extra history bin. */
+static void dash_g_trace(int x,int w,int zero,int span,int scale,u32 now){
+ int pos[DYN_BINS+1],height[DYN_BINS+1],slope[DYN_BINS+1]={0};
+ int q=dash_g_progress(now),start=x+3,end=x+w-4;
+ int valid[DYN_BINS+1],old_scale=q<256?dash_g_scale(1):scale;
+ int left=clip_x,right=clip_right;
+ if(clip_x<x)clip_x=x;
+ if(clip_right>x+w)clip_right=x+w;
+ for(int i=0;i<=DYN_BINS;i++){
+  int from=start+i*(w-7)/(DYN_BINS-1);
+  int to=start+(i-1)*(w-7)/(DYN_BINS-1);
+  pos[i]=hud_lerp(from,to,q);
+  valid[i]=i?dynamics.bin[i-1].valid:q<256&&dynamics.departing.valid;
+  int value=i?dynamics.bin[i-1].value:dynamics.departing.value;
+  /* Interpolate shared samples between the two scales. The outgoing
+   * peak never uses a smaller range than the one it was drawn with. */
+  int h=value*(span-2)*8;
+  height[i]=i==0?h/old_scale:i==DYN_BINS||old_scale==scale?h/scale:
+   hud_lerp(h/old_scale,h/scale,q);
+ }
+ for(int i=1;i<DYN_BINS;i++)if(valid[i-1]&&valid[i]&&valid[i+1]){
+  int m=dash_g_slope(height[i]-height[i-1],height[i+1]-height[i]);
+  /* An endpoint becomes an interior point (or vice versa) during a slide. */
+  slope[i]=i==1?hud_lerp(m,0,q):i==DYN_BINS-1?hud_lerp(0,m,q):m;
+ }
+ for(int i=1;i<=DYN_BINS;i++){
+  if(!valid[i-1]||!valid[i])continue;
+  int len=pos[i]-pos[i-1],first=pos[i-1]<start?start:pos[i-1];
+  if(first>=pos[i]||first>=end)continue;
+  int previous=dash_g_curve(height[i-1],height[i],slope[i-1],slope[i],(first-pos[i-1])*256/len);
+  for(int px=first;px<pos[i]&&px<end;px++){
    int t=((px-pos[i-1]+1)*256)/len;
    int next=dash_g_curve(height[i-1],height[i],slope[i-1],slope[i],t);
    int mid=(previous+next)/2;
@@ -63,13 +88,14 @@ static void dash_g_trace(int x,int w,int zero,int span,int scale,u32 now){
    previous=next;
   }
  }
- for(int i=0;i<DYN_BINS;i++)if(dynamics.bin[i].valid&&pos[i]<=end){
-  int newest=i==DYN_BINS-1;
+ for(int i=0;i<=DYN_BINS;i++)if(valid[i]&&pos[i]>=start&&pos[i]<=end){
+  int accent=i==DYN_BINS?q:i==DYN_BINS-1?256-q:0;
   int sx=pos[i]*8+4,sy=zero*8+4-height[i];
-  u16 ink=dash_g_ink(dynamics.bin[i].value);
-  if(newest)gps_ring(sx,sy,31,0,ink,4);
-  gps_ring(sx,sy,newest?19:11,0,ink,15);
+  u16 ink=dash_g_ink(i?dynamics.bin[i-1].value:dynamics.departing.value);
+  if(accent>=32)gps_ring(sx,sy,31,0,ink,(accent+32)/64);
+  gps_ring(sx,sy,11+(accent+16)/32,0,ink,15);
  }
+ clip_x=left;clip_right=right;
 }
 static void dash_dynamics(struct HudBox b,u32 now){
  int live=gps.fix&&dynamics_fresh(now),v=live?dynamics.value:0;
@@ -90,12 +116,7 @@ static void dash_dynamics(struct HudBox b,u32 now){
  call_text(x,b.y+head+1,w,read,dash_fit(value,w,live?(tall?5:compact?3:4):1),value,live?C_WHITE:C_MUTED);
  /* Shared scale for the current reading and the trailing samples. Extend
   * it only when an observation exceeds the normal half-g range. */
- int scale=50;
- if(live)for(int i=0;i<DYN_BINS;i++){
-  if(!dynamics.bin[i].valid)continue;
-  int a=iabs32(dynamics.bin[i].value);
-  if(a>scale)scale=a<=100?100:125;
- }
+ int scale=live?dash_g_scale(0):50;
  int gauge=b.y+head+read+6;
  round_rect(x,gauge-2,w,4,2,C_MUTED,4);
  if(v){
