@@ -161,16 +161,19 @@ In **Settings → Dashboard**, choose the map side and width, glass strength, mo
   </tr>
 </table>
 
-- **Driving dynamics** shows GPS acceleration and braking in g, a smooth ten-second graph and the strongest sustained changes in speed this trip. It comes after Trip computer by default. Hide or move it in **Dashboard → Widgets → Dynamics**.
 - **Nearby** finds fuel, parking and hospitals. [Add a stop](src/docs/demo/nearby-stop.gif) on your way or make it the new destination.
 - **Drive Intel** shows familiar roads and learned patterns. The [trip computer](src/docs/demo/Widgets.gif) keeps track of time, speed and distance.
 - **Phone** puts [favourites and recent calls](src/docs/demo/tabs.gif) together with battery and reception indicators.
 
-### Driving dynamics at midnight
+### Driving dynamics
 
-![A simulated night sprint in Split and Dashboard Only, with the acceleration trace turning red during braking](src/docs/demo/driving-dynamics.gif)
+**Driving dynamics** uses changes in GPS speed to estimate acceleration and braking in **g**. The graph shows the last ten seconds, with green above the centre line as you speed up and red below it as you slow down. **Max accel.** and **Max braking** show the strongest readings recorded on this trip.
 
-In this fictional night run, the map follows the car between GPS readings. The graph samples the simulated speed once a second, and the road’s speed limit stays visible.
+In **Split** or **Dashboard Only**, use the soft keys to browse to the widget. It follows **Trip computer** by default. Move or hide it under **Settings → Dashboard → Widgets → Dynamics**.
+
+<p align="center">
+  <img src="src/docs/demo/driving-dynamics.gif" width="480" alt="Driving dynamics in Split and Dashboard Only, showing the ten-second acceleration and braking graph and trip peaks">
+</p>
 
 ## Music and calls
 
