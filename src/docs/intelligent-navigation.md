@@ -2,6 +2,27 @@
 
 ClioPlay learns your typical destinations, road travel times, weather pace patterns and familiar routes directly on the head unit, including journeys without guidance. Routing and learning work offline with your installed maps; ClioPlay does not use a live traffic provider, so traffic warnings and estimated savings reflect patterns learned from your completed journeys rather than current incidents or closures.
 
+## Driving Intelligence
+
+The dashboard always uses real GPS speed samples. Its animation does not generate data for learning. When history is enabled, ClioPlay adds a profile after a completed drive of at least 150 m and 60 seconds with at least ten usable moving intervals. The first eligible drive starts the profile. Earlier journeys keep their original history.
+
+### Reading the numbers
+
+- **Acceleration and braking** come from speed differences over 0.9–1.4 seconds. Readings over ±1.25 g break continuity as probable GPS spikes. An interval with less than 0.03 g in either direction belongs to the centre bin. Typical values average the remaining positive and negative readings separately.
+- **Steady cruising** counts near-constant speed at 5 mph or above outside queues. **Stop-start travel** starts after two stops and restarts within a minute. Ten seconds of steady travel at 20 mph or above indicates recovery. Stops need about two seconds below 1 mph after moving at 5 mph or more. Shares use intervals with movement, so stationary time is separate. These two shares need not total 100%.
+- **Sharp braking** counts a deceleration of at least 0.41 g starting at 20 mph or above once per event. Stronger-than-usual events exceed the typical peak on the same directed road by at least 0.15 g after five previous journeys. Link shows events per 100 mi or 100 km. The hotspot map uses the existing repeated slowdown history. A single event cannot create a recurring warning.
+- **Sustained cornering** estimates lateral acceleration from speed and GPS heading changes over two consistent intervals above approximately 15 mph. **GPS timing estimates** show the shortest observed intervals in the selected units. Rolling thresholds use interpolation and standing starts use the last near-stationary fix. Gaps interrupt a run. These estimates cannot resolve instantaneous peaks, exact launch times, pedal inputs or road grip.
+- **Driving Insights** uses the car’s cumulative profile. The breakdown groups by road class, initial speed and fresh local rain forecast when available. Each direction needs five observations. Four seven-day and four 30-day periods end on the latest dated journey, using up to 512 recent profile slots. Periods show the end date, journey count, steady share and sharp braking rate. A blank period means insufficient data.
+- **Places → Recent** compares a scanned receipt with the median of earlier dated receipts whose start and end each fall within 150 m of the same points. Time differences use seconds and steady cruising uses percentage points. Link keeps at most 30 receipts. Sync dates never stand in for driving dates.
+
+### How routing uses the evidence
+
+**Smoothest** compares directed roads with at least three passes. Stops, restarts, sharp deceleration, speed changes and repeated queuing contribute to a time-weighted comparison. Every alternative must have broad coverage, the best must lead by at least eight points, and its estimated time must be within two minutes of the quickest option. The label is advisory. The optional preference can preselect that route on a new preview. It respects saved choices, avoidance constraints and the existing automatic-start checks. No extra map download is required.
+
+**ETA+** compares observed traversal times with the existing personal estimate before the drive is learned. On roads with recurring interruptions, four training journeys can start a trial. At least six later observations must show over 10% lower mean absolute error before any correction applies. Three consecutive misses reset the trial. Added time is limited to one eighth of the estimate and 15 seconds per full directed road. Supported live or forecast adjustments take precedence. The unmodified prediction remains available when evidence is weak. Repeated queues on at least 60% of five or more passes can confirm a historical delay of 45 seconds for an unguided congestion warning. Otherwise the minimum remains 60 seconds.
+
+The new profile uses a bounded, checksummed **drive65.dat** file on the SD card. It contains summaries and directed road identifiers, with no additional GPS trace. Clear driving history or disable learning to remove this profile. Turning off weather removes rain comparisons. The graph remains usable. The optional QR section uses the existing 24-frame limit and matching journey serial, distance, duration and date. If a large active itinerary fills the packet, sync again when parked with the itinerary closed. A phone that already holds a copy needs a fresh sync to reflect changes on the car.
+
 ## Getting started
 
 Intelligent Navigation is enabled by default. On first use, ClioPlay

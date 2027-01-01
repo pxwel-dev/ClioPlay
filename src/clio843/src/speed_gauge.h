@@ -25,6 +25,10 @@ static void speed_caption(int x,int cy,int w,int beside){
   if(over)box_text(x+uw+gap,cy-7,ew,15,0,extra,dash_red());
  }
 }
+static void speed_diamond(int cx8,int cy8,int r8,u16 ink,int alpha){
+ gps_triangle(cx8,cy8-r8,cx8+r8,cy8,cx8-r8,cy8,ink,alpha);
+ gps_triangle(cx8-r8,cy8,cx8+r8,cy8,cx8,cy8+r8,ink,alpha);
+}
 static void speed_scale(int x,int y,int w,int large,u32 now){
  int q=hud_ease(now-dial.range_at,320);
  int span=hud_lerp(dial.previous*1024,dial.step*1024,q);
@@ -36,53 +40,134 @@ static void speed_scale(int x,int y,int w,int large,u32 now){
  int tip=(pos*end+span/2)/span;
  if(tip>end)tip=end;
  if(tip<0)tip=0;
- int mark=hud_confirmed_limit()?(dial.limit*256*end+span/2)/span:w;
+ int has_limit=hud_confirmed_limit(),lim_val=has_limit?dial.limit:0;
+ if(!has_limit&&camera_visible&&camera_average&&camera_has_limit()){
+  has_limit=1;lim_val=display_limit(camera_current.speed,camera_current.flags);
+ }
+ int mark=has_limit?(lim_val*256*end+span/2)/span:w;
+ if(mark<0)mark=0;
+ if(mark>w)mark=w;
+ int drop_a=dial.drop>0&&has_limit&&dial.drop<lim_val?speed_drop_alpha(now):0;
+ int drop_x=drop_a?(dial.drop*256*end+span/2)/span:w;
+ if(drop_x<0)drop_x=0;
+ if(drop_x>=mark){drop_a=0;drop_x=w;}
+ int avg_q8=speed_camera_avg_q8();
  u16 tone=dash_accent(),hot=dash_red();
  int sweep=hud_ease(now-dial.fix_at,460)*w/256;
  int style=large?ap_mode_id(&appearance,theme_resolved):AP_FACTORY;
- int ticks=large?20:10;
+ int shown_step=q<128?dial.previous:dial.step;
+ int wide_rail=large||w>=100;
+ int sub=wide_rail?speed_scale_sub(shown_step):2;
+ int ticks=4*sub;
  int height=large?4:2;
  int centre=y+height/2;
- /* Sweep illuminates the graduations only. It never shows a false speed. */
+ /* Base rail with dimmed overspeed and upcoming-lower-limit zones. */
  round_rect(x,y,w,height,0,C_BORDER,8);
  if(mark<w)round_rect(x+mark,y,w-mark,height,0,hot,6);
- round_rect(x,y,tip>mark?mark:tip,height,0,tone,14);
- if(tip>mark)round_rect(x+mark,y,tip-mark,height,0,hot,15);
- if(large){
-  int old=(dial.from*end+span/2)/span;
-  int strength=12-(hud_ease(now-dial.at,560)*12>>8);
-  int side=old<tip?-1:1,n=iabs32(tip-old);
-  if(n>42)n=42;
-  for(int i=1;strength&&i<n;i++){
-   int xx=tip+i*side;
-   if(xx>end||xx<0)break;
-   round_rect(x+xx,y-2,1,height+4,0,xx>mark?hot:tone,strength*(n-i)/n);
-  }
+ if(drop_a&&drop_x<mark){
+  int da=(6*drop_a+128)>>8;
+  if(da)round_rect(x+drop_x,y,mark-drop_x,height,0,C_WARN,da);
  }
+ /* Filled current-speed rail: cyan below target, amber in drop zone, red overspeed. */
+ int legal_end=tip>mark?mark:tip;
+ if(legal_end>0)round_rect(x,y,legal_end,height,0,tone,14);
+ if(drop_a&&tip>drop_x){
+  int amber_end=tip<mark?tip:mark;
+  int aa=(14*drop_a+128)>>8;
+  if(amber_end>drop_x&&aa)round_rect(x+drop_x,y,amber_end-drop_x,height,0,C_WARN,aa);
+ }
+ if(tip>mark)round_rect(x+mark,y,tip-mark,height,0,hot,15);
+ /* Graduations snapped to 5/10/20-unit intervals; unreached ticks stay dimmed
+  * to match the rail beneath them while reached ticks light up vividly. */
  for(int i=0;i<=ticks;i++){
-  int dx=(end*i+ticks/2)/ticks,major=i%5==0;
+  int dx=(end*i+ticks/2)/ticks,major=i%sub==0;
+  int mid=!major&&(sub%2==0)&&(i%sub==sub/2);
   int lit=dx<=tip,flash=sweep<w&&iabs32(sweep-dx)<13;
-  int h=large?(major?10:style==AP_SCENIC?5:4):(major?3:1);
+  int h=large?(major?10:mid?7:style==AP_SCENIC?5:4):wide_rail?(major?4:mid?3:2):(major?3:1);
   int thick=large&&(style==AP_SCENIC||(major&&style!=AP_LAGUNA))?2:1;
-  u16 ink=dx>=mark?hot:lit||flash?tone:C_MUTED;
+  u16 ink;int alpha;
+  if(lit||flash){
+   ink=dx>=mark?hot:(drop_a&&dx>=drop_x)?hud_mix16(tone,C_WARN,(drop_a+8)/16):tone;
+   alpha=15;
+  }else{
+   ink=dx>=mark?hud_mix16(C_MUTED,hot,4):
+       (drop_a&&dx>=drop_x)?hud_mix16(C_MUTED,C_WARN,(drop_a*4+128)>>8):C_MUTED;
+   alpha=major?8:mid?6:5;
+  }
   int tx=dx-thick/2;
   if(tx<0)tx=0;
-  round_rect(x+tx,y-h,thick,h,0,ink,flash||lit?15:major?13:8);
+  if(tx+thick>w)tx=w-thick;
+  round_rect(x+tx,y-h,thick,h,0,ink,alpha);
   if(large&&major){
-   char label[8]="";append_int(label,sizeof(label),(q<128?dial.previous:dial.step)*i/5);
+   char label[8]="";append_int(label,sizeof(label),shown_step*(i/sub));
+   u16 lbl_ink=!lit?C_MUTED:dx>=mark?hot:
+               (drop_a&&dx>=drop_x)?hud_mix16(tone,C_WARN,(drop_a+8)/16):tone;
    int save=hud_ink_alpha;
    if(q<256)hud_ink_alpha=save*(128+iabs32(q-128))/256;
-   box_text(x+dx-17,y+6,34,15,0,label,lit?tone:C_MUTED);
+   box_text(x+dx-17,y+6,34,15,0,label,lbl_ink);
    hud_ink_alpha=save;
   }
  }
+ /* Predictive 2-second speed trend vector on full-width rails. */
+ if(wide_rail){
+  int tr=speed_trend(now);
+  int pred=pos+tr;
+  if(pred<0)pred=0;
+  if(pred>span)pred=span;
+  int pred_x=(pred*end+span/2)/span;
+  int d=pred_x-tip;
+  if(iabs32(d)>=3){
+   int ty=large?y+1:y,th=2;
+   if(d>0){
+    int leg=pred_x>mark?mark:pred_x;
+    if(leg>tip)round_rect(x+tip,ty,leg-tip,th,0,dash_green(),13);
+    if(pred_x>mark){
+     int rs=tip>mark?tip:mark;
+     if(pred_x>rs)round_rect(x+rs,ty,pred_x-rs,th,0,hot,15);
+    }
+    u16 aink=pred_x>mark?hot:dash_green();
+    int ax=x+pred_x,ah=large?3:2,tip_x=pred_x<end?ax+1:x+end;
+    gps_triangle((ax-ah)*8,(centre-ah)*8,(ax-ah)*8,(centre+ah)*8,tip_x*8,centre*8,aink,14);
+   }else{
+    round_rect(x+pred_x,ty,tip-pred_x,th,0,C_WHITE,11);
+    int ax=x+pred_x,ah=large?3:2,tip_x=pred_x>0?ax-1:x;
+    gps_triangle((ax+ah)*8,(centre-ah)*8,(ax+ah)*8,(centre+ah)*8,tip_x*8,centre*8,C_WHITE,14);
+   }
+  }
+ }
+ /* Upcoming lower speed limit marker (amber target). */
+ if(drop_a&&drop_x<mark){
+  int save=hud_ink_alpha;
+  hud_ink_alpha=(save*drop_a+128)>>8;
+  int xx=x+drop_x;
+  round_rect(xx-(drop_x!=0),y-(large?8:3),2,height+(large?9:4),1,C_WARN,15);
+  if(wide_rail&&mark-drop_x>=(large?9:6)){
+   int dh=large?5:3;
+   gps_triangle((xx-dh)*8,(y-dh*2)*8,(xx+dh)*8,(y-dh*2)*8,xx*8,(y-dh)*8,C_WARN,15);
+  }
+  hud_ink_alpha=save;
+ }
+ /* Confirmed current speed limit marker (red triangle). */
  if(mark<=end){
   int xx=x+mark,h=large?6:3;
   round_rect(xx-(mark!=0),y-(large?10:4),2,height+(large?11:5),1,hot,15);
   gps_triangle((xx-h)*8,(y-h*2)*8,(xx+h)*8,(y-h*2)*8,xx*8,(y-h)*8,hot,15);
  }
+ /* Average-speed camera live section average pin (distinct diamond). */
+ if(avg_q8>=0){
+  int avg_x=(avg_q8*end+span/2)/span;
+  if(avg_x<0)avg_x=0;
+  if(avg_x>end)avg_x=end;
+  int ax=x+avg_x;
+  u16 avg_ink=camera_is_overspeed()?hot:C_WHITE;
+  speed_diamond(ax*8,centre*8,large?42:26,appearance_role(AP_HUD,C_PANEL),15);
+  speed_diamond(ax*8,centre*8,large?30:18,avg_ink,15);
+ }
+ /* Instant speed pointer (always drawn on top for clear legibility). */
  int cx=x+tip;
- u16 tip_ink=hud_is_overspeed()?hot:style==AP_LAGUNA?appearance_role(AP_LINE,tone):tone;
+ u16 tip_ink=hud_is_overspeed()?hot:
+             (drop_a&&tip>drop_x)?hud_mix16(tone,C_WARN,(drop_a+8)/16):
+             style==AP_LAGUNA?appearance_role(AP_LINE,tone):tone;
  if(large){
   gps_ring(cx*8,centre*8,66,0,tip_ink,3);
   gps_ring(cx*8,centre*8,43,0,appearance_role(AP_HUD,C_PANEL),15);

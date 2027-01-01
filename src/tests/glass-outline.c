@@ -84,13 +84,13 @@ static void scale_endpoints(void){
  roadctx.speed=40;gps.mph10=213;dial.valid=0;speed_sample(1000);
  for(int j=0;j<3;j++)for(int k=0;k<5;k++)for(int large=0;large<=1;large++){
   ap_preset(&appearance,styles[j]);apply_palette(1);
-  int x=40,y=80,w=widths[k],ticks=large?20:10;
+  int x=40,y=80,w=widths[k],ticks=4*((large||w>=100)?speed_scale_sub(dial.step):2);
   fill(0,0,W,H,0);speed_scale(x,y,w,large,2000);
   for(int i=0;i<=ticks;i++){
    int col=x+((w-1)*i+ticks/2)/ticks;
    assert(fb[(y-1)*W+col]&&fb[y*W+col]);
   }
-  for(int row=y-(large?10:3);row<y+(large?4:2);row++){
+  for(int row=y-(large?10:(w>=100?4:3));row<y+(large?4:2);row++){
    assert(!fb[row*W+x-1]&&!fb[row*W+x+w]);
    assert(fb[row*W+x]&&fb[row*W+x+w-1]);
   }

@@ -76,6 +76,20 @@ int main(void){
  trip.active=0;roadctx.speed_flags=3;assert(!speed_drop());
  roadctx.speed_flags=2;speed_look.metres=310;assert(!speed_drop());
  speed_look.metres=50;speed_look.value=40;assert(!speed_drop());
+ /* Clean 5/10/20 subdivisions, predictive 2s trend threshold/clamp, and average-camera range. */
+ assert(speed_scale_sub(10)==2&&speed_scale_sub(15)==3&&speed_scale_sub(20)==4&&speed_scale_sub(25)==5);
+ assert(speed_scale_sub(30)==3&&speed_scale_sub(40)==4&&speed_scale_sub(50)==5);
+ dynamics_reset();pref.units=2;gps.fix=1;gps.mph10=350;roadctx.speed=40;roadctx.speed_flags=2;
+ dial.valid=0;speed_sample(10000);assert(dial.trend_to==0);
+ dynamics_sample(11000,11000,350);dynamics_sample(12000,12000,400); /* +0.23 g -> +10 mph over 2s */
+ gps.mph10=400;speed_sample(12000);assert(dial.trend_to>0&&speed_animating(12100));
+ dynamics_sample(13000,13000,405); /* +0.02 g < threshold -> clears trend */
+ gps.mph10=405;speed_sample(13000);assert(dial.trend_to==0);
+ camera_visible=1;camera_average=1;camera_average_speed=80; /* 80 kph ~= 50 mph */
+ camera_current.kind=3;camera_current.speed=50;camera_current.flags=2;
+ assert(speed_camera_avg_q8()>49*256&&speed_camera_avg_q8()<51*256);
+ gps.mph10=200;speed_sample(14000);assert(dial.step*4>=50);
+ camera_visible=camera_average=0;
  puts("Speed estimates passed: urban evidence threshold, metric/imperial, regional exclusions, local consensus/conflicts, explicit/variable/unrestricted priority and visible ?.");
  return 0;
 }

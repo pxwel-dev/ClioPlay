@@ -894,7 +894,11 @@ static int traffic_arc_has_congestion(u32 arc,u32 epoch,u32*out_key){
  if(!key||ml_congestion_already_seen(key))return 0;
  int known=0;
  u32 adj=mob_road_cost(key,epoch,b.cost,&known);
- if(!known||adj<sat_add32(b.cost,600u))return 0;
+ /* Recurrent stop-start travel can corroborate a shorter historical
+  * delay. A current queue alone never produces a road-ahead warning. */
+ struct DpRoad*r=dp_find(key,0);
+ u32 threshold=r&&r->passes>=5&&r->queued>=60?450u:600u;
+ if(!known||adj<sat_add32(b.cost,threshold))return 0;
  if(out_key)*out_key=key;
  return 1;
 }

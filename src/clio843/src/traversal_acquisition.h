@@ -7,7 +7,7 @@
  * exit. Reject ambiguous parallel roads and GPS discontinuities. */
 /* Direct-only calibration evidence is intentionally distinct from recovered
  * timing. Both consume the same heading-compatible candidate list. */
-static struct DirectTraversal {u32 arc,key,epoch,first_ms,last_ms,first_u,last_u,total,stop_ms;int region,armed,done;} direct_traversal={.arc=ROUTE_NOARC,.region=-2};
+static struct DirectTraversal {u32 dp_class,dp_round;u32 arc,key,epoch,first_ms,last_ms,first_u,last_u,total,stop_ms;int region,armed,done;} direct_traversal={.arc=ROUTE_NOARC,.region=-2};
 static u32 traffic_un_cong_ms=0,traffic_un_cong_arc=ROUTE_NOARC;
 #include "traversal_recovery.h"
 #include "g2c_acquisition.h"
@@ -94,6 +94,9 @@ static void traffic_learn_sample(void){
   }
   ld_inc(LD_track_starts);traffic_tracking_reset();direct_traversal.arc=p->arc;direct_traversal.region=atlas_route_region;direct_traversal.total=p->total;
   direct_traversal.key=fresh_key&&fresh_key_arc==p->arc?fresh_key:traffic_key_for_arc(p->arc,0);direct_traversal.first_u=p->along;direct_traversal.first_ms=mob_rmc_ms;direct_traversal.epoch=mob_rmc_epoch;
+  struct CprBase road;
+  direct_traversal.dp_class=8;direct_traversal.dp_round=0;
+  if(route_read_base(p->arc,&road)){direct_traversal.dp_class=road.cls;direct_traversal.dp_round=(road.flags&4)!=0;}
   direct_traversal.armed=traversal_entry_eligible(p,direct_traversal.key);
   if(direct_traversal.armed)ld_inc(LD_armed_starts);
   else if(!direct_traversal.key)ld_inc(LD_entry_no_key);else if(direct_traversal.epoch==MOB_UNKNOWN)ld_inc(LD_entry_no_epoch);
@@ -103,6 +106,8 @@ static void traffic_learn_sample(void){
  else direct_traversal.stop_ms=0;
  direct_traversal.last_u=p->along;direct_traversal.last_ms=mob_rmc_ms;
  ni_route_match_unique=mob_rmc_speed>=32&&(second==0xffffffffu||second>bd+16u);ni_route_match_sample=mob_rmc_generation;
+ if(second==0xffffffffu||second>bd+16u)
+  dp_match(direct_traversal.key,direct_traversal.dp_class,direct_traversal.dp_round);
  ml_observe_decel(mob_rmc_ms,mob_rmc_speed,direct_traversal.key,mob_rmc_point.lat,mob_rmc_point.lon);
  if(direct_traversal.armed&&!direct_traversal.done&&p->along+margin>=direct_traversal.total&&p->along>direct_traversal.first_u){
   u32 covered=p->along-direct_traversal.first_u,elapsed=(mob_rmc_ms-direct_traversal.first_ms)/100u;
@@ -113,6 +118,14 @@ static void traffic_learn_sample(void){
    mob_stage_road(direct_traversal.key,direct_traversal.epoch,ds);
    struct CprBase b;
    if(route_read_base(direct_traversal.arc,&b)){
+    if(ni_history_enabled()&&a6_runtime.active&&a6_runtime.generation==route_data_generation&&
+       a6_runtime.region==atlas_route_region&&a6_runtime.session==mob_session_generation){
+     struct A6Moment v;u32 predicted;
+     if(a6_predict(&a6_runtime.model,a6_compat,b.cls,b.cost,&v,&predicted)&&v.count){
+      struct DpStage*s=dp_stage(direct_traversal.key);
+      if(s&&!s->actual){s->predicted=predicted;s->actual=ds;}
+     }
+    }
     int known=0;u32 predicted=mob_road_cost(direct_traversal.key,direct_traversal.epoch,b.cost,&known);
     ni_stage_road_cal(direct_traversal.key,direct_traversal.epoch,predicted,ds,known);
     ml_stage_class(b.cls,(b.flags&4)!=0,b.cost,ds,ml_is_cold());

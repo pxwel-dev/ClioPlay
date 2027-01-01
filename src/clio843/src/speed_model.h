@@ -108,9 +108,23 @@ static int speed_drop(void){
  * always use the latest fix, even while the pointer is catching up. */
 static struct {
  int valid,imperial,from,to,step,previous,limit,flags,drop,hide;
- u32 at,range_at,sign_at,fix_at,drop_at,metres;
+ int trend_from,trend_to;
+ u32 at,range_at,sign_at,fix_at,drop_at,trend_at,metres;
 } dial;
 static int speed_pointer(u32 now){return hud_lerp(dial.from,dial.to,hud_ease(now-dial.at,260));}
+static int speed_trend(u32 now){return hud_lerp(dial.trend_from,dial.trend_to,hud_ease(now-dial.trend_at,260));}
+static int speed_scale_sub(int step){
+ if(step==10)return 2;
+ if(step==15||step==30||step==60)return 3;
+ if(step==20||step==40||step==80)return 4;
+ return 5;
+}
+static int speed_camera_avg_q8(void){
+ if(!camera_visible||!camera_average||camera_average_speed<0)return -1;
+ return display_imperial()
+  ?(int)(((long long)camera_average_speed*25600000LL+80467LL)/160934LL)
+  :camera_average_speed*256;
+}
 static int speed_step(int peak,int last){
  /* Four major intervals. Leave headroom above the posted speed and
   * use a lower downshift threshold to prevent hunting at boundaries. */
@@ -121,16 +135,26 @@ static int speed_step(int peak,int last){
  return steps[i];
 }
 static void speed_sample(u32 now){
- if(!gps.fix){dial.valid=0;dial.drop=0;return;}
+ if(!gps.fix){dial.valid=0;dial.drop=0;dial.trend_from=dial.trend_to=0;return;}
  int imperial=display_imperial(),fresh=!dial.valid||dial.imperial!=imperial;
  int value=display_speed(),limit=roadctx.valid?display_limit(roadctx.speed,roadctx.speed_flags):0;
  int flags=roadctx.valid?roadctx.speed_flags:0;
  int top=hud_confirmed_limit()&&limit>value?limit:value;
+ int avg_q8=speed_camera_avg_q8();
+ if(avg_q8>=0){
+  int avg=(avg_q8+128)>>8;
+  if(avg>top)top=avg;
+  if(camera_has_limit()){
+   int clim=display_limit(camera_current.speed,camera_current.flags);
+   if(clim>top)top=clim;
+  }
+ }
  int step=speed_step(top,fresh?0:dial.step);
  if(fresh){
   dial.valid=1;dial.imperial=imperial;dial.fix_at=now;
   dial.from=dial.to=value*256;dial.at=now-640;
   dial.step=dial.previous=step;dial.range_at=now-320;dial.drop=0;
+  dial.trend_from=dial.trend_to=0;dial.trend_at=now-260;
  }else if(dial.to!=value*256){
   dial.from=speed_pointer(now);dial.to=value*256;dial.at=now;
  }
@@ -138,6 +162,17 @@ static void speed_sample(u32 now){
  if(fresh||dial.limit!=limit||dial.flags!=flags){
   dial.drop=dial.hide=0;
   dial.limit=limit;dial.flags=flags;dial.sign_at=now;
+ }
+ /* Two-second longitudinal speed trend from 1 Hz GPS acceleration. */
+ int trend=0;
+ if(dynamics_fresh(now)&&iabs32(dynamics.value)>=6){
+  trend=dynamics.value*(imperial?112:181);
+  int lim=step*1024;
+  if(value*256+trend<0)trend=-value*256;
+  else if(value*256+trend>lim)trend=lim-value*256;
+ }
+ if(!fresh&&dial.trend_to!=trend){
+  dial.trend_from=speed_trend(now);dial.trend_to=trend;dial.trend_at=now;
  }
  int drop=speed_drop();
  if(drop){
@@ -153,5 +188,5 @@ static int speed_drop_alpha(u32 now){
 }
 static int speed_animating(u32 now){
  return dial.valid&&(now-dial.at<560u||now-dial.fix_at<480u||now-dial.range_at<320u||
-        now-dial.sign_at<240u||now-dial.drop_at<220u);
+        now-dial.sign_at<240u||now-dial.drop_at<220u||now-dial.trend_at<260u);
 }

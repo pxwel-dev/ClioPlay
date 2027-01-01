@@ -43,6 +43,7 @@ enum { RP_PICK_NONE=0, RP_PICK_ADD_STOP=1, RP_PICK_CHANGE_DEST=2, RP_PICK_NEW=3 
 
 struct RouteAlt {
  u32 meet_node,ch_cost,cost_ds,rank_ds,dist_m,path_key;
+ u32 flow_known,flow_cost,dp_delay;
  u8 flags_used,avoid_soft,start_twin,dest_twin;
  u16 pt_n,arc_n;
  /* Extraction-time point diagnostics, not cached live recommendations. */
@@ -860,7 +861,8 @@ enum {
  RP_SUB_ROW=21, RP_SUB_MIN_W=142, RP_SUB_MAX_W=172
 };
 
-static const char*const rp_option_labels[]={"Avoid motorways","Avoid tolls","Avoid ferries"};
+static const char*const rp_option_labels[]={"Avoid motorways","Avoid tolls","Avoid ferries","Smoothest"};
+static int rp_option_count(void){return ni_history_enabled()?4:3;}
 
 
 static u16 rp_pill_colour(u8 c){
@@ -1041,8 +1043,8 @@ static struct HudBox rp_drawer_target_box(int kind,struct HudBox dock,u32 now){
  if(kind==RP_DRAWER_OPTIONS){
   struct RpMode2Layout L;rp_mode2_layout(dock,now,&L);btn=L.opt_btn;
   int state_w=width(ui_tr("Off"),1),on_w=width(ui_tr("On"),1);if(on_w>state_w)state_w=on_w;
-  w=RP_OPTIONS_MIN_WIDTH;h=RP_OPTIONS_HEADER+3*RP_OPTIONS_ROW+5;
-  for(int i=0;i<3;i++){int rw=width(ui_tr(rp_option_labels[i]),1)+state_w+16+2*RP_OPTIONS_INSET;if(rw>w)w=rw;}
+  w=RP_OPTIONS_MIN_WIDTH;h=RP_OPTIONS_HEADER+rp_option_count()*RP_OPTIONS_ROW+5;
+  for(int i=0;i<rp_option_count();i++){int rw=width(ui_tr(rp_option_labels[i]),1)+state_w+16+2*RP_OPTIONS_INSET;if(rw>w)w=rw;}
   if(w>RP_OPTIONS_MAX_WIDTH)w=RP_OPTIONS_MAX_WIDTH;
  }else if(kind==RP_DRAWER_TRIP){
   struct RpMode2Layout L;rp_mode2_layout(dock,now,&L);btn=L.trip_btn;
@@ -1060,10 +1062,10 @@ static struct HudBox rp_drawer_target_box(int kind,struct HudBox dock,u32 now){
   int idx=kind==RP_DRAWER_RECENTS?RP_IDLE_RECENTS:kind==RP_DRAWER_FAVES?RP_IDLE_FAVES:kind==RP_DRAWER_NEARBY?RP_IDLE_NEARBY:RP_IDLE_MORE;
   btn=L.btn[idx];
   if(kind==RP_DRAWER_MORE){
-   int rows=4+(ts_has_receipt()?1:0);
+   int rows=1+rp_option_count()+(ts_has_receipt()?1:0);
    int state_w=width(ui_tr("Off"),1),on_w=width(ui_tr("On"),1);if(on_w>state_w)state_w=on_w;
    w=214;
-   for(int i=0;i<3;i++){int rw=width(ui_tr(rp_option_labels[i]),1)+state_w+16+2*RP_OPTIONS_INSET;if(rw>w)w=rw;}
+   for(int i=0;i<rp_option_count();i++){int rw=width(ui_tr(rp_option_labels[i]),1)+state_w+16+2*RP_OPTIONS_INSET;if(rw>w)w=rw;}
    if(w>234)w=234;
    h=RP_DRAWER_HEADER+rows*RP_DRAWER_ROW+6;
   }else if(kind==RP_DRAWER_NEARBY&&!rp_nearby_in_list){
@@ -1577,6 +1579,8 @@ static void rp_enter(u32 now){
  int saved=from_cache?0:(rp_reason==RP_REASON_START?-1:rp_find_path(&rp_main,trip_leg_choice(trip.active_idx)));
  if(draft>=0)rp_selected=draft;
  else if(saved>=0)rp_selected=saved;
+ else if(pref.prefer_smooth&&!from_cache&&!rp_armed_from_phone&&rp_reason==RP_REASON_START&&rp_smoothest(&rp_main)>=0)
+  rp_selected=rp_smoothest(&rp_main);
  /* A freshly opened non-phone start preview can recommend a qualified
   * alternative. Back/cancel retain existing policy; fresh automatic starts are handled separately. */
  else if(!from_cache&&rp_reason==RP_REASON_START&&!rp_armed_from_phone&&pref.nav_autonomy!=NI_MANUAL&&rp_preview_current(&rp_main,now))rp_selected=rp_point_preview.choice;
@@ -1866,7 +1870,8 @@ static int rp_auto_start_choice(const struct TripState*t,int armed,int saved,u32
  /* A trimmed zero-cost snap prefix is safe to rebuild; any elapsed
   * traversal means we are no longer choosing from the original start. */
  for(int i=1;i<=route_head;i++)if(route_seg_cost[i])return -1;
- return rp_point_preview.choice;
+ int smooth=pref.prefer_smooth?rp_smoothest(&rp_main):-1;
+ return smooth>=0?smooth:rp_point_preview.choice;
 }
 static void rp_route_ready(u32 now){
  int new_start=trip_point_start_pending;trip_point_start_pending=0;
@@ -2478,12 +2483,22 @@ static int rp_key_drawer(int code,u32 now){
  if(code==K_SR||code==K_ESC)return 1;
  if(rp_drawer==RP_DRAWER_OPTIONS){
   if(code==K_BACK){rp_set_drawer_kind(RP_DRAWER_NONE,0,now);rp_frame_camera();return 1;}
-  if(code==K_UP||code==K_ROTCCW){rp_drawer_focus=wrap_focus(rp_drawer_focus,-1,3);rp_serial++;return 1;}
-  if(code==K_DOWN||code==K_ROTCW){rp_drawer_focus=wrap_focus(rp_drawer_focus,1,3);rp_serial++;return 1;}
+  if(code==K_UP||code==K_ROTCCW){rp_drawer_focus=wrap_focus(rp_drawer_focus,-1,rp_option_count());rp_serial++;return 1;}
+  if(code==K_DOWN||code==K_ROTCW){rp_drawer_focus=wrap_focus(rp_drawer_focus,1,rp_option_count());rp_serial++;return 1;}
   if(code==K_ENTER||code==K_LEFT||code==K_RIGHT){
    if(rp_drawer_focus==0)pref.avoid_motorways=!pref.avoid_motorways;
    else if(rp_drawer_focus==1)pref.avoid_tolls=!pref.avoid_tolls;
-   else pref.avoid_ferries=!pref.avoid_ferries;
+   else if(rp_drawer_focus==2)pref.avoid_ferries=!pref.avoid_ferries;
+   else{
+    pref.prefer_smooth=!pref.prefer_smooth;prefs_mark_dirty();
+    struct RouteOptions*options=rp_view();
+    int best=rp_smoothest(options);
+    if(best>=0&&!rp_recalc&&!rp_update_pending){
+     options->selected=pref.prefer_smooth?best:options->applied;
+     rp_frame_camera();
+    }
+    rp_serial++;return 1;
+   }
    prefs_mark_dirty();
    rp_recalculate();
    return 1;
@@ -2581,7 +2596,7 @@ static int rp_key_drawer(int code,u32 now){
  }
  if(rp_drawer==RP_DRAWER_MORE){
   int has_last=ts_has_receipt()?1:0;
-  int count=4+has_last; /* Coordinates, [Last trip], Avoid motorways/tolls/ferries */
+  int count=1+rp_option_count()+has_last;
   if(code==K_UP||code==K_ROTCCW||code==K_DOWN||code==K_ROTCW){
    rp_drawer_focus=wrap_focus(rp_drawer_focus,(code==K_UP||code==K_ROTCCW)?-1:1,count);
    rp_serial++;return 1;
@@ -2599,7 +2614,8 @@ static int rp_key_drawer(int code,u32 now){
     int opt=rp_drawer_focus-(1+has_last);
     if(opt==0)pref.avoid_motorways=!pref.avoid_motorways;
     else if(opt==1)pref.avoid_tolls=!pref.avoid_tolls;
-    else pref.avoid_ferries=!pref.avoid_ferries;
+    else if(opt==2)pref.avoid_ferries=!pref.avoid_ferries;
+    else pref.prefer_smooth=!pref.prefer_smooth;
     prefs_mark_dirty();rp_serial++;
    }
    return 1;
@@ -3281,7 +3297,8 @@ static void rp_pill_build(struct RpPillContent*out,int avail,u32 now){
    const char*tag=0;u8 tag_col=RP_COL_CYAN;
    int fastest=1;
    for(int k=0;k<options->count;k++)if(options->alt[k].cost_ds<cur->cost_ds)fastest=0;
-   if(fastest&&!pref.avoid_motorways&&!pref.avoid_tolls&&!pref.avoid_ferries)tag=ui_tr("Fastest");
+   if(options->selected==rp_smoothest(options))tag=ui_tr("Smoothest");
+   else if(fastest&&!pref.avoid_motorways&&!pref.avoid_tolls&&!pref.avoid_ferries)tag=ui_tr("Fastest");
    else if(options->selected>0&&(options->alt[0].flags_used&CPR_ARC_HAS_MWAY)&&!(cur->flags_used&CPR_ARC_HAS_MWAY))tag=ui_tr("No motorways");
    else if(options->selected>0&&(options->alt[0].flags_used&CPR_ARC_HAS_TOLL)&&!(cur->flags_used&CPR_ARC_HAS_TOLL))tag=ui_tr("No tolls");
    else if(cur->avoid_soft){tag=ui_tr("Avoid partial");tag_col=RP_COL_WARN;}
@@ -3635,8 +3652,8 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
 
  if(kind==RP_DRAWER_OPTIONS){
   box_text(content.x+10,content.y+3,content.w-20,16,1,ui_tr("Route options"),C_WHITE);
-  int vals[3]={pref.avoid_motorways,pref.avoid_tolls,pref.avoid_ferries};
-  for(int i=0;i<3;i++){
+  int vals[4]={pref.avoid_motorways,pref.avoid_tolls,pref.avoid_ferries,pref.prefer_smooth};
+  for(int i=0;i<rp_option_count();i++){
    int ry=content.y+RP_OPTIONS_HEADER+i*RP_OPTIONS_ROW,sel=(i==rp_drawer_focus);
    int row_h=RP_OPTIONS_ROW-2;
    rp_tile_lit(content.x+8,ry,content.w-16,row_h,rp_focus_light(200+RP_DRAWER_OPTIONS*2,i,sel,now),alpha);
@@ -3732,7 +3749,7 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
   box_text(content.x+10,content.y+3,content.w-20,16,1,ui_tr("More"),C_WHITE);
   round_rect(content.x+8,content.y+RP_DRAWER_HEADER-1,content.w-16,1,0,C_BORDER,9);
   int has_last=ts_has_receipt()?1:0;
-  int vals[3]={pref.avoid_motorways,pref.avoid_tolls,pref.avoid_ferries};
+  int vals[4]={pref.avoid_motorways,pref.avoid_tolls,pref.avoid_ferries,pref.prefer_smooth};
   int row=0;
   int ry=content.y+RP_DRAWER_HEADER+2;
   /* Coordinates */
@@ -3746,7 +3763,7 @@ static void rp_draw_drawer(struct HudBox dock,u32 now){
    box_text(content.x+12,ry,content.w-24,RP_DRAWER_ROW-2,0,ui_tr("Last trip"),rp_drawer_focus==row?C_ACTIVE_TEXT:C_WHITE);
    row++;ry+=RP_DRAWER_ROW;
   }
-  for(int i=0;i<3;i++){
+  for(int i=0;i<rp_option_count();i++){
    int sel=(rp_drawer_focus==row);
    rp_tile_lit(content.x+7,ry,content.w-14,RP_DRAWER_ROW-2,rp_focus_light(200+RP_DRAWER_MORE*2,row,sel,now),alpha);
    struct RowPair pair=pair_layout_inset(content,0,ui_tr(rp_option_labels[i]),ui_tr(vals[i]?"On":"Off"),0,12);

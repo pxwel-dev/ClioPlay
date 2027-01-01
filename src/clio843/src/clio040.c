@@ -511,7 +511,7 @@ static void dash_order_load(const char*s){
 }
 static int dash_widget_id(int id){return id==DASH_PREF_RECENTS?DASH_CARD_PHONE:id;}
 /* top_swap, bottom_swap and gps_hud are round-tripped for older Link clients only. */
-struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,trip_summary,lane_guidance,fast_wake,sleep_timeout,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual,date_offset_days,weather_off,habitual_weather,habitual_epoch,calls,reverse_knob,signs_off,passive_off,brief_signs,advance,glass,map_right,wide_map,dash_card,dash_motion,dash_arrival,dash_widgets_off,dash_media_status;};
+struct Prefs {int bright,hoff,moff,autozoom,debug,theme,units,cameras,clock_auto,language,day_start,night_start,top_swap,bottom_swap,learn_history,destination_predictions,diversions,gps_hud,nav_chimes,auto_solar,auto_lights,avoid_motorways,avoid_tolls,avoid_ferries,prefer_smooth,trip_summary,lane_guidance,fast_wake,sleep_timeout,nav_autonomy,nav_auto_dest,nav_auto_traffic,nav_auto_usual,date_offset_days,weather_off,habitual_weather,habitual_epoch,calls,reverse_knob,signs_off,passive_off,brief_signs,advance,glass,map_right,wide_map,dash_card,dash_motion,dash_arrival,dash_widgets_off,dash_media_status;};
 static struct Prefs pref={50,0,0,1,0,THEME_AUTO,0,1,1,0,CLIO_DAY_START,CLIO_NIGHT_START,0,0,1,1,1,0,1,1,1,0,0,0,1,1,0,SLEEP_TIMEOUT_DEFAULT_M,2,1,1,1,0,0,0,0};
 /* Independent migration marker; do not repurpose the packed Link settings.
  * The notice gates recording and history-derived assistance until acknowledged. */
@@ -638,6 +638,7 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"autolights"))pref.auto_lights=v?1:0;
  else if(streq(ln,"avoidmotorways"))pref.avoid_motorways=v?1:0;
  else if(streq(ln,"avoidtolls"))pref.avoid_tolls=v?1:0;
+ else if(streq(ln,"prefersmooth"))pref.prefer_smooth=v?1:0;
  else if(streq(ln,"avoidferries"))pref.avoid_ferries=v?1:0;
  else if(streq(ln,"tripsummary"))pref.trip_summary=v?1:0;
  else if(streq(ln,"laneguidance")){pref.lane_guidance=v?1:0;pref.signs_off=pref.passive_off=!v;}
@@ -648,7 +649,7 @@ static void parse_pref_line(char*ln){char*eq=ln;while(*eq&&*eq!='=')eq++;if(!*eq
  else if(streq(ln,"advance"))pref.advance=v>=0&&v<=2?v:0;
  else if(streq(ln,"reverseknob"))pref.reverse_knob=v==1;
  else if(streq(ln,"fastwake"))pref.fast_wake=v?1:0;}
-static void load_prefs(void){dash_order_load(DASH_DEFAULT_ORDER);pref.map_right=pref.wide_map=pref.dash_card=pref.dash_motion=pref.dash_widgets_off=pref.dash_media_status=0;pref.dash_arrival=1;pref.signs_off=pref.passive_off=pref.brief_signs=pref.advance=pref.glass=0;pref.reverse_knob=0;voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;pref_appearance_migrated=0;char b[4096],ln[AP_HEX+32];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
+static void load_prefs(void){pref.prefer_smooth=0;dash_order_load(DASH_DEFAULT_ORDER);pref.map_right=pref.wide_map=pref.dash_card=pref.dash_motion=pref.dash_widgets_off=pref.dash_media_status=0;pref.dash_arrival=1;pref.signs_off=pref.passive_off=pref.brief_signs=pref.advance=pref.glass=0;pref.reverse_knob=0;voice_settings[0]=0;voice_settings[1]=voice_settings[2]=1;msg_peer[0]=voice_owner[0]=book_peer[0]=0;pref.calls=0;pref.habitual_weather=pref.habitual_epoch=0;pref.weather_off=0;pref.date_offset_days=0;pref.bright=50;pref.autozoom=1;display_brightness[0]=display_brightness[1]=-1;display_contrast[0]=display_contrast[1]=0;ap_library_reset(&appearance_library);appearance_catalog_seen=appearance_slot=0;ap_reset(&appearance);ap_reset(&appearance_custom);appearance_initialized=1;pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;ni_pref_defaults();ni_pref_schema=0;ni_notice_pending=1;ni_notice_startup_arm=0;pref.nav_chimes=1;pref.auto_solar=1;pref.auto_lights=1;pref.avoid_motorways=pref.avoid_tolls=pref.avoid_ferries=0;pref.trip_summary=1;pref.lane_guidance=1;pref.fast_wake=0;pref.sleep_timeout=SLEEP_TIMEOUT_DEFAULT_M;pref_saw_auto_solar=0;pref_sleep_timeout_clamped=0;pref_appearance_migrated=0;char b[4096],ln[AP_HEX+32];unsigned u=0;long fd=s_open(PREF_PATH,O_RDONLY_,0);if(fd>=0){long n=s_read((int)fd,b,sizeof(b));s_close((int)fd);if(n>0){for(long i=0;i<n;i++){char c=b[i];if(c=='\r'||c=='\n'){if(u){ln[u]=0;parse_pref_line(ln);u=0;}}else if(u+1<sizeof(ln))ln[u++]=c;}if(u){ln[u]=0;parse_pref_line(ln);}}}if(pref.bright<10)pref.bright=10;if(pref.bright>100)pref.bright=100;
  for(int m=0;m<2;m++)if(display_brightness[m]<0)display_brightness[m]=pref.bright;
  pref.bright=display_brightness[theme_resolved?1:0];
  if(pref.theme<THEME_DAY||pref.theme>THEME_AUTO)pref.theme=THEME_AUTO;if(pref.units<0||pref.units>2)pref.units=0;if(pref.nav_chimes<0||pref.nav_chimes>2)pref.nav_chimes=1;if(pref.hoff*60+pref.moff< -720||pref.hoff*60+pref.moff>840)pref.hoff=pref.moff=0;if(!clio_theme_schedule_valid(pref.day_start,pref.night_start)){pref.day_start=CLIO_DAY_START;pref.night_start=CLIO_NIGHT_START;}if(!pref_saw_auto_solar)pref.auto_solar=(pref.day_start==CLIO_DAY_START&&pref.night_start==CLIO_NIGHT_START)?1:0;int st_clamped=sleep_timeout_clamp(pref.sleep_timeout);if(st_clamped!=pref.sleep_timeout){pref.sleep_timeout=st_clamped;pref_sleep_timeout_clamped=1;}appearance_remember();if(!appearance_catalog_seen&&appearance_custom.enabled&&!ap_present(&appearance_library.slot[0]))
@@ -703,6 +704,7 @@ static void save_prefs(void){char b[4096];b[0]=0;appendstr(b,sizeof(b),"version=
  appendstr(b,sizeof(b),"\nautolights=");append_int(b,sizeof(b),pref.auto_lights);
  appendstr(b,sizeof(b),"\navoidmotorways=");append_int(b,sizeof(b),pref.avoid_motorways);
  appendstr(b,sizeof(b),"\navoidtolls=");append_int(b,sizeof(b),pref.avoid_tolls);
+ appendstr(b,sizeof(b),"\nprefersmooth=");append_int(b,sizeof(b),pref.prefer_smooth);
  appendstr(b,sizeof(b),"\navoidferries=");append_int(b,sizeof(b),pref.avoid_ferries);
  appendstr(b,sizeof(b),"\ntripsummary=");append_int(b,sizeof(b),pref.trip_summary);
  appendstr(b,sizeof(b),"\nlaneguidance=");append_int(b,sizeof(b),pref.lane_guidance);
@@ -945,6 +947,7 @@ static void parse_nmea(char*ln){char*f[20];int n;if(starts(ln,"$GPRMC,")||starts
  u32 received=s_now_ms();
  mob_rmc(received,epoch,valid,gps.lat,gps.lon,gps.mph10,gps.course);
  dynamics_rmc(received,valid,f[1],f[7],gps.mph10);
+ dynamics.course_ok=valid&&mobility_digits(f[8],1)&&parse_dec10(f[8])<3600;
  }}
 else if(starts(ln,"$GPGGA,")||starts(ln,"$GNGGA,")){n=split_csv(ln,f,20);if(n>7){parse_hhmmss(f[1]);int q=atoi0(f[6]);gps.sats=atoi0(f[7]);gps.hdop10=q>0&&n>8&&f[8][0]>='0'&&f[8][0]<='9'?parse_dec10(f[8]):0;gps.alt_valid=q>0&&n>9&&((f[9][0]>='0'&&f[9][0]<='9')||(f[9][0]=='-'&&f[9][1]>='0'&&f[9][1]<='9'));gps.alt_dm=gps.alt_valid?parse_dec10(f[9]):0;if(q>0){gps.fix=1;gps.lat=nmea_coord_e5(f[2],0,f[3][0]);gps.lon=nmea_coord_e5(f[4],1,f[5][0]);}else gps.fix=0;}}
 else if(starts(ln,"$GPGST,")||starts(ln,"$GNGST,")){n=split_csv(ln,f,20);if(n>7&&f[6][0]>='0'&&f[6][0]<='9'&&f[7][0]>='0'&&f[7][0]<='9'){int a=parse_dec10(f[6]),b=parse_dec10(f[7]);if(a>9999)a=9999;if(b>9999)b=9999;gps.gst_dm=(int)isqrt32((u32)(a*a+b*b));if(!gps.gst_dm)gps.gst_dm=1;gps_gst_ms=s_now_ms();}}
@@ -3306,6 +3309,7 @@ static int ml_find_poi_at(s32 lat,s32 lon,int only_kind,u8*out_kind,s32*out_lat,
 static int ml_unguided_parking_target(struct MobPoint park,struct MobPoint*out);
 static int ml_resolve_stop_name(struct MobPoint stop,char*out,unsigned cap);
 #include "mobility_ml.h"
+#include "driving_profile.h"
 #include "traffic.h"
 #include "prediction_engine.h"
 static const char* nav_man_text(void){static char exit_text[64];
@@ -6874,7 +6878,7 @@ static void history_first_boot(void){
   debug_log(STATE_LOG,"HISTORY ARCHIVE INCOMPLETE OR DESKTOP MIGRATION PENDING");
   return;
  }
- ts_load();mob_load();ni_learning_load();mob_fave_load();ml_load();
+ ts_load();mob_load();ni_learning_load();mob_fave_load();ml_load();dp_load();
  if(ni_history_enabled()){
   mob_session_begin(s_now_ms(),lastfix_valid,lastfix_lat,lastfix_lon);
   frequent_arm_startup();

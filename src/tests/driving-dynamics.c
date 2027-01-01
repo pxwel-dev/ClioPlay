@@ -18,15 +18,16 @@ static void trace_scroll_checks(void){
  static u16 before[FB_PIX];
  apply_palette(1);
  for(int mode=0;mode<3;mode++)for(int w=138;w<=188;w+=50){
+  u32 t_end=(u32)DYN_BINS*1000u;
   pref.dash_motion=mode;dynamics_reset();
-  for(int i=0;i<=DYN_BINS;i++)dynamics_sample(i*1000,i*1000,100+i*10+(i%3)*4);
-  trace_frame(w,10999);
+  for(int i=0;i<=DYN_BINS;i++)dynamics_sample((u32)i*1000u,(u32)i*1000u,100+i*10+(i%3)*4);
+  trace_frame(w,t_end+999u);
   for(int i=0;i<FB_PIX;i++)before[i]=display_fb[i];
-  dynamics_sample(11000,11000,245);
-  trace_frame(w,11000);
+  dynamics_sample(t_end+1000u,t_end+1000u,100+(DYN_BINS+1)*10+35);
+  trace_frame(w,t_end+1000u);
   if(mode!=2)for(int i=0;i<FB_PIX;i++)assert(before[i]==display_fb[i]);
   for(int t=0;t<=300;t+=10){
-   trace_frame(w,11000+t);
+   trace_frame(w,t_end+1000u+(u32)t);
    for(int x=23;x<20+w-4;x++){
     int ink=0;
     for(int y=50;y<=110;y++)ink|=display_fb[y*W+x];
@@ -36,22 +37,22 @@ static void trace_scroll_checks(void){
   }
   /* The high sample leaves a filled history as the scale shrinks. */
   dynamics_reset();
-  for(int i=0;i<=DYN_BINS;i++)dynamics_sample(i*1000,i*1000,i?250+i*10:0);
+  for(int i=0;i<=DYN_BINS;i++)dynamics_sample((u32)i*1000u,(u32)i*1000u,i?250+i*10:0);
   assert(dash_g_scale(0)==125);
-  trace_frame(w,10999);
+  trace_frame(w,t_end+999u);
   for(int i=0;i<FB_PIX;i++)before[i]=display_fb[i];
-  dynamics_sample(11000,11000,360);
+  dynamics_sample(t_end+1000u,t_end+1000u,250+(DYN_BINS+1)*10);
   assert(dash_g_scale(0)==50);
-  trace_frame(w,11000);
+  trace_frame(w,t_end+1000u);
   if(mode!=2)for(int i=0;i<FB_PIX;i++)assert(before[i]==display_fb[i]);
   for(int t=0;t<=300;t+=25){
-   trace_frame(w,11000+t);
+   trace_frame(w,t_end+1000u+(u32)t);
    for(int y=0;y<H;y++)if(y<49||y>111)
     for(int x=20;x<20+w;x++)assert(!display_fb[y*W+x]);
   }
   if(mode==2){
    for(int i=0;i<FB_PIX;i++)before[i]=display_fb[i];
-   trace_frame(w,11000);
+   trace_frame(w,t_end+1000u);
    for(int i=0;i<FB_PIX;i++)assert(before[i]==display_fb[i]);
   }
  }
@@ -81,7 +82,7 @@ int main(void){
  assert(dynamics_fresh(at)&&!dynamics_fresh(at+DYN_STALE_MS));
  sample("000000.25","30.0",'A');assert(dynamics.value==46);
  sample("000001.25","0.0",'A');assert(dynamics.value==-46&&dynamics.low==-46);
- assert(dynamics.bin[8].value==46&&dynamics.bin[9].value==-46);
+ assert(dynamics.bin[DYN_BINS-2].value==46&&dynamics.bin[DYN_BINS-1].value==-46);
  sample("000002.25","0.1",'A');assert(!dynamics.value&&dynamics.valid);
  sample("000003.25","100.0",'A');assert(!dynamics.valid&&!dynamics.seeded);
  sample("000004.25","0.0",'A');assert(!dynamics.valid);
@@ -90,17 +91,19 @@ int main(void){
  sample("000007.25","8.0",'A');assert(!dynamics.valid);
  sample("000008.25","8.0",'V');assert(!dynamics.seeded);
  sample("000009.25","1.0",'A');
- sample("000012.25","3.0",'A');assert(!dynamics.valid&&!dynamics.bin[9].valid);
+ sample("000012.25","3.0",'A');assert(!dynamics.valid&&!dynamics.bin[DYN_BINS-1].valid);
  sample("000013.25","bad",'A');assert(!dynamics.seeded);
  sample("260014","0.0",'A');assert(!dynamics.seeded);
  ts_reset_live();assert(!dynamics.low&&!dynamics.high);
- for(int i=0;i<=12;i++)dynamics_sample(1000*i,1000*i,10*i);
+ for(int i=0;i<=DYN_BINS+2;i++)dynamics_sample((u32)i*1000u,(u32)i*1000u,10*i);
  assert(dynamics.value==5&&dynamics.bin[0].valid);
- dynamics_sample(13400,13400,120);
- dynamics_sample(14800,14800,120);
- dynamics_sample(16200,16200,120);
- assert(!dynamics.bin[8].valid&&dynamics.bin[9].valid);
- dynamics_sample(19100,17200,220);assert(!dynamics.valid);
+ u32 base=(u32)(DYN_BINS+2)*1000u;
+ int sp=10*(DYN_BINS+2);
+ dynamics_sample(base+1400u,base+1400u,sp);
+ dynamics_sample(base+2800u,base+2800u,sp);
+ dynamics_sample(base+4200u,base+4200u,sp);
+ assert(!dynamics.bin[DYN_BINS-2].valid&&dynamics.bin[DYN_BINS-1].valid);
+ dynamics_sample(base+7100u,base+5200u,sp+100);assert(!dynamics.valid);
  ts_reset_for_wake();assert(!dynamics.seeded&&!dynamics.valid&&!dynamics.high);
 
  /* Old orders retain relative positions. The new ID and ninth bit must

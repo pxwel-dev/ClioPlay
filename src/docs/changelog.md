@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 6.5.0 - Driving Intelligence
+
+- **Driving dynamics** learns from completed journeys with driving history enabled. Review acceleration, braking, stops, stop-start travel, steady cruising and sustained cornering estimates in ClioPlay Link. On the dashboard, the live graph expands to a thirty-second full-width window with colour-tinted live readout, auto-scaled corner g labels, ten-second vertical time gridlines and a single live-sample dot, working independently of driving history.
+- **Adaptive speedometer scale** upgrades all bar sizes with clean 5/10/20-unit graduations, dimmed unreached ticks, red overspeed scale labels, an amber upcoming lower-limit target marker and rail band, a live average-speed camera diamond pin, and a two-second predictive speed-trend arrow on full-width bars.
+- **Smoothest** highlights a familiar route with fewer interruptions in Trips Preview. Turn it on in **MAP → More** or **Route options** to favour that route when starting a new journey. It is off by default.
+- **ETA+** tests recurring delays against later drives before applying a correction. Existing live and forecast adjustments retain priority. Repeated queueing can corroborate historical traffic warnings.
+- **Sync from Car** transfers driving profiles, force distributions, comparisons by road and speed, forecast conditions, weekly and monthly trends and estimated speed intervals. In **Places → Recent**, tap the pulse icon to see a scanned trip’s figures and compare previous drives between the same places.
+- **GPS limitations** apply. Timings and sustained turns are estimates from roughly one observation per second. Review them while parked.
+
 ## Version 6.4.1 - Dashboard flicker fixes
 
 - **Driving dynamics** keeps the oldest point connected as it scrolls off the left edge. The graph moves smoothly between GPS readings, including when the scale changes or Bluetooth music is playing.

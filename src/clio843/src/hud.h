@@ -1064,7 +1064,8 @@ static void hud_settle_for_capture(u32 now){
  popup_settle_for_capture(now);
  for(int i=0;i<HC_COUNT;i++)if(hud_tween[i].seen){hud_tween[i].pos_delay=0;hud_tween[i].position_at=now-320u;hud_tween[i].content_at=hud_tween[i].fast_content_at=now-220u;}
  hud_status_layout.at=now-320u;
- dial.at=dial.sign_at=dial.range_at=dial.fix_at=dial.drop_at=now-1000u;
+ dial.at=dial.sign_at=dial.range_at=dial.fix_at=dial.drop_at=dial.trend_at=now-1000u;
+ dial.trend_from=dial.trend_to=0;
  if(hud_camera_bar.valid)hud_camera_bar.at=now-320u;
  lg_hud_settle(now);
  rp_settle_for_capture(now);

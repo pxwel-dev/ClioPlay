@@ -30,6 +30,7 @@ static int pe_wx_sum(struct PeWxStratum*s,const struct PwGroup*g,int j2,int diag
 }
 static struct {
  struct PeResult result,work;
+ u32 dp_work,dp_delay;
  struct PePoint point,point_work;
  struct PrFactors factors,robust_factors;
  u32 adaptive,adaptive_work,adaptive_support,adaptive_support_work,residual_revision;
@@ -65,12 +66,25 @@ static enum PeGate pe_eligibility_reason(u32 now){
  return PE_GATE_OK;
 }
 static int pe_eligible(u32 now){return pe_eligibility_reason(now)==PE_GATE_OK;}
+/* Keep correction separate from the immutable contextual estimate.
+ * A supported live or forecast model has priority on its own road. */
+static u32 dp_part_delay(u32 arc,const struct CprBase*b,u32 part,u32 pred,int exact,int j2){
+ if(!part||!exact||j2||!ni_history_enabled()||!dp.eligible||dp.drives<10||!b->cost||part>b->cost||
+    (pe_weather_allowed()&&pr_weather_class(&pr_state,b->cls)))return 0;
+ struct DpRoad*r=dp_find(traffic_key(arc,b),0);
+ u32 full_pred=(u32)(((unsigned long long)pred*b->cost+part/2u)/part);
+ u32 extra=dp_extra(r,full_pred,0);
+ if(!extra)return 0;
+ extra=route_cost_for_units(extra,part,b->cost);
+ return extra<pred/8u?extra:pred/8u;
+}
 static int pe_flush(u32 now){
  if(!pe_runtime.have_arc)return 1;
  struct CprBase b;int ok=pe_runtime.arc!=ROUTE_NOARC&&route_read_base(pe_runtime.arc,&b);
  pe_runtime.have_arc=0;
  u32 suffix=pe_runtime.work.nominal,pred,robustpred;int has_j2,exact;
  if(!pe_point_group(&pe_runtime.work,&a6_runtime.model,a6_compat,ok?b.cls:8u,ok?b.cost:0u,pe_runtime.part,&pe_runtime.robust_factors,&pred,&robustpred,&has_j2,&exact))return 0;
+ if(ok)pe_runtime.dp_work=pe_add(pe_runtime.dp_work,dp_part_delay(pe_runtime.arc,&b,pe_runtime.part,pred,exact,has_j2));
  /* Collect actual groups and exact per-bin candidate sums. On long routes,
   * reuse weather only with a cache-derived support certificate. */
  if(!pe_weather_current(pe_runtime.weather_generation))pe_runtime.weather_abstain=1;
@@ -93,7 +107,7 @@ static int pe_flush(u32 now){
  * as nominal costs reconcile. A7 remains neutral until all selected groups
  * have been checked against the same still-current route snapshot. */
 static void pe_publish_point(void){
- pe_runtime.result=pe_runtime.work;
+ pe_runtime.result=pe_runtime.work;pe_runtime.dp_delay=pe_runtime.dp_work;
  int adok=pe_runtime.diagnostic&&!pe_runtime.adaptive_abstain&&pe_runtime.residual_revision==pr_session_revision;
  pe_runtime.adaptive=adok?pe_runtime.adaptive_work:pe_runtime.work.expected;pe_runtime.adaptive_support=adok?pe_runtime.adaptive_support_work:0;
  int rok=!pe_runtime.robust_abstain&&pe_runtime.residual_revision==pr_session_revision;
@@ -196,7 +210,7 @@ static void prediction_engine_service(u32 now){
  if(pe_runtime.valid&&(!pe_weather_current(pe_runtime.weather_generation))){pe_runtime.weather=pe_runtime.result.expected;pe_runtime.weather_support=0;pe_runtime.point=(struct PePoint){pe_runtime.robust,pe_runtime.robust_support,0};}
  if(!pe_runtime.running){
   if(pe_runtime.attempted&&now-pe_runtime.attempt_ms<(pe_runtime.valid?5000u:2000u))return;
-  pe_runtime.graph=route_data_generation;pe_runtime.revision=traffic_route_revision;pe_runtime.session=mob_session_generation;pe_runtime.head=route_head;pe_runtime.count=route_n;pe_runtime.nominal=route_result_cost;pe_runtime.model_count=n;pe_runtime.index=route_n-1;pe_runtime.work=(struct PeResult){0};pe_runtime.adaptive_work=pe_runtime.adaptive_support_work=0;pe_runtime.adaptive_abstain=0;pe_runtime.robust_work=pe_runtime.robust_support_work=0;pe_runtime.robust_abstain=0;pe_runtime.weather_work=pe_runtime.weather_support_work=pe_runtime.weather_queries=0;pe_runtime.weather_abstain=!pe_weather_allowed();pe_runtime.weather_phase=0;pe_runtime.weather_index=pe_runtime.weather_reused=0;memzero(pe_runtime.wx_strata,sizeof(pe_runtime.wx_strata));pw_begin(&pe_runtime.weather_samples,pe_runtime.nominal);pe_runtime.weather_generation=pr_wx_generation;pe_runtime.residual_revision=pr_session_revision;pe_runtime.diagnostic=pref.debug!=0;if(pe_runtime.diagnostic)pr_factors(&pr_state,now,&pe_runtime.factors);pr_robust_factors(&pr_state,now,&pe_runtime.robust_factors);pe_runtime.have_arc=0;pe_runtime.running=pe_runtime.attempted=1;pe_runtime.valid=0;pe_runtime.attempt_ms=now;
+  pe_runtime.graph=route_data_generation;pe_runtime.revision=traffic_route_revision;pe_runtime.session=mob_session_generation;pe_runtime.head=route_head;pe_runtime.count=route_n;pe_runtime.nominal=route_result_cost;pe_runtime.model_count=n;pe_runtime.index=route_n-1;pe_runtime.work=(struct PeResult){0};pe_runtime.dp_work=0;pe_runtime.adaptive_work=pe_runtime.adaptive_support_work=0;pe_runtime.adaptive_abstain=0;pe_runtime.robust_work=pe_runtime.robust_support_work=0;pe_runtime.robust_abstain=0;pe_runtime.weather_work=pe_runtime.weather_support_work=pe_runtime.weather_queries=0;pe_runtime.weather_abstain=!pe_weather_allowed();pe_runtime.weather_phase=0;pe_runtime.weather_index=pe_runtime.weather_reused=0;memzero(pe_runtime.wx_strata,sizeof(pe_runtime.wx_strata));pw_begin(&pe_runtime.weather_samples,pe_runtime.nominal);pe_runtime.weather_generation=pr_wx_generation;pe_runtime.residual_revision=pr_session_revision;pe_runtime.diagnostic=pref.debug!=0;if(pe_runtime.diagnostic)pr_factors(&pr_state,now,&pe_runtime.factors);pr_robust_factors(&pr_state,now,&pe_runtime.robust_factors);pe_runtime.have_arc=0;pe_runtime.running=pe_runtime.attempted=1;pe_runtime.valid=0;pe_runtime.attempt_ms=now;
  }
  if(pe_runtime.weather_phase){pe_weather_service(now);return;}
  int profile=pref.debug&&ni_history_enabled();u32 started=profile?s_now_ms():0;

@@ -7,6 +7,7 @@ static struct {u32 at,graph,revision,session,residual,model,nominal,weather_gene
 /* Score in travel order so each road uses the history bucket at arrival.
  * Preference affects ranking only, capped at 10% of free-flow time. */
 struct RpEstimate {u32 epoch,eta; s32 preference;
+ u32 flow_known,flow_cost,dp_delay;
  struct PeResult base;struct PePoint point;struct PrFactors j2;
  unsigned groups;int point_ok;
  /* Only collect weather work for real drawn candidates, never the pre-rank
@@ -37,6 +38,7 @@ static void rp_point_arc(struct RpEstimate*e,u32 arc,u32 part,int entry_known,s3
  if(arc!=ROUTE_NOARC&&(!ok||part>b.cost)){e->point_ok=0;return;}
  u32 base,robust,entry=e->base.nominal;int j2,exact;
  if(!pe_point_group(&e->base,&a6_runtime.model,a6_compat,ok?b.cls:8u,ok?b.cost:0u,part,&e->j2,&base,&robust,&j2,&exact)||!pe_point_add(&e->point,part,robust,j2)){e->point_ok=0;return;}
+ if(ok)e->dp_delay=pe_add(e->dp_delay,dp_part_delay(arc,&b,part,base,exact,j2));
  if(!e->wx_ok||!ok||!exact||j2||!pr_weather_class(&pr_state,b.cls))return;
  if(entry>e->wx_total||part>e->wx_total-entry){e->wx_ok=0;return;}
  if(!entry_known){struct CprPoint p;if(!route_base_point(&b,0,&p)){e->wx_ok=0;return;}lat=p.lat;lon=p.lon;}
@@ -90,7 +92,10 @@ static int rp_point_use_weather(const struct RouteOptions*o){
  for(int i=0;i<o->count;i++)if(o->alt[i].point_valid){if(!o->alt[i].point_weather_valid)return 0;if(o->alt[i].point_a7_support)supported=1;}
  return supported;
 }
-static u32 rp_point_cost(const struct RouteAlt*a,int weather){return weather?a->point_integrated:a->point_j2;}
+static u32 rp_point_cost(const struct RouteAlt*a,int weather){
+ u32 cost=weather?a->point_integrated:a->point_j2;
+ return ni_history_enabled()&&a->dp_delay<=a->point_a6/8u?pe_add(cost,a->dp_delay):cost;
+}
 struct RpForkPoint {u32 base,weather,weather_support;int weather_valid;};
 static int rp_fork_path_point(int alt,u32 now,u32 approach,struct RpForkPoint*out){
  *out=(struct RpForkPoint){0};
@@ -142,7 +147,13 @@ static void rp_estimate_arc_at(struct RpEstimate*e,u32 arc,u32 base,int entry,s3
  u32 cost=ni_history_enabled()?traffic_adjust(arc,at,base,0,0):base;
  e->eta=sat_add32(e->eta,cost);
  if(ni_history_enabled()){
-  int score=ml_pref_score(traffic_key_for_arc(arc,0));
+  u32 key=traffic_key_for_arc(arc,0);
+  struct DpRoad*r=dp_find(key,0);
+  if(r&&r->passes>=3){
+   e->flow_known=sat_add32(e->flow_known,base);
+   e->flow_cost=sat_add32(e->flow_cost,(base/100u)*r->pressure+(base%100u)*r->pressure/100u);
+  }
+  int score=ml_pref_score(key);
   if(score>40)score=40;if(score< -40)score= -40;
   e->preference+=(s32)(base/400u)*score+(s32)(base%400u)*score/400;
  }
@@ -151,10 +162,25 @@ static void rp_estimate_arc_at(struct RpEstimate*e,u32 arc,u32 base,int entry,s3
 static void rp_estimate_arc(struct RpEstimate*e,u32 arc,u32 base){rp_estimate_arc_at(e,arc,base,0,0,0);}
 
 static void rp_estimate_finish(struct RouteAlt*a,const struct RpEstimate*e,u32 now){
+ a->flow_known=e->flow_known;a->flow_cost=e->flow_cost;a->dp_delay=e->dp_delay;
  a->cost_ds=lw_adjust_eta_ds(e->eta,now);
  a->rank_ds=e->preference<0?sat_add32(a->cost_ds,(u32)-e->preference):a->cost_ds>(u32)e->preference?a->cost_ds-(u32)e->preference:0u;
 }
 
+/* Offer a choice, never override a saved selection or change route geometry.
+ * Require broad recent coverage on every option and a decisive advantage. */
+static int rp_smoothest(const struct RouteOptions*o){
+ if(!ni_history_enabled()||!dp.drives||o->count<2||o->count>ROUTE_ALT_MAX||atlas_future_cost)return -1;
+ int best=-1;u32 lowest=101,next=101,fast=ROUTE_INF;
+ for(int i=0;i<o->count;i++){
+  const struct RouteAlt*a=o->alt+i;
+  if(a->avoid_soft||!a->cost_ds||!a->flow_known||a->flow_known<(u32)((unsigned long long)a->cost_ds*2u/3u))return -1;
+  u32 cost=(u32)(((unsigned long long)a->flow_cost*100)/a->flow_known);
+  if(cost<lowest){next=lowest;lowest=cost;best=i;}else if(cost<next)next=cost;
+  if(a->cost_ds<fast)fast=a->cost_ds;
+ }
+ return best>=0&&next>=lowest+8&&o->alt[best].cost_ds<=sat_add32(fast,1200u)?best:-1;
+}
 /* Only present comparable costs when EVERY candidate qualified. Do not
  * overwrite legacy rank/cost or cache predictive values as authoritative. */
 static int rp_preview_capture(u32 now){

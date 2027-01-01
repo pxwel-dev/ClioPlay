@@ -4,7 +4,7 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="src/docs/demo/README.md">Gallery</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## ClioPlay 6.4.1 · Split, Dashboard Only and Full Map
+## ClioPlay 6.5.0 · Split, Dashboard Only and Full Map
 
 <p align="center">
   <img src="src/docs/demo/Motion.gif" width="480" alt="Following a route through Manchester across Split, Full Map, Dashboard Only and Trips">
@@ -12,9 +12,9 @@
 
 From Split, press **BACK** once to expand the map or twice quickly for Dashboard Only. Press **MAP** to review your trip and **MENU** to change settings. ClioPlay calculates routes on the Carminat using OpenStreetMap data on your SD card. Leave the phone at home or connect it for music, calls and weather.
 
-[What’s new in v6.4.1](CHANGELOG.md#version-641---dashboard-flicker-fixes) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
+[What’s new in v6.5.0](CHANGELOG.md#version-650---driving-intelligence) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
 
-Split and Full Map share a compact speedometer. It marks confirmed limits and shows the amount over the limit. An amber down arrow previews a lower limit when the road ahead is clear. In a detected average speed section, the camera row keeps the section average separate from current speed. [Read the instruments](src/README.md#driving-and-map-browsing).
+Split and Full Map share a compact speedometer. Dashboard Only expands it with clean 5/10-unit graduations, dimmed unreached ticks, red overspeed labels and a two-second predictive speed-trend arrow. Across all views, a red triangle marks confirmed limits, an amber target marker and rail band preview a lower limit ahead, and a diamond pin tracks your live section average inside average speed camera zones. [Read the instruments](src/README.md#driving-and-map-browsing).
 
 <table>
   <tr>
@@ -26,8 +26,8 @@ Split and Full Map share a compact speedometer. It marks confirmed limits and sh
     <td><img src="src/docs/demo/speedometer.gif" width="100%" alt="40 to 30 mph speed limit transition on the B5158 with amber lower-limit preview, confirmed limit marker and adaptive scale across Split, Full Map and Dashboard Only"></td>
   </tr>
   <tr>
-    <td valign="top">Double-press <strong>BACK</strong> to replace the map with full-height driving instruments, adaptive speed scale and turn footer. Docked <strong>Settings</strong> and incoming calls open in the widget column while the instruments stay in place.</td>
-    <td valign="top">Speed and limit share a centreline across all three driving views, with a confirmed-limit marker, numerical overspeed difference and an amber down arrow previewing a lower limit ahead when the continuation is clear.</td>
+    <td valign="top">Double-press <strong>BACK</strong> to replace the map with full-height driving instruments, 5/10-unit adaptive speed scale with two-second predictive trend arrow and turn footer. Docked <strong>Settings</strong> and incoming calls open in the widget column while the instruments stay in place.</td>
+    <td valign="top">Speed and limit share a centreline across all three driving views, with dimmed unreached ticks, red overspeed labels, an amber target marker and rail band for lower limits ahead, and a live two-second speed-trend arrow on full-width bars.</td>
   </tr>
 </table>
 
@@ -41,7 +41,7 @@ Split and Full Map share a compact speedometer. It marks confirmed limits and sh
     <td><img src="src/docs/demo/road-status.gif" width="100%" alt="Dashboard Only header showing current road and destination sharing space with volume, a connection notice and track changes"></td>
   </tr>
   <tr>
-    <td valign="top">Inside a paired camera section, the camera row tracks section progress, distance remaining and your independent section average across Split and Dashboard Only.</td>
+    <td valign="top">Inside a paired camera section, the camera row tracks section progress, distance remaining and your independent section average across Split and Dashboard Only, while a live diamond pin marks your running average directly on the speed scale.</td>
     <td valign="top">During navigation, <strong>Dashboard Only</strong> shows the current road above your destination. Brief status updates, volume changes and track notices share the destination row cleanly before the destination returns.</td>
   </tr>
 </table>
@@ -120,6 +120,10 @@ All timed suggestion reviews live inside the **Dashboard** widget card — keepi
   </tr>
 </table>
 
+### Smoothest route
+
+ClioPlay learns where you repeatedly slow down, stop and pull away. On familiar journeys, **Smoothest** marks a route with fewer interruptions when the alternatives have enough history to compare. Turn it on in **MAP → More** or **Route options** to favour it for new trips. Your saved route choices still take priority.
+
 ### Smarter arrivals and Trip check
 
 ClioPlay trims stationary parked time out of completed journeys automatically—silently after 3 minutes at a final destination, saved Favourite, familiar spot, car park or service road. If you stop for 5 minutes on an unfamiliar road (or 8 minutes on a motorway/trunk road), **Trip check** opens half-dash with a 60-second **Still on this trip?** card so you can confirm **Finished driving** (auto-finishing default), **Temporary stop** (keeps one journey without polluting traffic learning) or **Stuck in traffic** (keeps congestion learning active). During an active phone call, the call moves temporarily into the centred top **In call** status pill and returns automatically as soon as you choose.
@@ -167,12 +171,14 @@ In **Settings → Dashboard**, choose the map side and width, glass strength, mo
 
 ### Driving dynamics
 
-**Driving dynamics** uses changes in GPS speed to estimate acceleration and braking in **g**. The graph shows the last ten seconds, with green above the centre line as you speed up and red below it as you slow down. **Max accel.** and **Max braking** show the strongest readings recorded on this trip.
+**Driving dynamics** uses changes in GPS speed to estimate acceleration and braking in **g**. A colour-tinted live readout and centre gauge sit above a full-width thirty-second graph with auto-scaled corner g labels (`±0.5` / `±1.0` / `±1.25`), ten-second vertical time gridlines and a glowing live-sample dot, with green above the centre line as you speed up and red below it as you slow down. **Max accel.** and **Max braking** show the strongest readings recorded on this trip.
+
+With driving history enabled, scan **Sync from Car** to review your driving profile in **Link → Car → Driving Insights**: inspect peak forces, drive flow, stops and sharp braking in **Overview**, explore interactive force distributions by road type, speed and weather in **Forces**, track weekly and 30-day progress in **Trends**, and check estimated sprint intervals in **Times**. Scan **Trip Summary** to compare that drive with earlier journeys between the same places in **Places → Recent**.
 
 In **Split** or **Dashboard Only**, use the soft keys to browse to the widget. It follows **Trip computer** by default. Move or hide it under **Settings → Dashboard → Widgets → Dynamics**.
 
 <p align="center">
-  <img src="src/docs/demo/driving-dynamics.gif" width="480" alt="Driving dynamics in Split and Dashboard Only, showing the ten-second acceleration and braking graph and trip peaks">
+  <img src="src/docs/demo/driving-dynamics.gif" width="480" alt="Driving dynamics in Split and Dashboard Only, showing the thirty-second acceleration and braking graph and trip peaks">
 </p>
 
 ## Music and calls
@@ -258,7 +264,7 @@ Bluetooth hardware has been verified in non-live units controlled by a physical 
 
 ## Install
 
-Download the single **ClioPlay-6.4.1.zip** from the official release, verify its
+Download the single **ClioPlay-6.5.0.zip** from the official release, verify its
 SHA-256 and extract it fully. All supported desktop platforms use the same
 publication and guided menu. Desktop dependencies are installed on your computer,
 not shipped inside the archive.

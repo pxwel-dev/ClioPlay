@@ -315,6 +315,14 @@ static void forecast_query_service_at(u32 ms){
  if(forecast_local_sampled&&forecast_local_live==qlive&&ms-forecast_local_ms<15000u)return;
  forecast_local_ms=ms;forecast_local_sampled=1;forecast_local_live=qlive;forecast_local_valid=forecast_query_at(ms,0,qlat,qlon,&forecast_local);forecast_panel_dirty=1;
 }
+/* Use actual precipitation, not poor visibility as a proxy for rain. */
+static int dp_weather(u32 now){
+ if(!forecast_local_live||!forecast_local_valid||!forecast_local_sampled||
+    now-forecast_local_ms>=15000u||forecast_weather_disabled()||!forecast_clock_current(now)||
+    !(forecast_local.valid&16u)||(forecast_local.stale&16u)||forecast_local.support_q8[4]<64||
+    forecast_local.spread[4]||forecast_local.value[4]<0)return -1;
+ return forecast_local.value[4]>0;
+}
 /* Read the already sampled local result, not a new query in the renderer. */
 static int forecast_local_current(u32 ms){
  if(forecast_weather_disabled()||!forecast_store_ready||!forecast_live.count||!forecast_local_valid||!forecast_local_sampled||ms-forecast_local_ms>=15000u||!forecast_clock_current(ms))return 0;
@@ -673,7 +681,7 @@ static int forecast_set_enabled(int enabled){
  if(habit_ok&&old==off&&!prefs_dirty&&!a7_purge_pending&&!state_marker(A7_REVOKE))return 1;
  if(old!=off||a7_purge_pending||state_marker(A7_REVOKE)){
   qr_privacy_invalidate();
-  ok=pr_weather_revoke();predictive_receipt_clear();
+  ok=pr_weather_revoke();if(!dp_forget_weather())ok=0;predictive_receipt_clear();
   forecast_reset_session();lw_reset();lw_dismiss_banner();render_background_dirty=1;
  }
  /* Do not re-enable against an outstanding weather deletion. */

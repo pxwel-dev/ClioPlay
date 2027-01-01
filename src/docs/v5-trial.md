@@ -1,5 +1,12 @@
 # ClioPlay vehicle verification checklist
 
+## Version 6.5.0
+
+- With ordinary driving and the vehicle parked at each review, scan a completed drive twice. Confirm the same dated receipt in Link, the right units and one contribution to the profile. Check after a power cycle and after another drive between the same points.
+- Check **MAP → More → Smoothest** and **Route options**. Verify that the preference persists, sparse history leaves choices unchanged and explicitly saved routes survive.
+- Check the distribution and time periods in **Car → Driving Insights**. Compare fresh GPS readings with a gap, a stop and a gradual turn. Use simulator replays for acceleration timing checks.
+- On a test card, clear history, sync again and check that learned figures disappear. Repeat with weather disabled and check that the wet and dry groups disappear while ordinary driving history remains.
+
 ## Version 6.4.1
 
 - With Bluetooth music playing, let the **Driving dynamics** graph fill. Watch the left edge through several updates, including a scale change. Check both map widths, Dashboard Only and reduced motion. A genuine GPS gap should still clear the trace.

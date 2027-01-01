@@ -17,7 +17,7 @@ static struct QrMatrix qr_connect_mat;
 static char qr_connect_url[112];
 
 static u8 qr_sync_buf[QR_SYNC_MAX_BYTES];
-static int qr_sync_len;
+static int qr_sync_len,qr_body_limit=QR_SYNC_LEGACY_BYTES;
 static struct QrMatrix qr_pill_mat;
 static char qr_pill_frame_text[160];
 
@@ -152,7 +152,7 @@ static void qr_put_bytes(u8* dst, int* pos, int cap, const u8* src, int n){
  for(int i = 0; i < n; i++) dst[(*pos)++] = src[i];
 }
 static int qr_append_tlv(u8 tag, const u8* body, int blen){
- if(blen < 0 || qr_sync_len + 3 + blen + 2 > (tag==0x0b?QR_SYNC_MAX_BYTES:QR_SYNC_LEGACY_BYTES)) return 0;
+ if(blen < 0 || qr_sync_len + 3 + blen + 2 > (tag==0x0b||tag==0x0f?QR_SYNC_MAX_BYTES:qr_body_limit)) return 0;
  qr_sync_buf[qr_sync_len++] = tag;
  qr_sync_buf[qr_sync_len++] = (u8)(blen & 0xff);
  qr_sync_buf[qr_sync_len++] = (u8)((blen >> 8) & 0xff);
@@ -379,8 +379,9 @@ static void qr_sync_build_insights(u8* sec, int* slen, int cap){
 
 #include "forecast_regions.h"
 #include "intelligence_sync.h"
+#include "driving_sync.h"
 static int qr_sync_build(void){
- qr_sync_len = 0;
+ qr_sync_len = 0;qr_body_limit=QR_SYNC_LEGACY_BYTES;
  u32 snapshot_now=hud_now_ms();
  u8 maj = 0, min = 0, pat = 0;
  qr_parse_version(&maj, &min, &pat);
@@ -522,10 +523,24 @@ static int qr_sync_build(void){
   if(trip_written) (void)qr_append_tlv(0x02, sec, p);
  }
 
+ /* Borrow unused extension bytes before trimming optional history.
+  * Keep every favourite and route stop that fitted the legacy packet.
+  * On a saturated packet the next parked sync can supply the profile. */
+ u8 intel[IQ_BYTES];int iq=intelligence_sync_encode(intel,snapshot_now);
+ int profile=ni_history_enabled()&&dp.drives&&dp.serial==mob.serial;
+ if(profile){
+  qr_body_limit=QR_SYNC_MAX_BYTES-(iq?iq+3:0);
+  u8 receipt[96];int len=ts_encode_tlv05(receipt,sizeof(receipt));
+  u32 serial=len>=42&&len==42+receipt[37]?rd32u(receipt+38+receipt[37]):0;
+  if(len)(void)qr_append_tlv(0x05,receipt,len);
+  int room=qr_body_limit-qr_sync_len-3-2-3-64;
+  int n=dp_encode(sec,room<(int)sizeof(sec)?room:(int)sizeof(sec),serial);
+  if(n)(void)qr_append_tlv(0x12,sec,n);
+ }
  /* Section 0x04: Driving Insights (mobility.h + mobility_ml.h) before Recents
   * so insights are guaranteed a budget even with 25 favourites. */
  if(ni_history_enabled() && mob.n > 0){
-  int avail = QR_SYNC_LEGACY_BYTES - qr_sync_len - 5;
+  int avail = qr_body_limit - qr_sync_len - 5;
   if(avail > 560) avail = 560;
   if(avail >= 64){
    int slen = 0;
@@ -535,8 +550,8 @@ static int qr_sync_build(void){
  }
 
  /* Section 0x05: Last-Trip Receipt (ClioPlay v4.0 Trip Summary + QR Sync). */
- {
-  int avail = QR_SYNC_LEGACY_BYTES - qr_sync_len - 5;
+ if(!profile){
+  int avail = qr_body_limit - qr_sync_len - 5;
   if(avail > 96) avail = 96;
   if(avail >= 40){
    int rlen = ts_encode_tlv05(sec, avail);
@@ -546,7 +561,7 @@ static int qr_sync_build(void){
 
  /* Section 0x03: Recents (up to 10, trimmed to remaining byte budget). */
  if(nrecents > 0){
-  int avail = QR_SYNC_LEGACY_BYTES - qr_sync_len - 5;
+  int avail = qr_body_limit - qr_sync_len - 5;
   if(avail > 320) avail = 320;
   if(avail >= 16){
    int p = 1;
@@ -566,9 +581,8 @@ static int qr_sync_build(void){
   }
  }
 
- /* Append after all legacy sections: their original 1400-byte budget is
-  * unchanged. Maximum enlarged bundle fits the existing 24-frame limit. */
- {int n=intelligence_sync_encode(sec,snapshot_now);if(n)(void)qr_append_tlv(0x0b,sec,n);}
+ if(iq)(void)qr_append_tlv(0x0b,intel,iq);
+ qr_body_limit=QR_SYNC_LEGACY_BYTES;
  /* Optional TLV 0x0f v1: per-class cold-weather pace (<=3 C) from CAN sensor.
   * Emitted only when history is enabled and at least one class has >= 3 drives. */
  if(ni_history_enabled()){

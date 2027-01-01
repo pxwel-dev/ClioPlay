@@ -1,10 +1,10 @@
 /* Short-lived, longitudinal GPS estimates. Only actual speed observations
  * enter this window. Time on the receiver measures acceleration, local
  * monotonic time expires the display when the GPS stream stalls. */
-enum { DYN_BINS=10, DYN_DAY_MS=86400000, DYN_STALE_MS=1800 };
+enum { DYN_BINS=31, DYN_DAY_MS=86400000, DYN_STALE_MS=1800 };
 static struct {
- int seeded,speed,valid,value,low,high;
- u32 stamp,received;
+ int seeded,speed,valid,value,low,high,course_ok;
+ u32 stamp,received,previous_ms,interval_ms;
  struct {int value,valid;} bin[DYN_BINS],departing;
  int scroll;
 } dynamics;
@@ -30,6 +30,7 @@ static void dynamics_sample(u32 now,u32 stamp,int speed){
    int g=(mag*45586+(int)dt*50)/((int)dt*100);
    if(g>125){dynamics_gap();return;} /* reject both sides of a GPS speed spike */
    if(g<2)g=0;
+   dynamics.previous_ms=dynamics.received;dynamics.interval_ms=dt;
    dynamics.value=delta<0?-g:g;
    dynamics.valid=1;
    if(dynamics.value<dynamics.low)dynamics.low=dynamics.value;

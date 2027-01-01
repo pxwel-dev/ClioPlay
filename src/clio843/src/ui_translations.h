@@ -295,6 +295,7 @@ static const char*ui_tr(const char*s){static const char*const rows[][UI_LANGUAGE
  {"Options","Options","Opciones","Optionen","Opzioni","Opções","Opties","Opcje","Seçenekler","Επιλογές","Опції","Опции","خيارات","选项","設定","옵션","विकल्प","אפשרויות"},
  {"Start","Démarrer","Iniciar","Start","Avvia","Iniciar","Start","Start","Başlat","Έναρξη","Старт","Старт","ابدأ","出发","開始","시작","शुरू","התחל"},
  {"Update","Valider","Actualizar","Aktualisieren","Aggiorna","Atualizar","Bijwerken","Aktualizuj","Güncelle","Ενημέρωση","Оновити","Обновить","تحديث","更新","更新","업데이트","अपडेट","עדכן"},
+ {"Smoothest","Plus fluide","Más fluida","Flüssigste","Più fluida","Mais fluida","Soepelste","Najpłynniejsza","En akıcı","Πιο ομαλή","Найплавніший","Плавнее","الأكثر سلاسة","最顺畅","最もスムーズ","가장 원활","सबसे सुगम","הכי חלקה"},
  {"Fastest","Plus rapide","Más rápida","Schnellste","Più veloce","Mais rápida","Snelste","Najszybsza","En hızlı","Ταχύτερη","Найшвидший","Быстрейший","الأسرع","最快","最速","최단 시간","सबसे तेज़","המהיר ביותר"},
  {"No motorways","Sans autoroute","Sin autopista","Ohne Autobahn","Senza autostrada","Sem autoestrada","Geen snelweg","Bez autostrad","Otoyolsuz","Χωρίς αυτοκ/δρομο","Без магістралей","Без магистралей","بلا طرق سريعة","不走高速","一般道優先","고속도로 제외","बिना हाईवे","ללא כביש מהיר"},
  {"No tolls","Sans péage","Sin peaje","Ohne Maut","Senza pedaggio","Sem portagem","Geen tol","Bez opłat","Ücretsiz","Χωρίς διόδια","Без оплати","Без оплаты","بلا رسوم","免收费","無料道路","무료 도로","बिना टोल","ללא אגרה"},

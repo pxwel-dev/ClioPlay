@@ -25,6 +25,21 @@ static int dash_g_curve(int a,int b,int ma,int mb,int t){
  int lo=a<b?a:b,hi=a>b?a:b;
  return v<lo?lo:v>hi?hi:v;
 }
+static void dash_g_scale_text(char*b,int scale,int sign){
+ b[0]=0;
+ if(sign)appendstr(b,8,sign<0?"-":"+");
+ append_int(b,8,scale/100);appendstr(b,8,".");
+ int frac=scale%100;
+ if(frac%10==0)append_int(b,8,frac/10);
+ else{
+  if(frac<10)appendstr(b,8,"0");
+  append_int(b,8,frac);
+ }
+}
+static void dash_g_corner_label(int x,int y,const char*text){
+ struct Ink a=*ink_bounds(text,0);
+ label(x-a.l,y-a.t,0,text,C_MUTED,0);
+}
 static u16 dash_g_ink(int v){
  return v<0?dash_red():v>0?dash_green():C_MUTED;
 }
@@ -88,12 +103,14 @@ static void dash_g_trace(int x,int w,int zero,int span,int scale,u32 now){
    previous=next;
   }
  }
- for(int i=0;i<=DYN_BINS;i++)if(valid[i]&&pos[i]>=start&&pos[i]<=end){
-  int accent=i==DYN_BINS?q:i==DYN_BINS-1?256-q:0;
+ for(int i=DYN_BINS-1;i<=DYN_BINS;i++)if(valid[i]&&pos[i]>=start&&pos[i]<=end){
+  int accent=i==DYN_BINS?q:256-q;
+  if(!accent)continue;
   int sx=pos[i]*8+4,sy=zero*8+4-height[i];
-  u16 ink=dash_g_ink(i?dynamics.bin[i-1].value:dynamics.departing.value);
+  u16 ink=dash_g_ink(dynamics.bin[i-1].value);
+  int core=(accent*15+128)/256;
   if(accent>=32)gps_ring(sx,sy,31,0,ink,(accent+32)/64);
-  gps_ring(sx,sy,11+(accent+16)/32,0,ink,15);
+  if(core)gps_ring(sx,sy,11+(accent+16)/32,0,ink,core);
  }
  clip_x=left;clip_right=right;
 }
@@ -104,16 +121,17 @@ static void dash_dynamics(struct HudBox b,u32 now){
  int peaks=tall?46:compact?33:37;
  int x=b.x+12,w=b.w-24,cx=b.x+b.w/2,foot=b.y+b.h-peaks;
  const char*title=ui_tr("Driving dynamics");
- int tag=width("10 s",0);
+ int tag=width("30 s",0);
  int room=w-tag-6;
  if(width(title,0)>room)room=w;
  dash_line(x,b.y,room,head,dash_fit(title,room,tall?3:1),title,dash_accent());
- if(room<w)dash_line(x+w-tag,b.y,tag,head,0,"10 s",C_MUTED);
+ if(room<w)dash_line(x+w-tag,b.y,tag,head,0,"30 s",C_MUTED);
  dash_rule(b,b.y+head);
  char text[16];
  if(live)dash_g_text(text,v);
  const char*value=live?text:ui_tr("Waiting for GPS");
- call_text(x,b.y+head+1,w,read,dash_fit(value,w,live?(tall?5:compact?3:4):1),value,live?C_WHITE:C_MUTED);
+ u16 live_ink=!live?C_MUTED:v>0?dash_green():v<0?dash_red():C_WHITE;
+ call_text(x,b.y+head+1,w,read,dash_fit(value,w,live?(tall?5:compact?3:4):1),value,live_ink);
  /* Shared scale for the current reading and the trailing samples. Extend
   * it only when an observation exceeds the normal half-g range. */
  int scale=live?dash_g_scale(0):50;
@@ -127,8 +145,35 @@ static void dash_dynamics(struct HudBox b,u32 now){
  int top=gauge+(tall?12:8),bottom=foot-(tall?6:3),zero=(top+bottom)/2;
  int span=(bottom-top)/2;
  if(span>0){
-  round_rect(x,zero,w,1,0,C_MUTED,6);
+  int y_hi=span>=3?zero-(span-2):top,y_lo=span>=3?zero+(span-2):bottom;
+  if(span>=4){
+   round_rect(x,y_hi,w,1,0,C_MUTED,3);
+   round_rect(x,y_lo,w,1,0,C_MUTED,3);
+   int plot_w=w-7;
+   if(plot_w>=30){
+    int gh=y_lo-y_hi+1;
+    for(int step=1;step<=2;step++){
+     int vx=x+3+(step*plot_w+1)/3;
+     round_rect(vx,y_hi,1,gh,0,C_MUTED,3);
+    }
+   }
+  }
+  round_rect(x,zero,w,1,0,C_MUTED,7);
   if(live&&span>=3&&w>=32)dash_g_trace(x,w,zero,span,scale,now);
+  if(span>=16&&w>=80){
+   int q=live?dash_g_progress(now):256;
+   int old_scale=live&&q<256?dash_g_scale(1):scale;
+   int shown=q<128?old_scale:scale;
+   int save=hud_ink_alpha;
+   if(old_scale!=scale&&q<256)hud_ink_alpha=save*(128+iabs32(q-128))/256;
+   char hi_lbl[8],lo_lbl[8];
+   dash_g_scale_text(hi_lbl,shown,1);
+   dash_g_scale_text(lo_lbl,shown,-1);
+   struct Ink lo_a=*ink_bounds(lo_lbl,0);
+   dash_g_corner_label(x+2,y_hi+2,hi_lbl);
+   dash_g_corner_label(x+2,y_lo-1-lo_a.h,lo_lbl);
+   hud_ink_alpha=save;
+  }
  }
  dash_rule(b,foot);
  dash_divider(cx,foot+5,peaks-10);

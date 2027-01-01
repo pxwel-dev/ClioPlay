@@ -688,14 +688,26 @@ static void v64_dynamics(void){
   {5347224,-225710},{5347194,-225806},{5347170,-225875},{5347154,-225927},
   {5347132,-226006},{5347111,-226089},{5347068,-226222},{5347049,-226282}
  };
- static const int mph[]={4,12,24,37,48,55,67,77,85,87,73,54,42,46,60,72,81};
- enum { seconds=sizeof(mph)/sizeof(mph[0]), fps=25 };
+ static const int preroll[]={
+  18,22,27,32,36,38,39,38,35,30,24,18,13,10,11,
+  16,22,28,33,36,37,35,31,26,20,14,10, 7, 5, 4
+ };
+ static const int mph[]={4,12,22,32,45,55,67,77,85,87,73,54,42,46,60,72,81};
+ enum { pre_n=sizeof(preroll)/sizeof(preroll[0]), seconds=sizeof(mph)/sizeof(mph[0]), fps=25 };
  clear_trip();em_follow=0;cruise.n=0;
  pref.map_right=pref.wide_map=0;pref.dash_media_status=1;pref.clock_auto=0;pref.hoff=11;pref.moff=0;
  cabin(AP_SCENIC,1);widget(DASH_CARD_DYNAMICS);
- em_lat=path[0][0];em_lon=path[0][1];em_speed=0;em_course=244;
+ em_lat=path[0][0];em_lon=path[0][1];em_speed=preroll[0]*10;em_course=244;
  track_valid=track_q4_valid=0;display_course=244;display_course_valid=1;
  em_gps();wait_ticks(42);ts_reset_live();
+ /* Pre-fill the 30-second history before capture starts so the opening frame
+  * already shows a full trace with live samples scrolling in on the right. */
+ for(int p=0;p<pre_n;p++){
+  em_clock_offset+=1000;
+  em_speed=preroll[p]*10;
+  em_gps();
+ }
+ em_clock_offset+=1000-1000/fps;
  double lat=em_lat,lon=em_lon;int segment=1;
  u32 first_fix=mob_rmc_generation;
  for(int sec=0;sec<seconds;sec++){

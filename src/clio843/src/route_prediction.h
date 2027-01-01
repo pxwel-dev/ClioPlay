@@ -13,6 +13,12 @@ static struct RoutePrediction route_prediction(u32 now){
  struct PePoint detail;
  if(route_prediction_trip_ready()&&pe_active_snapshot_detail(now,&p.regional_ds,&detail)){
   p.personal=1;p.nominal_ds=pe_runtime.result.nominal;p.contextual_ds=pe_runtime.result.expected;p.context_support_ds=pe_runtime.result.context;
+  /* Report the same historical layer to both CS1 and the dashboard.
+   * Keep A6's estimator and diagnostic snapshots unmodified. */
+  if(pe_runtime.residual_revision==pr_session_revision&&pe_runtime.dp_delay<=p.contextual_ds/8u){
+   p.contextual_ds=pe_add(p.contextual_ds,pe_runtime.dp_delay);
+   p.regional_ds=pe_add(p.regional_ds,pe_runtime.dp_delay);
+  }
   p.j2_support_ds=detail.j2_support;p.a7_support_ds=detail.a7_support;
  }
  if(!p.personal){p.regional_ds=traffic_remaining_cost_at(now);p.variance_ds=ni_history_enabled()?ml_route_var_ds:0u;}

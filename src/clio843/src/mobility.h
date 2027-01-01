@@ -10,6 +10,7 @@ static void predictive_receipt_clear(void);
 static void g8_runtime_reset(void);
 static void traffic_learning_reset(void);
 static void ts_reset_live(void);
+static void dp_reset(void),dp_clear(void),dp_commit(void),dp_sample(int),dp_break(void);
 #define MOB_JOURNEYS 512
 #define MOB_TRACE 32
 #define MOB_TRAFFIC 8192
@@ -127,7 +128,7 @@ static int mob_stop_commit_now(void){
  u32 end_epoch=mob_stop.anchor_epoch!=MOB_UNKNOWN?mob_stop.anchor_epoch:(mob_live.depart!=MOB_UNKNOWN?sat_add32(mob_live.depart,mob_stop.anchor_dur):MOB_UNKNOWN);
  mob_live.dest=parked;mob_live.distance=mob_stop.anchor_dist;mob_live.duration=mob_stop.anchor_dur;mob_live.trace_n=mob_stop.anchor_trace_n;
  traffic_learning_reset();
- int committed=mob_commit_locked(end_ms,end_epoch,1);
+ int committed=mob_commit_locked(end_ms,end_epoch,1);dp_reset();
  if(committed){ld_inc(LD_stop_confirmed);ts_commit_mobility_receipt(&mob_live);ts_finalize_receipt(end_ms,0);}
  mob_started=0;mob_stage_n=0;mob_motion_n=0;mob_stop_clear();
  memzero(&mob_live,sizeof(mob_live));mob_live.depart=MOB_UNKNOWN;mob_live.origin=parked;
@@ -318,6 +319,7 @@ static void mob_raw_open(void){
 #include "nav_learning.h"
 static void mob_session_begin(u32 now,int have,s32 lat,s32 lon){
  if(history_locked)return;
+ dp_reset();
  if(a6_store_fault){a6_runtime_clear();a6_store_fault=0;}
  g8_runtime_reset();a6_runtime_abort();ld_reset();ni_learning_session();
  mob_raw_close();memzero(&mob_live,sizeof(mob_live));mob_live.depart=MOB_UNKNOWN;
@@ -330,8 +332,8 @@ static void mob_session_begin(u32 now,int have,s32 lat,s32 lon){
  mob_raw_record(MOB_BEGIN,MOB_UNKNOWN,now,mob_live.origin,0,0);
  ml_session_reset();
 }
-static void mob_stop_recording(void){g8_runtime_reset();a6_runtime_abort();if(!history_locked&&!pref.learn_history){predictive_receipt_clear();a6_runtime_revoke();}else if(!ni_history_enabled())a6_runtime_clear();ld_reset();mob_raw_close();mob_recording=mob_started=mob_origin_valid=mob_suggest_valid=0;mob_stage_n=0;mob_arrived_committed=0;mob_stop_clear();}
-static void mob_clear(void){if(history_locked)return;s_unlink(STATE_DIR "/histimp.dat");(void)forecast_habitual_revoke();predictive_receipt_clear();a6_runtime_revoke();ni_learning_clear();mob_stop_recording();mob_declined_n=0;mob_model_reset();s_unlink(MOB_HISTORY);s_unlink(MOB_PREV);s_unlink(MOB_OLD_PREV);s_unlink(MOB_MODEL);s_unlink(MOB_TEMP);mob_fave_reset();s_unlink(MOB_FAVE_FILE);s_unlink(MOB_FAVE_FILE_OLD);s_unlink(MOB_FAVE_TEMP);ml_clear();}
+static void mob_stop_recording(void){dp_reset();if(!history_locked&&!pref.learn_history)dp_clear();g8_runtime_reset();a6_runtime_abort();if(!history_locked&&!pref.learn_history){predictive_receipt_clear();a6_runtime_revoke();}else if(!ni_history_enabled())a6_runtime_clear();ld_reset();mob_raw_close();mob_recording=mob_started=mob_origin_valid=mob_suggest_valid=0;mob_stage_n=0;mob_arrived_committed=0;mob_stop_clear();}
+static void mob_clear(void){if(history_locked)return;dp_clear();s_unlink(STATE_DIR "/histimp.dat");(void)forecast_habitual_revoke();predictive_receipt_clear();a6_runtime_revoke();ni_learning_clear();mob_stop_recording();mob_declined_n=0;mob_model_reset();s_unlink(MOB_HISTORY);s_unlink(MOB_PREV);s_unlink(MOB_OLD_PREV);s_unlink(MOB_MODEL);s_unlink(MOB_TEMP);mob_fave_reset();s_unlink(MOB_FAVE_FILE);s_unlink(MOB_FAVE_FILE_OLD);s_unlink(MOB_FAVE_TEMP);ml_clear();}
 /* Called exactly once per RMC sentence, even if its position is invalid.
  * A valid RMC time may arrive before satellite position lock. */
 static void mob_rmc(u32 now,u32 epoch,int fix,s32 lat,s32 lon,int speed,int heading){
@@ -354,7 +356,7 @@ static int mob_sample(u32 now){
  if(!mob_started)mob_live.depart=mob_time(now);
  if(mob_seen_generation==mob_rmc_generation)return 0;
  mob_seen_generation=mob_rmc_generation;
- if(!mob_rmc_fix||now-mob_rmc_ms>2500u){ld_inc(LD_invalid_fix);mob_motion_n=0;return 0;}
+ if(!mob_rmc_fix||now-mob_rmc_ms>2500u){ld_inc(LD_invalid_fix);dp_break();mob_motion_n=0;return 0;}
  if(mob_have_sample&&mob_rmc_ms-mob_last_ms<850u){ld_inc(LD_sample_too_soon);return 0;}
  struct MobPoint p=mob_rmc_point;
  /* The stored last fix is only provisional. On the first trustworthy
@@ -366,6 +368,7 @@ static int mob_sample(u32 now){
  u32 gap=mob_have_sample?mob_rmc_ms-mob_last_ms:0,dist=mob_have_sample?mob_dist(mob_last,p):0;
  /* Missing fixes may not contribute to travelled distance or road time. */
  int continuous=mob_have_sample&&gap<=3000u&&dist<=200u;
+ dp_sample(continuous);
  if(!mob_started){
   if(mob_rmc_speed>=32){
    if(!mob_motion_n||!continuous){mob_motion_ms=mob_rmc_ms;mob_motion_epoch=mob_rmc_epoch;mob_motion_origin=mob_have_sample?mob_last:p;mob_motion_n=1;}
@@ -513,7 +516,7 @@ static int mob_commit_locked(u32 end_ms,u32 end_epoch,int live_split){
   mob.serial++;mob_live.serial=mob.serial;mob.journey[mob.head]=mob_live;
   mob.head=(mob.head+1u)%MOB_JOURNEYS;if(mob.n<MOB_JOURNEYS)mob.n++;
   mob_road_commit();ok=mob_save();
-  if(ok){ld_inc(LD_mob_saved);ml_commit_session();ni_learning_finish();}
+  if(ok){ld_inc(LD_mob_saved);dp_commit();ml_commit_session();ni_learning_finish();}
   else ld_inc(LD_mob_save_failed);
  }
  g8_runtime_reset();a6_runtime_finish(ok,route_data_generation,atlas_route_region,mob_session_generation);

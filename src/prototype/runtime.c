@@ -141,6 +141,7 @@ static void em_gps(void){
  int fix=em_fix;gps.lat=em_lat;gps.lon=em_lon;gps.fix=fix;gps.mph10=fix?em_speed:0;gps.course=em_course;
  gps.hour=t.tm_hour;gps.min=t.tm_min;gps.sec=t.tm_sec;gps.day=t.tm_mday;gps.mon=t.tm_mon+1;gps.year=t.tm_year+1900;gps.sats=fix?9:0;gps.hdop10=fix?10:0;
  gps_fix_ms=now;ts_track_gps(now);mob_rmc(now,mob_epoch(t.tm_year+1900,t.tm_mon+1,t.tm_mday,t.tm_hour,t.tm_min,t.tm_sec),fix,em_lat,em_lon,gps.mph10,em_course);
+ dynamics.course_ok=fix;
  dynamics_sample(now,((u32)(t.tm_hour*3600+t.tm_min*60+t.tm_sec))*1000u,fix?gps.mph10:-1);
 }
 /* A local peer for the real UI command queue. No phone service is started. */
@@ -275,7 +276,7 @@ void demo_init(int fresh){
  }
  em_gps();track_valid=0;update_smooth_track();update_display_course();
  seed_boot_theme();load_map();load_route_data();load_regions();load_timezones();load_cameras();
- forecast_load();ts_load();mob_load();ni_learning_load();mob_fave_load();ml_load();
+ forecast_load();ts_load();mob_load();ni_learning_load();mob_fave_load();ml_load();dp_load();
  nfaves=read_places(FAVES_PATH,faves,FAVE_MAX);nrecents=read_places(RECENT_PATH,recents,RECENT_MAX);
 
  if(fresh){ap_preset(&appearance,AP_LAGUNA);pref.theme=THEME_NIGHT;pref.calls=1;apply_palette(1);save_prefs();}

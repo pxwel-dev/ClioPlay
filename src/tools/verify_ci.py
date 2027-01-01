@@ -110,6 +110,7 @@ def main():
     'hud-status',
     'hud-customization',
     'driving-dynamics',
+    'driving-profile',
     'hud-metadata',
     'bluetooth-sources',
     'coordinates',

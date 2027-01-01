@@ -234,7 +234,7 @@ During navigation, Dashboard Only shows the current road above a chequered flag 
 
 **Full Map** expands the map to the screen edges. Closing Trips returns to the view you started from.
 
-**Speed and limits** use the selected units. The speed number follows the latest GPS fix. Split and Full Map share the same compact scale. Dashboard Only adds numbered marks and a short pointer trail. A red triangle marks a confirmed limit. In Split and Full Map, the unit appears under the speed and the scale under the limit. In Dashboard Only the unit sits between the two readings. A positive difference such as **+3** shows how far the rounded reading exceeds the displayed limit. The warning uses the unrounded GPS reading, so it can start before the difference rounds to one.
+**Speed and limits** use the selected units. The speed number follows the latest GPS fix. Split and Full Map share the same compact scale, while Dashboard Only adds numbered 5/10-unit graduations, dimmed unreached ticks and a two-second predictive speed-trend arrow derived from GPS acceleration (green while accelerating, turning red past the limit, and light while braking). A red triangle marks a confirmed limit, an amber target marker and rail band preview an upcoming lower limit ahead, and a white or red diamond marks your live section average inside an average speed camera zone. In Split and Full Map, the unit appears under the speed and the scale under the limit. In Dashboard Only the unit sits between the two readings. A positive difference such as **+3** shows how far the rounded reading exceeds the displayed limit. The warning uses the unrounded GPS reading, so it can start before the difference rounds to one.
 
 An amber down arrow gives advance notice of a lower limit on an unambiguous continuation. During guidance the route must follow the same stretch. The current sign changes only when the road match changes. Estimated limits carry a question mark. Variable, unrestricted, estimated and missing limits have no warning threshold.
 
@@ -270,14 +270,18 @@ Choose **Settings → Dashboard → Widgets** to show or hide GPS, Weather, Quic
 
 #### Driving dynamics
 
-**Driving dynamics** is on by default, one widget past **Trip computer**. The [fictional night sprint](docs/demo/driving-dynamics.gif) shows simulated acceleration and braking in Split and Dashboard Only with the normal speed-limit display. Change its visibility and position on the Carminat under **Settings → Dashboard → Widgets → Dynamics**. These choices survive a settings sync from Link.
+**Driving dynamics** is on by default, one widget past **Trip computer**. The [thirty-second graph](docs/demo/driving-dynamics.gif) follows acceleration and braking in Split and Dashboard Only. Change its visibility and position on the Carminat under **Settings → Dashboard → Widgets → Dynamics**. These choices survive a settings sync from Link.
 
-- The signed number and centre gauge show how quickly GPS speed changed over roughly one second. The unit is **g** in both metric and imperial. Green extends right as you speed up. Red extends left as you slow down, including when coasting.
-- Read the last ten seconds from left to right. Dots mark the measured intervals, with the newest on the right. A smooth curve joins them without overshooting either value. Gaps stay blank. The gauge and graph share a scale of ±0.50 g, expanding together for larger readings.
-- **Max braking** and **Max accel.** show the strongest negative and positive intervals of this trip. A dash means there is no qualifying reading yet. The widget keeps these figures in memory only. It resets them with the trip computer.
-- A GPS gap clears the live reading and graph. Two fresh speed observations are needed to resume. Short bursts can be missed between fixes. The widget cannot sense pedal pressure or cornering forces.
+- The colour-tinted signed number and centre gauge show how quickly GPS speed changed over roughly one second. The unit is **g** in both metric and imperial. Green indicates speeding up and extends right. Red indicates slowing down (including coasting) and extends left.
+- Read the last thirty seconds from left to right across ten-second vertical time divisions and auto-scaled g reference lines (±0.50 g, expanding together with the gauge for larger readings). A smooth curve joins the measured intervals without overshooting either value, with a glowing dot marking the newest reading on the right. Gaps stay blank.
+- **Max braking** and **Max accel.** show the strongest negative and positive intervals of this trip. A dash means there is no qualifying reading yet. The live graph and its peaks reset with the trip computer. Completed journeys contribute separate statistics when driving history is enabled.
+- A GPS gap clears the live reading and graph. Two fresh speed observations are needed to resume. Short bursts can be missed between fixes. The graph measures changes in speed. It cannot sense pedal pressure.
 
 Full Map hides the widget and continues collecting readings. Press **Up** or **Down** to return to the dashboard.
+
+With driving history enabled, use **Sync from Car** while parked to see **Driving dynamics** in Link’s **Car → Driving Insights**. Tap **Driving dynamics** to switch between **Overview**, **Forces**, **Trends** and **Times** as data becomes available. Scan a completed **Trip Summary** to add that drive to **Places → Recent**. Tap the pulse icon beside the drive to view its figures and compare it with earlier drives between the same places. Scanning twice keeps one receipt.
+
+**MAP → More → Smoothest** and **Route options → Smoothest** control the same preference. With enough history, the preview identifies a route with fewer interruptions. The preference starts off. Turn it on to favour that option on new trips. [Driving Intelligence](docs/intelligent-navigation.md#driving-intelligence) explains the evidence, timing estimates and limits.
 
 In Split the map fills a rounded card. Notices, speed and guidance appear inside its edges. Choose **Settings → Dashboard**, directly below **Display**, to put the map on either side, adjust its width, choose arrival time or time left, change motion or reset the layout. Day and night colours follow **Personalisation**.
 
