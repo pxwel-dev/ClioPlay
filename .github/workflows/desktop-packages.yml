@@ -22,8 +22,8 @@ jobs:
   source-archive:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Verify and package the single source publication
@@ -31,7 +31,7 @@ jobs:
           python src/tools/refresh_latest.py --check
           python src/tools/verify_publication.py
           python src/tools/package_desktop.py --output "$RUNNER_TEMP/desktop-assets"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ClioPlay-unified
           path: ${{ runner.temp }}/desktop-assets/*
@@ -57,12 +57,12 @@ jobs:
       run:
         shell: bash -el {0}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: ClioPlay-unified
           path: ${{ runner.temp }}/desktop-assets
-      - uses: conda-incubator/setup-miniconda@v3
+      - uses: conda-incubator/setup-miniconda@v4
         with:
           miniforge-version: latest
           activate-environment: ''
@@ -77,7 +77,7 @@ jobs:
       - name: Run source installer and local dependency setup from relocated archive
         run: |
           python src/tools/test_desktop_package.py "$RUNNER_TEMP/desktop-assets" '${{ matrix.target }}' "$RUNNER_TEMP/desktop-reports"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ClioPlay-validation-${{ matrix.target }}
           path: ${{ runner.temp }}/desktop-reports/*
@@ -86,7 +86,7 @@ jobs:
     needs: platforms
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: ClioPlay-validation-*
           path: candidates
@@ -108,10 +108,10 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Require a matching stable version tag on main
@@ -137,13 +137,13 @@ jobs:
       group: clioplay-release-${{ github.ref }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: ClioPlay-unified
           path: release-assets
