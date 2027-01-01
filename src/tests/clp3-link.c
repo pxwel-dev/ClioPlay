@@ -94,20 +94,20 @@ static void test_prefs_codec(void){
  assert(read_ack(ack,sizeof(ack))&&strstr(ack,"SEQ=14\n")&&strstr(ack,"RES=NACK\n"));
  /* Settings v6 (24-byte CLP3:P) updates Dashboard, Road guidance, and System prefs. */
  pref.map_right=0;pref.wide_map=0;pref.dash_arrival=1;pref.dash_media_status=0;pref.glass=0;pref.dash_motion=0;
- pref.dash_widgets_off=0;pref.signs_off=0;pref.passive_off=0;pref.brief_signs=0;pref.advance=0;pref.calls=0;pref.reverse_knob=0;
+ pref.dash_widgets_off=1<<DASH_CARD_DYNAMICS;pref.signs_off=0;pref.passive_off=0;pref.brief_signs=0;pref.advance=0;pref.calls=0;pref.reverse_knob=0;
  /* b19 = 1(map_right) | 2(wide_map) | 0(arrival=0) | 8(media_status) | 48(glass=3) | 64(motion=1) = 0x7B
   * b20 = 0x40 (Nearby off)
   * b21 = 1(signs_off) | 4(brief_signs) | 16(advance=2) | 32(calls) | 64(reverse_knob) = 0x75 */
  snprintf(pkt5,sizeof(pkt5),"VER=3\nSEQ=15\nACTION=P\nHEX=%s295A23142868017B40750000\nNAME=Settings v6\n",hex);
  write_nav(pkt5);poll_phone_destination();phone_destination_apply();
  assert(pref.map_right==1&&pref.wide_map==1&&pref.dash_arrival==0&&pref.dash_media_status==1&&pref.glass==3&&pref.dash_motion==1);
- assert(pref.dash_widgets_off==(1<<DASH_CARD_NEARBY));
+ assert(pref.dash_widgets_off==((1<<DASH_CARD_NEARBY)|(1<<DASH_CARD_DYNAMICS)));
  assert(pref.signs_off==1&&pref.passive_off==0&&pref.brief_signs==1&&pref.advance==2&&pref.calls==1&&pref.reverse_knob==1);
  assert(read_ack(ack,sizeof(ack))&&strstr(ack,"SEQ=15\n")&&strstr(ack,"RES=OK\n"));
  /* Invalid 24-byte Settings v6 (all non-phone widgets off = 0xF3) must NACK and preserve prefs. */
  snprintf(pkt5,sizeof(pkt5),"VER=3\nSEQ=16\nACTION=P\nHEX=%s295A23142868017BF3750000\nNAME=Settings v6\n",hex);
  write_nav(pkt5);poll_phone_destination();phone_destination_apply();
- assert(pref.dash_widgets_off==(1<<DASH_CARD_NEARBY));
+ assert(pref.dash_widgets_off==((1<<DASH_CARD_NEARBY)|(1<<DASH_CARD_DYNAMICS)));
  assert(read_ack(ack,sizeof(ack))&&strstr(ack,"SEQ=16\n")&&strstr(ack,"RES=NACK\n"));
  display_brightness[0]=display_brightness[1]=pref.bright=50;display_contrast[0]=display_contrast[1]=0;pref.fast_wake=0;pref.sleep_timeout=1440;
  pref.map_right=pref.wide_map=pref.dash_media_status=pref.glass=pref.dash_motion=pref.dash_widgets_off=0;pref.dash_arrival=1;

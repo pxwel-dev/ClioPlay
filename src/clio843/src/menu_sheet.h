@@ -5,7 +5,7 @@ enum {P_CLOSED,P_HOME,P_SETTINGS,P_PLACES,P_NEARBY,P_NEARBY_LIST,P_PLACE,
  P_TELEPHONE,P_DIRECTORY,P_CALL_LOG,P_SPEED_DIAL,P_PHONE_ENTRY};
 static int phone_page(int p){return p>=P_TELEPHONE&&p<=P_PHONE_ENTRY;}
 static int phone_menu_count(int p);
-enum {LG_OPEN=130,LG_SIGNS,LG_FREE,LG_DURATION,LG_ADVANCE,GLASS_LEVEL,LAYOUT_SIDE,LAYOUT_SIZE,LAYOUT_ARRIVAL,LAYOUT_MOTION,LAYOUT_RESET,BRIGHT_OPEN,AUTO_THEME_OPEN,COLOURS_OPEN,ROUTE_OPTS_OPEN,NI_OPEN,LAYOUT_WIDGETS,WIDGET_GPS,WIDGET_WEATHER,WIDGET_NAV,WIDGET_INTEL,WIDGET_TRIP,WIDGET_NEARBY,WIDGET_PHONE,LAYOUT_MEDIA};
+enum {LG_OPEN=130,LG_SIGNS,LG_FREE,LG_DURATION,LG_ADVANCE,GLASS_LEVEL,LAYOUT_SIDE,LAYOUT_SIZE,LAYOUT_ARRIVAL,LAYOUT_MOTION,LAYOUT_RESET,BRIGHT_OPEN,AUTO_THEME_OPEN,COLOURS_OPEN,ROUTE_OPTS_OPEN,NI_OPEN,LAYOUT_WIDGETS,WIDGET_GPS,WIDGET_WEATHER,WIDGET_NAV,WIDGET_INTEL,WIDGET_TRIP,WIDGET_NEARBY,WIDGET_PHONE,WIDGET_DYNAMICS,LAYOUT_MEDIA};
 /* Settings IDs remain stable; categories only control navigation and presentation. */
 static const struct {const char*title;int count,rows[10];} settings_groups[]={
  {"Display",6,{1,AP_DAY_ROW,AP_NIGHT_ROW,BRIGHT_OPEN,AUTO_THEME_OPEN,COLOURS_OPEN}}, {"Personalisation",3,{AP_EDIT_COLOURS,MAP_OPEN,AP_SAVED_THEMES}}, {"Navigation",7,{2,4,16,22,LG_OPEN,ROUTE_OPTS_OPEN,NI_OPEN}},
@@ -18,7 +18,7 @@ static const struct {const char*title;int count,rows[10];} settings_groups[]={
  {"Brightness & contrast",4,{DISPLAY_DAY_BRIGHT,DISPLAY_NIGHT_BRIGHT,DISPLAY_DAY_CONTRAST,DISPLAY_NIGHT_CONTRAST}},
  {"Auto theme",4,{17,18,8,9}},
  {"Route options",3,{19,20,21}},
- {"Widgets",7,{WIDGET_GPS,WIDGET_WEATHER,WIDGET_NAV,WIDGET_INTEL,WIDGET_TRIP,WIDGET_NEARBY,WIDGET_PHONE}}
+ {"Widgets",DASH_WIDGETS,{WIDGET_GPS,WIDGET_WEATHER,WIDGET_NAV,WIDGET_INTEL,WIDGET_TRIP,WIDGET_NEARBY,WIDGET_PHONE,WIDGET_DYNAMICS}}
 };
 /* Presentation order is independent of the persistent setting IDs and
  * the page table used by nested editors. */
@@ -284,7 +284,7 @@ static int settings_ok_action(int row){
  case LAYOUT_WIDGETS:return SET_OK_WIDGETS;
  case LAYOUT_RESET:return SET_OK_CLEAR;
  case WIDGET_GPS:case WIDGET_WEATHER:case WIDGET_NAV:case WIDGET_INTEL:case WIDGET_TRIP:
- case WIDGET_NEARBY:case WIDGET_PHONE:return SET_OK_TOGGLE;
+ case WIDGET_NEARBY:case WIDGET_PHONE:case WIDGET_DYNAMICS:return SET_OK_TOGGLE;
  case LG_OPEN:return SET_OK_GUIDANCE;
  case BRIGHT_OPEN:return SET_OK_BRIGHT;
  case AUTO_THEME_OPEN:return SET_OK_AUTO_THEME;
@@ -355,14 +355,14 @@ static const char*settings_lr_hint(int row){
  }
 }
 static int widget_setting_card(int row){
- return (row>=WIDGET_GPS&&row<=WIDGET_PHONE)?dash_widget_ids[row-WIDGET_GPS]:-1;
+ return (row>=WIDGET_GPS&&row<=WIDGET_DYNAMICS)?dash_widget_ids[row-WIDGET_GPS]:-1;
 }
 static void setting_adjust(int code,u32 now){
  (void)now;int row=settings_row(sheet_page,sheet_focus);if(sheet_page==P_SET_MAP){
   if(row>=MAP_STYLE&&row<=MAP_BLUE)mp_adjust(row,code);
   return;
  }
- if(row>=WIDGET_GPS&&row<=WIDGET_PHONE){
+ if(row>=WIDGET_GPS&&row<=WIDGET_DYNAMICS){
   int card=widget_setting_card(row);
   if(card>=0){
    int next_off=pref.dash_widgets_off^(card==DASH_CARD_PHONE?DASH_PHONE_BITS:1<<card);
@@ -652,7 +652,7 @@ static void menu_key(int code,u32 now){
  if(sheet_page==P_CONFIRM){
   if(confirm_kind==10){
    if(!sheet_focus){
-    dash_order_load("0123456");
+    dash_order_load(DASH_DEFAULT_ORDER);
     pref.map_right=pref.wide_map=pref.dash_card=pref.dash_motion=pref.dash_widgets_off=pref.dash_media_status=0;pref.dash_arrival=1;
     prefs_mark_dirty();render_background_dirty=1;notice_success(ui_tr("Layout restored"));
    }

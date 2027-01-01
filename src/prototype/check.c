@@ -175,6 +175,7 @@ int main(void){
  key(K_SR);assert(pref.dash_card==DASH_CARD_INTEL);snap("intel-idle");
  key(K_DOWN);snap("intel-profile");assert(dash_pages[DASH_CARD_INTEL]==1);key(K_UP);frames(8);
  key(K_SR);assert(pref.dash_card==DASH_CARD_TRIP);snap("trip-card");
+ key(K_SR);assert(dash_active_card()==DASH_CARD_DYNAMICS);snap("driving-dynamics");
  key(K_SR);assert(pref.dash_card==DASH_CARD_NEARBY&&dash_nearby_cat==0);snap("nearby-card");
  key(K_SR);assert(dash_nearby_cat==1&&!dash_nearby_sel);snap("parking-card");
  assert(nearby_count>1);
@@ -249,11 +250,11 @@ int main(void){
  key(K_ENTER);frames(12);assert(btui.playing&&!dash_corner.to);
  key(K_ESC);frames(12);assert(dash_active_card()==DASH_CARD_PHONE&&dash_phone_recent());
  key(306);snap("disconnected");assert(!btui.connected&&!dash_stack.media);
- assert(dash_dock_count()==6&&!dash_recents_visible()&&dash_active_card()==DASH_CARD_GPS);
+ assert(dash_dock_count()==7&&!dash_recents_visible()&&dash_active_card()==DASH_CARD_GPS);
  key(K_ESC);assert(dash_slide.dir==-1);frames(10);assert(dash_active_card()==DASH_CARD_NEARBY);
  key(K_SR);assert(dash_slide.dir==1);frames(10);assert(dash_active_card()==DASH_CARD_GPS);
  key(306);snap("reconnected");assert(btui.connected&&!btui.playing&&dash_stack.media==DASH_MEDIA_H);
- assert(dash_dock_count()==7&&dash_active_card()==DASH_CARD_GPS);
+ assert(dash_dock_count()==8&&dash_active_card()==DASH_CARD_GPS);
  key(K_ENTER);frames(12);assert(dash_stack.media==DASH_MEDIA_H);
  fclose(motion);motion=0;frames(230);
 
@@ -436,7 +437,7 @@ int main(void){
  for(int i=0;i<12&&!route_prediction(hud_now_ms()).personal;i++)frames(1);
  assert(route_prediction(hud_now_ms()).personal==1);
  snap("intel-route");frames(24);key(K_DOWN);snap("intel-breakdown");frames(24);assert(dash_pages[DASH_CARD_INTEL]==1);key(K_UP);frames(8);
- key(K_SR);snap("trip-short");key(K_SR);snap("nearby-short");
+ key(K_SR);snap("trip-short");key(K_SR);snap("dynamics-short");key(K_SR);snap("nearby-short");
  /* Clicking a POI during an active route opens the inline Add as stop / Route as new picker. */
  if(dash_nearby_row_count()>0){
   key(K_ENTER);snap("nearby-pick");assert(dash_nearby_pick&&dash_nearby_pick_sel==0);

@@ -10,8 +10,8 @@ static const char*menu_setting_text(int i,const char**name,char buf[96]){
  if(i==LAYOUT_MOTION){*name=ui_tr("Motion");return ui_tr(pref.dash_motion==1?"Quick":pref.dash_motion==2?"Reduced":"Smooth");}
  if(i==LAYOUT_ARRIVAL){*name=ui_tr("Journey");return ui_tr(pref.dash_arrival?"Arrival time":"Time left");}
  if(i==LAYOUT_WIDGETS){*name=ui_tr("Widgets");return "";}
- if(i>=WIDGET_GPS&&i<=WIDGET_PHONE){
-  static const char*const wnames[]={"GPS","Weather","Quick Go","Drive Intel","Trip computer","Nearby","Phone"};
+ if(i>=WIDGET_GPS&&i<=WIDGET_DYNAMICS){
+  static const char*const wnames[]={"GPS","Weather","Quick Go","Drive Intel","Trip computer","Nearby","Phone","Dynamics"};
   int card=widget_setting_card(i);
   *name=ui_tr(wnames[i-WIDGET_GPS]);
   return ui_tr(card>=0&&!(pref.dash_widgets_off&(1<<card))?"On":"Off");

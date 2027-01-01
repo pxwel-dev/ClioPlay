@@ -2730,7 +2730,8 @@ static int rp_key_inner(int code,u32 now){
    return 1;
   }
   if(code==K_UP||code==K_DOWN||code==K_LEFT||code==K_RIGHT){
-   pan_freecam(code);rp_serial++;render_background_dirty=1;return 1;
+   pan_freecam((code==K_RIGHT)-(code==K_LEFT),(code==K_UP)-(code==K_DOWN));
+   rp_serial++;render_background_dirty=1;return 1;
   }
   if(code==K_SR||code==K_ESC||code==K_ROTCW||code==K_ROTCCW){
    freecam_stop_framing();
@@ -3194,7 +3195,7 @@ static int rp_loading(void){
  return rp_future&&rp_leg>trip.active_idx&&rp_leg<trip.count&&
         !rp_view()->count&&trip_legs[rp_leg].status<TLEG_UNREACHABLE;
 }
-static void rp_pill_build(struct RpPillContent*out,int avail){
+static void rp_pill_build(struct RpPillContent*out,int avail,u32 now){
  memzero(out,sizeof(*out));
  if(rp_mode==RP_MODE_EXPLORE){
   if(rp_explore_confirm&&rp_explore_name[0]){
@@ -3271,7 +3272,10 @@ static void rp_pill_build(struct RpPillContent*out,int avail){
    const struct RouteAlt*cur=&options->alt[options->selected];
    u32 fut_cost=!rp_future&&atlas_active?atlas_future_cost:0;
    u32 fut_dist=!rp_future&&atlas_active?atlas_future_m:0;
-   u32 tot_cost=sat_add32(cur->cost_ds,fut_cost),tot_dist=sat_add32(cur->dist_m,fut_dist);
+   /* Use the selected tile's estimate for both arrival and destination weather. */
+   int personal=0;
+   u32 cost=rp_preview_duration(options,options->selected,now,&personal);
+   u32 tot_cost=sat_add32(cost,fut_cost),tot_dist=sat_add32(cur->dist_m,fut_dist);
    char db[24]="";append_miles(db,sizeof(db),tot_dist);
    if(options->count==1)rp_pill_push(out,db,0,RP_COL_WHITE,0);
    const char*tag=0;u8 tag_col=RP_COL_CYAN;
@@ -3384,7 +3388,7 @@ static void rp_prepare(u32 now){
  /* 2. Smoothly retarget top-left combined expanding 27 px pill. */
  int left=0,right=0;rp_pill_bounds(&left,&right);
  int avail=right-left;
- struct RpPillContent next;rp_pill_build(&next,avail);
+ struct RpPillContent next;rp_pill_build(&next,avail,now);
  struct HudBox target=rp_pill_target_box(&next);
  if(!rp_pill.seen){
   rp_pill.seen=1;

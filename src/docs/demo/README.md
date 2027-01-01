@@ -8,8 +8,9 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 
 - [Split, Full Map, Dashboard Only and Trips on a live route](Motion.gif) · 10.3 s
 - [Dashboard Only instruments with docked Settings and calls](dashboard-only.gif) · 10.3 s
+- [Fictional night sprint with simulated acceleration and braking in Split and Dashboard Only](driving-dynamics.gif) · 14.0 s
 - [Adaptive speedometer, confirmed limit marker and lower-limit preview](speedometer.gif) · 11.9 s
-- [Average speed camera section with live progress and independent average](average-speed.gif) · 10.2 s
+- [Average speed camera section with live progress and independent average](average-speed.gif) · 11.0 s
 - [Road and destination header with volume and status updates in Dashboard Only](road-status.gif) · 12.2 s
 - [Turn distances and speed camera warnings](Guidance.gif) · 4.9 s
 - [Lane arrows stay visible during a camera alert](motorway.gif) · 7.6 s
@@ -21,19 +22,19 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 ## Intelligent Navigation
 
 - [Review a suggested destination in Dashboard and cancel automatic guidance](intel-destination.gif) · 10.9 s
-- [Avoid predicted traffic by following an alternative road](intel-traffic.gif) · 9.6 s
-- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 8.8 s
+- [Avoid predicted traffic by following an alternative road](intel-traffic.gif) · 9.8 s
+- [Follow a familiar route without pressing a button](intel-usual-route.gif) · 9.0 s
 - [Review familiar stops and usual parking from the Dashboard suggestion card](intel-stops-parking.gif) · 10.6 s
 - [Confirm whether you are finished driving, stopped temporarily or stuck in traffic while an active call moves to the status pill](trip-check.gif) · 7.0 s
 
 ## Plan a journey
 
 - [Start guidance to a favourite with Quick Go](quick-go.gif) · 5.2 s
-- [Compare routes and inspect the itinerary](alternatives.gif) · 11.1 s
+- [Compare routes and inspect the itinerary](alternatives.gif) · 10.7 s
 - [Switch between a pickup and Old Trafford in Trips](trip-legs.gif) · 9.6 s
 - [Add a fuel stop or replace your destination](nearby-stop.gif) · 5.7 s
 - [Open Trips without an active route](trips-empty-layout.gif) · 3.8 s
-- [Explore a map point and review the route action](prompt.gif) · 6.1 s
+- [Zoom in fully, fine-tune a point in Explore and review the route action](prompt.gif) · 8.9 s
 - [Open Settings from Trips and return to the dashboard](trips-menu.gif) · 4.6 s
 
 ## Make the dashboard yours
@@ -42,7 +43,7 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 - [Laguna Silver and Clio Orange in Day and Night](personalisation.gif) · 7.2 s
 - [Change the map side and width in Dashboard settings](dashboard-layout.gif) · 9.2 s
 - [GPS details and six hours of weather](gps-weather.gif) · 6.8 s
-- [Browse the dashboard widgets](Widgets.gif) · 8.7 s
+- [Browse the dashboard widgets](Widgets.gif) · 10.2 s
 - [Nearby categories, Favourites and Recents](tabs.gif) · 7.9 s
 - [Open and close Settings](Menu.gif) · 3.9 s
 - [Review and cancel a dashboard reset](confirm.gif) · 6.6 s
@@ -64,7 +65,7 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 - [Audio feedback and an incoming call in Trips](preview-status.gif) · 6.0 s
 - [Message in the notification corner](Notice.gif) · 5.5 s
 - [Pair a phone and scan the Link code](Pairing.gif) · 8.1 s
-- [Transfer data from the car to Link](Sync.gif) · 6.8 s
+- [Transfer data from the car to Link](Sync.gif) · 8.5 s
 - [Save an end-of-drive receipt across one or more trips in the session](trip-summary.gif) · 6.0 s
 
 The [Bluetooth update walkthrough](bluetooth-update.gif) pairs Link with the native update screen. Bluetooth replies are simulated.

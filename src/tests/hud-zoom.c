@@ -119,6 +119,24 @@ int main(void){
  assert(freecam&&rp_active&&rp_mode==RP_MODE_EXPLORE);
  for(int i=0;i<20;i++){key_handle(K_SR);prepare(10650);}
  assert(freecam_zoom==MAX_EXPLORE_ZOOM);
+ /* At full zoom rotate taps with the camera, then move exactly one unit
+  * along the selected axis once north-up. Confirmation keeps the point. */
+ s32 lat=cam_lat,lon=cam_lon;
+ key_handle(K_RIGHT);assert(iabs32(cam_lat-lat)+iabs32(cam_lon-lon)==1);
+ key_handle(K_LEFT);assert(cam_lat==lat&&cam_lon==lon);
+ prepare(11600);
+ key_handle(K_UP);assert(cam_lat==lat+1&&cam_lon==lon);
+ key_handle(K_RIGHT);assert(cam_lat==lat+1&&cam_lon==lon+1);
+ key_handle(K_ENTER);assert(rp_explore_confirm&&cam_lat==lat+1&&cam_lon==lon+1);
+ key_handle(K_BACK);assert(!rp_explore_confirm);
+ key_handle(K_DOWN);key_handle(K_LEFT);assert(cam_lat==lat&&cam_lon==lon);
+ cam_lat=8500000;cam_lon=18000000;
+ key_handle(K_UP);key_handle(K_RIGHT);assert(cam_lat==8500000&&cam_lon==-17999999);
+ cam_lat=-8500000;cam_lon=-18000000;
+ key_handle(K_DOWN);key_handle(K_LEFT);assert(cam_lat==-8500000&&cam_lon==17999999);
+ cam_lat=lat;cam_lon=lon;
+ key_handle(K_ROTCCW);key_handle(K_UP);assert(active_zoom()==MAX_EXPLORE_ZOOM-1&&cam_lat>lat+1);
+ key_handle(K_ROTCW);lat=cam_lat;key_handle(K_DOWN);assert(cam_lat==lat-1);
  for(int i=0;i<20;i++){key_handle(K_ESC);prepare(12100);}
  assert(freecam_zoom==0);
  key_handle(K_MAP);prepare(12200);

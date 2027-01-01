@@ -109,6 +109,7 @@ def main():
     'glass-outline',
     'hud-status',
     'hud-customization',
+    'driving-dynamics',
     'hud-metadata',
     'bluetooth-sources',
     'coordinates',

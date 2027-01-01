@@ -77,7 +77,7 @@ static void parked(void){
  assert(dash_active_card()==DASH_CARD_WEATHER&&forecast_panel.slot[5].valid);
  press(K_ESC,18);finish();
  begin("widgets",22);
- for(int n=0;n<5;n++)press(K_SR,39);
+ for(int n=0;n<6;n++)press(K_SR,39);
  assert(dash_active_card()==DASH_CARD_NEARBY);finish();
  begin("tabs",34);for(int n=0;n<4;n++)press(K_SR,34);
  assert(dash_phone_recent());press(K_ESC,28);finish();
@@ -100,7 +100,16 @@ static void parked(void){
  press(K_MAP,35);
  for(int i=0;i<RP_IDLE_COUNT&&rp_idle_focus!=RP_IDLE_EXPLORE;i++)press(K_RIGHT,10);
  assert(rp_idle_focus==RP_IDLE_EXPLORE);
- begin("prompt",21);press(K_ENTER,29);press(K_LEFT,22);press(K_ENTER,38);
+ begin("prompt",21);press(K_ENTER,29);
+ if(active_zoom()==MAX_EXPLORE_ZOOM)press(K_ESC,15);
+ for(int z=active_zoom();z<MAX_EXPLORE_ZOOM;z++)press(K_SR,10);
+ assert(active_zoom()==MAX_EXPLORE_ZOOM);
+ s32 point_lat=cam_lat,point_lon=cam_lon;
+ /* Follow Chancery Lane west towards Brown Street. */
+ for(int i=0;i<12;i++)press(K_LEFT,4);
+ press(K_UP,8);
+ assert(cam_lat==point_lat+1&&cam_lon==point_lon-12);
+ wait_ticks(12);press(K_ENTER,38);
  assert(rp_explore_confirm);press(K_RIGHT,20);press(K_ENTER,22);finish();
  press(K_MAP,32);
  widget(DASH_CARD_NAV);
@@ -187,7 +196,12 @@ static void drive(void){
  assert(streq(dash_card(HC_SPEED)->detail,"--"));
  begin("alternatives",16);press(K_MAP,48);assert(rp_active&&rp_choice_tabs()>1);
  int choices=rp_choice_tabs();
- for(int i=1;i<choices;i++)press(K_RIGHT,42);
+ if(rp_focus_zone==RP_ZONE_ACTIONS)press(K_DOWN,18);
+ assert(rp_focus_zone==RP_ZONE_ROUTES);
+ for(int i=0;i<choices;i++){
+  if(i)press(K_RIGHT,42);
+  assert(rp_view()->selected==i);
+ }
  for(int i=0;i<6&&!(rp_focus_zone==RP_ZONE_ACTIONS&&rp_action_focus==RP_ACT_TRIP);i++)press(K_RIGHT,14);
  press(K_ENTER,41);assert(rp_drawer_open);press(K_BACK,23);press(K_MAP,24);
  assert(streq(dash_card(HC_SPEED)->detail,"--"));finish();
@@ -195,6 +209,7 @@ static void drive(void){
  assert(dash_active_card()==DASH_CARD_INTEL&&route_prediction(hud_now_ms()).personal);
  press(K_DOWN,45);assert(dash_pages[DASH_CARD_INTEL]);press(K_UP,15);press(K_SR,39);finish();
  u32 live_cost=route_result_cost;int live_n=route_n,live_head=route_head;
+ press(K_SR,15);assert(dash_active_card()==DASH_CARD_DYNAMICS);
  press(K_SR,25);assert(dash_active_card()==DASH_CARD_NEARBY&&dash_nearby_row_count()>0);
  for(int t=0;t<100&&!nearby_cost.valid[0];t++)wait_ticks(1);
  assert(nearby_cost.valid[0]&&nearby_cost_current());
@@ -665,6 +680,66 @@ static void v63_trip_check(void){
  finish();
  press(308,16);mob_stop_clear();mob_started=0;
 }
+static void v64_dynamics(void){
+ /* Centreline samples from the simulator's Manchester atlas. Integrate the
+  * scripted speed profile along the road and issue one GPS fix per second. */
+ static const int path[][2]={
+  {5347297,-225454},{5347292,-225472},{5347252,-225610},{5347238,-225661},
+  {5347224,-225710},{5347194,-225806},{5347170,-225875},{5347154,-225927},
+  {5347132,-226006},{5347111,-226089},{5347068,-226222},{5347049,-226282}
+ };
+ static const int mph[]={4,12,24,37,48,55,67,77,85,87,73,54,42,46,60,72,81};
+ enum { seconds=sizeof(mph)/sizeof(mph[0]), fps=25 };
+ clear_trip();em_follow=0;cruise.n=0;
+ pref.map_right=pref.wide_map=0;pref.dash_media_status=1;pref.clock_auto=0;pref.hoff=11;pref.moff=0;
+ cabin(AP_SCENIC,1);widget(DASH_CARD_DYNAMICS);
+ em_lat=path[0][0];em_lon=path[0][1];em_speed=0;em_course=244;
+ track_valid=track_q4_valid=0;display_course=244;display_course_valid=1;
+ em_gps();wait_ticks(42);ts_reset_live();
+ double lat=em_lat,lon=em_lon;int segment=1;
+ u32 first_fix=mob_rmc_generation;
+ for(int sec=0;sec<seconds;sec++){
+  if(sec==3)begin("dynamics",0);
+  if(sec==8||sec==13)demo_key(315);
+  double step=sec+1<seconds?(mph[sec+1]-mph[sec])/(double)fps:0;
+  for(int frame=0;frame<fps;frame++){
+   em_clock_offset+=1000/fps;
+   double speed=mph[sec]+frame*step;
+   em_lat=(s32)llround(lat);em_lon=(s32)llround(lon);em_speed=(int)llround(speed*10);
+   /* Only whole seconds supply GPS samples to Driving dynamics.
+    * Between fixes, feed the scripted position to the normal map predictor
+    * at capture cadence. Its age starts at this pose to avoid double lead. */
+   u32 now=s_now_ms();
+   if(!frame)em_gps();
+   else{
+    gps.lat=em_lat;gps.lon=em_lon;gps.course=em_course;gps.mph10=em_speed;
+    gps_fix_ms=now;
+   }
+   em_last_sample=now;
+   em_next_model=renderer.map_at=renderer.ui.next=now;
+   s32 prev_lat4=display_car_lat4(),prev_lon4=display_car_lon4();
+   write_tick(demo_frame());
+   if(movie){
+    double moved=drive_distance(prev_lat4/16.,prev_lon4/16.,display_car_lat4()/16.,display_car_lon4()/16.);
+    assert(moved>0&&moved<3); /* No frozen frames or one-second jumps. */
+    assert(hud_confirmed_limit());
+   }
+
+   /* Integrate the linearly changing speed over this frame. */
+   double metres=(speed+.5*step)*.44704/fps;
+   while(metres>0){
+    assert(segment<(int)(sizeof(path)/sizeof(path[0])));
+    double a=path[segment][0],b=path[segment][1],d=drive_distance(lat,lon,a,b);
+    em_course=(int)llround(drive_bearing_deg(lat,lon,a,b));
+    if(d<=metres){lat=a;lon=b;metres-=d;segment++;}
+    else{lat+=(a-lat)*metres/d;lon+=(b-lon)*metres/d;break;}
+   }
+  }
+ }
+ assert(mob_rmc_generation-first_fix==seconds);
+ assert(dynamics.high>=50&&dynamics.low<=-65);
+ finish();
+}
 int main(void){
  demo_init(1);assert(mapok&&routeok);wait_ticks(110);
  if(modal==MOD_INTELLIGENCE_NOTICE)press(K_ENTER,23);
@@ -673,6 +748,6 @@ int main(void){
  add_fave_place("Old Trafford",5346320,-229100);
  add_fave_place("Manchester Piccadilly",5347700,-223000);
  wait_ticks(175);
- startup();parked();audio();phone();drive();intel();v62_layouts();v63_trip_check();
+ startup();parked();audio();phone();drive();intel();v62_layouts();v63_trip_check();v64_dynamics();
  return 0;
 }

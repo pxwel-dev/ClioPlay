@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 6.4.0 - Driving dynamics
+
+- **Driving dynamics** follows Trip computer by default, including on existing installations with a custom widget order. Hide or move it under **Settings → Dashboard → Widgets → Dynamics**.
+- The gauge shows the change in GPS speed over about one second, in g. A smooth ten-second curve joins the GPS readings without adding peaks. The lower row keeps the strongest acceleration and braking intervals for the trip. Missing fixes clear live readings. The widget keeps its own readings in memory only.
+- Split and Dashboard Only adapt to the space left by guidance and music. Full Map keeps its existing layout. Return to the dashboard to see the latest readings.
+- **Precision Explore** adjusts the crosshair by one coordinate step (0.00001°) per joystick tap at maximum zoom. Zoom out one level to resume normal panning. Press **OK** to use the exact point you picked.
+- **Trips Preview** uses the highlighted route’s duration for the destination arrival clock and weather forecast. If the personalised estimate expires, the route tile and arrival clock fall back together. Route ranking, guidance and the confirmed itinerary are unchanged.
+
 ## Version 6.3.0 - Smarter arrivals, instant responsiveness and cleaner wake
 
 - **Live arrival detection & journey boundary trimming:** detects when a drive finishes while ignition stays on, trims stationary parked tails cleanly back to the arrival anchor (and trims ≥ 45 s parked tails at shutdown), prevents parked time from polluting traffic learning or ETA+, and starts a fresh logical journey automatically if you drive off again under continuous power. Offline `tools/replay_history.py` mirrors the same boundary and road-class thresholds.

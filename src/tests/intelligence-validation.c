@@ -46,6 +46,18 @@ int main(void){
  mob_rmc_ms=now-2500u;assert(route_prediction(now).personal&&rp_preview_current(&rp_main,now));
  mob_rmc_ms=now-2501u;assert(!route_prediction(now).personal&&!rp_preview_current(&rp_main,now)&&route_prediction_reason(now)==PE_GATE_FIX);mob_rmc_ms=now;
  assert(rp_preview_duration(&rp_main,0,now,&personal)==21600&&personal);assert(rp_preview_duration(&rp_main,1,now,&personal)==21000&&personal);
+ /* Match the highlighted tile even before applying it. With a stale
+  * snapshot both the tile and the destination revert to ordinary time. */
+ struct RpPillContent pill;
+ gps.hour=23;gps.min=30;rp_mode=RP_MODE_ROUTE;
+ copystr(trip.target[0].name,sizeof(trip.target[0].name),"Home");
+ rp_selected=0;rp_pill_build(&pill,W,now);
+ assert(pill.count>=2&&streq(pill.seg[1].text,"00:06"));
+ rp_selected=1;rp_pill_build(&pill,W,now);
+ assert(pill.count>=2&&streq(pill.seg[1].text,"00:05"));
+ rp_pill_build(&pill,W,now+15000);
+ assert(pill.count>=2&&streq(pill.seg[1].text,"00:02"));
+ rp_mode=RP_MODE_NONE;rp_selected=0;
  assert(rp_alt[0].rank_ds==18000&&rp_alt[1].rank_ds==19000);
  rp_alt[1].point_valid=0;assert(!rp_preview_current(&rp_main,now));assert(rp_preview_duration(&rp_main,1,now,&personal)==19000&&!personal);assert(rp_preview_capture(now)==-1);
  rp_alt[1].point_valid=1;rp_alt[1].point_j2=21301;assert(rp_preview_capture(now)==0);rp_alt[1].point_j2=21300;assert(rp_preview_capture(now)==1);

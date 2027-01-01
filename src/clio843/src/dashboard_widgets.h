@@ -253,6 +253,7 @@ static struct {
  u16 previous[DASH_MAX_COLUMN*DASH_BODY_H];
 } dash_slide;
 
+#include "dashboard_dynamics.h"
 static void dash_widget(struct HudBox body,int card,const struct ForecastPanelSnapshot*wx,u32 now){
  int pages=dash_page_count(card,body.h,wx);
  int page=pages>1?dash_pages[card]:0;
@@ -263,6 +264,7 @@ static void dash_widget(struct HudBox body,int card,const struct ForecastPanelSn
   else dash_card_go(body,now);
  }
  else if(card==DASH_CARD_INTEL)dash_card_intel(body,page,pages,now);
+ else if(card==DASH_CARD_DYNAMICS)dash_dynamics(body,now);
  else if(card==DASH_CARD_TRIP)dash_card_trip(body,page,pages);
  else if(card==DASH_CARD_NEARBY)dash_card_nearby(body,now);
  else{

@@ -74,6 +74,7 @@ static u32 ts_crc32(const void*data,unsigned len){
 }
 
 static void ts_reset_live(void){
+ dynamics_reset();
  memzero(&ts_live,sizeof(ts_live));
 }
 
@@ -406,6 +407,7 @@ static int ts_power_sample(u32 now,int request,int standby){
 static void ts_reset_for_wake(void){
  memzero(&ts_edge,sizeof(ts_edge));
  ts_close();
+ dynamics_reset();
  memzero(&ts_live,sizeof(ts_live));
  memzero(&ts_session,sizeof(ts_session));
  ts_standby_shown=0;

@@ -421,7 +421,7 @@ static int qr_sync_build(void){
  {u8 v6[6]={1,
    (u8)((pref.map_right?1:0)|(pref.wide_map?2:0)|(pref.dash_arrival?4:0)|(pref.dash_media_status?8:0)|
         ((pref.glass&3)<<4)|((pref.dash_motion&3)<<6)),
-   (u8)(pref.dash_widgets_off&((1<<DASH_CARD_COUNT)-1)),
+   (u8)(pref.dash_widgets_off&DASH_LINK_MASK),
    (u8)((pref.signs_off?1:0)|(pref.passive_off?2:0)|(pref.brief_signs?4:0)|
         ((pref.advance&3)<<3)|(pref.calls?32:0)|(pref.reverse_knob?64:0)),
    0,0};

@@ -141,6 +141,7 @@ static void em_gps(void){
  int fix=em_fix;gps.lat=em_lat;gps.lon=em_lon;gps.fix=fix;gps.mph10=fix?em_speed:0;gps.course=em_course;
  gps.hour=t.tm_hour;gps.min=t.tm_min;gps.sec=t.tm_sec;gps.day=t.tm_mday;gps.mon=t.tm_mon+1;gps.year=t.tm_year+1900;gps.sats=fix?9:0;gps.hdop10=fix?10:0;
  gps_fix_ms=now;ts_track_gps(now);mob_rmc(now,mob_epoch(t.tm_year+1900,t.tm_mon+1,t.tm_mday,t.tm_hour,t.tm_min,t.tm_sec),fix,em_lat,em_lon,gps.mph10,em_course);
+ dynamics_sample(now,((u32)(t.tm_hour*3600+t.tm_min*60+t.tm_sec))*1000u,fix?gps.mph10:-1);
 }
 /* A local peer for the real UI command queue. No phone service is started. */
 static struct CallStatus em_call;
@@ -420,7 +421,7 @@ void demo_close(void){
 }
 const char*demo_status(void){
  static char status[256];
- static const char*cards[DASH_CARD_COUNT]={"GPS","Weather","Phone",0,"Navigation","Trip computer","Nearby","Drive Intel"};
+ static const char*cards[DASH_CARD_COUNT]={"GPS","Weather","Phone",0,"Navigation","Trip computer","Nearby","Drive Intel","Driving dynamics"};
  char view[48]="";
  if(modal==MOD_INTELLIGENCE_NOTICE)copystr(view,sizeof(view),"Press OK to continue");
  else if(ts_active)copystr(view,sizeof(view),"Trip summary");

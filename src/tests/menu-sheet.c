@@ -430,13 +430,13 @@ static void visit_settings_page(unsigned long long *seen,int *calibration_seen,i
   assert(sheet_focus==row);int id=settings_row(page,row);
   if(page==P_LAYOUT){
    if(id==LAYOUT_WIDGETS){
-    key_handle(K_ENTER);assert(sheet_page==P_SET_WIDGETS&&menu_count(P_SET_WIDGETS)==7&&settings_row(P_SET_WIDGETS,6)==WIDGET_PHONE);
+    key_handle(K_ENTER);assert(sheet_page==P_SET_WIDGETS&&menu_count(P_SET_WIDGETS)==8&&settings_row(P_SET_WIDGETS,7)==WIDGET_PHONE&&settings_row(P_SET_WIDGETS,5)==WIDGET_DYNAMICS);
     key_handle(K_SR);assert(sheet_focus==1&&settings_row(P_SET_WIDGETS,1)==WIDGET_GPS);
     assert(settings_row(P_SET_WIDGETS,0)==WIDGET_WEATHER);
-    dash_order_load("0123345");assert(streq(dash_order,"1023456"));
-    save_prefs();dash_order_load("0123456");load_prefs();assert(streq(dash_order,"1023456"));
+    dash_order_load("0123345");assert(streq(dash_order,"10234756"));
+    save_prefs();dash_order_load("0123456");load_prefs();assert(streq(dash_order,"10234756"));
     key_handle(K_ESC);assert(sheet_focus==0&&settings_row(P_SET_WIDGETS,0)==WIDGET_GPS);
-    key_handle(K_ESC);assert(sheet_focus==0&&streq(dash_order,"0123456"));
+    key_handle(K_ESC);assert(sheet_focus==0&&streq(dash_order,DASH_DEFAULT_ORDER));
     int before=pref.dash_widgets_off;
     key_handle(K_ENTER);assert(pref.dash_widgets_off!=before);
     key_handle(K_ENTER);assert(pref.dash_widgets_off==before);

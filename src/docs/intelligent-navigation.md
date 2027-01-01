@@ -84,6 +84,8 @@ Completed drives supply learning evidence even without active guidance. The unif
 
 The **ETA+** label on the Carminat HUD and **Maps → Trip** drawer indicates that the integrated personalised estimate is active. It requires a current matching route and at least 80% exact-context nominal-duration coverage; otherwise ordinary navigation supplies the ETA. During a drive, live journey adaptation (`J2`) responds to consistent recent pace observations, and weather-conditioned learning (`A7`) applies supported forecast pace adjustments. A qualifying live correction takes precedence over weather correction for each road group so they are never compounded. Arrival times remain estimates, not guarantees.
 
+In **Trips Preview**, a `~` before the duration marks a personalised estimate. Highlighting a different route updates the destination’s arrival time and forecast using that route’s estimate. If the prediction expires or any candidate lacks enough data, the preview uses ordinary route durations for all choices. The **Trip** drawer continues to show the confirmed itinerary.
+
 The **Maps → Trip** drawer shows remaining distance, arrival estimates and itinerary stops, and **MAP** consistently offers up to three distinct legal route alternatives across both single-region and cross-region journeys. Intelligent mode can choose a fresh single-leg alternative automatically if its estimated saving is at least 30 seconds, while manual and saved choices, resumed trips and road restrictions always take priority.
 
 ## Adaptive and Habitual Weather

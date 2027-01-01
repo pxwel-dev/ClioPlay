@@ -1,0 +1,72 @@
+#define HOST_TEST 1
+#define main unused_device_entry
+#include "../clio843/src/clio040.c"
+#undef main
+#include <assert.h>
+#include <stdio.h>
+
+static void sample(const char*time,const char*speed,char status){
+ char line[120];
+ snprintf(line,sizeof(line),"$GPRMC,%s,%c,5328.00,N,00213.00,W,%s,90.0,121225,,,A",time,status,speed);
+ parse_nmea(line);
+}
+int main(void){
+ /* Every join must touch both observations and stay between them.
+  * Exercise flat sections, reversals, small changes and full-scale jumps. */
+ int levels[]={-240,-190,-3,0,3,190,240};
+ for(int i=0;i<7;i++)for(int j=0;j<7;j++)for(int k=0;k<7;k++)for(int l=0;l<7;l++){
+  int a=levels[j],b=levels[k],d=b-a;
+  int ma=dash_g_slope(a-levels[i],d),mb=dash_g_slope(d,levels[l]-b);
+  assert(dash_g_curve(a,b,ma,mb,0)==a&&dash_g_curve(a,b,ma,mb,256)==b);
+  for(int t=1;t<256;t++){
+   int y=dash_g_curve(a,b,ma,mb,t);
+   assert(d>=0?(y>=a&&y<=b):(y<=a&&y>=b));
+  }
+ }
+ /* These RMC sentences are received in a burst. GPS time, not host
+  * scheduling, must give the right sign and magnitude over midnight. */
+ sample("235959.25","0.0",'A');assert(!dynamics.valid);
+ sample("235959.75","4.0",'A');assert(!dynamics.valid);
+ sample("000000.25","8.7",'A'); /* 10 mph in 1 second = 0.456 g */
+ assert(dynamics.value==46&&dynamics.high==46&&dynamics.low==0);
+ u32 at=dynamics.received;
+ assert(dynamics_fresh(at)&&!dynamics_fresh(at+DYN_STALE_MS));
+ sample("000000.25","30.0",'A');assert(dynamics.value==46);
+ sample("000001.25","0.0",'A');assert(dynamics.value==-46&&dynamics.low==-46);
+ assert(dynamics.bin[8].value==46&&dynamics.bin[9].value==-46);
+ sample("000002.25","0.1",'A');assert(!dynamics.value&&dynamics.valid);
+ sample("000003.25","100.0",'A');assert(!dynamics.valid&&!dynamics.seeded);
+ sample("000004.25","0.0",'A');assert(!dynamics.valid);
+ sample("000005.25","2.0",'A');assert(dynamics.valid&&dynamics.high==46&&dynamics.low==-46);
+ sample("000006.25","",'A');assert(!dynamics.valid);
+ sample("000007.25","8.0",'A');assert(!dynamics.valid);
+ sample("000008.25","8.0",'V');assert(!dynamics.seeded);
+ sample("000009.25","1.0",'A');
+ sample("000012.25","3.0",'A');assert(!dynamics.valid&&!dynamics.bin[9].valid);
+ sample("000013.25","bad",'A');assert(!dynamics.seeded);
+ sample("260014","0.0",'A');assert(!dynamics.seeded);
+ ts_reset_live();assert(!dynamics.low&&!dynamics.high);
+ for(int i=0;i<=12;i++)dynamics_sample(1000*i,1000*i,10*i);
+ assert(dynamics.value==5&&dynamics.bin[0].valid);
+ dynamics_sample(13400,13400,120);
+ dynamics_sample(14800,14800,120);
+ dynamics_sample(16200,16200,120);
+ assert(!dynamics.bin[8].valid&&dynamics.bin[9].valid);
+ dynamics_sample(19100,17200,220);assert(!dynamics.valid);
+ ts_reset_for_wake();assert(!dynamics.seeded&&!dynamics.valid&&!dynamics.high);
+
+ /* Old orders retain relative positions. The new ID and ninth bit must
+  * survive an on-car save, including when the card is hidden. */
+ dash_order_load("6412350");assert(streq(dash_order,"64712350"));
+ dash_order_load("6412357");assert(streq(dash_order,"64712350"));
+ dash_order_load("0123456");assert(streq(dash_order,DASH_DEFAULT_ORDER));
+ pref.dash_card=DASH_CARD_DYNAMICS;
+ assert(dash_card_enabled(DASH_CARD_DYNAMICS));
+ sheet_page=P_SET_WIDGETS;sheet_focus=5;setting_adjust(K_RIGHT,1000);
+ assert(!dash_card_enabled(DASH_CARD_DYNAMICS));
+ save_prefs();pref.dash_widgets_off=0;pref.dash_card=0;load_prefs();
+ assert(pref.dash_card==DASH_CARD_DYNAMICS&&!dash_card_enabled(DASH_CARD_DYNAMICS));
+ setting_adjust(K_LEFT,1100);assert(dash_card_enabled(DASH_CARD_DYNAMICS));
+ puts("Driving dynamics: GPS timing, G conversion, validity, history and settings PASS");
+ return 0;
+}

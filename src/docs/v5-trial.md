@@ -1,5 +1,14 @@
 # ClioPlay vehicle verification checklist
 
+## Version 6.4.0
+
+- Load a previous seven-widget order. Check that Driving dynamics follows Trip computer. Move it, hide it, restart the unit and sync settings with Link. Check that both the order and the on-car visibility survive.
+- Check both dashboard widths and sides with guidance and playback active. Confirm Full Map stays clear, returning to Split restores the selected card and a call can interrupt and return to it.
+- Have a passenger check the graph and signs against sustained speed changes. Check that the curve meets each point with no extra peaks, that Reduced motion disables the sliding transition and that GPS loss produces a gap with a fresh baseline on return. Confirm trip peaks clear on a new trip and after sleep.
+
+- While parked, open **MAP → Explore** with the remote and the console. At maximum zoom, tap once in each direction and check that opposite taps return to the same point. Press **OK** and then **BACK**. Check that the point is still centred, zoom out once for normal panning and confirm **MENU** still opens Settings.
+- Compare routes to a single destination with the arrival clock visible. Check that highlighting each route updates the clock by the displayed journey duration, including a route marked with **~**. Repeat without personalised estimates. Open **Trip** and verify that browsing choices has left the confirmed itinerary intact.
+
 ## Version 6.0.1
 
 - On both map sides, open Bluetooth → Pair new phone in Balanced and Wide. Check that opening the code leaves the menu, clock and map in place. Pair, scan and dismiss with Done or Back. Repeat from Full Map.

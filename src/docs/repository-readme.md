@@ -4,7 +4,7 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="src/docs/demo/README.md">Gallery</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## ClioPlay 6.3 · Split, Dashboard Only and Full Map
+## ClioPlay 6.4.0 · Split, Dashboard Only and Full Map
 
 <p align="center">
   <img src="src/docs/demo/Motion.gif" width="480" alt="Following a route through Manchester across Split, Full Map, Dashboard Only and Trips">
@@ -12,7 +12,7 @@
 
 From Split, press **BACK** once to expand the map or twice quickly for Dashboard Only. Press **MAP** to review your trip and **MENU** to change settings. ClioPlay calculates routes on the Carminat using OpenStreetMap data on your SD card. Leave the phone at home or connect it for music, calls and weather.
 
-[What’s new in v6.3.0](CHANGELOG.md#version-630---smarter-arrivals-instant-responsiveness-and-cleaner-wake) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
+[What’s new in v6.4.0](CHANGELOG.md#version-640---driving-dynamics) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
 
 Split and Full Map share a compact speedometer. It marks confirmed limits and shows the amount over the limit. An amber down arrow previews a lower limit when the road ahead is clear. In a detected average speed section, the camera row keeps the section average separate from current speed. [Read the instruments](src/README.md#driving-and-map-browsing).
 
@@ -48,7 +48,7 @@ Split and Full Map share a compact speedometer. It marks confirmed limits and sh
 
 ## Navigation
 
-Choose a favourite in [Quick Go](src/docs/demo/quick-go.gif) or [pick a point on the map](src/docs/demo/prompt.gif). In Trips, compare the drive time and distance for each route. With several stops, use **Up / Down** to move the camera between legs.
+Choose a favourite in [Quick Go](src/docs/demo/quick-go.gif) or [pick a point on the map](src/docs/demo/prompt.gif). In **Explore**, zoom in fully to place the crosshair one small step at a time. Zoom out one level to pan faster. In **Trips**, the arrival time and destination forecast follow the route you highlight, including its personalised duration when available. With several stops, use **Up / Down** to move the camera between legs.
 
 <table>
   <tr>
@@ -161,9 +161,16 @@ In **Settings → Dashboard**, choose the map side and width, glass strength, mo
   </tr>
 </table>
 
+- **Driving dynamics** shows GPS acceleration and braking in g, a smooth ten-second graph and the strongest sustained changes in speed this trip. It comes after Trip computer by default. Hide or move it in **Dashboard → Widgets → Dynamics**.
 - **Nearby** finds fuel, parking and hospitals. [Add a stop](src/docs/demo/nearby-stop.gif) on your way or make it the new destination.
 - **Drive Intel** shows familiar roads and learned patterns. The [trip computer](src/docs/demo/Widgets.gif) keeps track of time, speed and distance.
 - **Phone** puts [favourites and recent calls](src/docs/demo/tabs.gif) together with battery and reception indicators.
+
+### Driving dynamics at midnight
+
+![A simulated night sprint in Split and Dashboard Only, with the acceleration trace turning red during braking](src/docs/demo/driving-dynamics.gif)
+
+In this fictional night run, the map follows the car between GPS readings. The graph samples the simulated speed once a second, and the road’s speed limit stays visible.
 
 ## Music and calls
 
@@ -236,7 +243,7 @@ Choose independent Day and Night presets under **Settings → Display**. Motorwa
 
 ## Update from your phone
 
-Standard **v5.0.2 through v6.2.1** can upgrade directly. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
+On standard **v5.0.2 or later**, check Link for a compatible update. Park with the ignition on, wait for GPS and connect Bluetooth audio. Choose **Car → Sync from Car** in Link, then **Update over Bluetooth**. Confirm the verified version on Carminat. After **Saved. Restart the car**, cold start and sync again to check the running version.
 
 Use the desktop software-only updater for earlier cards or the no-antialiasing build. [Update walkthrough, full download and recovery](src/docs/updating.md#bluetooth-runtime-updates-from-link)
 
@@ -310,7 +317,7 @@ During navigation, Dashboard Only shows the current road above a chequered flag 
 
 In Nearby, **OK** plays or pauses until you highlight a place using **Up / Down** or the knob. Press **OK** on a place to preview the trip or add a stop. Scroll back to the tabs to restore playback control.
 
-A visible navigation action takes priority. Follow its **OK** or **BACK** hint. In Trips, **MENU** closes the preview and opens Settings. Press **BACK** to return to the driving view you started from, including Dashboard Only. Press **MAP** to open Trips again. In Explore the soft keys zoom out and in, the joystick pans and **OK** selects a point.
+A visible navigation action takes priority. Follow its **OK** or **BACK** hint. In Trips, **MENU** closes the preview and opens Settings. Press **BACK** to return to the driving view you started from, including Dashboard Only. Press **MAP** to open Trips again. In Explore, use the soft keys or knob to zoom. Pan with the joystick, zoom in fully for fine adjustments and press **OK** to select the point.
 
 [Detailed controls](src/README.md#remote-and-console-controls) · [All screen captures](src/docs/demo/README.md)
 

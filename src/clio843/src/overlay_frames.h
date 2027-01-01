@@ -118,6 +118,10 @@ static u32 overlay_model(void){
  {
   const int gps_state[]={gps_display_fix(),local_clock_seconds(),gps.sats,gps.hdop10,gps.gst_dm,gps.alt_valid,gps.alt_dm,gps.lat,gps.lon,gps_accuracy_dm(),gps_panel_heading()};
   OVERLAY_HASH(gps_state);
+  if(pref.dash_card==DASH_CARD_DYNAMICS){
+   int fresh=dynamics_fresh(hud_now_ms());
+   OVERLAY_HASH(dynamics);OVERLAY_HASH(fresh);
+  }
  }
  if(popup.from.a||popup.to.a){
   OVERLAY_HASH(popup.card);OVERLAY_HASH(popup.previous);

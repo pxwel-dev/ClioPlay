@@ -41,26 +41,27 @@ static void test_hardware(void){
  pref.dash_card=DASH_CARD_GPS;pref.dash_widgets_off=0;
  if(dash_expanded){key_handle(K_SR);assert(!dash_expanded&&dash_active_card()==DASH_CARD_GPS);}
  /* Weather widget is hidden whenever weather is disabled or no forecast is synced. */
- assert(!dash_card_enabled(DASH_CARD_WEATHER)&&dash_card_enabled(DASH_CARD_INTEL)&&dash_dock_count()==5);
+ assert(!dash_card_enabled(DASH_CARD_WEATHER)&&dash_card_enabled(DASH_CARD_INTEL)&&dash_dock_count()==6);
  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_NAV);
  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_INTEL);
  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_TRIP);
+ key_handle(K_SR);assert(dash_active_card()==DASH_CARD_DYNAMICS);
  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_NEARBY&&dash_nearby_cat==NEARBY_CAT_FUEL);
  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_NEARBY&&dash_nearby_cat==NEARBY_CAT_PARKING);
  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_NEARBY&&dash_nearby_cat==NEARBY_CAT_HOSPITAL);
  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_GPS);
  /* Drive Intel hides cleanly when Navigation Intelligence is set to Manual. */
- pref.nav_autonomy=NI_MANUAL;assert(!dash_card_enabled(DASH_CARD_INTEL)&&dash_dock_count()==4);
- pref.nav_autonomy=NI_INTELLIGENT;assert(dash_card_enabled(DASH_CARD_INTEL)&&dash_dock_count()==5);
+ pref.nav_autonomy=NI_MANUAL;assert(!dash_card_enabled(DASH_CARD_INTEL)&&dash_dock_count()==5);
+ pref.nav_autonomy=NI_INTELLIGENT;assert(dash_card_enabled(DASH_CARD_INTEL)&&dash_dock_count()==6);
  /* Customisable widget deck hides disabled widgets and persists cleanly. */
  pref.dash_widgets_off=(1<<DASH_CARD_NEARBY)|(1<<DASH_CARD_TRIP)|(1<<DASH_CARD_INTEL);
- assert(dash_dock_count()==2&&dash_active_card()==DASH_CARD_GPS);
+ assert(dash_dock_count()==3&&dash_active_card()==DASH_CARD_GPS);
  save_prefs();pref.dash_widgets_off=0;load_prefs();
  assert(pref.dash_widgets_off==((1<<DASH_CARD_NEARBY)|(1<<DASH_CARD_TRIP)|(1<<DASH_CARD_INTEL)));
  pref.dash_widgets_off=0;
  hw_bluetooth_enabled=btui.connected=pref.calls=1;
  lw_apply(LW_COND_CLOUD,13,60,"Cloudy",hud_now_ms());forecast_panel_dirty=1;
- assert(dash_card_enabled(DASH_CARD_WEATHER)&&dash_dock_count()==7);
+ assert(dash_card_enabled(DASH_CARD_WEATHER)&&dash_dock_count()==8);
  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_WEATHER);
  key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_GPS);
  key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_PHONE&&dash_phone_recent());
@@ -68,6 +69,7 @@ static void test_hardware(void){
  key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_NEARBY&&dash_nearby_cat==NEARBY_CAT_HOSPITAL);
  key_handle(K_ESC);assert(dash_nearby_cat==NEARBY_CAT_PARKING);
  key_handle(K_ESC);assert(dash_nearby_cat==NEARBY_CAT_FUEL);
+ key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_DYNAMICS);
  key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_TRIP);
  key_handle(K_ESC);assert(dash_active_card()==DASH_CARD_INTEL);
  pref.dash_card=DASH_PREF_RECENTS;save_prefs();load_prefs();

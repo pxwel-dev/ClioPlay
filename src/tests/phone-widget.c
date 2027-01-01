@@ -192,9 +192,9 @@ int main(void){
  assert(call_read(CALL_REQUEST,&r,sizeof(r))&&r.action==CALL_START&&streq(r.number,"4454321"));s_unlink(CALL_REQUEST);
  key_handle(K_SR);assert(dash_active_card()==DASH_CARD_GPS);
  book_peer[0]=0;directory_clear();btui.connected=0;
- assert(dash_dock_count()==5);
+ assert(dash_dock_count()==6);
  lw_apply(LW_COND_CLOUD,13,60,"Cloudy",now);forecast_panel_dirty=1;
- assert(dash_dock_count()==6);btui.connected=1;
+ assert(dash_dock_count()==7);btui.connected=1;
  /* Incoming call exits Menu/Settings and idle Trips Preview directly to Dashboard. */
  menu_open(P_SETTINGS,0,now);assert(sheet_page==P_SETTINGS);
  s.state=CALL_RING;s.token++;call_update(&s,now-500);assert(call_show&&call_auto);

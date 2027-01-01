@@ -256,17 +256,28 @@ Inside a detected average camera section, the camera row tracks the average, rem
 | MAP | Open Trips | Open Trips |
 | MENU | Open Settings | Open Settings |
 
-A visible navigation action takes priority. Follow its **OK** or **BACK** hint. In Trips, **MENU** closes the preview and opens Settings. Press **BACK** to return to the driving view you started from, including Dashboard Only. Press **MAP** to open Trips again. In Explore the soft keys zoom out and in, the joystick pans and **OK** selects a point.
+A visible navigation action takes priority. Follow its **OK** or **BACK** hint. In Trips, **MENU** closes the preview and opens Settings. Press **BACK** to return to the driving view you started from, including Dashboard Only. Press **MAP** to open Trips again. In Explore, use the soft keys or knob to zoom. Pan with the joystick, zoom in fully for fine adjustments and press **OK** to select the point.
 
 #### Widgets
 
-Choose **Settings → Dashboard → Widgets** to show or hide GPS, Weather, Quick Go, Drive Intel, Trip computer, Nearby and Phone. Availability also depends on hardware, connection and permissions. In this list, move the selected widget up with **Soft Left** or down with **Soft Right**. The selection follows the widget and stops at either end. The car remembers order independently of visibility, including when the phone disconnects. Resetting the dashboard restores the original order.
+Choose **Settings → Dashboard → Widgets** to show or hide GPS, Weather, Quick Go, Drive Intel, Trip computer, Driving dynamics, Nearby and Phone. Availability also depends on hardware, connection and permissions. In this list, move the selected widget up with **Soft Left** or down with **Soft Right**. The selection follows the widget and stops at either end. The car remembers order independently of visibility, including when the phone disconnects. Resetting the dashboard restores the original order.
 
 - **Quick Go** becomes **Journey** during guidance. Use the knob or Up and Down for lists and OK to act on the selection.
 - **Drive Intel** shows your learned profile. With guidance active, **Route Intel** shows estimated delay risk, pace relative to the map ETA and time spread. A dash means there is insufficient evidence. Potential savings stay with the diversion offer. These are estimates from your history. Up and Down change pages.
 - **Nearby** steps through Fuel, Parking and Hospital. During guidance, **Along route** shows distance ahead and the estimated extra driving time to visit each place and continue to the next stop. The selected row updates first. The estimate excludes time spent at the stop. If either leg cannot be priced in the loaded region, only the distance appears. Select a place to add it on the corresponding leg or replace the current route.
 - **Phone** groups Favourites and Recents. A soft key at the end of a tab list moves to the neighbouring widget.
 - **Trip computer** has two pages of driving figures. GPS and Weather can also scroll when the player is visible.
+
+#### Driving dynamics
+
+**Driving dynamics** is on by default, one widget past **Trip computer**. The [fictional night sprint](docs/demo/driving-dynamics.gif) shows simulated acceleration and braking in Split and Dashboard Only with the normal speed-limit display. Change its visibility and position on the Carminat under **Settings → Dashboard → Widgets → Dynamics**. These choices survive a settings sync from Link.
+
+- The signed number and centre gauge show how quickly GPS speed changed over roughly one second. The unit is **g** in both metric and imperial. Green extends right as you speed up. Red extends left as you slow down, including when coasting.
+- Read the last ten seconds from left to right. Dots mark the measured intervals, with the newest on the right. A smooth curve joins them without overshooting either value. Gaps stay blank. The gauge and graph share a scale of ±0.50 g, expanding together for larger readings.
+- **Max braking** and **Max accel.** show the strongest negative and positive intervals of this trip. A dash means there is no qualifying reading yet. The widget keeps these figures in memory only. It resets them with the trip computer.
+- A GPS gap clears the live reading and graph. Two fresh speed observations are needed to resume. Short bursts can be missed between fixes. The widget cannot sense pedal pressure or cornering forces.
+
+Full Map hides the widget and continues collecting readings. Press **Up** or **Down** to return to the dashboard.
 
 In Split the map fills a rounded card. Notices, speed and guidance appear inside its edges. Choose **Settings → Dashboard**, directly below **Display**, to put the map on either side, adjust its width, choose arrival time or time left, change motion or reset the layout. Day and night colours follow **Personalisation**.
 
@@ -316,9 +327,12 @@ these features.
   **Nearby**, **Explore** and **More**. Under **More**, you can enter coordinates,
   adjust avoid preferences or review **Last trip** when available. **Nearby**
   searches the installed map tiles for fuel, parking and hospitals.
-- In **Explore**, pan to a point and press **OK**. The bottom bar offers **Route here** or **Cancel**. During a trip you can **Add as stop** or **Route as new**. If you opened Explore to change a destination, confirm that change or cancel. **BACK** returns to panning.
+- In **Explore**, pan to the area, then zoom in fully. Each joystick tap moves the crosshair by 0.00001° of latitude or longitude, about 1.1 m north or south and less east or west away from the equator. This controls placement only. Map and GPS accuracy can vary. Zoom out one level to pan faster. Press **OK** to select the point. The bottom bar offers **Route here** or **Cancel**. During a trip you can **Add as stop** or **Route as new**. If you opened Explore to change a destination, confirm that change or cancel. **BACK** returns to panning.
 - **With an active route**, press **MAP** to frame the route. Use **Left / Right**
   to compare available alternatives and select **Trip** or **Options**.
+  When the destination pill shows an arrival time, it uses the duration of
+  the highlighted route. A `~` marks a personalised duration. The same
+  estimate sets the time for the destination weather forecast.
   **Trip** lists itinerary legs with their ETAs. Select a leg to frame it, then
   choose an alternative if one is available. The active leg and future legs
   retain their available alternatives (up to three), with the chosen route

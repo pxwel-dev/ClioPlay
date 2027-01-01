@@ -10,6 +10,7 @@ CHAPTERS = {
     "On the road": (
         ('motion', 'Motion', 'Split, Full Map, Dashboard Only and Trips on a live route'),
         ('dashboard-only', 'dashboard-only', 'Dashboard Only instruments with docked Settings and calls'),
+        ('dynamics', 'driving-dynamics', 'Fictional night sprint with simulated acceleration and braking in Split and Dashboard Only'),
         ('speedometer', 'speedometer', 'Adaptive speedometer, confirmed limit marker and lower-limit preview'),
         ('average-speed', 'average-speed', 'Average speed camera section with live progress and independent average'),
         ('road-status', 'road-status', 'Road and destination header with volume and status updates in Dashboard Only'),
@@ -33,7 +34,7 @@ CHAPTERS = {
         ('itinerary', 'trip-legs', 'Switch between a pickup and Old Trafford in Trips'),
         ('nearby', 'nearby-stop', 'Add a fuel stop or replace your destination'),
         ('hub', 'trips-empty-layout', 'Open Trips without an active route'),
-        ('prompt', 'prompt', 'Explore a map point and review the route action'),
+        ('prompt', 'prompt', 'Zoom in fully, fine-tune a point in Explore and review the route action'),
         ('trips-menu', 'trips-menu', 'Open Settings from Trips and return to the dashboard'),
     ),
     "Make the dashboard yours": (

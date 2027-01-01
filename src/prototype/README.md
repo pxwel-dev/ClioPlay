@@ -1,6 +1,6 @@
-# ClioPlay 6.2.0
+# ClioPlay 6.4.0
 
-After building on macOS, open **ClioPlay 6.app** in **Release-6.2.0**. Keep the adjacent **Simulator** folder in place. The desktop app displays the native 480 × 272 framebuffer and uses the C dashboard, map, route engine and input handlers from the ARM build. GPS, phone contacts, calls, weather and audio are simulated. The simulator does not place real calls or play audio.
+After building on macOS, open **ClioPlay 6.app** in **Release-6.4.0**. Keep the adjacent **Simulator** folder in place. The desktop app displays the native 480 × 272 framebuffer and uses the C dashboard, map, route engine and input handlers from the ARM build. GPS, phone contacts, calls, weather and audio are simulated. The simulator does not place real calls or play audio.
 
 ## Try it
 
@@ -30,7 +30,11 @@ After building on macOS, open **ClioPlay 6.app** in **Release-6.2.0**. Keep the 
 | MAP | N | Open or close Trips |
 | MENU | M | Settings |
 
-**Q / E** step through GPS, Weather, Quick Go (Journey during navigation), Drive Intel (Route Intel during guidance), Trip computer, Nearby and Phone. Nearby has Fuel, Parking and Hospital tabs. Phone has Favourites and Recents tabs. Moving beyond either end of a tab group continues to the neighbouring widget. The round markers count enabled widgets. Use **Settings → Dashboard → Widgets** to show or hide widgets and **Q / E** to move the selected widget.
+In **MAP → Explore**, zoom with **Q / E** or **[ / ]**. At maximum zoom each arrow tap moves the crosshair by 0.00001°. Zoom out once to pan faster. Press **Return** to review the selected point.
+
+**Q / E** step through GPS, Weather, Quick Go (Journey during navigation), Drive Intel (Route Intel during guidance), Trip computer, Driving dynamics, Nearby and Phone. Nearby has Fuel, Parking and Hospital tabs. Phone has Favourites and Recents tabs. Moving beyond either end of a tab group continues to the neighbouring widget. The round markers count enabled widgets. Use **Settings → Dashboard → Widgets** to show or hide widgets and **Q / E** to move the selected widget.
+
+In Driving dynamics, the simulator feeds the widget one speed sample per second. The [night sprint recording](../docs/demo/driving-dynamics.gif) interpolates speed and position at 25 frames per second for the map predictor and speedometer. The dashboard shows the road’s normal speed limit. Switch between Split and Dashboard Only with **B**. Toggle the simulated GPS fix to check the waiting state.
 
 In Nearby, use **← / →** for tracks and **Return** to play or pause. Use **↑ / ↓** or the knob to highlight a place, then **Return** opens it in Trips. During navigation this previews an additional stop. Scroll back to the tabs to restore playback on **Return**.
 
@@ -44,7 +48,7 @@ The [gallery](../docs/demo/README.md) contains native dashboard, menu, navigatio
 
 ## Rebuild on macOS
 
-Run these commands from the checkout's src directory with the project build prerequisites, Clang, LLVM, LLD and a Python environment with Shapely. The optional optical check uses OpenCV and NumPy. Set CLIO_MAPS to an absolute local UK atlas directory if needed. The Mac build uses an APFS clone for the first map copy. Output goes to ../../Release-6.2.0 relative to src.
+Run these commands from the checkout's src directory with the project build prerequisites, Clang, LLVM, LLD and a Python environment with Shapely. The optional optical check uses OpenCV and NumPy. Set CLIO_MAPS to an absolute local UK atlas directory if needed. The Mac build uses an APFS clone for the first map copy. Output goes to `../../Release-6.4.0` relative to src.
 
     python3 prototype/bake_weather.py
     python3 prototype/bake_speed.py
