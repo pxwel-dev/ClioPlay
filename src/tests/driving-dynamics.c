@@ -118,6 +118,36 @@ int main(void){
  save_prefs();pref.dash_widgets_off=0;pref.dash_card=0;load_prefs();
  assert(pref.dash_card==DASH_CARD_DYNAMICS&&!dash_card_enabled(DASH_CARD_DYNAMICS));
  setting_adjust(K_LEFT,1100);assert(dash_card_enabled(DASH_CARD_DYNAMICS));
+ /* Live session sprint times, sustained cornering and R.S. Sport numeral rules. */
+ dynamics_reset();
+ for(int i=0;i<=8;i++){
+  gps.course=(200+i*10)%360;dynamics.course_ok=1;
+  dynamics_sample((u32)(i+1)*1000u,(u32)(i+1)*1000u,i*100);
+ }
+ assert(dynamics.best_run[0]>0&&dynamics.best_run[1]>0&&dynamics.best_run[2]>0&&dynamics.best_run[3]>0);
+ assert(dynamics.best_run[4]>0&&dynamics.best_run[5]>0&&dynamics.best_run[6]>0&&dynamics.best_run[7]>0);
+ assert(dynamics.corner_peak>0);
+ assert(sp_digit_at("ETA+ 13:42",3)==-1&&sp_digit_at("ETA+ 13:42",5)==1&&sp_digit_at("ETA+ 13:42",7)==11);
+ assert(sp_digit_at("+0.46 g",0)==13&&sp_digit_at("-0.87 g",0)==12&&sp_digit_at("--",0)==-1);
+ pref.sport_numerals=1;save_prefs();pref.sport_numerals=0;load_prefs();
+ assert(pref.sport_numerals==1&&dash_sport_digits());
+ pref.sport_numerals=0;save_prefs();load_prefs();
+ assert(!pref.sport_numerals&&!dash_sport_digits());
+ /* Speed scale overlays stay distinct from the legal rail and casing across all presets. */
+ appearance_init();
+ for(int m=0;m<2;m++)for(int id=0;id<AP_CUSTOM;id++){
+  ap_preset(&appearance,id);apply_palette(m);
+  u16 panel=appearance_role(AP_HUD,C_PANEL),hot=dash_red(),tone=speed_legal_tone(id,hot);
+  u16 drop=speed_drop_colour(id,panel,tone,hot);
+  u16 accel=speed_accel_colour(id,panel,tone,hot,drop);
+  u16 dcase=panel,decel=speed_decel_colour(id,panel,tone,hot,drop,&dcase);
+  camera_visible=0;
+  u16 avg=speed_avg_colour(id,panel,tone,hot,drop);
+  assert(ap_contrast(panel,drop,35)&&speed_rgb_dist2(drop,tone)>=100*100);
+  assert(ap_contrast(panel,accel,35)&&speed_rgb_dist2(accel,tone)>=80*80);
+  assert(ap_contrast(dcase,decel,45)&&speed_rgb_dist2(decel,tone)>=80*80);
+  assert(ap_contrast(panel,avg,45)&&speed_rgb_dist2(avg,tone)>=80*80);
+ }
  puts("Driving dynamics: GPS timing, G conversion, validity, history and settings PASS");
  return 0;
 }

@@ -44,6 +44,15 @@ static int dash_fit(const char*text,int w,int face){
 }
 static void dash_pair(struct HudBox b,int y,int h,const char*key,const char*value,u16 ink){
  int w=b.w-24,face=dash_fit(value,w*3/4,1),vw=width(value,face);
+ if(dash_sport_digits()&&sp_has_digits(value)){
+  int kw=width(key,0);
+  if(kw>w/2)kw=w/2;
+  int rtl=ui_language_rtl();
+  if(sp_reading(b.x+12+(rtl?0:kw+4),y,w-kw-4,h,h>=26?0:-1,value,ink,rtl?-1:1)){
+   dash_line(b.x+12+(rtl?w-kw:0),y,kw,h,0,key,C_MUTED);
+   return;
+  }
+ }
  if(vw>w-28)vw=w-28;
  int rtl=ui_language_rtl();
  dash_line(b.x+12+(rtl?vw+4:0),y,w-vw-4,h,0,key,C_MUTED);
@@ -67,6 +76,16 @@ static void dash_sky_glyph(int cx,int cy,int glyph){
  dash_weather_symbol(cx,cy,glyph,0);
 }
 static void dash_metric(int x,int y,int w,int h,const char*label_text,const char*value,u16 ink){
+ if(dash_sport_digits()&&h>=30&&sp_has_digits(value)){
+  int cap=h>=46?16:13;
+  int block=h>=46?40:h>=36?33:29;
+  int top=y+(h-block)/2;
+  int pad=w<86?1:2;
+  if(sp_reading(x+pad,top+cap,w-2*pad,block-cap,h>=46?0:-1,value,ink,0)){
+   call_text(x+pad,top,w-2*pad,cap,0,label_text,C_MUTED);
+   return;
+  }
+ }
  int face=h>=45?4:h>=36?3:1;
  int block=h>=45?42:h>=36?35:31;
  int top=y+(h-block)/2;

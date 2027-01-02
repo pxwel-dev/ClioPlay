@@ -1,18 +1,61 @@
 /* Short-lived, longitudinal GPS estimates. Only actual speed observations
  * enter this window. Time on the receiver measures acceleration, local
  * monotonic time expires the display when the GPS stream stalls. */
-enum { DYN_BINS=31, DYN_DAY_MS=86400000, DYN_STALE_MS=1800 };
+enum { DYN_BINS=31, DYN_RUNS=8, DYN_DAY_MS=86400000, DYN_STALE_MS=1800 };
 static struct {
  int seeded,speed,valid,value,low,high,course_ok;
  u32 stamp,received,previous_ms,interval_ms;
  struct {int value,valid;} bin[DYN_BINS],departing;
  int scroll;
+ u32 run_elapsed,run_start[DYN_RUNS];
+ u16 best_run[DYN_RUNS];
+ int corner_peak,prev_course,prev_turn,prev_cg;
 } dynamics;
 
-static void dynamics_reset(void){memzero(&dynamics,sizeof(dynamics));}
+static void dynamics_reset(void){memzero(&dynamics,sizeof(dynamics));dynamics.prev_course=-1;}
 static void dynamics_gap(void){
  dynamics.seeded=dynamics.valid=dynamics.scroll=dynamics.departing.valid=0;
+ dynamics.prev_turn=0;dynamics.prev_course=-1;
+ memzero(dynamics.run_start,sizeof(dynamics.run_start));
  memzero(dynamics.bin,sizeof(dynamics.bin));
+}
+static void dynamics_update_runs(int a,int b,u32 dt){
+ static const u16 lo[DYN_RUNS]={0,0,300,500,0,0,311,497};
+ static const u16 hi[DYN_RUNS]={300,600,500,700,311,621,497,684};
+ if(!dynamics.run_elapsed)dynamics.run_elapsed=1;
+ u32 end=dynamics.run_elapsed+dt;
+ for(int i=0;i<DYN_RUNS;i++){
+  u32 *start=&dynamics.run_start[i];
+  if(*start&&(end-*start>45000u||b+15<a||b<lo[i]))*start=0;
+  if(b<=a)continue;
+  if(!lo[i]&&a<=5&&b>5)*start=dynamics.run_elapsed;
+  if(lo[i]&&a<=lo[i]&&b>lo[i])*start=dynamics.run_elapsed+dt*(lo[i]-a)/(b-a);
+  if(*start&&a<hi[i]&&b>=hi[i]){
+   u32 ms=dynamics.run_elapsed+dt*(hi[i]-a)/(b-a)-*start;
+   u16 ds=(u16)((ms+50)/100),*best=&dynamics.best_run[i];
+   if(ms>=900u&&ms<=45000u&&(!*best||ds<*best))*best=ds;
+   *start=0;
+  }
+ }
+ dynamics.run_elapsed=end;
+}
+static void dynamics_update_corner(int prev_spd,int spd,u32 dt){
+ if(!dynamics.course_ok||dynamics.prev_course<0||spd<150||prev_spd<150){
+  dynamics.prev_turn=0;
+  dynamics.prev_course=dynamics.course_ok?gps.course:-1;
+  return;
+ }
+ int turn=(gps.course-dynamics.prev_course+540)%360-180;
+ int mean=(prev_spd+spd)/2;
+ int g=(mean*(turn<0?-turn:turn)*796+(int)dt*50)/((int)dt*100);
+ if((turn<0?-turn:turn)<3||(turn<0?-turn:turn)>60||g<5||g>125){
+  dynamics.prev_turn=0;dynamics.prev_course=gps.course;return;
+ }
+ if(turn*dynamics.prev_turn>0&&(g-dynamics.prev_cg<=25&&dynamics.prev_cg-g<=25)){
+  int sustained=(g+dynamics.prev_cg)/2;
+  if(sustained>dynamics.corner_peak)dynamics.corner_peak=sustained;
+ }
+ dynamics.prev_turn=turn;dynamics.prev_cg=g;dynamics.prev_course=gps.course;
 }
 static int dynamics_fresh(u32 now){
  return dynamics.valid&&(s32)(now-dynamics.received)<DYN_STALE_MS;
@@ -30,6 +73,8 @@ static void dynamics_sample(u32 now,u32 stamp,int speed){
    int g=(mag*45586+(int)dt*50)/((int)dt*100);
    if(g>125){dynamics_gap();return;} /* reject both sides of a GPS speed spike */
    if(g<2)g=0;
+   dynamics_update_runs(dynamics.speed,speed,dt);
+   dynamics_update_corner(dynamics.speed,speed,dt);
    dynamics.previous_ms=dynamics.received;dynamics.interval_ms=dt;
    dynamics.value=delta<0?-g:g;
    dynamics.valid=1;
@@ -50,6 +95,8 @@ static void dynamics_sample(u32 now,u32 stamp,int speed){
    dynamics.bin[DYN_BINS-1].valid=1;
    dynamics.bin[DYN_BINS-1].value=dynamics.value;
   }
+ }else{
+  dynamics.prev_course=dynamics.course_ok?gps.course:-1;
  }
  dynamics.seeded=1;dynamics.stamp=stamp;dynamics.received=now;dynamics.speed=speed;
 }

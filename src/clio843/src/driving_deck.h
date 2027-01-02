@@ -152,7 +152,9 @@ static void deck_instruments(int x,int w,int q,u32 now){
   u16 speed=hud_mix16(C_WHITE,dash_red(),(red+8)/16);
   int save=hud_ink_alpha;
   hud_ink_alpha=save*(208+hud_ease(now-dial.at,180)*48/256)/256;
-  int end=deck_digits(x+5,cy,s->title,room,available-14,speed);
+  int end=dash_sport_digits()
+   ?sp_speed_digits(x+5,cy,s->title,room,available-14,4,speed)
+   :deck_digits(x+5,cy,s->title,room,available-14,speed);
   hud_ink_alpha=save;
   speed_roundel(lx,cy,r,s,now);
   /* Centre the caption in the clear space but keep it beside the
@@ -184,7 +186,13 @@ static void deck_footer(struct HudBox b,const struct HudCard*t,const struct HudC
   hud_draw_turn(b.x+28,b.y+b.h/2,t);
   int face=dash_fit(t->title,b.w/2-16,5);
   int dist=width(t->title,face);
-  dash_line(b.x+55,b.y,dist+2,b.h,face,t->title,dash_accent());
+  if(dash_sport_digits()&&sp_has_digits(t->title)){
+   int sf=1;
+   if(sp_reading_width(t->title,sf)>b.w/2-16)sf=0;
+   int sw=sp_reading_width(t->title,sf);
+   if(sw<=b.w/2-14&&sp_reading(b.x+55,b.y,sw+2,b.h,sf,t->title,dash_accent(),-1))dist=sw;
+   else dash_line(b.x+55,b.y,dist+2,b.h,face,t->title,dash_accent());
+  }else dash_line(b.x+55,b.y,dist+2,b.h,face,t->title,dash_accent());
   call_text(b.x+dist+62,b.y,b.w-dist-69,b.h,3,t->detail,C_WHITE);
  }else if(dash_has_camera())dash_camera(b,road,now);
  else if(dash_active_card()==DASH_CARD_TRIP&&!dash_pages[DASH_CARD_TRIP]){

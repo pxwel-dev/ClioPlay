@@ -114,24 +114,80 @@ static void dash_g_trace(int x,int w,int zero,int span,int scale,u32 now){
  }
  clip_x=left;clip_right=right;
 }
-static void dash_dynamics(struct HudBox b,u32 now){
+static void dash_g_run_text(char*b,u16 ds){
+ if(!ds){copystr(b,16,"--");return;}
+ b[0]=0;
+ append_int(b,16,ds/10);appendstr(b,16,".");
+ append_int(b,16,ds%10);appendstr(b,16," s");
+}
+static void dash_dynamics_times(struct HudBox b,int right_pad){
+ int compact=b.h<140,tall=b.h>=176;
+ int head=tall?28:compact?20:24;
+ int foot_h=tall?28:compact?20:24;
+ int x=b.x+12,hw=b.w-24,w=b.w-24-right_pad;
+ int imp=display_imperial();
+ const char*title=ui_tr("Driving dynamics");
+ const char*unit=imp?"mph":"km/h";
+ int tag=width(unit,0),room=hw-tag-6;
+ if(width(title,0)>room)room=hw;
+ dash_line(x,b.y,room,head,dash_fit(title,room,tall?3:1),title,dash_accent());
+ if(room<hw)dash_line(x+hw-tag,b.y,tag,head,0,unit,C_MUTED);
+ dash_rule(b,b.y+head);
+
+ static const char*const imp_lbl[4]={"0-30","0-60","30-50","50-70"};
+ static const char*const met_lbl[4]={"0-50","0-100","50-80","80-110"};
+ const char*const*lbls=imp?imp_lbl:met_lbl;
+ int base=imp?0:4;
+ int gx=b.x+6,gw=b.w-12-right_pad,half=gw/2;
+ int grid_h=b.h-head-foot_h;
+ int r1=grid_h/2,r2=grid_h-r1,y1=b.y+head,y2=y1+r1;
+ dash_divider(gx+half,y1+6,r1-12);
+ dash_rule(b,y2);
+ dash_divider(gx+half,y2+6,r2-12);
+ for(int i=0;i<4;i++){
+  char val[16];
+  u16 ds=dynamics.best_run[base+i];
+  dash_g_run_text(val,ds);
+  int cx=gx+(i%2)*half,cw=i%2?gw-half:half;
+  int cy=i<2?y1:y2,ch=i<2?r1:r2;
+  dash_metric(cx,cy,cw,ch,lbls[i],val,ds?dash_accent():C_MUTED);
+ }
+ int fy=b.y+b.h-foot_h;
+ dash_rule(b,fy);
+ char corner[16]="--";
+ if(dynamics.corner_peak){
+  corner[0]=0;
+  appendstr(corner,sizeof(corner),"~");
+  append_int(corner,sizeof(corner),dynamics.corner_peak/100);
+  appendstr(corner,sizeof(corner),".");
+  if(dynamics.corner_peak%100<10)appendstr(corner,sizeof(corner),"0");
+  append_int(corner,sizeof(corner),dynamics.corner_peak%100);
+  appendstr(corner,sizeof(corner)," g");
+ }
+ struct HudBox pb=b;pb.w-=right_pad;
+ dash_pair(pb,fy,foot_h,ui_tr("Max cornering"),corner,dynamics.corner_peak?dash_accent():C_MUTED);
+}
+static void dash_dynamics(struct HudBox b,int page,int pages,u32 now){
+ int right_pad=pages>1?8:0;
+ if(page){dash_dynamics_times(b,right_pad);return;}
  int live=gps.fix&&dynamics_fresh(now),v=live?dynamics.value:0;
  int compact=b.h<140,tall=b.h>=176;
  int head=tall?28:compact?20:24,read=tall?42:compact?25:32;
  int peaks=tall?46:compact?33:37;
- int x=b.x+12,w=b.w-24,cx=b.x+b.w/2,foot=b.y+b.h-peaks;
+ int x=b.x+12,hw=b.w-24,w=b.w-24-right_pad,cx=x+w/2,foot=b.y+b.h-peaks;
  const char*title=ui_tr("Driving dynamics");
  int tag=width("30 s",0);
- int room=w-tag-6;
- if(width(title,0)>room)room=w;
+ int room=hw-tag-6;
+ if(width(title,0)>room)room=hw;
  dash_line(x,b.y,room,head,dash_fit(title,room,tall?3:1),title,dash_accent());
- if(room<w)dash_line(x+w-tag,b.y,tag,head,0,"30 s",C_MUTED);
+ if(room<hw)dash_line(x+hw-tag,b.y,tag,head,0,"30 s",C_MUTED);
  dash_rule(b,b.y+head);
  char text[16];
  if(live)dash_g_text(text,v);
  const char*value=live?text:ui_tr("Waiting for GPS");
  u16 live_ink=!live?C_MUTED:v>0?dash_green():v<0?dash_red():C_WHITE;
- call_text(x,b.y+head+1,w,read,dash_fit(value,w,live?(tall?5:compact?3:4):1),value,live_ink);
+ if(!live||!dash_sport_digits()||!sp_reading(x,b.y+head+1,w,read,tall?2:compact?0:1,value,live_ink,0))
+  call_text(x,b.y+head+1,w,read,dash_fit(value,w,live?(tall?5:compact?3:4):1),value,live_ink);
  /* Shared scale for the current reading and the trailing samples. Extend
   * it only when an observation exceeds the normal half-g range. */
  int scale=live?dash_g_scale(0):50;
@@ -176,9 +232,10 @@ static void dash_dynamics(struct HudBox b,u32 now){
   }
  }
  dash_rule(b,foot);
- dash_divider(cx,foot+5,peaks-10);
+ int fw=b.w-8-right_pad,fmid=b.x+4+fw/2;
+ dash_divider(fmid,foot+5,peaks-10);
  dash_g_text(text,dynamics.low);
- dash_metric(b.x+4,foot,b.w/2-4,peaks,ui_tr("Max braking"),dynamics.low?text:"--",dynamics.low?dash_red():C_MUTED);
+ dash_metric(b.x+4,foot,fw/2,peaks,ui_tr("Max braking"),dynamics.low?text:"--",dynamics.low?dash_red():C_MUTED);
  dash_g_text(text,dynamics.high);
- dash_metric(cx,foot,b.w/2-4,peaks,ui_tr("Max accel."),dynamics.high?text:"--",dynamics.high?dash_green():C_MUTED);
+ dash_metric(fmid,foot,fw-fw/2,peaks,ui_tr("Max accel."),dynamics.high?text:"--",dynamics.high?dash_green():C_MUTED);
 }

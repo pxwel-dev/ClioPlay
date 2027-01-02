@@ -4,7 +4,7 @@
 <p align="center">Offline navigation and Bluetooth music on the original Carminat TomTom. Plan a drive on your phone or use the Renault controls to find a destination, compare routes and manage stops.</p>
 <p align="center"><a href="https://github.com/pxwel-dev/ClioPlay/releases">Download</a> · <a href="src/docs/demo/README.md">Gallery</a> · <a href="#install">Install</a> · <a href="src/docs/updating.md">Update</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://pxwel-dev.github.io/ClioPlay-Link/">ClioPlay Link</a></p>
 
-## ClioPlay 6.5.0 · Split, Dashboard Only and Full Map
+## ClioPlay 6.6.0 · Split, Dashboard Only and Full Map
 
 <p align="center">
   <img src="src/docs/demo/Motion.gif" width="480" alt="Following a route through Manchester across Split, Full Map, Dashboard Only and Trips">
@@ -12,9 +12,9 @@
 
 From Split, press **BACK** once to expand the map or twice quickly for Dashboard Only. Press **MAP** to review your trip and **MENU** to change settings. ClioPlay calculates routes on the Carminat using OpenStreetMap data on your SD card. Leave the phone at home or connect it for music, calls and weather.
 
-[What’s new in v6.5.0](CHANGELOG.md#version-650---driving-intelligence) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
+[What’s new in v6.6.0](CHANGELOG.md#version-660---rs-sport-numerals-live-sprint-times-and-theme-adapted-gauges) · [Driving controls](#use-your-remote-or-console) · [Supported hardware](#compatibility) · [All recordings](src/docs/demo/README.md)
 
-Split and Full Map share a compact speedometer. Dashboard Only expands it with clean 5/10-unit graduations, dimmed unreached ticks, red overspeed labels and a two-second predictive speed-trend arrow. Across all views, a red triangle marks confirmed limits, an amber target marker and rail band preview a lower limit ahead, and a diamond pin tracks your live section average inside average speed camera zones. [Read the instruments](src/README.md#driving-and-map-browsing).
+Split and Full Map share a compact speedometer. Dashboard Only expands it with clean 5/10-unit graduations, dimmed unreached ticks, red overspeed labels and a cased two-second predictive speed-trend arrow tailored to each cabin theme. Across all views, a red triangle marks confirmed limits, a theme-adapted target marker and rail band preview a lower limit ahead (amber on cool/neutral themes, sky-cyan/cerulean on warm orange and yellow cabins), and a faceted high-contrast diamond pin tracks your live section average inside average speed camera zones. [Read the instruments](src/README.md#driving-and-map-browsing).
 
 <table>
   <tr>
@@ -27,7 +27,7 @@ Split and Full Map share a compact speedometer. Dashboard Only expands it with c
   </tr>
   <tr>
     <td valign="top">Double-press <strong>BACK</strong> to replace the map with full-height driving instruments, 5/10-unit adaptive speed scale with two-second predictive trend arrow and turn footer. Docked <strong>Settings</strong> and incoming calls open in the widget column while the instruments stay in place.</td>
-    <td valign="top">Speed and limit share a centreline across all three driving views, with dimmed unreached ticks, red overspeed labels, an amber target marker and rail band for lower limits ahead, and a live two-second speed-trend arrow on full-width bars.</td>
+    <td valign="top">Speed and limit share a centreline across all three driving views, with dimmed unreached ticks, red overspeed labels, a theme-adapted target marker and rail band for lower limits ahead, and a cased two-second speed-trend arrow tailored for visibility in every cabin.</td>
   </tr>
 </table>
 
@@ -171,14 +171,16 @@ In **Settings → Dashboard**, choose the map side and width, glass strength, mo
 
 ### Driving dynamics
 
-**Driving dynamics** uses changes in GPS speed to estimate acceleration and braking in **g**. A colour-tinted live readout and centre gauge sit above a full-width thirty-second graph with auto-scaled corner g labels (`±0.5` / `±1.0` / `±1.25`), ten-second vertical time gridlines and a glowing live-sample dot, with green above the centre line as you speed up and red below it as you slow down. **Max accel.** and **Max braking** show the strongest readings recorded on this trip.
+**Driving dynamics** uses changes in GPS speed to estimate acceleration and braking in **g**. Page 1 pairs a colour-tinted live readout and centre gauge with a full-width thirty-second graph with auto-scaled corner g labels (`±0.5` / `±1.0` / `±1.25`), ten-second vertical time gridlines and a glowing live-sample dot, with green above the centre line as you speed up and red below it as you slow down. **Max accel.** and **Max braking** show the strongest readings recorded on this trip.
+
+Press **Down** inside the widget for **Page 2**, showing in-memory session best sprint intervals (`0–30`, `0–60`, `30–50`, `50–70 mph` or `0–50`, `0–100`, `50–80`, `80–110 km/h`) and **Max cornering** (`~0.xx g`) independently of driving history.
 
 With driving history enabled, scan **Sync from Car** to review your driving profile in **Link → Car → Driving Insights**: inspect peak forces, drive flow, stops and sharp braking in **Overview**, explore interactive force distributions by road type, speed and weather in **Forces**, track weekly and 30-day progress in **Trends**, and check estimated sprint intervals in **Times**. Scan **Trip Summary** to compare that drive with earlier journeys between the same places in **Places → Recent**.
 
 In **Split** or **Dashboard Only**, use the soft keys to browse to the widget. It follows **Trip computer** by default. Move or hide it under **Settings → Dashboard → Widgets → Dynamics**.
 
 <p align="center">
-  <img src="src/docs/demo/driving-dynamics.gif" width="480" alt="Driving dynamics in Split and Dashboard Only, showing the thirty-second acceleration and braking graph and trip peaks">
+  <img src="src/docs/demo/driving-dynamics.gif" width="480" alt="Driving dynamics in Split and Dashboard Only, showing the thirty-second acceleration and braking graph, trip peaks and Page 2 live sprint times">
 </p>
 
 ## Music and calls
@@ -220,6 +222,14 @@ Choose independent Day and Night presets under **Settings → Display**. Motorwa
     <td valign="top">Pick independent <strong>Day</strong> and <strong>Night</strong> cabin themes or custom palettes under <strong>Settings → Display</strong>, with frosted glass cards and map colours tuned for daylight and night driving.</td>
   </tr>
 </table>
+
+### R.S. Sport instrument numerals
+
+Open **Settings → Display → Numerals** to switch between **Standard** and **R.S. Sport** numerals on any built-in or custom Day/Night theme. Speed, clock seconds, `ETA+` times, trip metrics, weather temperature, compass headings and Driving dynamics adopt slanted motorsport numerals adapted to your active cabin colours (including Laguna Silver’s crimson clock seconds and bolder full-dash speed scale ticks), while labels, `ETA+`, road names and speed-limit roundels stay crisp and upright.
+
+<p align="center">
+  <img src="src/docs/demo/sport-numerals.gif" width="480" alt="Toggling Settings Display Numerals to R.S. Sport live in Laguna Silver Night, then showcasing Megane Ivory Night and Clio Orange Day with theme-adapted speed overlays and Driving dynamics Page 2">
+</p>
 
 [Themes, saved colours and calibration](src/docs/personalisation.md) · [Settings reference](src/README.md#settings)
 

@@ -60,23 +60,34 @@ static void dash_manoeuvre(struct HudBox b,const struct HudCard*t,int next){
   if(width(primary,1)>b.w-icon-8)primary=distance;
  }
  int x=b.x+icon,room=b.w-icon-9;
+ int reading=dash_sport_digits()&&sp_has_digits(primary);
  int single_face=single?dash_fit(primary,room,3):0;
  if(single){
-  int text=width(primary,single_face);if(text>room)text=room;
+  int text=width(primary,single_face);
+  if(reading){
+   int span=sp_reading_width(primary,0);
+   if(span>room)span=sp_reading_width(primary,-1);
+   if(span<=room)text=span;
+  }
+  if(text>room)text=room;
   x=b.x+(b.w-text+icon)/2;room=text;
  }
  if(small)hud_draw_turn_small(x-15,cy,t);
  else hud_draw_turn(x-21,cy,t);
  if(single){
-  dash_line(x,b.y,room,b.h,single_face,primary,C_WHITE);return;
+  if(!reading||!sp_reading(x,b.y,room,b.h,0,primary,C_WHITE,-1))
+   dash_line(x,b.y,room,b.h,single_face,primary,C_WHITE);
+  return;
  }
  int face=dash_fit(primary,room,next?1:4);
- dash_line(x,cy-21,room,24,face,primary,next?C_MUTED:dash_accent());
+ if(!reading||!sp_reading(x,cy-21,room,24,0,primary,next?C_MUTED:dash_accent(),-1))
+  dash_line(x,cy-21,room,24,face,primary,next?C_MUTED:dash_accent());
  dash_line(x,cy+3,room,16,0,t->detail,C_WHITE);
 }
 static void dash_camera(struct HudBox b,const struct HudCard*c,u32 now){
  int wide=b.w>170,cy=b.y+b.h/2-2;
  int zone=c->flags&1;
+ int reading=dash_sport_digits()&&sp_has_digits(c->badge);
  u16 tone=(c->flags&2)?dash_red():zone?dash_accent():C_WARN;
  int x=b.x+10;
  hud_draw_camera_icon(x,cy-7,c->kind,c->flags&2,tone);
@@ -91,17 +102,26 @@ static void dash_camera(struct HudBox b,const struct HudCard*c,u32 now){
    call_text(x+w-dw,b.y,dw,b.h-5,0,c->detail,C_MUTED);
    w-=dw+5;
   }
-  call_text(x,cy-19,w,22,wide?3:1,c->title,tone);
-  call_text(x,cy+2,w,15,0,c->badge,C_WHITE);
+  if(!dash_sport_digits()||!sp_has_digits(c->title)||!sp_reading(x,cy-19,w,22,wide?0:-1,c->title,tone,0))
+   call_text(x,cy-19,w,22,wide?3:1,c->title,tone);
+  if(!reading||!sp_reading(x,cy+2,w,15,-1,c->badge,C_WHITE,0))
+   call_text(x,cy+2,w,15,0,c->badge,C_WHITE);
  }else if(wide){
-  int bw=width(c->badge,3);if(bw>w/2)bw=w/2;
-  dash_line(x+w-bw,b.y,bw,b.h-4,dash_fit(c->badge,bw,3),c->badge,tone);
+  int bw=width(c->badge,3);
+  if(reading){
+   int sw=sp_reading_width(c->badge,0);
+   if(sw<=w/2)bw=sw;
+  }
+  if(bw>w/2)bw=w/2;
+  if(!reading||!sp_reading(x+w-bw,b.y,bw,b.h-4,0,c->badge,tone,1))
+   dash_line(x+w-bw,b.y,bw,b.h-4,dash_fit(c->badge,bw,3),c->badge,tone);
   w-=bw+6;
   dash_line(x,cy-(c->detail[0]?18:10),w,20,dash_fit(c->title,w,3),c->title,C_WHITE);
   dash_line(x,cy+1,w,16,0,c->detail,C_MUTED);
  }else{
   const char*limit=(c->flags&1)||!c->detail[0]?c->title:c->detail;
-  dash_line(x,cy-18,w,20,dash_fit(c->badge,w,3),c->badge,tone);
+  if(!reading||!sp_reading(x,cy-18,w,20,0,c->badge,tone,-1))
+   dash_line(x,cy-18,w,20,dash_fit(c->badge,w,3),c->badge,tone);
   dash_line(x,cy+1,w,16,0,limit,C_WHITE);
  }
  if(hud_camera_bar.valid){

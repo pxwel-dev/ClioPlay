@@ -112,6 +112,13 @@ Retired presets from earlier releases reset automatically to **Factory default**
 Save any pair you want to keep in **Saved themes** before editing. The Custom
 shortcut remembers the latest custom colours for that period.
 
+## R.S. Sport numerals
+
+Open **Settings → Display → Numerals** to switch between **Standard** and **R.S. Sport**. The setting applies across every built-in and custom Day or Night cabin theme without changing your chosen colours, and persists across restarts.
+
+- **Numeric readouts**—speedometer, clock (with accent seconds), `ETA+` time, trip figures, weather temperature, compass heading and Driving dynamics (both the live G readout and Page 2 sprint times)—switch to slanted motorsport numerals while keeping prose labels, `ETA+`, road names, `--` placeholders and speed-limit roundels upright.
+- **Theme adaptation:** accent highlights follow your active cabin palette (using Laguna Silver’s crimson needle role for clock seconds rather than pale silver-on-white), and full-dash speedometer graduation ticks step up to a bolder motorsport weight. [Watch R.S. Sport numerals across Laguna Silver, Megane Ivory and Clio Orange](demo/sport-numerals.gif)
+
 ## HUD Colours on the Carminat
 
 1. While parked, open **HUD Colours** and choose **Day** or **Night**.

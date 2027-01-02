@@ -104,7 +104,7 @@ def encode_native(source, path):
     # Each cabin starts a new shot of equal length. Give its gradients the
     # entire palette, then keep that palette fixed throughout the sweep and
     # map fade. Sample real pixels to retain fine ticks and type.
-    shots = {'startup': 5, 'themes': 4}.get(source.stem, 1)
+    shots = {'startup': 5, 'themes': 4, 'sport-numerals': 3}.get(source.stem, 1)
     indexed = []
     elapsed = 0
     for shot in range(shots):

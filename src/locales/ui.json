@@ -2551,7 +2551,19 @@
     "trips": [
       "trajets",
       "viajes"
-    ]
+    ],
+    "Max cornering": [
+      "Virage max.",
+      "Curva máx."
+    ],
+    "Numerals": {
+      "fr": "Chiffres",
+      "es": "Números"
+    },
+    "R.S. Sport": {
+      "fr": "R.S. Sport",
+      "es": "R.S. Sport"
+    }
   },
   "language_names": {
     "en": "English",

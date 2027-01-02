@@ -231,6 +231,7 @@ static int dash_notice_blocked(void){
    (phone_page(sheet_page)&&sheet_page!=P_TELEPHONE);
  return !dash_expanded&&hw_bluetooth_enabled&&handset.state>=CALL_RING&&!dash_call_minimized&&!dash_call_yielded();
 }
+#include "sport_readouts.h"
 #include "dashboard_style.h"
 #include "dashboard_layout.h"
 #include "dashboard_controls.h"
@@ -305,6 +306,41 @@ static void dash_weather_strip(struct HudBox b,const struct ForecastPanelSnapsho
  }
 }
 static struct HudBox dash_clock_footprint;
+/* R.S. clock group: keeps hours, accent seconds, weather icon and temp aligned. */
+static void sp_clock_group(struct HudBox b,const char*clock,const char*seconds,
+                           const char*temp,int glyph,int compact){
+ int icon=glyph>=0?27:0;
+ int have=icon||*temp;
+ int face=compact?0:1,tf=0;
+ int hour,sec,weather,gap;
+ for(;;){
+  hour=sp_reading_width(clock,face);
+  sec=compact?0:sp_reading_width(seconds,face-1);
+  weather=icon+(*temp?sp_reading_width(temp,tf):0);
+  gap=have?b.w-hour-sec-weather-14:0;
+  if(!have||gap>=10)break;
+  if(face>0)face--;
+  else if(tf==0)tf--;
+  else break;
+ }
+ if(gap>24)gap=24;
+ if(gap<0)gap=0;
+ int x=b.x+(b.w-hour-sec-weather-gap)/2;
+ int tx=x+(pref.map_right?0:weather+gap);
+ int wx=x+(pref.map_right?hour+sec+gap:0);
+ int cy=b.y+b.h/2,ht=sp_glyphs[face*SP_FACE_N].h;
+ int top=cy-ht/2;
+ sp_reading_run(tx,top,face,clock,C_WHITE,1);
+ if(sec){
+  int sh=sp_glyphs[(face?0:5)*SP_FACE_N].h;
+  sp_reading_run(tx+hour,top+ht-sh,face-1,seconds,sp_accent_colour(),1);
+ }
+ if(have){
+  if(gap>=8)dash_divider(x+(pref.map_right?hour+sec:weather)+gap/2,cy-8,16);
+  if(icon)dash_sky_glyph(wx+13,cy,lw_current_glyph(glyph));
+  if(*temp)sp_reading(wx+icon,b.y,weather-icon,b.h,tf,temp,C_WHITE,0);
+ }
+}
 /* Full Map keeps a compact weather + time bar (and appends the route ETA row
  * cleanly underneath during active navigation without replacing weather). */
 static void dash_clock_view(struct HudBox b,int extra,u32 now,int compact){
@@ -342,6 +378,14 @@ static void dash_clock_view(struct HudBox b,int extra,u32 now,int compact){
  if(trip&&row_extra>=12){
   hud_ink_alpha=saved;
   dash_journey_line(hud_box(glass.x,glass.y,glass.w,top_h),row_extra,now,0);
+ }
+ if(dash_sport_digits()){
+  int small=compact>=128;
+  struct HudBox area=glass;area.h=top_h;
+  hud_ink_alpha=(saved*iabs32(compact-128)+64)>>7;
+  sp_clock_group(area,clock,seconds,has_temp?c->detail:"",has_icon?c->kind-1:-1,small);
+  hud_ink_alpha=saved;clip_x=ox;clip_right=orr;clip_bottom=ob;
+  return;
  }
  int dash_a=compact?(compact<128?(saved*(128-compact)+64)>>7:0):saved;
  if(dash_a){

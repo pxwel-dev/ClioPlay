@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 6.6.0 - R.S. Sport numerals, live sprint times and theme-adapted gauges
+
+- **R.S. Sport instrument numerals** add an optional motorsport numeral style under **Settings → Display → Numerals** (**Standard** or **R.S. Sport**). It applies to every built-in and custom Day or Night cabin theme across the speedometer, clock (with theme-adapted accent seconds, including Laguna Silver’s crimson needle accent), `ETA+` time, trip metrics, weather temperature, compass heading and Driving dynamics, while keeping `ETA+`, road names, speed-limit roundels, `--` placeholders and labels upright. Full-dash speed graduations step up to a bolder weight when enabled.
+- **Driving dynamics Page 2 (Live Sprint Times & Max Cornering):** press **Up / Down** inside the Driving dynamics widget to switch between the thirty-second G-force graph (Page 1) and live in-memory session best sprint times (`0–30`, `0–60`, `30–50`, `50–70 mph` or `0–50`, `0–100`, `50–80`, `80–110 km/h`) plus `Max cornering` (`~0.xx g`), working independently of driving history.
+- **Theme-adapted speed scale overlays:** added crisp contrasting casings and per-theme colours across all five built-in Day and Night cabins as well as custom palettes—keeping the two-second speed-trend arrow unmistakable on neutral silver/graphite rails (Laguna Silver), switching the upcoming lower-limit target band, marker and `▼` reduction pill to complementary sky-cyan/cerulean on warm orange and yellow themes (Clio Orange, Megane Ivory), and enlarging the average-speed camera pin into a high-contrast faceted diamond across all three rail sizes.
+- **Vertically centred multi-page indicators:** vertical page dots on multi-page dashboard widgets now stay centred in the card across every widget height and layout.
+- **Updated all 18 head-unit languages** for the new Display and Driving dynamics strings.
+
 ## Version 6.5.0 - Driving Intelligence
 
 - **Driving dynamics** learns from completed journeys with driving history enabled. Review acceleration, braking, stops, stop-start travel, steady cruising and sustained cornering estimates in ClioPlay Link. On the dashboard, the live graph expands to a thirty-second full-width window with colour-tinted live readout, auto-scaled corner g labels, ten-second vertical time gridlines and a single live-sample dot, working independently of driving history.

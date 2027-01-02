@@ -10,7 +10,7 @@ CHAPTERS = {
     "On the road": (
         ('motion', 'Motion', 'Split, Full Map, Dashboard Only and Trips on a live route'),
         ('dashboard-only', 'dashboard-only', 'Dashboard Only instruments with docked Settings and calls'),
-        ('dynamics', 'driving-dynamics', 'Fictional night sprint with simulated acceleration and braking in Split and Dashboard Only'),
+        ('dynamics', 'driving-dynamics', 'Fictional night sprint with 30-second G-force graph and Page 2 live sprint times in Split and Dashboard Only'),
         ('speedometer', 'speedometer', 'Adaptive speedometer, confirmed limit marker and lower-limit preview'),
         ('average-speed', 'average-speed', 'Average speed camera section with live progress and independent average'),
         ('road-status', 'road-status', 'Road and destination header with volume and status updates in Dashboard Only'),
@@ -40,6 +40,7 @@ CHAPTERS = {
     "Make the dashboard yours": (
         ('startup', 'startup-cabins', 'Scenic, Clio, Megane, Laguna and Factory sweeps into their Night dashboards'),
         ('themes', 'personalisation', 'Laguna Silver and Clio Orange in Day and Night'),
+        ('sport-numerals', 'sport-numerals', 'R.S. Sport numerals toggled live across Laguna Silver, Megane Ivory and Clio Orange'),
         ('layout', 'dashboard-layout', 'Change the map side and width in Dashboard settings'),
         ('weather', 'gps-weather', 'GPS details and six hours of weather'),
         ('widgets', 'Widgets', 'Browse the dashboard widgets'),

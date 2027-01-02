@@ -47,9 +47,20 @@ static void dash_course(struct HudBox b,int right_pad){
  char angle[20];gps_heading_degrees(angle,sizeof(angle),heading);
  int aw=width(angle,face);
  const char*dir=gps_cardinal_text(heading);
- int dw=width(dir,1),left=cx-(aw+6+dw)/2;
+ int dw=width(dir,1);
+ if(dash_sport_digits()&&sp_has_digits(angle)){
+  int sf=high?1:0;
+  int sw=sp_reading_width(angle,sf);
+  int left=cx-(sw+6+dw)/2;
+  if(sw+6+dw<=span&&sp_reading(left,b.y,sw+2,base-b.y-4,sf,angle,C_WHITE,-1)){
+   dash_line(left+sw+6,b.y+2,dw+1,base-b.y-4,1,dir,dash_accent());
+   goto course_ticks;
+  }
+ }
+ int left=cx-(aw+6+dw)/2;
  dash_line(left,b.y,aw+2,base-b.y-4,face,angle,C_WHITE);
  dash_line(left+aw+6,b.y+2,dw+1,base-b.y-4,1,dir,dash_accent());
+course_ticks:
  for(int d=heading/5*5-75;d<=heading+75;d+=5){
   int x=cx+(d-heading)*span/150,major=d%45==0;
   int len=major?9:d%15==0?6:3;
@@ -69,7 +80,7 @@ static int dash_gps_solar_ok(void){
 static int dash_gps_fits(int h){return gps_display_fix()&&h>=196;}
 static int dash_page_count(int card,int height,const struct ForecastPanelSnapshot*s){
  if(card==DASH_CARD_GPS)return gps_display_fix()&&!dash_gps_fits(height)?2:1;
- if(card==DASH_CARD_INTEL||card==DASH_CARD_TRIP)return 2;
+ if(card==DASH_CARD_INTEL||card==DASH_CARD_TRIP||card==DASH_CARD_DYNAMICS)return 2;
  if(card!=DASH_CARD_WEATHER||s->state!=WX_PANEL_OK)return 1;
  int dest=s->has_dest&&dash_journey()&&s->dest_cond<=7;
  int rows=dash_hours(s,0)+dash_hours(s,3);
@@ -254,7 +265,7 @@ static struct {
 } dash_slide;
 
 #include "dashboard_dynamics.h"
-static void dash_widget(struct HudBox body,int card,const struct ForecastPanelSnapshot*wx,u32 now){
+static void dash_widget(struct HudBox body,int card,const struct ForecastPanelSnapshot*wx,u32 now,int dot_cy8){
  int pages=dash_page_count(card,body.h,wx);
  int page=pages>1?dash_pages[card]:0;
  if(card==DASH_CARD_WEATHER)dash_weather_widget(body,wx,page,pages);
@@ -264,7 +275,7 @@ static void dash_widget(struct HudBox body,int card,const struct ForecastPanelSn
   else dash_card_go(body,now);
  }
  else if(card==DASH_CARD_INTEL)dash_card_intel(body,page,pages,now);
- else if(card==DASH_CARD_DYNAMICS)dash_dynamics(body,now);
+ else if(card==DASH_CARD_DYNAMICS)dash_dynamics(body,page,pages,now);
  else if(card==DASH_CARD_TRIP)dash_card_trip(body,page,pages);
  else if(card==DASH_CARD_NEARBY)dash_card_nearby(body,now);
  else{
@@ -276,8 +287,9 @@ static void dash_widget(struct HudBox body,int card,const struct ForecastPanelSn
   if(dash_slide.active&&!dash_slide.widget&&dash_slide.key.card==card&&dash_slide.y<H-DASH_MARGIN-dash_stack.media)
    q=frame_ease(now-dash_slide.at,dash_slide.ms);
   int offset=hud_lerp(page?0:64,page?64:0,q);
-  for(int i=0;i<2;i++)gps_ring((body.x+body.w-6)*8,(body.y+body.h/2-4+i*8)*8,14,0,C_MUTED,7);
-  gps_ring((body.x+body.w-6)*8,(body.y+body.h/2-4)*8+offset,14,0,dash_accent(),15);
+  int cx8=(body.x+body.w-6)*8+4,top8=dot_cy8-32;
+  for(int i=0;i<2;i++)gps_ring(cx8,top8+i*64,14,0,C_MUTED,7);
+  gps_ring(cx8,top8+offset,14,0,dash_accent(),15);
  }
 }
 /* 4x4 supersampled capsule (half_bar=0 draws a smooth circle) with zero seam overlap. */
@@ -388,6 +400,7 @@ static void dash_draw_side_card(struct HudBox body,u32 now){
   clip_x=left;clip_right=right;clip_y=top;clip_bottom=bottom;
   return;
  }
+ int dot_cy8=(glass.y*2+glass.h)*4;
  if(sug_trans){
   int q=frame_ease(now-dash_sug.trans_at,dash_sug.trans_ms);
   int saved_a=hud_ink_alpha;
@@ -396,8 +409,9 @@ static void dash_draw_side_card(struct HudBox body,u32 now){
    int wa=((256-q)*saved_a+128)>>8,sa=(q*saved_a+128)>>8;
    if(wa>0){
     hud_ink_alpha=wa;
-    struct HudBox wb=wbox;wb.y+=(q*10+128)>>8;
-    dash_widget(wb,card,&wx,now);
+    int dy=(q*10+128)>>8;
+    struct HudBox wb=wbox;wb.y+=dy;
+    dash_widget(wb,card,&wx,now,dot_cy8+dy*8);
    }
    if(sa>0){
     hud_ink_alpha=sa;
@@ -418,8 +432,9 @@ static void dash_draw_side_card(struct HudBox body,u32 now){
    }
    if(wa>0){
     hud_ink_alpha=wa;
-    struct HudBox wb=wbox;wb.y+=((256-q)*10+128)>>8;
-    dash_widget(wb,card,&wx,now);
+    int dy=((256-q)*10+128)>>8;
+    struct HudBox wb=wbox;wb.y+=dy;
+    dash_widget(wb,card,&wx,now,dot_cy8+dy*8);
    }
    hud_ink_alpha=saved_a;
    clip_x=left;clip_right=right;clip_y=top;clip_bottom=bottom;
@@ -435,9 +450,9 @@ static void dash_draw_side_card(struct HudBox body,u32 now){
   struct HudBox old=body;
   old.x-=dash_slide.dir*((span*q+128)>>8);
   body.x=old.x+dash_slide.dir*span;
-  if(q<256)dash_widget(old,dash_slide.outgoing,&wx,now);
-  if(q>0)dash_widget(body,card,&wx,now);
- }else dash_widget(body,card,&wx,now);
+  if(q<256)dash_widget(old,dash_slide.outgoing,&wx,now,dot_cy8);
+  if(q>0)dash_widget(body,card,&wx,now,dot_cy8);
+ }else dash_widget(body,card,&wx,now,dot_cy8);
  clip_x=left;clip_right=right;clip_y=top;clip_bottom=bottom;
  if(dots)dash_draw_deck_dots(glass,card,now);
 }

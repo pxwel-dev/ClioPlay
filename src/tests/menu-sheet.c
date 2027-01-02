@@ -539,6 +539,12 @@ static void visit_settings_page(unsigned long long *seen,int *calibration_seen,i
    key_handle(K_LEFT);assert(appearance_draft.map.mode==MP_CUSTOM);
    key_handle(K_DOWN);int m=appearance_edit_mode;key_handle(K_ENTER);assert(appearance_edit_mode!=m);
    key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row&&ap_equal(&appearance,&previous));
+  }else if(id==DISPLAY_NUMERALS){
+   int old=pref.sport_numerals;
+   key_handle(K_RIGHT);assert(pref.sport_numerals==!old);
+   key_handle(K_LEFT);assert(pref.sport_numerals==old);
+   key_handle(K_ENTER);assert(pref.sport_numerals==!old);
+   key_handle(K_ENTER);assert(pref.sport_numerals==old);
   }else if(id==AP_SAVED_THEMES){
    key_handle(K_ENTER);assert(sheet_page==P_SET_THEMES&&sheet_focus==0);
    key_handle(K_BACK);assert(sheet_page==P_SET_HUD&&sheet_focus==row);

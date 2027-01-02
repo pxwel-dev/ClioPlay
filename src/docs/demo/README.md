@@ -8,9 +8,9 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 
 - [Split, Full Map, Dashboard Only and Trips on a live route](Motion.gif) · 10.3 s
 - [Dashboard Only instruments with docked Settings and calls](dashboard-only.gif) · 10.3 s
-- [Fictional night sprint with simulated acceleration and braking in Split and Dashboard Only](driving-dynamics.gif) · 14.0 s
+- [Fictional night sprint with 30-second G-force graph and Page 2 live sprint times in Split and Dashboard Only](driving-dynamics.gif) · 14.0 s
 - [Adaptive speedometer, confirmed limit marker and lower-limit preview](speedometer.gif) · 11.9 s
-- [Average speed camera section with live progress and independent average](average-speed.gif) · 10.1 s
+- [Average speed camera section with live progress and independent average](average-speed.gif) · 10.8 s
 - [Road and destination header with volume and status updates in Dashboard Only](road-status.gif) · 12.2 s
 - [Turn distances and speed camera warnings](Guidance.gif) · 4.9 s
 - [Lane arrows stay visible during a camera alert](motorway.gif) · 7.6 s
@@ -41,6 +41,7 @@ Choose a recording to watch at the original 480 × 272 resolution. Each clip use
 
 - [Scenic, Clio, Megane, Laguna and Factory sweeps into their Night dashboards](startup-cabins.gif) · 12.4 s
 - [Laguna Silver and Clio Orange in Day and Night](personalisation.gif) · 7.2 s
+- [R.S. Sport numerals toggled live across Laguna Silver, Megane Ivory and Clio Orange](sport-numerals.gif) · 12.0 s
 - [Change the map side and width in Dashboard settings](dashboard-layout.gif) · 9.2 s
 - [GPS details and six hours of weather](gps-weather.gif) · 6.8 s
 - [Browse the dashboard widgets](Widgets.gif) · 10.2 s

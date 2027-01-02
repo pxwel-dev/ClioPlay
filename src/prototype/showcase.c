@@ -690,9 +690,9 @@ static void v64_dynamics(void){
  };
  static const int preroll[]={
   18,22,27,32,36,38,39,38,35,30,24,18,13,10,11,
-  16,22,28,33,36,37,35,31,26,20,14,10, 7, 5, 4
+  16,22,28,33,36,37,35,31,26,20,14, 9, 4, 1, 0
  };
- static const int mph[]={4,12,22,32,45,55,67,77,85,87,73,54,42,46,60,72,81};
+ static const int mph[]={0,10,22,32,45,55,67,77,85,87,73,54,42,46,60,72,81};
  enum { pre_n=sizeof(preroll)/sizeof(preroll[0]), seconds=sizeof(mph)/sizeof(mph[0]), fps=25 };
  clear_trip();em_follow=0;cruise.n=0;
  pref.map_right=pref.wide_map=0;pref.dash_media_status=1;pref.clock_auto=0;pref.hoff=11;pref.moff=0;
@@ -713,6 +713,8 @@ static void v64_dynamics(void){
  for(int sec=0;sec<seconds;sec++){
   if(sec==3)begin("dynamics",0);
   if(sec==8||sec==13)demo_key(315);
+  if(sec==10)demo_key(K_DOWN);
+  if(sec==14)demo_key(K_UP);
   double step=sec+1<seconds?(mph[sec+1]-mph[sec])/(double)fps:0;
   for(int frame=0;frame<fps;frame++){
    em_clock_offset+=1000/fps;
@@ -750,7 +752,63 @@ static void v64_dynamics(void){
  }
  assert(mob_rmc_generation-first_fix==seconds);
  assert(dynamics.high>=50&&dynamics.low<=-65);
+ assert(dynamics.best_run[0]>0&&dynamics.best_run[1]>0);
  finish();
+}
+static void v66_sport_numerals(void){
+ /* Three equal 100-tick shots (4.0 s each) showcasing R.S. Sport numerals:
+  * 1. Laguna Silver Night: toggle Display -> Numerals -> R.S. Sport live in Dashboard Only
+  * 2. Megane Ivory Night: Dashboard Only with cyan lower-limit preview + Dynamics Page 1 -> 2
+  * 3. Clio Orange Day: Split daylight view with Sport numerals & cerulean lower-limit pill */
+ int saved_units=pref.units;
+ pref.units=2;pref.sport_numerals=0;pref.dash_media_status=0;
+ em_follow=0;clear_trip();
+ em_lat=5348050;em_lon=-224250;em_course=90;em_gps();
+ press(301,160);assert(trip.active&&route_status==R_READY);
+ cabin(AP_LAGUNA,1);widget(DASH_CARD_DYNAMICS);
+ dash_pages[DASH_CARD_DYNAMICS]=1;
+ if(!deck_view.only)press(315,24);
+ assert(deck_view.only);
+ em_follow=1;wait_ticks(24);
+
+ begin("sport-numerals",0);
+ int used=0;
+ wait_ticks(10);used+=10;
+ press(K_MENU,10);used+=10;
+ for(int i=0;i<settings_first_group();i++){press(K_DOWN,4);used+=4;}
+ press(K_ENTER,10);used+=10;
+ assert(sheet_page==P_SET_DISPLAY);
+ press(K_DOWN,5);press(K_DOWN,5);press(K_DOWN,6);used+=16;
+ assert(settings_row(sheet_page,sheet_focus)==DISPLAY_NUMERALS);
+ press(K_RIGHT,16);used+=16;
+ assert(pref.sport_numerals==1);
+ press(K_BACK,6);used+=6;
+ assert(used<100);
+ press(K_BACK,100-used);
+
+ /* Shot 2: Megane Ivory Night with live B5158 40 -> 30 mph lower-limit preview. */
+ FILE *rec=movie;movie=NULL;
+ em_follow=0;clear_trip();em_speed_trace();
+ cabin(AP_MEGANE,1);widget(DASH_CARD_DYNAMICS);
+ dash_pages[DASH_CARD_DYNAMICS]=0;
+ if(!deck_view.only)press(315,24);
+ wait_ticks(36);assert(dial.drop&&dial.drop<dial.limit);
+ em_follow=1;movie=rec;
+ wait_ticks(46);
+ press(K_DOWN,54);
+
+ /* Shot 3: Clio Orange Day in Split view with daylight R.S. Sport numerals & cerulean drop. */
+ rec=movie;movie=NULL;
+ em_follow=0;em_speed_trace();
+ cabin(AP_CLIO_ORANGE,0);
+ if(deck_view.only)press(315,24);
+ widget(DASH_CARD_DYNAMICS);dash_pages[DASH_CARD_DYNAMICS]=1;
+ wait_ticks(36);assert(dial.drop&&dial.drop<dial.limit);
+ em_follow=1;movie=rec;
+ wait_ticks(100);
+
+ finish();
+ em_follow=0;pref.sport_numerals=0;pref.units=saved_units;
 }
 int main(void){
  demo_init(1);assert(mapok&&routeok);wait_ticks(110);
@@ -760,6 +818,6 @@ int main(void){
  add_fave_place("Old Trafford",5346320,-229100);
  add_fave_place("Manchester Piccadilly",5347700,-223000);
  wait_ticks(175);
- startup();parked();audio();phone();drive();intel();v62_layouts();v63_trip_check();v64_dynamics();
+ startup();parked();audio();phone();drive();intel();v62_layouts();v63_trip_check();v64_dynamics();v66_sport_numerals();
  return 0;
 }

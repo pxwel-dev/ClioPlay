@@ -23,6 +23,10 @@ static const char*menu_setting_text(int i,const char**name,char buf[96]){
   *name=ui_tr("Frosted glass");
   return ui_tr(pref.glass==1?"Strong":pref.glass==2?"Off":pref.glass==3?"Subtle":"Standard");
  }
+ if(i==DISPLAY_NUMERALS){
+  *name=ui_tr("Numerals");
+  return ui_tr(pref.sport_numerals?"R.S. Sport":"Standard");
+ }
  if(i==LG_OPEN){*name=ui_tr("Road guidance");return "";}
  if(i==BRIGHT_OPEN){*name=ui_tr("Brightness & contrast");return "";}
  if(i==AUTO_THEME_OPEN){*name=ui_tr("Auto theme");return "";}

@@ -142,6 +142,17 @@ static void dash_journey_line(struct HudBox b,int extra,u32 now,int compact){
  hud_ink_alpha=extra>=22?ink:extra*ink/22;
  int pad=b.w<176?8:10,x=b.x+pad,w=b.w-2*pad;
  if(compact<128)dash_rule(b,b.y+b.h);
+ if(dash_sport_digits()&&(sp_has_digits(text)||sp_has_digits(dist))){
+  int face=0;
+  if(sp_reading_width(dist,face)+sp_reading_width(text,face)+6>w)face=-1;
+  int right=sp_reading_width(dist,face);
+  if(right+sp_reading_width(text,face)+6<=w){
+   sp_reading(x,cy-10,w-right-6,20,face,text,dash_accent(),-1);
+   sp_reading(x+w-right,cy-10,right,20,face,dist,C_MUTED,1);
+   hud_ink_alpha=ink;
+   return;
+  }
+ }
  int right=width(dist,1);
  int face=dash_fit(text,w-right-6,3);
  dash_line(x,cy-10,w-right-6,20,face,text,dash_accent());
